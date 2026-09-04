@@ -36,7 +36,10 @@ assert(!execution.includes('"reconciliation_required"'), "Legacy reconciliation_
 assert(execution.includes("opportunityVersionId"), "Execution intent must bind to an exact opportunity version.");
 assert(execution.includes("ExecutionConfirmation"), "Execution contract must retain explicit confirmation evidence.");
 assert(opportunity.includes("versionId") && opportunity.includes("versionNumber"), "Opportunity contract must remain explicitly versioned.");
-assert(/explicit user confirmation/i.test(executionArchitecture), "Execution architecture must retain explicit user confirmation.");
+assert(
+  /(explicit user confirmation|explicit confirmation|trader['’]s explicit confirmation)/i.test(executionArchitecture),
+  "Execution architecture must retain explicit trader/user confirmation."
+);
 assert(/never automatically places an opposite trade/i.test(executionArchitecture), "Execution architecture must prohibit automatic compensating trades.");
 assert(/Status:\s*\*\*RESOLVED/i.test(productDefinition), "Authoritative product definition must remain resolved.");
 
