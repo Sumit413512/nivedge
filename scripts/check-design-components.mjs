@@ -16,6 +16,11 @@ const opportunityHeader = read("src/components/workflows/opportunity-header.tsx"
 const brokerCard = read("src/components/workflows/broker-connection-card.tsx");
 const executionTicket = read("src/components/workflows/execution-intent-ticket.tsx");
 const consentGate = read("src/components/workflows/consent-gate.tsx");
+const registration = read("src/components/trust/registration-identity.tsx");
+const coverage = read("src/components/trust/evidence-coverage.tsx");
+const stress = read("src/components/trust/stress-scenario-table.tsx");
+const compliance = read("src/components/trust/compliance-status-panel.tsx");
+const audit = read("src/components/trust/audit-event-timeline.tsx");
 
 for (const label of ["Broker reconciled", "Regulatory verification", "Paper evidence", "Simulation / backtest", "Insufficient evidence"]) {
   assert(evidenceTag.includes(label), `EvidenceTag missing qualified label: ${label}`);
@@ -37,9 +42,20 @@ assert(consentGate.includes('type="checkbox"') && consentGate.includes("required
 assert(!/defaultChecked|checked=\{true\}/.test(consentGate), "Consent must never be pre-checked.");
 assert(consentGate.includes("exact legal-document version"), "Consent gate must bind evidence to exact legal version.");
 
-const combined = evidenceTag + metric + risk + orderStatus + opportunityHeader + brokerCard + executionTicket + consentGate;
+assert(registration.includes("PublicationPermissionStatus") && registration.includes("lastVerifiedAt"), "Registration identity must expose publication permission and verification timing.");
+assert(coverage.includes("Observed records, not a quality score") && coverage.includes("Missing records are not converted into a positive metric"), "Coverage must not masquerade as a quality score.");
+assert(coverage.includes('role="img"') && coverage.includes("aria-label"), "Coverage visualization must have a textual equivalent.");
+assert(stress.includes("Simulation") && stress.includes("not broker executions or live performance"), "Stress table must label every result as simulation.");
+assert(!/internalNotes|internal_notes/.test(compliance), "Public compliance panel must not accept internal review notes.");
+assert(compliance.includes("separately authorized internal surface"), "Compliance component must preserve internal/public separation rationale.");
+for (const field of ["actorLabel", "action", "resourceLabel", "timestamp"]) {
+  assert(audit.includes(field), `Audit timeline missing required event field ${field}.`);
+}
+assert(audit.includes("<time") && audit.includes("dateTime="), "Audit event timestamps must use semantic time markup.");
+
+const combined = [evidenceTag, metric, risk, orderStatus, opportunityHeader, brokerCard, executionTicket, consentGate, registration, coverage, stress, compliance, audit].join("\n");
 for (const banned of [/guaranteed return/i, /risk[- ]?free/i, /sure[- ]?shot/i, /SEBI verified/i]) {
   assert(!banned.test(combined), `Component source contains prohibited unsupported claim ${banned}.`);
 }
 
-console.log("Design component checks passed: evidence, methodology, risk, broker metadata, consent and non-automatic execution controls are intact.");
+console.log("Design component checks passed: evidence, methodology, risk, registration, coverage, stress, compliance, audit, consent and execution controls are intact.");

@@ -12,19 +12,18 @@ Date: 2026-09-04
 
 ## Gate 4 foundation completed so far
 - Supabase SSR request-scoped session refresh and verified `getClaims()` identity boundary.
-- Signed AAL/AMR identity evidence is preserved for authorization decisions.
-- TOTP/AAL2 step-up policy is frozen for high-risk MVP actions; live execution confirmation requires TOTP within 5 minutes.
-- TOTP enrollment/challenge/verification has a narrow browser adapter; enrollment secrets are transient and are not application data.
+- Signed AAL/AMR identity evidence and TOTP/AAL2 step-up for high-risk MVP actions.
+- TOTP enrollment/challenge/verification browser adapter with transient-secret controls.
 - Capability authorization has a deny-all safe default and resolves resource authorization before step-up prompting.
 - Repository interfaces plus empty-by-default expert/opportunity/evidence read-model foundation.
-- First approved evidence/risk UI primitives are implemented in isolation with semantic tokens and claim-safety guards.
+- Evidence/risk, guarded workflow, registration, coverage, stress, compliance and audit UI primitives are implemented in isolation with semantic tokens and claim-safety guards.
 - M001 source contract is CI-guarded for exact tranche scope, RLS, least privilege, consent immutability and public/private separation.
-- M001 has a machine-readable 39-case positive/negative RLS test specification. It is intentionally not marked executed until a non-production database exists.
+- M001 has a machine-readable 39-case positive/negative RLS test specification; it remains intentionally unexecuted until a non-production database exists.
 
 ## M001 promotion state
 Core identity/legal/expert-compliance SQL remains draft-only. Read-only inspection of the assigned Supabase project found zero application migrations and zero application tables in `public`, `private` or `audit`; baseline security and performance advisors returned no findings. Production remains untouched.
 
-Next required database step is isolated/non-production M001 rehearsal and RLS negative testing. Direct production apply is not authorized yet.
+Next database step: isolated/non-production M001 rehearsal and RLS negative testing. Direct production apply is not authorized.
 
 ## Infrastructure hardening
 - GitHub/Vercel deployment status checks are operating.
