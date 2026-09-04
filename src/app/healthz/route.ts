@@ -4,7 +4,7 @@ export const dynamic = "force-dynamic";
 
 export function GET() {
   return NextResponse.json(
-    { status: "ok", service: "nivedge-web", productGate: "blocked" },
+    { status: "ok", service: "nivedge-web" },
     { status: 200, headers: { "Cache-Control": "no-store" } }
   );
 }

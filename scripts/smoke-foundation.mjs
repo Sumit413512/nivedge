@@ -38,7 +38,6 @@ async function waitForServer() {
 
 try {
   await waitForServer();
-
   const home = await fetch(`${baseUrl}/`, { cache: "no-store" });
   assert(home.status === 200, `Homepage returned ${home.status}`);
   const html = await home.text();
@@ -50,7 +49,7 @@ try {
   const payload = await health.json();
   assert(payload.status === "ok", "/healthz status is not ok.");
   assert(payload.service === "nivedge-web", "/healthz service identifier is unexpected.");
-  assert(payload.productGate === "blocked", "Product gate must remain blocked until Gate 0 is satisfied.");
+  assert(Object.keys(payload).sort().join(",") === "service,status", "/healthz exposes unexpected internal metadata.");
   assert(health.headers.get("cache-control")?.includes("no-store"), "/healthz must be non-cacheable.");
 
   const requiredHeaders = {
@@ -60,17 +59,11 @@ try {
     "cross-origin-opener-policy": "same-origin",
     "cross-origin-resource-policy": "same-origin"
   };
-
   for (const [name, expected] of Object.entries(requiredHeaders)) {
     assert(home.headers.get(name) === expected, `Missing or unexpected ${name} header.`);
   }
-
-  assert(
-    home.headers.get("strict-transport-security")?.includes("max-age=31536000"),
-    "Strict-Transport-Security header is missing or malformed."
-  );
-
-  console.log("Foundation runtime smoke test passed: homepage, healthz, product gate, cache policy, and security headers verified.");
+  assert(home.headers.get("strict-transport-security")?.includes("max-age=31536000"), "Strict-Transport-Security header is missing or malformed.");
+  console.log("Foundation runtime smoke test passed: homepage, minimal health response, cache policy, and security headers verified.");
 } finally {
   if (!server.killed) server.kill("SIGTERM");
 }
