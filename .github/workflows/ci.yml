@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
 permissions:
-  contents: write
+  contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -13,20 +13,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Bootstrap dependency graph
-        run: npm install --ignore-scripts
-      - name: Commit generated lockfile once
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: |
-          if git diff --quiet -- package-lock.json && git ls-files --error-unmatch package-lock.json >/dev/null 2>&1; then
-            echo "Lockfile already tracked; no bootstrap commit needed."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package-lock.json
-          git commit -m "build: commit reproducible npm lockfile"
-          git push origin HEAD:main
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
       - run: npm run verify:foundation
       - run: npm run check:secrets
       - run: npm run check:product-gate
