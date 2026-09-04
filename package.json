@@ -1,0 +1,29 @@
+{
+  "name": "nivedge",
+  "version": "0.5.0",
+  "private": true,
+  "engines": {"node": ">=22.0.0"},
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "verify:foundation": "node scripts/verify-foundation.mjs",
+    "check:secrets": "node scripts/check-no-secrets.mjs",
+    "check:product-gate": "node scripts/check-product-gate.mjs",
+    "verify": "npm run verify:foundation && npm run check:secrets && npm run check:product-gate"
+  },
+  "dependencies": {
+    "@supabase/ssr": "0.12.5",
+    "@supabase/supabase-js": "2.112.4",
+    "next": "16.3.4",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  },
+  "devDependencies": {
+    "@types/node": "26.4.1",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.7",
+    "typescript": "7.0.2"
+  }
+}
