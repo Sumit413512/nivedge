@@ -3,29 +3,29 @@ import { readFileSync } from "node:fs";
 const status = readFileSync("PROJECT_STATUS.md", "utf8");
 const productGate = readFileSync("docs/01-product/00_PRODUCT_DEFINITION_GATE.md", "utf8");
 
-const authoritativePrefix =
-  "Nivedge is an India-first, broker-connected trading intelligence and expert marketplace";
+const authoritativeDefinition =
+  "Nivedge is an India-first, broker-connected trading intelligence and expert marketplace that verifies real trade performance from broker execution data and enables traders to discover, compare, stress-test, paper-follow, and selectively execute evidence-backed trading opportunities through their own broker accounts.";
 
 const checks = [
   {
-    ok: status.includes(authoritativePrefix),
-    message: "PROJECT_STATUS.md is missing the authoritative Nivedge product definition."
+    ok: productGate.includes(authoritativeDefinition),
+    message: "The canonical product-definition document is missing the authoritative Nivedge definition."
+  },
+  {
+    ok: /Status:\s*\*\*RESOLVED/i.test(productGate),
+    message: "The product-definition gate must remain explicitly RESOLVED."
   },
   {
     ok: /Gate 0[^\n]*PASS/i.test(status),
     message: "PROJECT_STATUS.md must mark Gate 0 as PASS."
   },
   {
-    ok: /Gate 1[^\n]*(IN PROGRESS|PASS)/i.test(status),
-    message: "PROJECT_STATUS.md must expose an active Gate 1 or later accepted state."
+    ok: /Gate 1[^\n]*(CONDITIONAL PASS|PASS|IN PROGRESS)/i.test(status),
+    message: "PROJECT_STATUS.md must retain the accepted Gate 1 state."
   },
   {
-    ok: productGate.includes(authoritativePrefix),
-    message: "The product-definition gate document is missing the authoritative definition."
-  },
-  {
-    ok: /Status:\s*\*\*RESOLVED/i.test(productGate),
-    message: "The product-definition gate must be explicitly RESOLVED."
+    ok: /Gate 2[^\n]*(PASS|IN PROGRESS)/i.test(status),
+    message: "PROJECT_STATUS.md must retain the Gate 2 state once design work begins."
   }
 ];
 
@@ -36,4 +36,4 @@ for (const check of checks) {
   }
 }
 
-console.log("Authoritative product definition and Gate 0/1 state verified.");
+console.log("Canonical product definition and project gate progression verified.");
