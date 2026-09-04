@@ -26,6 +26,7 @@ export class MfaOperationError extends Error {
     | "enroll"
     | "challenge"
     | "verify"
+    | "unenroll"
     | "list_factors"
     | "assurance_level";
 
@@ -44,9 +45,7 @@ function requireIdentifier(value: string, name: string): string {
 
 function requireTotpCode(value: string): string {
   const normalized = value.trim();
-  if (!/^\d{6}$/.test(normalized)) {
-    throw new TypeError("TOTP code must contain exactly 6 digits.");
-  }
+  if (!/^\d{6}$/.test(normalized)) throw new TypeError("TOTP code must contain exactly 6 digits.");
   return normalized;
 }
 
@@ -59,79 +58,44 @@ function normalizeAssuranceLevel(value: unknown): "aal1" | "aal2" | null {
  * `secret`, `uri` and `qrCode` must stay in transient UI memory only: never log,
  * persist, add to analytics, or send to Nivedge application tables.
  */
-export async function beginTotpEnrollment(
-  friendlyName = "Nivedge authenticator"
-): Promise<TotpEnrollmentMaterial> {
+export async function beginTotpEnrollment(friendlyName = "Nivedge authenticator"): Promise<TotpEnrollmentMaterial> {
   const supabase = createSupabaseBrowserClient();
-  const { data, error } = await supabase.auth.mfa.enroll({
-    factorType: "totp",
-    friendlyName: friendlyName.trim() || "Nivedge authenticator"
-  });
-
+  const { data, error } = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: friendlyName.trim() || "Nivedge authenticator" });
   if (error) throw new MfaOperationError("enroll", error);
-
-  return {
-    factorId: data.id,
-    friendlyName: data.friendly_name ?? undefined,
-    qrCode: data.totp.qr_code,
-    secret: data.totp.secret,
-    uri: data.totp.uri
-  };
+  return { factorId: data.id, friendlyName: data.friendly_name ?? undefined, qrCode: data.totp.qr_code, secret: data.totp.secret, uri: data.totp.uri };
 }
 
 export async function createTotpChallenge(factorId: string): Promise<string> {
   const supabase = createSupabaseBrowserClient();
-  const { data, error } = await supabase.auth.mfa.challenge({
-    factorId: requireIdentifier(factorId, "factorId")
-  });
-
+  const { data, error } = await supabase.auth.mfa.challenge({ factorId: requireIdentifier(factorId, "factorId") });
   if (error) throw new MfaOperationError("challenge", error);
   return data.id;
 }
 
-/**
- * A successful verification causes Supabase Auth to promote/refresh the current
- * session. Sensitive Nivedge actions still re-check signed AAL/AMR server-side;
- * this client result is never itself authorization evidence.
- */
-export async function verifyTotpChallenge(input: {
-  factorId: string;
-  challengeId: string;
-  code: string;
-}): Promise<void> {
+/** A successful client verification is never itself Nivedge authorization evidence. */
+export async function verifyTotpChallenge(input: { factorId: string; challengeId: string; code: string }): Promise<void> {
   const supabase = createSupabaseBrowserClient();
-  const { error } = await supabase.auth.mfa.verify({
-    factorId: requireIdentifier(input.factorId, "factorId"),
-    challengeId: requireIdentifier(input.challengeId, "challengeId"),
-    code: requireTotpCode(input.code)
-  });
-
+  const { error } = await supabase.auth.mfa.verify({ factorId: requireIdentifier(input.factorId, "factorId"), challengeId: requireIdentifier(input.challengeId, "challengeId"), code: requireTotpCode(input.code) });
   if (error) throw new MfaOperationError("verify", error);
+}
+
+/** Factor removal belongs to an authenticated security-management flow and requires explicit UI confirmation. */
+export async function unenrollTotpFactor(factorId: string): Promise<void> {
+  const supabase = createSupabaseBrowserClient();
+  const { error } = await supabase.auth.mfa.unenroll({ factorId: requireIdentifier(factorId, "factorId") });
+  if (error) throw new MfaOperationError("unenroll", error);
 }
 
 export async function listVerifiedTotpFactors(): Promise<readonly TotpFactorSummary[]> {
   const supabase = createSupabaseBrowserClient();
   const { data, error } = await supabase.auth.mfa.listFactors();
-
   if (error) throw new MfaOperationError("list_factors", error);
-
-  return data.totp
-    .filter((factor) => factor.status === "verified")
-    .map((factor) => ({
-      factorId: factor.id,
-      friendlyName: factor.friendly_name ?? undefined,
-      status: factor.status
-    }));
+  return data.totp.filter((factor) => factor.status === "verified").map((factor) => ({ factorId: factor.id, friendlyName: factor.friendly_name ?? undefined, status: factor.status }));
 }
 
 export async function getMfaAssuranceState(): Promise<MfaAssuranceState> {
   const supabase = createSupabaseBrowserClient();
   const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-
   if (error) throw new MfaOperationError("assurance_level", error);
-
-  return {
-    currentLevel: normalizeAssuranceLevel(data.currentLevel),
-    nextLevel: normalizeAssuranceLevel(data.nextLevel)
-  };
+  return { currentLevel: normalizeAssuranceLevel(data.currentLevel), nextLevel: normalizeAssuranceLevel(data.nextLevel) };
 }
