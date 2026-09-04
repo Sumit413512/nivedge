@@ -2,10 +2,16 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type AssuranceLevel = "aal1" | "aal2" | "unknown";
 
+export interface AuthenticationMethodReference {
+  method: string;
+  timestamp: number;
+}
+
 export interface VerifiedIdentity {
   userId: string;
   email?: string;
   assuranceLevel: AssuranceLevel;
+  authenticationMethods: readonly AuthenticationMethodReference[];
   appMetadata: Readonly<Record<string, unknown>>;
 }
 
@@ -13,6 +19,27 @@ function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : {};
+}
+
+function parseAuthenticationMethods(value: unknown): AuthenticationMethodReference[] {
+  if (!Array.isArray(value)) return [];
+
+  return value.flatMap((entry) => {
+    const record = asRecord(entry);
+    const method = record.method;
+    const timestamp = record.timestamp;
+
+    if (
+      typeof method !== "string" ||
+      typeof timestamp !== "number" ||
+      !Number.isFinite(timestamp) ||
+      timestamp < 0
+    ) {
+      return [];
+    }
+
+    return [{ method, timestamp }];
+  });
 }
 
 /**
@@ -32,6 +59,7 @@ export async function getVerifiedIdentity(): Promise<VerifiedIdentity | null> {
     userId: String(claims.sub),
     email: typeof claims.email === "string" ? claims.email : undefined,
     assuranceLevel: aal === "aal1" || aal === "aal2" ? aal : "unknown",
+    authenticationMethods: parseAuthenticationMethods(claims.amr),
     appMetadata: asRecord(claims.app_metadata)
   };
 }
