@@ -22,6 +22,7 @@ const stress = read("src/components/trust/stress-scenario-table.tsx");
 const compliance = read("src/components/trust/compliance-status-panel.tsx");
 const audit = read("src/components/trust/audit-event-timeline.tsx");
 const expertsPage = read("src/app/experts/page.tsx");
+const opportunitiesPage = read("src/app/opportunities/page.tsx");
 
 for (const label of ["Broker reconciled", "Regulatory verification", "Paper evidence", "Simulation / backtest", "Insufficient evidence"]) {
   assert(evidenceTag.includes(label), `EvidenceTag missing qualified label: ${label}`);
@@ -61,9 +62,15 @@ for (const kind of ["regulatory", "broker", "paper", "simulation", "insufficient
 assert(expertsPage.includes("No expert profiles are published in this controlled directory state."), "Experts directory must preserve an explicit controlled empty state until eligible records exist.");
 assert(expertsPage.includes("These are admission controls, not ranking signals and not investment recommendations."), "Experts directory must distinguish admission controls from ranking/advice.");
 
-const combined = [evidenceTag, metric, risk, orderStatus, opportunityHeader, brokerCard, executionTicket, consentGate, registration, coverage, stress, compliance, audit, expertsPage].join("\n");
+assert(opportunitiesPage.includes("InMemoryPublishedOpportunityRepository"), "Opportunity feed must consume the controlled published-opportunity repository boundary.");
+assert(opportunitiesPage.includes("await repository.listPublished()"), "Opportunity feed must derive visible records from repository output rather than hard-coded calls.");
+assert(opportunitiesPage.includes("No published opportunities are available in the controlled read model."), "Opportunity feed must preserve a controlled empty state when there are no eligible records.");
+assert(opportunitiesPage.includes("Publishing an opportunity does not create, queue or submit a broker order."), "Opportunity publication must stay separate from execution.");
+assert(opportunitiesPage.includes("capability authorization") && opportunitiesPage.includes("explicit user confirmation"), "Opportunity screen must explain final live-execution authorization boundaries.");
+
+const combined = [evidenceTag, metric, risk, orderStatus, opportunityHeader, brokerCard, executionTicket, consentGate, registration, coverage, stress, compliance, audit, expertsPage, opportunitiesPage].join("\n");
 for (const banned of [/guaranteed return/i, /risk[- ]?free/i, /sure[- ]?shot/i, /SEBI verified/i]) {
   assert(!banned.test(combined), `Component source contains prohibited unsupported claim ${banned}.`);
 }
 
-console.log("Design component checks passed: evidence, methodology, risk, registration, coverage, stress, compliance, audit, consent, execution and controlled experts-directory semantics are intact.");
+console.log("Design component checks passed: evidence, methodology, risk, registration, coverage, stress, compliance, audit, consent, execution and controlled marketplace page semantics are intact.");

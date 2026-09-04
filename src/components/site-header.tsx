@@ -2,6 +2,7 @@ import Link from "next/link";
 
 const navItems = [
   ["Experts", "/experts"],
+  ["Opportunities", "/opportunities"],
   ["Verification", "/verification"],
   ["Methodology", "/methodology"],
   ["Security", "/security"]

@@ -1,0 +1,221 @@
+.hero {
+  max-width: 1160px;
+}
+
+.contractSection {
+  display: grid;
+  grid-template-columns: minmax(250px, .72fr) minmax(0, 1.28fr);
+  gap: clamp(44px, 8vw, 112px);
+  padding-block: clamp(72px, 9vw, 122px);
+  border-top: 1px solid var(--line-strong);
+}
+
+.sectionIntro h2,
+.feedHead h2 {
+  margin: 14px 0 0;
+  max-width: 18ch;
+  font-size: clamp(1.8rem, 3.4vw, 3.5rem);
+  line-height: 1.02;
+  letter-spacing: -.05em;
+  font-weight: 610;
+  text-wrap: balance;
+}
+
+.sectionIntro > p:last-child {
+  max-width: 50ch;
+  margin: 20px 0 0;
+  color: var(--ink-soft);
+  font-size: .9rem;
+  line-height: 1.6;
+}
+
+.contractList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line-strong);
+}
+
+.contractList li {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: 22px;
+  padding: 24px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.index {
+  color: var(--muted);
+  font: 700 .7rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.contractList h3 {
+  margin: 0;
+  font-size: 1rem;
+  letter-spacing: -.02em;
+}
+
+.contractList p {
+  margin: 7px 0 0;
+  max-width: 70ch;
+  color: var(--ink-soft);
+  font-size: .84rem;
+  line-height: 1.55;
+}
+
+.feedSection {
+  padding-block: clamp(30px, 5vw, 72px) clamp(88px, 10vw, 138px);
+}
+
+.feedHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 36px;
+  padding-bottom: 34px;
+}
+
+.feedState {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 0;
+  color: var(--muted);
+}
+
+.feedState strong {
+  color: var(--ink);
+  font-size: 2.25rem;
+  line-height: 1;
+  letter-spacing: -.05em;
+}
+
+.feedState span {
+  font: 700 .7rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+
+.opportunityList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  border: 1px solid var(--line);
+  background: var(--line);
+}
+
+.opportunityList > li {
+  background: var(--panel);
+}
+
+.opportunityTopline {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font: 680 .66rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+
+.opportunityBody {
+  padding: 24px 20px;
+}
+
+.opportunityBody h3 {
+  margin: 0 0 24px;
+  font-size: 1.7rem;
+  letter-spacing: -.045em;
+}
+
+.opportunityBody dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin: 0;
+}
+
+.opportunityBody dl > div {
+  display: grid;
+  gap: 5px;
+}
+
+.opportunityBody dt {
+  color: var(--muted);
+  font: 700 .66rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+
+.opportunityBody dd {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: .86rem;
+}
+
+.emptyFooter {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 24px;
+  padding: 16px;
+  border-top: 1px solid var(--line);
+  font-size: .85rem;
+}
+
+.emptyFooter a {
+  text-underline-offset: 4px;
+}
+
+.executionBoundary {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  gap: 30px;
+  padding: 28px 0;
+  border-block: 1px solid var(--line-strong);
+}
+
+.executionBoundary > p:last-child {
+  margin: 0;
+  max-width: 76ch;
+  color: var(--ink-soft);
+  font-size: .9rem;
+  line-height: 1.62;
+}
+
+@media (max-width: 850px) {
+  .contractSection,
+  .executionBoundary {
+    grid-template-columns: 1fr;
+  }
+
+  .opportunityList {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .contractList li {
+    grid-template-columns: 38px 1fr;
+    gap: 14px;
+  }
+
+  .feedHead {
+    align-items: start;
+    flex-direction: column;
+  }
+
+  .opportunityBody dl {
+    grid-template-columns: 1fr;
+  }
+
+  .emptyFooter {
+    justify-content: flex-start;
+  }
+}
