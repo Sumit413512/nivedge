@@ -1,19 +1,22 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { getSupabasePublicConfig } from "@/lib/config/env";
 
 export async function createSupabaseServerClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) throw new Error("Supabase server configuration is not set.");
+  const { url, publishableKey } = getSupabasePublicConfig();
   const cookieStore = await cookies();
-  return createServerClient(url, key, {
+
+  return createServerClient(url, publishableKey, {
     cookies: {
-      getAll() { return cookieStore.getAll(); },
-      setAll(cookiesToSet) {
+      getAll() {
+        return cookieStore.getAll();
+      },
+      setAll(cookiesToSet, _headers) {
         try {
           cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
         } catch {
-          // Session refresh belongs in proxy.ts once authentication is approved.
+          // Server Components cannot write cookies. Once auth is approved,
+          // proxy.ts will own session refresh and response cache headers.
         }
       }
     }
