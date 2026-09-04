@@ -21,3 +21,5 @@ jobs:
       - run: npm run check:product-gate
       - run: npm run typecheck
       - run: npm run build
+      - name: Production runtime smoke test
+        run: npm run smoke:foundation

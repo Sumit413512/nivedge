@@ -9,6 +9,7 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "verify:foundation": "node scripts/verify-foundation.mjs",
+    "smoke:foundation": "node scripts/smoke-foundation.mjs",
     "check:secrets": "node scripts/check-no-secrets.mjs",
     "check:product-gate": "node scripts/check-product-gate.mjs",
     "verify": "npm run verify:foundation && npm run check:secrets && npm run check:product-gate"
