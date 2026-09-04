@@ -22,10 +22,11 @@ Date: 2026-09-04
 - Supabase SSR request-scoped session refresh and verified `getClaims()` identity boundary.
 - Signed AAL/AMR identity evidence is preserved for authorization decisions.
 - TOTP/AAL2 step-up policy is frozen for high-risk MVP actions; live execution confirmation requires TOTP within 5 minutes.
-- Server-controlled capability primitives for sensitive business actions.
+- Capability authorization now has a deny-all safe default and a server orchestrator that resolves resource authorization before step-up prompting.
 - Repository interfaces plus empty-by-default expert/opportunity/evidence read-model foundation.
 - CI invariants prevent synthetic marketplace evidence from becoming production truth.
 - M001 source contract is CI-guarded for exact tranche scope, RLS, least privilege, consent immutability and public/private separation.
+- M001 now has a machine-readable positive/negative RLS test specification covering all seven tranche resources. It is intentionally not marked executed until a non-production database exists.
 
 ## M001 promotion state
 Core identity/legal/expert-compliance SQL remains draft-only. Read-only inspection of the assigned Supabase project found zero application migrations and zero application tables in `public`, `private` or `audit`; baseline security and performance advisors returned no findings. Production remains untouched.

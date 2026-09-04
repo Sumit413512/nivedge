@@ -1,0 +1,47 @@
+[
+  {"id":"PROF-ANON-READ","resource":"profiles","actor":"anon","operation":"select","expected":"deny","basis":"profiles are private to the authenticated owner"},
+  {"id":"PROF-OWNER-READ","resource":"profiles","actor":"owner","operation":"select","expected":"allow","basis":"owner may read own profile"},
+  {"id":"PROF-CROSS-READ","resource":"profiles","actor":"cross_user","operation":"select","expected":"deny","basis":"cross-user profile reads are prohibited"},
+  {"id":"PROF-OWNER-INSERT","resource":"profiles","actor":"owner","operation":"insert","expected":"allow","basis":"owner may create own profile with allowed columns"},
+  {"id":"PROF-CROSS-INSERT","resource":"profiles","actor":"cross_user","operation":"insert","expected":"deny","basis":"profile id must equal auth.uid"},
+  {"id":"PROF-OWNER-UPDATE","resource":"profiles","actor":"owner","operation":"update_display_name","expected":"allow","basis":"owner may update display_name only"},
+  {"id":"PROF-CROSS-UPDATE","resource":"profiles","actor":"cross_user","operation":"update_display_name","expected":"deny","basis":"cross-user update is prohibited"},
+  {"id":"PROF-OWNER-DELETE","resource":"profiles","actor":"owner","operation":"delete","expected":"deny","basis":"authenticated role has no delete grant"},
+
+  {"id":"MEM-ANON-READ","resource":"organization_memberships","actor":"anon","operation":"select","expected":"deny","basis":"membership data is not public"},
+  {"id":"MEM-OWNER-READ","resource":"organization_memberships","actor":"owner","operation":"select","expected":"allow","basis":"user may read memberships whose user_id is auth.uid"},
+  {"id":"MEM-CROSS-READ","resource":"organization_memberships","actor":"cross_user","operation":"select","expected":"deny","basis":"other users memberships are hidden"},
+  {"id":"MEM-AUTH-WRITE","resource":"organization_memberships","actor":"authenticated","operation":"insert_update_delete","expected":"deny","basis":"membership mutation remains a server-controlled path"},
+
+  {"id":"ORG-ANON-READ","resource":"organizations","actor":"anon","operation":"select","expected":"deny","basis":"organization envelope is not public in M001"},
+  {"id":"ORG-MEMBER-READ","resource":"organizations","actor":"organization_member","operation":"select","expected":"allow","basis":"member may read organization joined through membership"},
+  {"id":"ORG-NONMEMBER-READ","resource":"organizations","actor":"authenticated_nonmember","operation":"select","expected":"deny","basis":"nonmember has no organization visibility"},
+  {"id":"ORG-AUTH-WRITE","resource":"organizations","actor":"authenticated","operation":"insert_update_delete","expected":"deny","basis":"organization mutation is not exposed directly in M001"},
+
+  {"id":"EXP-ANON-READ","resource":"expert_profiles","actor":"anon","operation":"select","expected":"deny","basis":"internal expert profile is not the public directory"},
+  {"id":"EXP-MEMBER-READ","resource":"expert_profiles","actor":"organization_member","operation":"select","expected":"allow","basis":"member may read own organization internal expert profile"},
+  {"id":"EXP-NONMEMBER-READ","resource":"expert_profiles","actor":"authenticated_nonmember","operation":"select","expected":"deny","basis":"other organizations internal expert data is private"},
+  {"id":"EXP-AUTH-WRITE","resource":"expert_profiles","actor":"authenticated","operation":"insert_update_delete","expected":"deny","basis":"expert compliance mutation is server controlled"},
+
+  {"id":"REG-ANON-READ","resource":"regulatory_registrations","actor":"anon","operation":"select","expected":"deny","basis":"raw regulatory source is internal"},
+  {"id":"REG-MEMBER-READ","resource":"regulatory_registrations","actor":"organization_member","operation":"select","expected":"allow","basis":"member may read registration source for own expert organization"},
+  {"id":"REG-NONMEMBER-READ","resource":"regulatory_registrations","actor":"authenticated_nonmember","operation":"select","expected":"deny","basis":"other organizations regulatory source is private"},
+  {"id":"REG-AUTH-WRITE","resource":"regulatory_registrations","actor":"authenticated","operation":"insert_update_delete","expected":"deny","basis":"verification state changes require controlled server workflow"},
+
+  {"id":"TERMS-ANON-ACTIVE","resource":"terms_versions","actor":"anon","operation":"select_active_effective","expected":"allow","basis":"active effective legal text is readable before sign-in"},
+  {"id":"TERMS-ANON-DRAFT","resource":"terms_versions","actor":"anon","operation":"select_draft","expected":"deny","basis":"draft legal text is not public"},
+  {"id":"TERMS-ANON-FUTURE","resource":"terms_versions","actor":"anon","operation":"select_future_active","expected":"deny","basis":"active status alone is insufficient before effective_at"},
+  {"id":"TERMS-AUTH-ACTIVE","resource":"terms_versions","actor":"authenticated","operation":"select_active_effective","expected":"allow","basis":"authenticated users can read current active legal text"},
+  {"id":"TERMS-AUTH-WRITE","resource":"terms_versions","actor":"authenticated","operation":"insert_update_delete","expected":"deny","basis":"legal version authoring is server controlled"},
+
+  {"id":"CONS-ANON-READ","resource":"user_consents","actor":"anon","operation":"select","expected":"deny","basis":"consent evidence is private"},
+  {"id":"CONS-OWNER-READ","resource":"user_consents","actor":"owner","operation":"select","expected":"allow","basis":"owner may read own consent evidence"},
+  {"id":"CONS-CROSS-READ","resource":"user_consents","actor":"cross_user","operation":"select","expected":"deny","basis":"cross-user consent history is private"},
+  {"id":"CONS-OWNER-ACTIVE-INSERT","resource":"user_consents","actor":"owner","operation":"insert_active_effective","expected":"allow","basis":"owner may append acceptance for an active effective terms version"},
+  {"id":"CONS-CROSS-INSERT","resource":"user_consents","actor":"cross_user","operation":"insert_for_other_user","expected":"deny","basis":"user_id must equal auth.uid"},
+  {"id":"CONS-DRAFT-INSERT","resource":"user_consents","actor":"owner","operation":"insert_draft_terms","expected":"deny","basis":"draft terms cannot receive user consent"},
+  {"id":"CONS-FUTURE-INSERT","resource":"user_consents","actor":"owner","operation":"insert_future_terms","expected":"deny","basis":"future-not-effective terms cannot receive consent"},
+  {"id":"CONS-DUPLICATE-INSERT","resource":"user_consents","actor":"owner","operation":"insert_duplicate_terms","expected":"deny","basis":"unique user_id terms_version_id prevents duplicate evidence rows"},
+  {"id":"CONS-OWNER-UPDATE","resource":"user_consents","actor":"owner","operation":"update","expected":"deny","basis":"consent evidence is append-only"},
+  {"id":"CONS-OWNER-DELETE","resource":"user_consents","actor":"owner","operation":"delete","expected":"deny","basis":"consent evidence is append-only"}
+]
