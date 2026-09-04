@@ -17,13 +17,14 @@ const authContext = read("src/modules/identity/auth-context.ts");
 const capabilities = read("src/modules/identity/capabilities.ts");
 const stepUp = read("src/modules/identity/step-up-policy.ts");
 const authorization = read("src/modules/identity/authorization.ts");
+const totpClient = read("src/modules/identity/totp-mfa-client.ts");
 
 assert(supabaseProxy.includes("auth.getClaims()"), "Supabase proxy must verify claims during session refresh.");
 assert(authContext.includes("auth.getClaims()"), "Server identity resolver must verify claims.");
 assert(!supabaseProxy.includes("auth.getSession()"), "Proxy must not trust getSession() for identity.");
 assert(!authContext.includes("auth.getSession()"), "Server identity resolver must not trust getSession().");
 assert(/private, no-store/.test(supabaseProxy), "Auth/session responses must be private and non-cacheable.");
-assert(!/SUPABASE_(SECRET|SERVICE_ROLE)/.test(supabaseProxy + authContext + stepUp + authorization), "Auth foundation must not depend on privileged Supabase keys.");
+assert(!/SUPABASE_(SECRET|SERVICE_ROLE)/.test(supabaseProxy + authContext + stepUp + authorization + totpClient), "Auth foundation must not depend on privileged Supabase keys.");
 for (const prefix of ["/app/", "/account/", "/settings/", "/broker/", "/paper/", "/execution/", "/expert/", "/admin/"]) {
   assert(rootProxy.includes(prefix), `Proxy matcher is missing protected surface ${prefix}`);
 }
@@ -63,4 +64,14 @@ assert(
 );
 assert(!/user_metadata/i.test(authorization), "Authorization orchestrator must not trust editable user metadata.");
 
-console.log("Auth foundation checks passed: verified claims, deny-by-default capability resolution, AMR/AAL2 TOTP step-up, private cache policy and protected matchers are intact.");
+for (const operation of ["mfa.enroll", "mfa.challenge", "mfa.verify", "mfa.listFactors", "mfa.getAuthenticatorAssuranceLevel"]) {
+  assert(totpClient.includes(operation), `TOTP client is missing ${operation}.`);
+}
+assert(/factorType:\s*"totp"/.test(totpClient), "TOTP enrollment must not drift to another factor type.");
+assert(/\^\\d\{6\}\$/.test(totpClient), "TOTP client must normalize a six-digit verifier code before submission.");
+for (const forbidden of ["console.", "localStorage", "sessionStorage", "service_role", "sb_secret_"]) {
+  assert(!totpClient.includes(forbidden), `TOTP enrollment material must not use forbidden sink ${forbidden}.`);
+}
+assert(/client result is never itself authorization evidence/i.test(totpClient), "TOTP verification must retain the server-authorization boundary comment.");
+
+console.log("Auth foundation checks passed: verified claims, default-deny capability resolution, TOTP enrollment boundary, AMR/AAL2 step-up and protected session handling are intact.");

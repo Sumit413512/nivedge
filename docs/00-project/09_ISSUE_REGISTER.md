@@ -9,6 +9,7 @@ Last updated: 2026-09-04
 | ISS-003 | #3 | Medium | CLOSED | Reproducible npm lockfile committed; CI uses deterministic `npm ci`. |
 | ISS-006 | #6 | High / Production-blocking | OPEN | SEBI operating model, platform regulatory status, performance-claim policy and execution agency require qualified legal/compliance sign-off. |
 | ISS-007 | #7 | High / Production-blocking | OPEN | Production broker agreements, market-data entitlement and Vercel live-access authorization remain external dependencies. |
+| ISS-008 | #8 | Medium / Supply-chain hardening | OPEN | `main` is unprotected; GitHub reports private-repository rulesets require plan upgrade or public visibility. Keep repo private and compensate with CI until plan supports protection. |
 
 ## ISS-001 resolution
 - Authoritative Nivedge product definition received 2026-09-04.
@@ -17,8 +18,7 @@ Last updated: 2026-09-04
 
 ## ISS-002 root cause
 - GitHub Vercel deployment status is successful.
-- Vercel API returns HTTP 403 for scope `skj1200519-gmailcoms-projects` / team `team_kvt31mD1zHepHjaaB2b0uyAR`.
-- Vercel requires re-authentication/credentials with access to that scope.
+- Direct Vercel connector live fetch/team discovery is currently not authorized for the deployment scope.
 - This blocks real browser, console/network, runtime-log and screenshot acceptance; it is not evidence of a source build failure.
 
 ## ISS-003 resolution
@@ -31,6 +31,12 @@ Last updated: 2026-09-04
 - No discretionary/expert-controlled trade execution.
 - MVP live orders require explicit user confirmation.
 - Broker-derived evidence is not labelled as PaRRVA/SEBI performance verification.
+
+## ISS-008 current control
+- GitHub branch inspection reports `main` as unprotected.
+- Repository-ruleset discovery returned a plan limitation for the current private repository.
+- Nivedge must not be made public merely to gain this control.
+- Until repository protection is available, every mainline change retains deterministic CI, secret scanning, migration change control, domain/auth invariants, TypeScript, production build and runtime smoke checks.
 
 ## Gmail operations evidence
 - `Nivedge` Gmail label exists and contains the matching project notification found during audit.
