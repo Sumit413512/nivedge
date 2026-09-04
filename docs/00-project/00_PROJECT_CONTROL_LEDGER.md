@@ -5,43 +5,30 @@ Last updated: 2026-09-04 (Asia/Kolkata)
 | Field | Current state |
 |---|---|
 | Project | Nivedge |
-| Current Phase | Gate 2 — Design Direction |
-| Current Iteration | 0.8.0 — product specification accepted conditionally; design completion |
-| Classification | India-first broker-connected trading intelligence / regulated expert marketplace |
-| Authoritative Purpose | Verify execution-derived evidence and let traders discover, compare, stress-test, paper-follow and selectively execute opportunities through their own brokers |
-| Primary Users | Traders; permitted/regulated experts/research entities; internal compliance/ops |
+| Current Phase | Gate 3 — Architecture Review |
+| Current Iteration | 0.9.0 — design direction accepted |
+| Product | India-first broker-connected trading intelligence / expert marketplace |
 | Gate 0 | PASS |
-| Gate 1 | CONDITIONAL PASS — external legal/broker conditions carried forward |
-| Gate 2 | IN PROGRESS |
+| Gate 1 | CONDITIONAL PASS — legal/broker conditions carried |
+| Gate 2 | PASS |
+| Gate 3 | IN PROGRESS |
 | Repository | Private `Sumit413512/nivedge`, `main` |
-| CI | Deterministic `npm ci`; product/secret/Supabase change-control/type/build/runtime smoke checks |
-| Deployment | Vercel only; Git deployment statuses success |
-| Live Vercel QA | BLOCKED by connector authorization to team scope |
-| Database/Auth | Supabase project assigned/healthy; product DDL remains draft-only and unapplied |
-| Email | Gmail human/business ops; transactional provider/sender domain TBD |
-| Cloudflare | Explicitly excluded |
-| Logo | Official asset not supplied; temporary text wordmark only |
-| Live execution policy | Explicit user confirmation per live order in MVP; no discretionary auto-follow |
-| Evidence policy | Broker provenance, paper/simulation and regulatory verification are distinct layers |
-| Custody | Nivedge does not hold client trading funds/securities under current charter |
+| Deployment | Vercel only; Cloudflare excluded |
+| Live Vercel QA | BLOCKED by connector team-scope authorization |
+| Supabase | Assigned healthy project; product SQL remains draft-only/unapplied |
+| Gmail | Human/business ops; transactional provider TBD |
+| Logo | User will supply official asset later; temporary text wordmark |
+| Execution policy | Explicit user confirmation per live order in MVP; no discretionary auto-follow |
+| Evidence policy | Broker, paper/simulation and regulatory verification remain distinct |
 
-## Open high-risk decisions
-1. Final Indian legal entity/SEBI operating and registration model.
-2. Classification of Nivedge rankings/intelligence and expert publication rules.
-3. Production broker approvals and detailed execution/API/algo obligations.
-4. Market-data entitlement and redistribution rights.
-5. Final regulated fee/subscription flow.
-6. Auth/MFA choices and production transactional email provider.
+## Gate-3 review focus
+- freeze modular system boundaries without overcommitting to unresolved provider contracts;
+- validate data model, authz, broker token isolation, opportunity/evidence immutability and execution reconciliation;
+- define migration sequence and test strategy before promoting SQL;
+- determine which architecture decisions can PASS despite external legal/broker conditions and which implementation remains blocked.
 
-## Active external issues
-- #2 Vercel live production inspection scope.
-- #6 SEBI legal operating model/execution boundary.
-- #7 Broker agreements, market data and Vercel integration scope.
+## External production blockers
+GitHub issues #2, #6 and #7: Vercel live access, Indian legal operating model, broker/market-data approvals.
 
-## Change-control rules
-- No secret exposure.
-- No production DDL until migration gate advances after review/testing.
-- No live broker execution until legal/provider prerequisites pass.
-- No fake expert/performance/testimonial data.
-- No 'SEBI/PaRRVA verified' claim without actual qualifying verification.
-- No final completion without live production evidence and post-deploy repair/regression cycle.
+## Permanent controls
+No secret exposure; no fake proof; no product DDL until migration gate; no live broker orders until approved legal/provider path; no final completion without live production evidence.
