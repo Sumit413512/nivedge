@@ -21,6 +21,7 @@ const coverage = read("src/components/trust/evidence-coverage.tsx");
 const stress = read("src/components/trust/stress-scenario-table.tsx");
 const compliance = read("src/components/trust/compliance-status-panel.tsx");
 const audit = read("src/components/trust/audit-event-timeline.tsx");
+const expertsPage = read("src/app/experts/page.tsx");
 
 for (const label of ["Broker reconciled", "Regulatory verification", "Paper evidence", "Simulation / backtest", "Insufficient evidence"]) {
   assert(evidenceTag.includes(label), `EvidenceTag missing qualified label: ${label}`);
@@ -53,9 +54,16 @@ for (const field of ["actorLabel", "action", "resourceLabel", "timestamp"]) {
 }
 assert(audit.includes("<time") && audit.includes("dateTime="), "Audit event timestamps must use semantic time markup.");
 
-const combined = [evidenceTag, metric, risk, orderStatus, opportunityHeader, brokerCard, executionTicket, consentGate, registration, coverage, stress, compliance, audit].join("\n");
+assert(expertsPage.includes("EvidenceTag"), "Experts directory must use the qualified evidence language component rather than inventing badges.");
+for (const kind of ["regulatory", "broker", "paper", "simulation", "insufficient"]) {
+  assert(expertsPage.includes(`kind=\"${kind}\"`), `Experts directory evidence legend missing ${kind}.`);
+}
+assert(expertsPage.includes("No expert profiles are published in this controlled directory state."), "Experts directory must preserve an explicit controlled empty state until eligible records exist.");
+assert(expertsPage.includes("These are admission controls, not ranking signals and not investment recommendations."), "Experts directory must distinguish admission controls from ranking/advice.");
+
+const combined = [evidenceTag, metric, risk, orderStatus, opportunityHeader, brokerCard, executionTicket, consentGate, registration, coverage, stress, compliance, audit, expertsPage].join("\n");
 for (const banned of [/guaranteed return/i, /risk[- ]?free/i, /sure[- ]?shot/i, /SEBI verified/i]) {
   assert(!banned.test(combined), `Component source contains prohibited unsupported claim ${banned}.`);
 }
 
-console.log("Design component checks passed: evidence, methodology, risk, registration, coverage, stress, compliance, audit, consent and execution controls are intact.");
+console.log("Design component checks passed: evidence, methodology, risk, registration, coverage, stress, compliance, audit, consent, execution and controlled experts-directory semantics are intact.");
