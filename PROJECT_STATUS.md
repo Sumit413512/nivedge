@@ -1,24 +1,23 @@
 # Nivedge Project Status
 
-Version: 0.5 pre-product foundation
+Version: 0.6 Phase-0 control reconciliation
 Date: 2026-09-04
 
-## Completed
-- Master operating constitution structurally processed.
-- Phase 0 control documents and traceability baseline created.
-- Product-neutral Next.js/React/TypeScript foundation created.
-- Supabase browser/server integration boundaries prepared.
-- Existing Supabase project `cnpsvfpcxbrygynihlxs` (`Sumit413512's Project`) explicitly designated as the Nivedge backend project.
-- Supabase baseline audit confirms 0 public tables, 0 auth users, 0 storage buckets, 0 storage objects, 0 public functions, and 0 public RLS policies at designation time.
-- Environment, security-header, health-check, accessibility, performance, CI, release, rollback, and observability baselines documented.
-- GitHub connection verified for account `Sumit413512`.
-- Private GitHub repository `Sumit413512/nivedge` is established on `main` with admin/push access.
-- GitHub CI run #2 passes dependency install, foundation verification, secret scan, product-gate enforcement, TypeScript checking, and the Next.js production build.
-- Vercel-only deployment architecture accepted; Cloudflare removed from active architecture.
-- Gmail connection verified; no mail mutation performed.
+## Verified
+- 1,000,000-line master constitution fully processed and integrity-hashed.
+- Private GitHub repo `Sumit413512/nivedge` active on `main` with admin/push access.
+- Latest pre-pack GitHub CI run (#8) passed for commit `52bbdb6b732b0d9c3cbf08cd62ca6f5a0bfa3ffc`.
+- Vercel Git status reports a successful deployment; production alias supplied as `https://nivedge.vercel.app/`.
+- Supabase project `cnpsvfpcxbrygynihlxs` assigned to Nivedge and ACTIVE_HEALTHY.
+- Supabase baseline is empty: no public tables, migrations, Edge Functions, development branches; security/performance advisors clean.
+- Gmail connected; no email mutation performed.
+- Cloudflare excluded from active architecture by later user decision.
 
-## Not completed / not claimed
-- Product definition, PRD, personas, workflows, feature set, final IA/UI, data model, auth flows, migrations, transactional email, verified Vercel project metadata, custom domain, live screenshots, or final logo.
+## Blocked / not claimed
+- Gate 0: product purpose, primary users/JTBD, business/user objectives, geography, monetization and compliance are not defined by authoritative evidence.
+- Vercel live browser verification is blocked by 403; no live screenshot/console/network acceptance is claimed.
+- Product-specific PRD/IA/schema/auth/API/UI remains gated.
+- Final logo not supplied.
 
-## Gate state
-Gate 0 remains FAIL because the authoritative product definition is blocked/unknown: product purpose and primary user are still absent. The Supabase project is now assigned, but product-specific schema changes remain gated until the product definition is authoritative.
+## Next safe work
+Resolve the authoritative product-definition statement and Vercel 403 access. Then immediately complete Gate 0, Gate 1 PRD/research, detailed Figma/IA, architecture freeze and Supabase schema/auth design.

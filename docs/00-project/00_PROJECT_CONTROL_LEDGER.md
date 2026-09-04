@@ -1,55 +1,49 @@
 # Nivedge Project Control Ledger
 
-Last updated: 2026-09-04 19:05 (Asia/Kolkata)
+Last updated: 2026-09-04 (Asia/Kolkata)
 
 | Field | Current state |
 |---|---|
 | Project | Nivedge |
 | Mode | Main Build Chat |
-| Current Phase | Phase 0 — Project Discovery + product-neutral engineering foundation |
-| Current Iteration | 0.5 — GitHub remote establishment + Vercel readiness |
-| Project Classification | PROVISIONAL GREENFIELD — pending authoritative product-purpose confirmation |
-| Repository | GitHub repository `Sumit413512/nivedge` exists, is private, and is connected with admin/push access. Initial remote commit established on `main`. |
-| Default Branch | `main` locally and remotely |
-| Framework | Next.js App Router baseline implemented; product architecture remains provisional until Gate 0 |
-| Package Manager | npm baseline; lockfile still pending successful dependency resolution |
-| Frontend | React + strict TypeScript foundation |
-| Backend | Next.js server boundaries + Supabase integration boundary; product services not defined |
-| Database | Supabase candidate; existing healthy project remains explicitly unassigned to Nivedge |
-| Auth | NOT DEFINED — no fabricated auth workflow |
-| File Storage | NOT DEFINED |
-| Email | Gmail connected for human/business correspondence; transactional provider not selected |
+| Current Phase | Phase 0 — Project Discovery and Existing-State Audit |
+| Current Iteration | 0.6 — cross-platform evidence reconciliation |
+| Project Classification | EXISTING ENGINEERING FOUNDATION + GREENFIELD PRODUCT DEFINITION |
+| Repository | Private `Sumit413512/nivedge`; admin/push access verified |
+| Default Branch | `main` |
+| Framework | Next.js 16.3.4 App Router baseline |
+| Package Manager | npm; committed lockfile still pending |
+| Frontend | React 19.2.8 + strict TypeScript 7.0.2 foundation |
+| Backend | Next.js server boundaries + Supabase integration boundary; product services not yet defined |
+| Database | Supabase project `cnpsvfpcxbrygynihlxs` assigned to Nivedge; public schema empty |
+| Auth | NOT DEFINED; Supabase auth has 0 users at audit time |
+| File Storage | NOT DEFINED; Supabase storage has 0 buckets/objects at audit time |
+| Email | Gmail connected for human/business operations; transactional sender/provider not selected |
 | Analytics | NOT DEFINED |
 | Error Tracking | NOT DEFINED |
-| Hosting | Vercel is the canonical deployment/hosting platform |
-| CDN/DNS | Vercel-native delivery/domain management baseline. Cloudflare removed from active architecture by user decision. |
-| Production Domain | NOT SELECTED / NOT PURCHASED |
-| Preview Domain | NOT ESTABLISHED |
-| Supabase Project | Existing healthy project discovered; remains unassigned and unmodified |
-| Vercel Project | NONE DISCOVERED |
-| Vercel Workspace | Connector reachable, but currently returns zero teams |
-| Cloudflare | OUT OF SCOPE for Nivedge deployment unless explicitly reintroduced by user |
-| Gmail/Email Identity | CONNECTED; not yet designated as Nivedge production sender |
-| Figma File | No direct Figma capability exposed; implementation-ready design specification path remains active |
+| Hosting | Vercel only |
+| CDN/DNS | Vercel-native; Cloudflare explicitly excluded by later user decision |
+| Production URL | `https://nivedge.vercel.app/` supplied by user |
+| Vercel Deployment | GitHub status reports SUCCESS for latest audited commit; direct Vercel connector inspection returns 403 |
+| Live Verification | BLOCKED — Vercel live fetch/protection returns 403; no false LIVE VERIFIED claim |
+| Supabase Project | ASSIGNED and ACTIVE_HEALTHY in `ap-southeast-1`, PostgreSQL 17.6 |
+| Figma File | No direct Figma capability exposed; Figma-ready specification maintained in repo |
 | Logo Status | NOT PROVIDED — temporary wordmark only |
-| Environment Status | Local foundation + GitHub CI verified; preview/staging/production not established |
-| Production Deployment Status | NOT STARTED |
-| Latest Live Verification | NOT APPLICABLE — no live Nivedge deployment exists |
-| Known High Issues | Product purpose / primary user / core jobs-to-be-done unknown; blocks Gate 0 completion |
-| Known Medium Issues | Vercel team absent; brand/name collision requires later legal/market review |
-| Open Decisions | Product definition; target users; domain; monetization; auth model; data model; transactional email provider |
-| Blocked Items | Product-specific PRD, IA, data schema, API model, auth model, product UI, migrations, production deployment |
+| Known Critical Issues | None proven |
+| Known High Issues | Authoritative product purpose/primary user/JTBD absent; blocks Gate 0 |
+| Known Medium Issues | Live Vercel inspection blocked by 403; Vercel connector team discovery broken; package lockfile not committed |
+| Open Decisions | Product definition, users, market/geography, monetization, compliance, page inventory, auth model, data model, transactional email, custom domain |
+| Blocked Items | Product-specific PRD, IA, schema, RLS policies, auth flows, product UI, product APIs, production acceptance |
 | Next Gate | Gate 0 — Discovery Complete |
 
 ## Binding decisions
-- Vercel is the sole deployment/hosting platform for the current Nivedge architecture.
-- Cloudflare is not part of deployment, CDN, or DNS planning unless the user explicitly reverses this decision.
-- Existing unrelated GitHub repositories must never be reused or overwritten for Nivedge.
-- Existing Supabase project must remain unmodified until explicitly designated for Nivedge.
-- No product claims, features, personas, database entities, or workflows may be invented to bypass Gate 0.
+- Vercel is the canonical hosting/deployment platform.
+- Cloudflare is superseded/out of scope unless explicitly reintroduced.
+- Supabase project `cnpsvfpcxbrygynihlxs` is the designated Nivedge backend project.
+- GitHub `Sumit413512/nivedge` is the source-control source of truth.
+- Gmail is not assumed to be a transactional-email backend.
+- No product facts, claims, personas, entities, workflows, or data model may be invented to bypass Gate 0.
+- No final logo work until the user supplies the official logo.
 
-## Ledger rules
-- No destructive or irreversible platform change before impact analysis, rollback plan, and verification plan.
-- No production-ready status without live production evidence.
-- No final logo work until the official logo is supplied.
-- All material assumptions remain explicitly provisional.
+## Evidence rules
+No destructive change without impact/rollback analysis. No ACCEPTED or LIVE VERIFIED state without direct evidence. Never expose secrets or environment-variable values.
