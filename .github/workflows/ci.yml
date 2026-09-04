@@ -20,6 +20,7 @@ jobs:
       - run: npm run check:secrets
       - run: npm run check:product-gate
       - run: npm run check:supabase-change-control
+      - run: npm run check:m001-draft
       - run: npm run check:domain-invariants
       - run: npm run check:documentation-set
       - run: npm run check:auth-foundation
