@@ -1,0 +1,8 @@
+# Nivedge default ownership
+* @Sumit413512
+
+# High-risk control surfaces
+/.github/ @Sumit413512
+/src/lib/supabase/ @Sumit413512
+/docs/04-architecture/ @Sumit413512
+/docs/05-security/ @Sumit413512
