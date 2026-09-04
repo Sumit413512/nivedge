@@ -23,6 +23,7 @@ const compliance = read("src/components/trust/compliance-status-panel.tsx");
 const audit = read("src/components/trust/audit-event-timeline.tsx");
 const expertsPage = read("src/app/experts/page.tsx");
 const opportunitiesPage = read("src/app/opportunities/page.tsx");
+const publicReadModel = read("src/modules/marketplace/public-read-model.ts");
 
 for (const label of ["Broker reconciled", "Regulatory verification", "Paper evidence", "Simulation / backtest", "Insufficient evidence"]) {
   assert(evidenceTag.includes(label), `EvidenceTag missing qualified label: ${label}`);
@@ -55,15 +56,16 @@ for (const field of ["actorLabel", "action", "resourceLabel", "timestamp"]) {
 }
 assert(audit.includes("<time") && audit.includes("dateTime="), "Audit event timestamps must use semantic time markup.");
 
-assert(expertsPage.includes("EvidenceTag"), "Experts directory must use the qualified evidence language component rather than inventing badges.");
+assert(expertsPage.includes("EvidenceTag"), "Experts directory must use qualified evidence language rather than inventing badges.");
 for (const kind of ["regulatory", "broker", "paper", "simulation", "insufficient"]) {
   assert(expertsPage.includes(`kind=\"${kind}\"`), `Experts directory evidence legend missing ${kind}.`);
 }
 assert(expertsPage.includes("No expert profiles are published in this controlled directory state."), "Experts directory must preserve an explicit controlled empty state until eligible records exist.");
 assert(expertsPage.includes("These are admission controls, not ranking signals and not investment recommendations."), "Experts directory must distinguish admission controls from ranking/advice.");
 
-assert(opportunitiesPage.includes("InMemoryPublishedOpportunityRepository"), "Opportunity feed must consume the controlled published-opportunity repository boundary.");
-assert(opportunitiesPage.includes("await repository.listPublished()"), "Opportunity feed must derive visible records from repository output rather than hard-coded calls.");
+assert(opportunitiesPage.includes("createPublicMarketplaceReadModel"), "Opportunity feed must consume the controlled marketplace read-model boundary.");
+assert(opportunitiesPage.includes("await readModel.listOpportunities()"), "Opportunity feed must derive visible records from composed repository output rather than hard-coded calls.");
+assert(publicReadModel.includes("InMemoryPublishedOpportunityRepository") && publicReadModel.includes("All repositories are empty by default"), "Preview marketplace read model must bottom out in empty controlled repositories.");
 assert(opportunitiesPage.includes("No published opportunities are available in the controlled read model."), "Opportunity feed must preserve a controlled empty state when there are no eligible records.");
 assert(opportunitiesPage.includes("Publishing an opportunity does not create, queue or submit a broker order."), "Opportunity publication must stay separate from execution.");
 assert(opportunitiesPage.includes("capability authorization") && opportunitiesPage.includes("explicit user confirmation"), "Opportunity screen must explain final live-execution authorization boundaries.");
