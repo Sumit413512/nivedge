@@ -51,10 +51,16 @@ assert(!/"execution\.create_intent"\s*:/.test(stepUp), "Creating a draft executi
 assert(stepUp.includes("clockSkewToleranceSeconds = 30"), "Step-up timestamp validation must retain bounded clock-skew handling.");
 
 assert(authorization.includes("class DenyAllCapabilityResolver"), "Authorization foundation must retain a deny-all safe default.");
-assert(/return false/.test(authorization), "Default capability resolver must deny rather than infer authorization.");
-const allowIndex = authorization.indexOf("resolver.can");
-const stepUpIndex = authorization.indexOf("requireStepUp");
-assert(allowIndex >= 0 && stepUpIndex > allowIndex, "Resource-aware capability resolution must occur before high-risk step-up prompting.");
+assert(/class DenyAllCapabilityResolver[\s\S]*?return false/.test(authorization), "Default capability resolver must deny rather than infer authorization.");
+const authorizeCapabilityBody = authorization.match(/export async function authorizeCapability\([\s\S]*?\n}\n\nexport async function authorizeCurrentRequest/)?.[0] ?? "";
+assert(authorizeCapabilityBody.length > 0, "authorizeCapability implementation could not be inspected.");
+const allowIndex = authorizeCapabilityBody.indexOf("resolver.can");
+const denyIndex = authorizeCapabilityBody.indexOf("AuthorizationDeniedError");
+const stepUpIndex = authorizeCapabilityBody.indexOf("requireStepUp(");
+assert(
+  allowIndex >= 0 && denyIndex > allowIndex && stepUpIndex > denyIndex,
+  "Resource-aware capability resolution and denial must occur before high-risk step-up prompting."
+);
 assert(!/user_metadata/i.test(authorization), "Authorization orchestrator must not trust editable user metadata.");
 
 console.log("Auth foundation checks passed: verified claims, deny-by-default capability resolution, AMR/AAL2 TOTP step-up, private cache policy and protected matchers are intact.");
