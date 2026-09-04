@@ -1,0 +1,46 @@
+# Broker Adapter Foundation v0.1
+
+Date: 2026-09-04
+Gate: 4 — Development Foundation
+
+## Purpose
+Encode current provider constraints and a server-side adapter contract without adding broker credentials, HTTP implementations or live-order activation.
+
+## Current provider evidence
+### Upstox
+- Standard OAuth 2.0 authorization-code flow; customer credential entry remains on Upstox.
+- Static-IP enforcement applies to API order traffic under the April 1, 2026 regulatory rollout.
+- Sandbox documentation currently supports order place/modify/cancel lifecycle testing.
+
+### Zerodha Kite Connect
+- Broker-hosted login returns a short-lived request token; server exchanges it using a checksum derived with the API secret.
+- API secret/access token must not be exposed in client-side applications.
+- Static IP is required for API-based order placement from April 1, 2026; read endpoints such as orderbook/positions are documented separately from that order-source constraint.
+- Order placement returning an order ID is not proof of exchange execution; reconciliation/order history is required.
+- Platform postbacks include a checksum derived with the API secret and must be verified.
+
+### DhanHQ Partner
+- Partner integration uses partner consent generation → broker-hosted browser login → consent consumption to obtain the user access token.
+- Static IP is required for order placement/modification/cancellation; read order/trade access does not carry the same requirement in current docs.
+- Orders can be looked up by external correlation ID.
+
+## Nivedge invariants
+- Broker credentials are entered on broker-owned authentication surfaces.
+- Provider/API secrets and user access tokens remain server-side and are not represented in UI projection types.
+- Read evidence and live execution are distinct adapter interfaces.
+- A submission acknowledgment is not a fill.
+- Ambiguous order submission becomes `unknown_reconciling`; blind retry is prohibited.
+- Provider capabilities are explicit and must not be inferred from provider name alone.
+- Static-IP/order/algo requirements are pre-trade deployment constraints, not UI decorations.
+- Documentation availability does not mean Nivedge has broker partnership/production approval.
+
+## Official sources reviewed
+- https://upstox.com/developer/api-documentation/authentication/
+- https://upstox.com/developer/api-documentation/announcements/algo-trading-circular/
+- https://upstox.com/developer/api-documentation/sandbox/
+- https://kite.trade/docs/connect/v3/user/
+- https://kite.trade/docs/connect/v3/orders/
+- https://kite.trade/docs/connect/v3/postbacks/
+- https://support.zerodha.com/category/trading-and-markets/general-kite/kite-api/articles/static-ip
+- https://dhanhq.co/docs/v2/authentication/
+- https://dhanhq.co/docs/v2/orders/
