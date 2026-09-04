@@ -10,7 +10,8 @@ Date: 2026-09-04
 - Supabase browser/server integration boundaries prepared without database mutation.
 - Environment, security-header, health-check, accessibility, performance, CI, release, rollback, and observability baselines documented.
 - GitHub connection verified for account `Sumit413512`.
-- Private GitHub repository `Sumit413512/nivedge` verified with admin/push access and initialized on `main`.
+- Private GitHub repository `Sumit413512/nivedge` is established on `main` with admin/push access.
+- GitHub CI run #2 passes dependency install, foundation verification, secret scan, product-gate enforcement, TypeScript checking, and the Next.js production build.
 - Vercel-only deployment architecture accepted; Cloudflare removed from active architecture.
 - Gmail connection verified; no mail mutation performed.
 
