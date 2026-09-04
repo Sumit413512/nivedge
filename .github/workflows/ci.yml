@@ -22,6 +22,7 @@ jobs:
       - run: npm run check:supabase-change-control
       - run: npm run check:domain-invariants
       - run: npm run check:documentation-set
+      - run: npm run check:auth-foundation
       - run: npm run typecheck
       - run: npm run build
       - name: Production runtime smoke test
