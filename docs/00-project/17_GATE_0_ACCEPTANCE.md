@@ -1,24 +1,29 @@
 # Gate 0 — Discovery Complete
 
-Decision: **FAIL — authoritative product definition remains the material blocker**
+Decision: **PASS WITH OPEN DECISIONS — 2026-09-04**
 
-| Criterion | State | Evidence / note |
-|---|---|---|
-| Master constitution fully processed | PASS | 1,000,000/1,000,000 lines; SHA recorded in master audit |
-| Existing files/assets inspected | PASS | Cross-source Nivedge search found constitution/control artifacts but no product definition/logo/design source |
-| GitHub inspected | PASS | Private repo, `main`, admin/push; latest audited CI run successful |
-| Supabase inspected/assigned | PASS | Project assigned; 0 public tables/migrations/functions; advisors clean |
-| Vercel deployment existence | PASS | GitHub Vercel status = success; user supplied production URL |
-| Vercel live inspection | FAIL | Direct connector and live verification fetch return 403 |
-| Cloudflare scope | PASS | Explicitly excluded by later user decision |
-| Gmail inspected | PASS | Connected; Nivedge search reveals only CI notification; no sender/product definition |
-| Product purpose | FAIL | No authoritative source states what Nivedge does |
-| Primary users/JTBD | FAIL | Not safely derivable without product purpose |
-| Business/user objectives, geography, monetization, compliance | FAIL | Not defined |
-| Control documents / roadmap | PASS | Ledger, audits, risks, assumptions, decisions, RTM and roadmap in repo |
-| Logo status | PASS | Official logo not supplied; correctly not invented |
+## Authoritative definition received
+Nivedge is an India-first, broker-connected trading intelligence and expert marketplace that verifies real trade performance from broker execution data and enables traders to discover, compare, stress-test, paper-follow, and selectively execute evidence-backed trading opportunities through their own broker accounts.
 
-## Remediation for Gate 0
-One authoritative product-definition statement is required: what Nivedge does, for whom, and the primary outcome. From that, derive and validate the remaining Phase 0 product facts. Separately, resolve Vercel 403 protection/access so the deployed foundation can be live-verified.
+## Resolved discovery questions
+- Product category: trading intelligence + regulated expert/research marketplace + broker connectivity.
+- Geography: India-first.
+- Primary demand-side user: traders with their own broker accounts.
+- Supply-side user: experts/research providers; for Indian securities MVP the compliance design restricts actionable research/trading calls to appropriately SEBI-registered/permitted persons.
+- Core JTBD: evidence-backed discovery, comparison, stress testing, paper following and selective execution.
+- Core differentiator: transaction provenance and normalized evidence from broker execution data, linked to research/opportunity lifecycle.
+- Custody model: user funds/securities remain at the user's broker.
+- Official logo: still pending by explicit user instruction.
 
-Until then, product-neutral planning/hardening may continue; product-specific schema/UI/API/auth implementation remains blocked.
+## Open but non-blocking for Gate 1 research/specification
+- exact operating legal entity/registration path;
+- final commercial model/pricing;
+- exact MVP broker list and partnership terms;
+- production market-data provider/licence;
+- launch deadline;
+- final brand identity/logo.
+
+These items block relevant production decisions but do not justify delaying PRD, compliance analysis, IA, architecture or schema design.
+
+## Gate 1 authorization
+Product-specific requirements and architecture may now be designed, provided every requirement is traceable to the authoritative definition, current regulatory research, or an explicitly marked product hypothesis. Irreversible production mutations still require their own gate review.

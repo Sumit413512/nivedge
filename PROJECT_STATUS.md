@@ -1,38 +1,40 @@
 # Nivedge Project Status
 
-Version: 0.6.3 — verified pre-product runtime foundation
+Version: 0.7.0 — authoritative product definition + Gate 1 specification start
 Date: 2026-09-04
 
-## Verified
-- 1,000,000-line master constitution fully processed and integrity-hashed.
-- Private GitHub repo `Sumit413512/nivedge` active on `main` with admin/push access.
-- Repository governance baseline includes CODEOWNERS, PR verification template and weekly Dependabot for npm/GitHub Actions.
-- `package-lock.json` is committed from a GitHub Actions-generated dependency graph.
-- CI uses read-only repository permissions, Node 22, npm cache and deterministic `npm ci --ignore-scripts`.
-- CI run #22 passed for commit `6948a775c4f76f2b8448850e51ca261e7fe651a4`.
-- Run #22 verified foundation controls, secret scan, product gate, TypeScript, production build and a production-mode runtime smoke test.
-- Runtime smoke verified `/`, `/healthz`, `productGate=blocked`, no-store health caching and core configured security headers.
-- Vercel Git status for the runtime-smoke commit is `success`; production alias remains `https://nivedge.vercel.app/`.
-- Source shell state has been synchronized: Supabase is correctly shown as designated and Vercel blocker is correctly described as team-scope authorization.
-- Route and root error boundaries exist; skip navigation and HSTS are present.
-- Supabase project `cnpsvfpcxbrygynihlxs` is assigned to Nivedge and ACTIVE_HEALTHY.
-- Supabase baseline remains empty: no public tables, migrations, Edge Functions or development branches; security/performance advisors clean.
-- An active modern Supabase publishable key exists; its value is not exposed or committed.
-- Gmail connected; `Nivedge` label created and 1 matching project message labeled; no messages sent/archived/deleted.
-- Cloudflare excluded from active architecture by later user decision.
+## Authoritative product definition
+Nivedge is an India-first, broker-connected trading intelligence and expert marketplace that verifies real trade performance from broker execution data and enables traders to discover, compare, stress-test, paper-follow, and selectively execute evidence-backed trading opportunities through their own broker accounts.
 
-## Blocked / not claimed
-- Gate 0: product purpose, primary users/JTBD, business/user objectives, geography, monetization and compliance remain absent from authoritative evidence.
-- Vercel API root cause is connector scope authorization: scope `skj1200519-gmailcoms-projects` / team `team_kvt31mD1zHepHjaaB2b0uyAR` returns 403 and requires re-authentication to that scope.
-- Because of the Vercel 403, real live browser/screenshot/console/network acceptance is not claimed.
-- GitHub branch-protection read endpoint returns `403 Resource not accessible by integration`; branch protection is therefore not assumed present or absent.
-- Product-specific PRD/IA/schema/auth/API/UI remains gated.
-- Final logo not supplied.
+## Gate state
+- Gate 0 — Discovery: PASS WITH RECORDED OPEN COMMERCIAL/LEGAL DECISIONS.
+- Gate 1 — Product specification: IN PROGRESS.
+- Product-specific schema, auth, API and UI work is now permitted only where traced to the approved definition and current compliance research.
 
-## Issue state
-- #1 Product-definition Gate 0 blocker — OPEN.
-- #2 Vercel live-verification scope blocker — OPEN.
-- #3 Reproducible npm lockfile hardening — CLOSED/COMPLETED.
+## Verified engineering/infrastructure baseline
+- Canonical source: private `Sumit413512/nivedge`, `main`.
+- Deterministic npm lockfile committed; CI uses `npm ci` with read-only GitHub permissions.
+- Production-mode runtime smoke testing is part of CI.
+- Vercel Git deployments report success.
+- Supabase project `cnpsvfpcxbrygynihlxs` is assigned and ACTIVE_HEALTHY; product schema remains empty.
+- Gmail is connected for human/business operations; transactional email is not yet selected.
+- Cloudflare is excluded by explicit user decision.
+- Official logo has not been supplied; temporary wordmark only.
 
-## Next safe work
-The remaining material Gate 0 unblocker is an authoritative statement of what Nivedge does and for whom. Separately, re-authorize the connected Vercel integration to team `team_kvt31mD1zHepHjaaB2b0uyAR` so live browser/screenshot QA can run. Once product definition exists, proceed immediately into product research, Gate 1 PRD, IA/Figma specification, architecture freeze and Supabase schema/RLS/auth design.
+## Product-control decisions introduced by current regulatory research
+- Indian securities expert/research surfaces are designed around SEBI-registered Research Analysts/research entities or other specifically permitted regulated persons; unregistered public trade-call creators are excluded from MVP.
+- Nivedge will not hold client money or securities.
+- MVP live execution is user-directed and requires explicit per-order confirmation through the user's own broker account.
+- Discretionary/automatic live following is excluded from MVP; any future automation requires broker/exchange/retail-algo compliance review.
+- Broker-derived transaction provenance and regulatory verification are separate concepts. Public risk/return claims must follow applicable SEBI/PaRRVA rules; broker evidence alone must not be presented as SEBI/PaRRVA verification.
+- Product recommendations must not become personalized investment advice without the applicable Investment Adviser legal/regulatory structure.
+
+## Material blockers / open decisions
+- Vercel connector lacks authorization to team `team_kvt31mD1zHepHjaaB2b0uyAR`; real live browser/screenshot/console/network inspection remains blocked.
+- Operating legal entity / SEBI registration strategy requires counsel and registration planning before launch.
+- Commercial model is not yet frozen; RA fee collection and platform-tool fees must be separated and legally reviewed.
+- Initial production broker partnerships/terms are not yet executed.
+- Real-time market-data licensing/source is not yet selected.
+
+## Current execution
+Gate 1 PRD, compliance architecture, feature architecture, Figma-ready IA, broker adapter architecture, data model, RLS plan, API plan and test strategy are now being defined. No irreversible database migration is authorized by this status document alone.

@@ -1,21 +1,12 @@
 # Product Definition Gate
 
-Status: **BLOCKED — authoritative definition absent**
+Status: **RESOLVED — 2026-09-04**
 
-The master constitution requires the following before product-specific implementation:
-- what Nivedge does;
-- primary user types;
-- core jobs-to-be-done;
-- business and user objectives;
-- geography/market;
-- monetization;
-- data sensitivity and compliance;
-- public/authenticated/admin page needs;
-- launch scope/deadline.
+## Authoritative definition
+Nivedge is an India-first, broker-connected trading intelligence and expert marketplace that verifies real trade performance from broker execution data and enables traders to discover, compare, stress-test, paper-follow, and selectively execute evidence-backed trading opportunities through their own broker accounts.
 
-## Required authoritative input
-Minimum unblocker:
+## Product boundary derived from the definition
+Nivedge is not a broker, not a custody product, not a generic social network, and not merely a signal feed. It is an evidence/provenance and decision-support layer between regulated research opportunities and the trader's own brokerage account.
 
-`Nivedge is a [product/category] for [primary users] whose primary outcome is [job/result].`
-
-This is not permission to invent downstream requirements. Once supplied, research and evidence must expand/validate it before Gate 0 passes.
+## Compliance-sensitive interpretation
+For Indian securities, actionable expert research/trading calls are treated as a regulated surface. MVP therefore assumes expert onboarding is restricted to appropriately registered/permitted persons and that live trade execution remains user-directed. This interpretation must be validated by Indian securities counsel before launch.
