@@ -1,0 +1,67 @@
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+
+function read(path) {
+  return readFileSync(path, "utf8");
+}
+
+function assert(condition, message) {
+  if (!condition) {
+    console.error(message);
+    process.exit(1);
+  }
+}
+
+const evidence = read("src/domain/evidence.ts");
+const execution = read("src/domain/execution.ts");
+const opportunity = read("src/domain/opportunity.ts");
+const executionArchitecture = read("docs/04-architecture/10_EXECUTION_IDEMPOTENCY_RECONCILIATION_V0_1.md");
+const productDefinition = read("docs/01-product/00_PRODUCT_DEFINITION_GATE.md");
+
+for (const mode of ["live", "paper", "simulation", "backtest"]) {
+  assert(evidence.includes(`\"${mode}\"`), `Evidence contract is missing execution mode: ${mode}`);
+}
+
+for (const layer of [
+  "source_provenance",
+  "broker_execution_reconciled",
+  "nivedge_analytics_computed",
+  "regulatory_performance_verified"
+]) {
+  assert(evidence.includes(`\"${layer}\"`), `Evidence contract is missing verification layer: ${layer}`);
+}
+
+assert(execution.includes('"unknown_reconciling"'), "Execution contract must retain unknown_reconciling as a durable state.");
+assert(!execution.includes('"reconciliation_required"'), "Legacy reconciliation_required state must not drift back into the execution contract.");
+assert(execution.includes("opportunityVersionId"), "Execution intent must bind to an exact opportunity version.");
+assert(execution.includes("ExecutionConfirmation"), "Execution contract must retain explicit confirmation evidence.");
+assert(opportunity.includes("versionId") && opportunity.includes("versionNumber"), "Opportunity contract must remain explicitly versioned.");
+assert(/explicit user confirmation/i.test(executionArchitecture), "Execution architecture must retain explicit user confirmation.");
+assert(/never automatically places an opposite trade/i.test(executionArchitecture), "Execution architecture must prohibit automatic compensating trades.");
+assert(/Status:\s*\*\*RESOLVED/i.test(productDefinition), "Authoritative product definition must remain resolved.");
+
+const bannedPublicClaims = [
+  /SEBI verified/i,
+  /guaranteed return/i,
+  /risk[- ]?free/i,
+  /sure[- ]?shot/i
+];
+
+function walk(dir) {
+  const files = [];
+  for (const entry of readdirSync(dir)) {
+    const path = join(dir, entry);
+    if (statSync(path).isDirectory()) files.push(...walk(path));
+    else if (/\.(tsx|ts)$/.test(entry)) files.push(path);
+  }
+  return files;
+}
+
+for (const file of walk("src/app")) {
+  const content = read(file);
+  for (const pattern of bannedPublicClaims) {
+    assert(!pattern.test(content), `Public app source contains prohibited unsupported claim ${pattern} in ${file}.`);
+  }
+}
+
+console.log("Domain invariant checks passed: evidence layers, execution safety, versioning, confirmation and claim controls are intact.");

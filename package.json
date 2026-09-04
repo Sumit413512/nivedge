@@ -13,7 +13,9 @@
     "check:secrets": "node scripts/check-no-secrets.mjs",
     "check:product-gate": "node scripts/check-product-gate.mjs",
     "check:supabase-change-control": "node scripts/check-supabase-change-control.mjs",
-    "verify": "npm run verify:foundation && npm run check:secrets && npm run check:product-gate && npm run check:supabase-change-control"
+    "check:domain-invariants": "node scripts/check-domain-invariants.mjs",
+    "check:documentation-set": "node scripts/check-documentation-set.mjs",
+    "verify": "npm run verify:foundation && npm run check:secrets && npm run check:product-gate && npm run check:supabase-change-control && npm run check:domain-invariants && npm run check:documentation-set"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.5",

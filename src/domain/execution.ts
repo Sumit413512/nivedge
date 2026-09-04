@@ -15,7 +15,7 @@ export type ExecutionIntentStatus =
   | "rejected"
   | "cancelled"
   | "expired"
-  | "reconciliation_required";
+  | "unknown_reconciling";
 
 export interface CanonicalOrderDraft {
   instrument: CanonicalInstrumentRef;
