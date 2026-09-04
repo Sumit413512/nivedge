@@ -14,6 +14,10 @@ export interface MarketplaceExpertCard {
   evidence: readonly EvidencePassport[];
 }
 
+export interface MarketplaceOpportunityDetail extends MarketplaceOpportunityCard {
+  expert: PublicExpertSummary;
+}
+
 /**
  * Read-only composition service. It does not rank, score, verify, publish, or
  * execute anything; those decisions belong to their respective domain modules.
@@ -35,6 +39,12 @@ export class MarketplaceReadModel {
     );
   }
 
+  async findExpertBySlug(slug: string): Promise<MarketplaceExpertCard | null> {
+    const expert = await this.experts.findApprovedPublicExpertBySlug(slug);
+    if (!expert) return null;
+    return { expert, evidence: await this.evidence.findForExpertProfile(expert.id) };
+  }
+
   async listOpportunities(): Promise<readonly MarketplaceOpportunityCard[]> {
     const opportunities = await this.opportunities.listPublished();
     return Promise.all(
@@ -43,5 +53,19 @@ export class MarketplaceReadModel {
         evidence: await this.evidence.findForOpportunityVersion(opportunity.versionId)
       }))
     );
+  }
+
+  async findOpportunityVersion(versionId: string): Promise<MarketplaceOpportunityDetail | null> {
+    const opportunity = await this.opportunities.findPublishedVersionById(versionId);
+    if (!opportunity) return null;
+
+    const expert = await this.experts.findApprovedPublicExpertById(opportunity.expertProfileId);
+    if (!expert) return null;
+
+    return {
+      opportunity,
+      expert,
+      evidence: await this.evidence.findForOpportunityVersion(opportunity.versionId)
+    };
   }
 }
