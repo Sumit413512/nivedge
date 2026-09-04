@@ -12,7 +12,8 @@
     "smoke:foundation": "node scripts/smoke-foundation.mjs",
     "check:secrets": "node scripts/check-no-secrets.mjs",
     "check:product-gate": "node scripts/check-product-gate.mjs",
-    "verify": "npm run verify:foundation && npm run check:secrets && npm run check:product-gate"
+    "check:supabase-change-control": "node scripts/check-supabase-change-control.mjs",
+    "verify": "npm run verify:foundation && npm run check:secrets && npm run check:product-gate && npm run check:supabase-change-control"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.5",
