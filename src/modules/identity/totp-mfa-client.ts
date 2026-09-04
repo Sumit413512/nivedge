@@ -50,6 +50,10 @@ function requireTotpCode(value: string): string {
   return normalized;
 }
 
+function normalizeAssuranceLevel(value: unknown): "aal1" | "aal2" | null {
+  return value === "aal1" || value === "aal2" ? value : null;
+}
+
 /**
  * Starts Supabase TOTP enrollment and returns ephemeral enrollment material.
  * `secret`, `uri` and `qrCode` must stay in transient UI memory only: never log,
@@ -127,7 +131,7 @@ export async function getMfaAssuranceState(): Promise<MfaAssuranceState> {
   if (error) throw new MfaOperationError("assurance_level", error);
 
   return {
-    currentLevel: data.currentLevel,
-    nextLevel: data.nextLevel
+    currentLevel: normalizeAssuranceLevel(data.currentLevel),
+    nextLevel: normalizeAssuranceLevel(data.nextLevel)
   };
 }
