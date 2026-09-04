@@ -21,7 +21,6 @@ function assert(condition, message) {
 async function waitForServer() {
   const deadline = Date.now() + 30_000;
   let lastError;
-
   while (Date.now() < deadline) {
     try {
       const response = await fetch(`${baseUrl}/healthz`, { cache: "no-store" });
@@ -32,7 +31,6 @@ async function waitForServer() {
     }
     await sleep(400);
   }
-
   throw new Error(`Production server did not become ready. ${lastError ?? ""}\n${output}`);
 }
 
@@ -42,7 +40,12 @@ try {
   assert(home.status === 200, `Homepage returned ${home.status}`);
   const html = await home.text();
   assert(html.includes("Nivedge"), "Homepage does not contain the Nivedge wordmark.");
-  assert(html.includes("Controlled foundation"), "Homepage does not expose the controlled foundation state.");
+  assert(html.includes("Evidence before execution"), "Homepage does not contain the approved product thesis.");
+
+  for (const path of ["/verification", "/methodology", "/security", "/experts"]) {
+    const response = await fetch(`${baseUrl}${path}`, { cache: "no-store" });
+    assert(response.status === 200, `${path} returned ${response.status}`);
+  }
 
   const health = await fetch(`${baseUrl}/healthz`, { cache: "no-store" });
   assert(health.status === 200, `/healthz returned ${health.status}`);
@@ -63,7 +66,7 @@ try {
     assert(home.headers.get(name) === expected, `Missing or unexpected ${name} header.`);
   }
   assert(home.headers.get("strict-transport-security")?.includes("max-age=31536000"), "Strict-Transport-Security header is missing or malformed.");
-  console.log("Foundation runtime smoke test passed: homepage, minimal health response, cache policy, and security headers verified.");
+  console.log("Nivedge product-shell runtime smoke passed: public routes, minimal health response, cache policy and security headers verified.");
 } finally {
   if (!server.killed) server.kill("SIGTERM");
 }
