@@ -1,0 +1,119 @@
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 1.75rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--ink-soft);
+  font: 700 0.68rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+
+.marker {
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 1px solid currentColor;
+  background: transparent;
+  flex: 0 0 auto;
+}
+
+.tag[data-kind="broker"] {
+  border-color: var(--accent);
+  color: var(--signal);
+  background: var(--accent-soft);
+}
+
+.tag[data-kind="regulatory"] .marker { border-width: 2px; }
+.tag[data-kind="paper"] { border-style: dashed; }
+.tag[data-kind="simulation"] .marker { transform: rotate(45deg); }
+.tag[data-kind="insufficient"] { color: var(--muted); background: var(--paper-deep); }
+
+.tagMeta {
+  color: var(--muted);
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.metric {
+  margin: 0;
+  padding: 1rem 0;
+  border-block: 1px solid var(--line);
+}
+
+.metricLabel {
+  color: var(--muted);
+  font: 700 0.7rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.metricValueRow {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-top: 0.55rem;
+}
+
+.metricValue {
+  color: var(--ink);
+  font-size: clamp(1.45rem, 2.4vw, 2rem);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+}
+
+.metricUnit { color: var(--ink-soft); font-size: 0.82rem; }
+.metricMeta { margin-top: 0.65rem; display: grid; gap: 0.2rem; color: var(--muted); font-size: 0.72rem; }
+.metricLink { width: fit-content; color: var(--ink-soft); text-underline-offset: 3px; }
+.metricNotice { margin: 0.55rem 0 0; color: var(--muted); font-size: 0.76rem; }
+
+.riskBlock {
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+}
+
+.riskHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 0.9rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.riskHead h3 { margin: 0; font-size: 0.9rem; letter-spacing: -0.015em; }
+.riskLabel { color: var(--muted); font: 700 0.65rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; text-transform: uppercase; }
+.riskBody { padding: 0.9rem; }
+.riskList { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.45rem; color: var(--ink-soft); font-size: 0.84rem; }
+.riskNote { margin: 0.85rem 0 0; padding-top: 0.75rem; border-top: 1px solid var(--line); color: var(--ink-soft); font-size: 0.78rem; }
+.riskWarning { font-weight: 700; color: var(--ink); }
+
+.orderStatus {
+  display: inline-grid;
+  grid-template-columns: 0.6rem 1fr;
+  gap: 0.5rem;
+  align-items: center;
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.orderStatusMarker {
+  width: 0.55rem;
+  height: 0.55rem;
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+}
+
+.orderStatus[data-status="filled"] .orderStatusMarker { background: var(--signal); border-color: var(--signal); }
+.orderStatus[data-status="rejected"] .orderStatusMarker,
+.orderStatus[data-status="cancelled"] .orderStatusMarker { background: transparent; border-width: 2px; }
+.orderStatus[data-status="unknown_reconciling"] { padding: 0.35rem 0.45rem; border: 1px dashed var(--line-strong); background: var(--paper-deep); }
+.orderStatus[data-status="unknown_reconciling"] .orderStatusMarker { transform: rotate(45deg); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tag, .orderStatus { transition: border-color 120ms ease, background-color 120ms ease; }
+}

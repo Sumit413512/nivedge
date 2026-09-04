@@ -19,7 +19,8 @@
     "check:documentation-set": "node scripts/check-documentation-set.mjs",
     "check:auth-foundation": "node scripts/check-auth-foundation.mjs",
     "check:read-model-foundation": "node scripts/check-read-model-foundation.mjs",
-    "verify": "npm run verify:foundation && npm run check:secrets && npm run check:product-gate && npm run check:supabase-change-control && npm run check:m001-draft && npm run check:m001-rls-plan && npm run check:domain-invariants && npm run check:documentation-set && npm run check:auth-foundation && npm run check:read-model-foundation"
+    "check:design-components": "node scripts/check-design-components.mjs",
+    "verify": "npm run verify:foundation && npm run check:secrets && npm run check:product-gate && npm run check:supabase-change-control && npm run check:m001-draft && npm run check:m001-rls-plan && npm run check:domain-invariants && npm run check:documentation-set && npm run check:auth-foundation && npm run check:read-model-foundation && npm run check:design-components"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.5",

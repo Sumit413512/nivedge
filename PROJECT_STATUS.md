@@ -14,9 +14,10 @@ Date: 2026-09-04
 - Supabase SSR request-scoped session refresh and verified `getClaims()` identity boundary.
 - Signed AAL/AMR identity evidence is preserved for authorization decisions.
 - TOTP/AAL2 step-up policy is frozen for high-risk MVP actions; live execution confirmation requires TOTP within 5 minutes.
-- TOTP enrollment/challenge/verification now has a narrow browser adapter; enrollment secrets are explicitly transient and are not application data.
+- TOTP enrollment/challenge/verification has a narrow browser adapter; enrollment secrets are transient and are not application data.
 - Capability authorization has a deny-all safe default and resolves resource authorization before step-up prompting.
 - Repository interfaces plus empty-by-default expert/opportunity/evidence read-model foundation.
+- First approved evidence/risk UI primitives are implemented in isolation with semantic tokens and claim-safety guards.
 - M001 source contract is CI-guarded for exact tranche scope, RLS, least privilege, consent immutability and public/private separation.
 - M001 has a machine-readable 39-case positive/negative RLS test specification. It is intentionally not marked executed until a non-production database exists.
 
@@ -27,7 +28,7 @@ Next required database step is isolated/non-production M001 rehearsal and RLS ne
 
 ## Infrastructure hardening
 - GitHub/Vercel deployment status checks are operating.
-- `main` is currently unprotected. GitHub ruleset discovery reports the current private repository needs a plan upgrade (or public visibility) for that ruleset feature. Nivedge remains private; GitHub issue #8 tracks the hardening dependency.
+- `main` is currently unprotected; GitHub issue #8 tracks the private-repository plan limitation.
 - Direct Vercel connector live-browser fetch remains scope-blocked, so deployment status is not treated as full live QA.
 
 ## Still blocked
