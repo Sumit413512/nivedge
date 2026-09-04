@@ -5,32 +5,43 @@ Last updated: 2026-09-04 (Asia/Kolkata)
 | Field | Current state |
 |---|---|
 | Project | Nivedge |
-| Current Phase | Gate 1 — Product Specification |
-| Current Iteration | 0.7.0 — product definition + regulatory architecture |
-| Classification | Existing engineering foundation + newly defined product |
-| Authoritative Purpose | India-first broker-connected trading intelligence and expert marketplace using broker execution evidence |
-| Primary Users | Traders with Indian broker accounts; regulated experts/research entities; internal compliance/ops |
-| Primary Trader JTBD | Discover, compare, stress-test, paper-follow and selectively execute evidence-backed opportunities |
-| Primary Expert JTBD | Publish compliant opportunities and build a trustworthy evidence-backed track record from execution provenance |
+| Current Phase | Gate 2 — Design Direction |
+| Current Iteration | 0.8.0 — product specification accepted conditionally; design completion |
+| Classification | India-first broker-connected trading intelligence / regulated expert marketplace |
+| Authoritative Purpose | Verify execution-derived evidence and let traders discover, compare, stress-test, paper-follow and selectively execute opportunities through their own brokers |
+| Primary Users | Traders; permitted/regulated experts/research entities; internal compliance/ops |
+| Gate 0 | PASS |
+| Gate 1 | CONDITIONAL PASS — external legal/broker conditions carried forward |
+| Gate 2 | IN PROGRESS |
 | Repository | Private `Sumit413512/nivedge`, `main` |
-| Deployment | Vercel only |
-| Database/Auth | Assigned Supabase project; product schema/auth flows not yet migrated |
-| Email | Gmail for human ops; transactional provider TBD |
-| Logo | Not supplied — temporary wordmark only |
-| Gate 0 | PASS WITH OPEN legal/commercial details recorded |
-| Gate 1 | IN PROGRESS |
-| Live Vercel QA | BLOCKED by connector team-scope 403 |
-| Compliance posture | India/SEBI-first; RA/PaRRVA/retail-algo/data/privacy/cyber controls are architecture inputs |
-| Product execution policy | User-confirmed broker execution only in MVP; no discretionary auto-follow |
-| Funds/custody | Nivedge must not take custody of client trading funds/securities |
+| CI | Deterministic `npm ci`; product/secret/Supabase change-control/type/build/runtime smoke checks |
+| Deployment | Vercel only; Git deployment statuses success |
+| Live Vercel QA | BLOCKED by connector authorization to team scope |
+| Database/Auth | Supabase project assigned/healthy; product DDL remains draft-only and unapplied |
+| Email | Gmail human/business ops; transactional provider/sender domain TBD |
+| Cloudflare | Explicitly excluded |
+| Logo | Official asset not supplied; temporary text wordmark only |
+| Live execution policy | Explicit user confirmation per live order in MVP; no discretionary auto-follow |
+| Evidence policy | Broker provenance, paper/simulation and regulatory verification are distinct layers |
+| Custody | Nivedge does not hold client trading funds/securities under current charter |
 
-## Current high-risk decisions requiring evidence before implementation
-1. Legal operating model and exact SEBI registrations/licences.
-2. Rules governing Nivedge's own ranking/intelligence outputs versus expert research outputs.
-3. Production broker commercial/technical agreements.
-4. Market-data licence and redistribution permissions.
-5. Final monetization/fee-flow architecture.
-6. Authentication/MFA UX and supported broker set.
+## Open high-risk decisions
+1. Final Indian legal entity/SEBI operating and registration model.
+2. Classification of Nivedge rankings/intelligence and expert publication rules.
+3. Production broker approvals and detailed execution/API/algo obligations.
+4. Market-data entitlement and redistribution rights.
+5. Final regulated fee/subscription flow.
+6. Auth/MFA choices and production transactional email provider.
 
-## Evidence discipline
-No page may say “SEBI verified performance” unless that exact claim is supported by the permitted regulatory verification mechanism. “Broker verified” means provenance from connected broker execution data only. Simulation/backtest/paper results must be visually and semantically separated from live executed results.
+## Active external issues
+- #2 Vercel live production inspection scope.
+- #6 SEBI legal operating model/execution boundary.
+- #7 Broker agreements, market data and Vercel integration scope.
+
+## Change-control rules
+- No secret exposure.
+- No production DDL until migration gate advances after review/testing.
+- No live broker execution until legal/provider prerequisites pass.
+- No fake expert/performance/testimonial data.
+- No 'SEBI/PaRRVA verified' claim without actual qualifying verification.
+- No final completion without live production evidence and post-deploy repair/regression cycle.

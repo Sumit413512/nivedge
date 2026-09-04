@@ -1,58 +1,42 @@
 # Nivedge Documentation Index
 
-## Project control
-- `docs/00-project/00_PROJECT_CONTROL_LEDGER.md`
-- `docs/00-project/01_CURRENT_STATE_AUDIT.md`
-- `docs/00-project/02_GAP_ANALYSIS.md`
-- `docs/00-project/03_RISK_REGISTER.md`
-- `docs/00-project/04_ASSUMPTION_REGISTER.md`
-- `docs/00-project/05_DECISION_LOG.md`
-- `docs/00-project/06_REQUIREMENTS_TRACEABILITY_MATRIX.md`
-- `docs/00-project/07_EXECUTION_ROADMAP.md`
-- `docs/00-project/08_MASTER_PROMPT_AUDIT.md`
-- `docs/00-project/09_ISSUE_REGISTER.md`
-- `docs/00-project/17_GATE_0_ACCEPTANCE.md`
+## 00 — Project control
+Project Control Ledger, Current-State Audit, Gap Analysis, Risk Register, Assumption Register, Decision Log, Requirements Traceability Matrix, Execution Roadmap, Master Prompt Audit, Issue Register, 50-Document Completeness Matrix, Gate 0 and Gate 1 acceptance records.
 
-## Product / research
-- `docs/01-product/00_PRODUCT_DEFINITION_GATE.md`
-- `docs/01-product/01_PRODUCT_VISION.md`
-- `docs/01-product/02_PRD_V0_1.md`
-- `docs/01-product/03_PERSONAS_JTBD.md`
-- `docs/01-product/04_FEATURE_ARCHITECTURE.md`
-- `docs/01-product/research/2026-09-04_MARKET_COMPETITOR_RESEARCH.md`
+## 01 — Product
+Product definition, Vision, PRD, Personas/JTBD, Feature Architecture, Analytics/Scoring, Business/Pricing, GTM/Roadmap, Project Charter, User Journey Map, Feature Inventory, MVP/Post-MVP Scope and research evidence.
 
-## Design
-- `docs/02-design/00_FIGMA_READY_PLAN.md`
-- `docs/02-design/01_INFORMATION_ARCHITECTURE_V0_1.md`
-- `docs/02-design/02_DESIGN_SYSTEM_DIRECTION_V0_1.md`
+## 02 — Design
+Figma-ready plan, Information Architecture, Design System Direction, Navigation/Page/Screen Inventory. Additional Gate-2 token/component/flow/state specifications are maintained here.
 
-## Requirements
-- `docs/03-requirements/00_REQUIREMENTS_BACKLOG.md`
-- `docs/03-requirements/01_PRODUCT_REQUIREMENTS_V0_1.md`
+## 03 — Requirements
+Requirements Backlog, Product Requirements, User Stories/Acceptance, Non-Functional Requirements, Data Classification, Accessibility, Performance, SEO, Product Analytics, Error/Logging and Browser/Device Support.
 
-## Architecture
-- `docs/04-architecture/00_ARCHITECTURE_BASELINE.md`
-- `docs/04-architecture/01_SYSTEM_ARCHITECTURE_V0_1.md`
-- `docs/04-architecture/02_BROKER_INTEGRATION_ARCHITECTURE_V0_1.md`
-- `docs/04-architecture/03_DATA_MODEL_V0_1.md`
-- `docs/04-architecture/04_AUTH_AUTHZ_V0_1.md`
-- `docs/04-architecture/05_SUPABASE_SCHEMA_RLS_PLAN_V0_1.md`
-- `docs/04-architecture/06_API_CONTRACTS_V0_1.md`
-- `docs/04-architecture/adrs/`
+## 04 — Architecture
+Architecture Baseline, System Architecture, Broker Integration, Data Model, Auth/Authorization, Supabase Schema/RLS Plan, API Contracts, Core Schema Review, Environment Strategy and ADRs.
 
-## Security / compliance / email
-- `docs/05-security/00_SECURITY_PLAN.md`
-- `docs/05-security/01_SOURCE_FOUNDATION_AUDIT_2026-09-04.md`
-- `docs/05-security/02_INDIA_REGULATORY_COMPLIANCE_RESEARCH_2026-09-04.md`
-- `docs/06-email/00_EMAIL_INFRASTRUCTURE_PLAN.md`
+## 05 — Security / privacy / compliance
+Security Plan, Source Audit, India Regulatory Research, Threat Model, Privacy/Data Retention, Cookie/Tracking Inventory and Legal Page Requirements.
 
-## PDF planning
-- `docs/08-pdf/00_PDF_DOCUMENTATION_PLAN.md`
+## 06 — Email
+Email Infrastructure Plan and Email Event Model.
 
-## Testing / deployment
-- `docs/09-testing/`
-- `docs/09-testing/07_PRODUCT_TEST_STRATEGY_V0_1.md`
-- `docs/10-deployment/`
+## 07 — Operations
+Backup/Recovery, Incident Response, Rollback, Release Checklist, Production Acceptance Checklist, Operations Runbook, Developer Setup, Environment Variable Reference, Dependency Inventory, Third-Party Service Inventory and Final Handover Skeleton.
+
+## 08 — PDF planning
+Validated-source PDF dossier plan. Cosmetic/final PDFs are not generated before source acceptance.
+
+## 09 — Testing
+Foundation audits, production runtime smoke baseline and Product Test Strategy.
+
+## 10 — Deployment
+Deployment baseline, GitHub/Vercel evidence, Connected Platform Re-Audit, Vercel-native DNS plan and CI/CD plan.
 
 ## Current gates
-Gate 0 has passed with open legal/commercial decisions recorded. Gate 1 product specification is in progress. Production/live acceptance remains blocked until product implementation exists and Vercel connector team scope is reauthorized.
+- Gate 0: PASS.
+- Gate 1: CONDITIONAL PASS.
+- Gate 2: IN PROGRESS.
+- Production live verification: BLOCKED by Vercel integration scope, not falsely claimed.
+
+Use `docs/00-project/10_DOCUMENTATION_COMPLETENESS_MATRIX.md` to map the master constitution's 50 required documentation items to source files.
