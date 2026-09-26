@@ -27,7 +27,8 @@ try {
       "commonjs",
       "--outDir",
       tempDir,
-      "--skipLibCheck"
+      "--skipLibCheck",
+      "--ignoreConfig"
     ],
     {
       cwd: process.cwd(),
