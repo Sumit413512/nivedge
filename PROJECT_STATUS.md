@@ -1,6 +1,6 @@
 # Nivedge Project Status
 
-Version: 1.0.3 — Gate 4 security and project-isolation checkpoint
+Version: 1.0.4 — Gate 4 dependency and runtime-hardening checkpoint
 Date: 2026-09-26
 
 ## Gates
@@ -26,15 +26,18 @@ Date: 2026-09-26
 - Execution Reality Delta `erd-0.1.0` computes evidence-derived latency, fill, quantity, slippage and cost deltas and fails closed on invalid evidence.
 - M001 remains draft-only and is CI-guarded for exact scope, RLS, least privilege, immutable consent and public/private separation.
 - M001 has 39 machine-readable positive/negative RLS cases and a non-production rehearsal plan; none are falsely marked executed.
-- Nivedge runtime configuration now rejects the known PlaceAI Supabase project ref `cnpsvfpcxbrygynihlxs`; CI executes a positive/negative isolation test so browser, server and proxy clients fail closed on that project.
+- Nivedge runtime configuration rejects the known PlaceAI Supabase project ref `cnpsvfpcxbrygynihlxs`; CI executes positive/negative isolation tests so browser, server and proxy clients fail closed on that project.
+- Supabase endpoints must now be clean HTTPS origins: credentials, service paths, query strings and fragments are rejected while clean custom-domain origins remain supported.
+- Dependency coherence is CI-enforced: exact pins, manifest/lock parity, React/ReactDOM pairing, React type-line compatibility and Supabase SSR peer compatibility.
+- Current pinned runtime stack includes Next.js 16.3.6, `@supabase/ssr` 0.12.7 and `@supabase/supabase-js` 2.117.1.
+- Production runtime smoke verifies the complete approved header baseline, including `Permissions-Policy`, HSTS and suppression of `X-Powered-By`.
 
 ## Latest verified implementation checkpoint
-- Commit `d19e3e3e966a31351ff7436776b9e6dc3efcd81b` — executable PlaceAI/Nivedge Supabase project isolation guard.
-- Account Security manager checkpoint `a7c0633ef32fc49853b199db8346e1d95e8f4b4e`: main CI #79 PASS, Vercel success.
-- Project-isolation PR CI #81: PASS including the new blocked/allowed Supabase URL behavior test.
-- Main CI #82: PASS for the exact merged isolation commit.
+- Commit `bf7726fe67ea243e70c1346a80bddda9c6c5b12d` — completed production security-header runtime smoke coverage.
+- Main CI #101: PASS across deterministic install, dependency coherence, architecture/security/domain guards, project isolation, ERD tests, TypeScript, production build and runtime smoke.
 - Vercel Git deployment status for the same commit: success.
-- Direct Vercel live browser/screenshot verification remains connector-scope blocked and is not claimed.
+- Preceding hardening checkpoints: Next.js 16.3.6 security patch `4962f91e35a64101b655495c4e3535880406cb0a`; coordinated Supabase dependencies `3359c5a6ac5b288afb04e83a7360cf792a462542`; dependency coherence guard `be322aeaf351dfcfab55f0c37d5ced897ebb3c3b`; Supabase origin boundary `09585553587fbfebd50cd41c1dba2e254e44e40a`.
+- Direct Vercel live browser/screenshot verification was re-tested on 2026-09-26 and remains connector-scope blocked: the connection exposes zero authorized teams and live fetch is denied. No visual-QA claim is made.
 
 ## Database state and isolation boundary
 The Supabase project ref previously recorded for Nivedge, `cnpsvfpcxbrygynihlxs`, is no longer a clean Nivedge baseline. A live re-audit on 2026-09-26 found PlaceAI schema/data/migration artifacts in that project.
