@@ -6,14 +6,14 @@ Last updated: 2026-09-26 (Asia/Kolkata)
 |---|---|
 | Project | Nivedge |
 | Current Phase | Gate 4 — Development Foundation |
-| Current Iteration | Execution Reality Delta CI recovery + Supabase project isolation |
+| Current Iteration | Account Security foundation + executable PlaceAI/Nivedge Supabase isolation |
 | Gate 0 | PASS |
 | Gate 1 | CONDITIONAL PASS |
 | Gate 2 | PASS |
 | Gate 3 | CONDITIONAL PASS — external legal/broker conditions carried |
 | Gate 4 | IN PROGRESS |
 | Repository | Private `Sumit413512/nivedge`, `main` |
-| Latest verified implementation checkpoint | `3ec438c29223254c5c611b9b0622b529fc0b38c6` — PR CI #71 PASS, main CI #72 PASS, Vercel status success |
+| Latest verified implementation checkpoint | `d19e3e3e966a31351ff7436776b9e6dc3efcd81b` — PR CI #81 PASS, main CI #82 PASS, Vercel status success |
 | Vercel | Canonical deployment; Git status succeeds; direct live browser/screenshot inspection remains connector-scope blocked |
 | Supabase | Previously recorded ref `cnpsvfpcxbrygynihlxs` contains PlaceAI artifacts; Nivedge DB writes are hard-blocked pending dedicated project resolution (issue #16) |
 | Gmail | Human/business operations only; transactional provider TBD |
@@ -34,6 +34,7 @@ Last updated: 2026-09-26 (Asia/Kolkata)
 
 ## Gate 4 completed foundation
 - verified-claims SSR auth/session boundary, provider-neutral primary-auth gate, TOTP factor lifecycle and scoped session revocation;
+- reusable provider-neutral Account Security manager with transient TOTP enrollment state, explicit factor-removal/session-revocation confirmation and no production route mounting until the dedicated Nivedge Auth environment is verified;
 - deny-by-default resource capability authorization;
 - M001 exact-scope/RLS/least-privilege/consent/public-private source controls and 39-case rehearsal specification;
 - empty-by-default composed marketplace repositories;
@@ -42,7 +43,8 @@ Last updated: 2026-09-26 (Asia/Kolkata)
 - current broker integration policy catalog and separate evidence/execution adapter contracts for Upstox, Zerodha Kite Connect and DhanHQ Partner without live clients or credentials;
 - Paper Follow domain foundation with explicit non-live provenance requirements;
 - Execution Reality Delta `erd-0.1.0` computation foundation with CI-verified behavior tests;
-- CI verifies foundation, secrets, product gate, migration control, M001 scope/RLS plan, domain/auth/read-model/design/broker/paper-follow invariants, ERD behavior, TypeScript, production build and runtime smoke.
+- runtime config blocks the known PlaceAI Supabase project before Nivedge browser/server/proxy clients can use it;
+- CI verifies foundation, secrets, product gate, migration control, M001 scope/RLS plan, domain/auth/read-model/design/broker/paper-follow invariants, project isolation, ERD behavior, TypeScript, production build and runtime smoke.
 
 ## Gate 4 next work
 1. Resolve issue #16: designate or create a dedicated Nivedge Supabase project without touching PlaceAI data.
