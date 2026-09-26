@@ -25,8 +25,9 @@
     "check:broker-foundation": "node scripts/check-broker-foundation.mjs",
     "check:paper-follow": "node scripts/check-paper-follow.mjs",
     "test:execution-reality-delta": "node scripts/test-execution-reality-delta.mjs",
-    "verify": "npm run verify:foundation && npm run check:secrets && npm run check:product-gate && npm run check:supabase-change-control && npm run check:m001-draft && npm run check:m001-rls-plan && npm run check:domain-invariants && npm run check:documentation-set && npm run check:auth-foundation && npm run check:read-model-foundation && npm run check:design-components && npm run check:broker-foundation && npm run check:paper-follow && npm run test:project-isolation && npm run test:execution-reality-delta",
-    "test:project-isolation": "node scripts/test-project-isolation.mjs"
+    "verify": "npm run verify:foundation && npm run check:secrets && npm run check:dependency-coherence && npm run check:product-gate && npm run check:supabase-change-control && npm run check:m001-draft && npm run check:m001-rls-plan && npm run check:domain-invariants && npm run check:documentation-set && npm run check:auth-foundation && npm run check:read-model-foundation && npm run check:design-components && npm run check:broker-foundation && npm run check:paper-follow && npm run test:project-isolation && npm run test:execution-reality-delta",
+    "test:project-isolation": "node scripts/test-project-isolation.mjs",
+    "check:dependency-coherence": "node scripts/check-dependency-coherence.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
