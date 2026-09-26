@@ -1,6 +1,6 @@
 # Nivedge Issue Register
 
-Last updated: 2026-09-04
+Last updated: 2026-09-26
 
 | ID | GitHub issue | Severity | State | Summary |
 |---|---:|---:|---|---|
@@ -10,6 +10,7 @@ Last updated: 2026-09-04
 | ISS-006 | #6 | High / Production-blocking | OPEN | SEBI operating model, platform regulatory status, performance-claim policy and execution agency require qualified legal/compliance sign-off. |
 | ISS-007 | #7 | High / Production-blocking | OPEN | Production broker agreements, market-data entitlement and Vercel live-access authorization remain external dependencies. |
 | ISS-008 | #8 | Medium / Supply-chain hardening | OPEN | `main` is unprotected; GitHub reports private-repository rulesets require plan upgrade or public visibility. Keep repo private and compensate with CI until plan supports protection. |
+| ISS-016 | #16 | Critical / Database-blocking | OPEN | Supabase ref previously assigned to Nivedge now contains PlaceAI artifacts. No Nivedge DDL/M001 may run there; resolve a dedicated Nivedge project first. |
 
 ## ISS-001 resolution
 - Authoritative Nivedge product definition received 2026-09-04.
@@ -37,6 +38,19 @@ Last updated: 2026-09-04
 - Repository-ruleset discovery returned a plan limitation for the current private repository.
 - Nivedge must not be made public merely to gain this control.
 - Until repository protection is available, every mainline change retains deterministic CI, secret scanning, migration change control, domain/auth invariants, TypeScript, production build and runtime smoke checks.
+
+## ISS-016 current control
+- Live audit on 2026-09-26 found PlaceAI schema/data/migration artifacts in Supabase ref `cnpsvfpcxbrygynihlxs`.
+- No Nivedge database mutation was performed during discovery.
+- Nivedge M001 and all other Nivedge DDL are prohibited on that project while the collision remains unresolved.
+- Existing PlaceAI data must not be modified or deleted as part of Nivedge recovery.
+- Resolution requires a dedicated Nivedge Supabase project, followed by the documented non-production M001/RLS rehearsal process.
+
+## CI recovery evidence
+- Prior head `5aa2339b3525777b1650b3c8340f9331ebcc78ef` failed CI #63 because the ERD test runner depended on a TypeScript compiler API no longer available in TypeScript 7.
+- PR #15 repaired only the test harness; ERD production calculation semantics were not changed.
+- PR CI #71 passed all checks.
+- Merged implementation checkpoint `3ec438c29223254c5c611b9b0622b529fc0b38c6` passed main CI #72 and received successful Vercel Git deployment status.
 
 ## Gmail operations evidence
 - `Nivedge` Gmail label exists and contains the matching project notification found during audit.

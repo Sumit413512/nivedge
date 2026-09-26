@@ -1,21 +1,21 @@
 # Nivedge Project Control Ledger
 
-Last updated: 2026-09-04 (Asia/Kolkata)
+Last updated: 2026-09-26 (Asia/Kolkata)
 
 | Field | Current state |
 |---|---|
 | Project | Nivedge |
 | Current Phase | Gate 4 — Development Foundation |
-| Current Iteration | Auth security + fail-closed marketplace detail + broker adapter-policy checkpoint |
+| Current Iteration | Execution Reality Delta CI recovery + Supabase project isolation |
 | Gate 0 | PASS |
 | Gate 1 | CONDITIONAL PASS |
 | Gate 2 | PASS |
 | Gate 3 | CONDITIONAL PASS — external legal/broker conditions carried |
 | Gate 4 | IN PROGRESS |
 | Repository | Private `Sumit413512/nivedge`, `main` |
-| Latest verified checkpoint | `22d345e48eb34ad3e31bc0a7648e4d22a06d71fa` — CI #61 PASS, Vercel status success |
+| Latest verified implementation checkpoint | `3ec438c29223254c5c611b9b0622b529fc0b38c6` — PR CI #71 PASS, main CI #72 PASS, Vercel status success |
 | Vercel | Canonical deployment; Git status succeeds; direct live browser/screenshot inspection remains connector-scope blocked |
-| Supabase | Assigned healthy production project; zero application migrations applied and zero dev branches; M001 draft-only with 39-case RLS plan |
+| Supabase | Previously recorded ref `cnpsvfpcxbrygynihlxs` contains PlaceAI artifacts; Nivedge DB writes are hard-blocked pending dedicated project resolution (issue #16) |
 | Gmail | Human/business operations only; transactional provider TBD |
 | Cloudflare | Excluded by project decision |
 | Logo | Official asset pending; semantic design slots preserved |
@@ -29,7 +29,8 @@ Last updated: 2026-09-04 (Asia/Kolkata)
 - explicit-confirmation live order intent with fresh TOTP/AAL2 step-up;
 - durable idempotency/submission attempts/unknown reconciliation state;
 - staged migration sequence; live execution tables are late-gated;
-- broker submission acknowledgment is not execution/fill proof.
+- broker submission acknowledgment is not execution/fill proof;
+- PlaceAI and Nivedge remain completely separate products, repositories, data models, databases and deployment decisions.
 
 ## Gate 4 completed foundation
 - verified-claims SSR auth/session boundary, provider-neutral primary-auth gate, TOTP factor lifecycle and scoped session revocation;
@@ -39,15 +40,19 @@ Last updated: 2026-09-04 (Asia/Kolkata)
 - controlled expert/opportunity indexes and fail-closed Evidence Passport/opportunity/stress routes;
 - evidence, methodology, risk, broker state, registration, coverage, stress, compliance, audit, consent, account-security and execution-review UI primitives;
 - current broker integration policy catalog and separate evidence/execution adapter contracts for Upstox, Zerodha Kite Connect and DhanHQ Partner without live clients or credentials;
-- CI verifies foundation, secrets, product gate, migration control, M001 scope/RLS plan, domain/auth/read-model/design/broker invariants, TypeScript, production build and runtime smoke.
+- Paper Follow domain foundation with explicit non-live provenance requirements;
+- Execution Reality Delta `erd-0.1.0` computation foundation with CI-verified behavior tests;
+- CI verifies foundation, secrets, product gate, migration control, M001 scope/RLS plan, domain/auth/read-model/design/broker/paper-follow invariants, ERD behavior, TypeScript, production build and runtime smoke.
 
 ## Gate 4 next work
-1. Obtain Supabase branch cost quote/explicit user confirmation, then rehearse M001 only on an isolated development branch.
-2. Execute all 39 RLS cases, advisors and reset/reapply proof; repair before any M001 promotion.
-3. Replace preview in-memory repositories with durable Supabase adapters only after persistent schema gates pass.
-4. Freeze and verify actual primary Supabase Auth provider configuration before exposing sign-in UX.
-5. Implement provider-specific broker clients only after approval/credential/deployment/static-IP requirements are met; live execution remains disabled until later gates.
-6. Restore direct Vercel live browser/screenshot acceptance once connector scope is authorized.
+1. Resolve issue #16: designate or create a dedicated Nivedge Supabase project without touching PlaceAI data.
+2. Re-audit the chosen Nivedge project before any DDL: tables, migrations, functions, auth, branches and advisors.
+3. Obtain the dedicated Nivedge Supabase branch cost quote/explicit user confirmation, then rehearse M001 only on an isolated development branch.
+4. Execute all 39 RLS cases, advisors and reset/reapply proof; repair before any M001 promotion.
+5. Replace preview in-memory repositories with durable Supabase adapters only after persistent schema gates pass.
+6. Freeze and verify actual primary Supabase Auth provider configuration before exposing sign-in UX.
+7. Implement provider-specific broker clients only after approval/credential/deployment/static-IP requirements are met; live execution remains disabled until later gates.
+8. Restore direct Vercel live browser/screenshot acceptance once connector scope is authorized.
 
 ## External production blockers
-Issues #2, #6, #7 and #8 remain active. Branch/ruleset enforcement on this private repo remains unavailable under the current GitHub plan/tooling state.
+Issues #2, #6, #7, #8 and #16 remain active. Branch/ruleset enforcement on this private repo remains unavailable under the current GitHub plan/tooling state. Issue #16 is a hard blocker for all Nivedge database changes.
