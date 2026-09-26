@@ -24,6 +24,7 @@ const audit = read("src/components/trust/audit-event-timeline.tsx");
 const expertsPage = read("src/app/experts/page.tsx");
 const opportunitiesPage = read("src/app/opportunities/page.tsx");
 const publicReadModel = read("src/modules/marketplace/public-read-model.ts");
+const homePage = read("src/app/page.tsx");
 
 for (const label of ["Broker reconciled", "Regulatory verification", "Paper evidence", "Simulation / backtest", "Insufficient evidence"]) {
   assert(evidenceTag.includes(label), `EvidenceTag missing qualified label: ${label}`);
@@ -70,7 +71,10 @@ assert(opportunitiesPage.includes("No published opportunities are available in t
 assert(opportunitiesPage.includes("Publishing an opportunity does not create, queue or submit a broker order."), "Opportunity publication must stay separate from execution.");
 assert(opportunitiesPage.includes("capability authorization") && opportunitiesPage.includes("explicit user confirmation"), "Opportunity screen must explain final live-execution authorization boundaries.");
 
-const combined = [evidenceTag, metric, risk, orderStatus, opportunityHeader, brokerCard, executionTicket, consentGate, registration, coverage, stress, compliance, audit, expertsPage, opportunitiesPage].join("\n");
+assert(!homePage.includes("Evidence before execution"), "Homepage must not reuse the prohibited cross-project signature phrase.");
+assert(homePage.includes("Inspect the evidence, risk and execution context behind each opportunity."), "Homepage must retain the current Nivedge-specific descriptive hero statement.");
+
+const combined = [evidenceTag, metric, risk, orderStatus, opportunityHeader, brokerCard, executionTicket, consentGate, registration, coverage, stress, compliance, audit, expertsPage, opportunitiesPage, homePage].join("\n");
 for (const banned of [/guaranteed return/i, /risk[- ]?free/i, /sure[- ]?shot/i, /SEBI verified/i]) {
   assert(!banned.test(combined), `Component source contains prohibited unsupported claim ${banned}.`);
 }
