@@ -14,7 +14,7 @@ export default function HomePage() {
       <section className="home-hero page-frame" aria-labelledby="page-title">
         <div className="hero-copy">
           <p className="kicker">Broker-connected trading intelligence</p>
-          <h1 id="page-title">Evidence before execution.</h1>
+          <h1 id="page-title">Inspect the evidence, risk and execution context behind each opportunity.</h1>
           <p className="hero-lede">Nivedge connects research, broker execution evidence and stress testing so traders can judge an opportunity before they choose to act through their own broker account.</p>
           <div className="hero-actions">
             <Link className="primary-link" href="/verification">See the verification model <span aria-hidden="true">↗</span></Link>
