@@ -18,6 +18,7 @@ jobs:
         run: npm ci --ignore-scripts
       - run: npm run verify:foundation
       - run: npm run check:secrets
+      - run: npm run check:dependency-coherence
       - run: npm run check:product-gate
       - run: npm run check:supabase-change-control
       - run: npm run check:m001-draft
