@@ -19,7 +19,7 @@ Last updated: 2026-09-26
 
 ## ISS-002 root cause
 - GitHub Vercel deployment status is successful.
-- Direct Vercel connector live fetch/team discovery is currently not authorized for the deployment scope.
+- Direct Vercel connector live fetch/team discovery is currently not authorized for the deployment scope. Re-test on 2026-09-26 still returned zero authorized teams and denied `nivedge.vercel.app` live fetch.
 - This blocks real browser, console/network, runtime-log and screenshot acceptance; it is not evidence of a source build failure.
 
 ## ISS-003 resolution
@@ -54,6 +54,11 @@ Last updated: 2026-09-26
 - Merged implementation checkpoint `3ec438c29223254c5c611b9b0622b529fc0b38c6` passed main CI #72 and received successful Vercel Git deployment status.
 - Account Security manager checkpoint `a7c0633ef32fc49853b199db8346e1d95e8f4b4e` passed main CI #79.
 - Supabase project-isolation checkpoint `d19e3e3e966a31351ff7436776b9e6dc3efcd81b` passed PR CI #81, main CI #82 and Vercel Git deployment status.
+- Next.js 16.3.6 security patch checkpoint `4962f91e35a64101b655495c4e3535880406cb0a` passed main CI #87.
+- Coordinated Supabase dependency checkpoint `3359c5a6ac5b288afb04e83a7360cf792a462542` passed main CI #93.
+- Dependency-coherence checkpoint `be322aeaf351dfcfab55f0c37d5ced897ebb3c3b` passed main CI #97.
+- Supabase clean-origin checkpoint `09585553587fbfebd50cd41c1dba2e254e44e40a` passed main CI #99.
+- Runtime security-header checkpoint `bf7726fe67ea243e70c1346a80bddda9c6c5b12d` passed main CI #101 and Vercel Git deployment status.
 
 ## Gmail operations evidence
 - `Nivedge` Gmail label exists and contains the matching project notification found during audit.
