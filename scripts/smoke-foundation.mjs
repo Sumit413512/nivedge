@@ -17,7 +17,11 @@ try {
   assert(home.status === 200, `Homepage returned ${home.status}`);
   const html = await home.text();
   assert(html.includes("Nivedge"), "Homepage does not contain the Nivedge wordmark.");
-  assert(html.includes("Evidence before execution"), "Homepage does not contain the approved product thesis.");
+  assert(
+    html.includes("Inspect the evidence, risk and execution context behind each opportunity."),
+    "Homepage does not contain the approved Nivedge product statement."
+  );
+  assert(!html.includes("Evidence before execution"), "Homepage reintroduced a prohibited cross-project signature phrase.");
 
   for (const path of ["/verification", "/methodology", "/security", "/experts", "/opportunities"]) {
     const response = await fetch(`${baseUrl}${path}`, { cache: "no-store" });
