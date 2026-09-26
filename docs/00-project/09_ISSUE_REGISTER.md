@@ -43,6 +43,7 @@ Last updated: 2026-09-26
 - Live audit on 2026-09-26 found PlaceAI schema/data/migration artifacts in Supabase ref `cnpsvfpcxbrygynihlxs`.
 - No Nivedge database mutation was performed during discovery.
 - Nivedge M001 and all other Nivedge DDL are prohibited on that project while the collision remains unresolved.
+- Runtime configuration now also blocks `cnpsvfpcxbrygynihlxs.supabase.co`, and CI requires that block to remain effective while permitting a distinct dedicated Nivedge Supabase project.
 - Existing PlaceAI data must not be modified or deleted as part of Nivedge recovery.
 - Resolution requires a dedicated Nivedge Supabase project, followed by the documented non-production M001/RLS rehearsal process.
 
@@ -51,6 +52,8 @@ Last updated: 2026-09-26
 - PR #15 repaired only the test harness; ERD production calculation semantics were not changed.
 - PR CI #71 passed all checks.
 - Merged implementation checkpoint `3ec438c29223254c5c611b9b0622b529fc0b38c6` passed main CI #72 and received successful Vercel Git deployment status.
+- Account Security manager checkpoint `a7c0633ef32fc49853b199db8346e1d95e8f4b4e` passed main CI #79.
+- Supabase project-isolation checkpoint `d19e3e3e966a31351ff7436776b9e6dc3efcd81b` passed PR CI #81, main CI #82 and Vercel Git deployment status.
 
 ## Gmail operations evidence
 - `Nivedge` Gmail label exists and contains the matching project notification found during audit.
