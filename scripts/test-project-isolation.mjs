@@ -30,7 +30,9 @@ try {
       "--outDir",
       tempDir,
       "--skipLibCheck",
-      "--ignoreConfig"
+      "--ignoreConfig",
+      "--types",
+      "node"
     ],
     {
       cwd: process.cwd(),
