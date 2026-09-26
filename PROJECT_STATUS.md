@@ -1,6 +1,6 @@
 # Nivedge Project Status
 
-Version: 1.0.2 — Gate 4 controlled implementation checkpoint
+Version: 1.0.3 — Gate 4 security and project-isolation checkpoint
 Date: 2026-09-26
 
 ## Gates
@@ -15,6 +15,7 @@ Date: 2026-09-26
 - Deny-by-default resource/capability authorization with TOTP/AAL2 high-risk step-up; live confirmation requires fresh TOTP.
 - Provider-neutral primary-auth configuration remains intentionally empty until enabled Supabase Auth methods are verified.
 - TOTP enrollment/challenge/verification/factor-removal adapters retain transient-secret and explicit-confirmation boundaries.
+- A provider-neutral Account Security manager now composes assurance refresh, TOTP enrollment/verification, explicit-confirmation factor removal and scoped session revocation; it remains deliberately unmounted until the dedicated Nivedge Auth environment is verified.
 - Session revocation uses explicit `local`, `others` and `global` scopes without exposing session tokens.
 - Empty-by-default expert/opportunity/evidence repositories and composed marketplace read model.
 - Controlled `/experts` and `/opportunities` pages plus fail-closed `/experts/[slug]`, `/opportunities/[versionId]` and simulation-only `/opportunities/[versionId]/stress` route contracts.
@@ -25,11 +26,13 @@ Date: 2026-09-26
 - Execution Reality Delta `erd-0.1.0` computes evidence-derived latency, fill, quantity, slippage and cost deltas and fails closed on invalid evidence.
 - M001 remains draft-only and is CI-guarded for exact scope, RLS, least privilege, immutable consent and public/private separation.
 - M001 has 39 machine-readable positive/negative RLS cases and a non-production rehearsal plan; none are falsely marked executed.
+- Nivedge runtime configuration now rejects the known PlaceAI Supabase project ref `cnpsvfpcxbrygynihlxs`; CI executes a positive/negative isolation test so browser, server and proxy clients fail closed on that project.
 
 ## Latest verified implementation checkpoint
-- Commit `3ec438c29223254c5c611b9b0622b529fc0b38c6` — TypeScript 7-compatible Execution Reality Delta test repair.
-- Pull-request CI #71: PASS across all invariant checks, ERD behavioral tests, TypeScript, production build and runtime smoke.
-- Main CI #72: PASS for the exact merged commit.
+- Commit `d19e3e3e966a31351ff7436776b9e6dc3efcd81b` — executable PlaceAI/Nivedge Supabase project isolation guard.
+- Account Security manager checkpoint `a7c0633ef32fc49853b199db8346e1d95e8f4b4e`: main CI #79 PASS, Vercel success.
+- Project-isolation PR CI #81: PASS including the new blocked/allowed Supabase URL behavior test.
+- Main CI #82: PASS for the exact merged isolation commit.
 - Vercel Git deployment status for the same commit: success.
 - Direct Vercel live browser/screenshot verification remains connector-scope blocked and is not claimed.
 
