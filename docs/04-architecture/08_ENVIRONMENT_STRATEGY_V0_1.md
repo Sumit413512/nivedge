@@ -1,4 +1,4 @@
-# Environment Strategy v0.1
+# Environment Strategy v0.2
 
 ## Environments
 ### Local
@@ -19,8 +19,12 @@ Vercel production + designated production Supabase project + approved broker pro
 ## Data isolation
 Production personal/broker/trade data must not be copied to local/preview for convenience. Test fixtures are synthetic or legally approved de-identified extracts.
 
+PlaceAI and Nivedge are separate products and must use separate persistence environments. Supabase project ref `cnpsvfpcxbrygynihlxs` is explicitly blocked in Nivedge runtime configuration because the 2026-09-26 audit found PlaceAI schema/data/migrations there. Nivedge must fail closed rather than connect to that project. A dedicated Nivedge Supabase project must be confirmed before Auth or M001 persistence work proceeds.
+
 ## Environment variables
 Browser-safe `NEXT_PUBLIC_*` variables are explicitly reviewed. Server-only secrets never receive `NEXT_PUBLIC_` prefixes. Environment variable names are documented; values are not committed.
+
+`NEXT_PUBLIC_SUPABASE_URL` is validated centrally before browser/server/proxy Supabase clients are created. CI executes a project-isolation test that requires the known PlaceAI project URL to be rejected while allowing a distinct HTTPS Supabase project URL with a modern publishable key.
 
 ## Supabase migrations
 Draft SQL lives outside `supabase/migrations` until architecture/security review. Promotion creates an immutable timestamped migration, tests it in non-production, runs RLS/security/performance review, records rollback/forward-fix plan, then applies production only at the appropriate gate.

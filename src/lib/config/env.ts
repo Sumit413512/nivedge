@@ -10,6 +10,10 @@ export type SupabasePublicConfig = {
   publishableKey: string;
 };
 
+const blockedSupabaseProjectRefs = new Set([
+  "cnpsvfpcxbrygynihlxs"
+]);
+
 function parseHttpUrl(value: string, name: string, httpsOnly = false): string {
   let parsed: URL;
   try {
@@ -18,7 +22,10 @@ function parseHttpUrl(value: string, name: string, httpsOnly = false): string {
     throw new Error(`${name} must be a valid absolute URL.`);
   }
 
-  const allowedProtocol = httpsOnly ? parsed.protocol === "https:" : parsed.protocol === "https:" || parsed.protocol === "http:";
+  const allowedProtocol = httpsOnly
+    ? parsed.protocol === "https:"
+    : parsed.protocol === "https:" || parsed.protocol === "http:";
+
   if (!allowedProtocol) {
     throw new Error(`${name} must use ${httpsOnly ? "https" : "http or https"}.`);
   }
@@ -26,13 +33,29 @@ function parseHttpUrl(value: string, name: string, httpsOnly = false): string {
   return parsed.toString().replace(/\/$/, "");
 }
 
+function assertDedicatedNivedgeSupabaseUrl(value: string): string {
+  const url = parseHttpUrl(value, "NEXT_PUBLIC_SUPABASE_URL", true);
+  const hostname = new URL(url).hostname.toLowerCase();
+
+  for (const projectRef of blockedSupabaseProjectRefs) {
+    if (hostname === `${projectRef}.supabase.co`) {
+      throw new Error(
+        `NEXT_PUBLIC_SUPABASE_URL points to blocked Supabase project ${projectRef}. This project contains PlaceAI data and must never be used by Nivedge. Configure a dedicated Nivedge Supabase project.`
+      );
+    }
+  }
+
+  return url;
+}
+
 export function getPublicEnv(): PublicEnv {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 
   return {
     appEnv: process.env.NEXT_PUBLIC_APP_ENV ?? "development",
     siteUrl: parseHttpUrl(siteUrl, "NEXT_PUBLIC_SITE_URL"),
-    supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    supabaseUrl: supabaseUrl ? assertDedicatedNivedgeSupabaseUrl(supabaseUrl) : undefined,
     supabasePublishableKey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
   };
 }
@@ -50,7 +73,7 @@ export function getSupabasePublicConfig(): SupabasePublicConfig {
   }
 
   return {
-    url: parseHttpUrl(url, "NEXT_PUBLIC_SUPABASE_URL", true),
+    url: assertDedicatedNivedgeSupabaseUrl(url),
     publishableKey
   };
 }
