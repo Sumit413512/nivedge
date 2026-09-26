@@ -6,7 +6,7 @@ export function SiteFooter() {
       <div className="site-footer-inner">
         <div>
           <strong>Nivedge</strong>
-          <p>Evidence before execution.</p>
+          <p>Research, risk and execution context kept distinct.</p>
         </div>
         <div className="footer-links" aria-label="Footer navigation">
           <Link href="/verification">Verification</Link>
