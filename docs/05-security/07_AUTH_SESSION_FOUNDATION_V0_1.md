@@ -1,6 +1,6 @@
-# Auth / Session Foundation v0.2
+# Auth / Session Foundation v0.3
 
-Date: 2026-09-04
+Date: 2026-09-26
 Gate: 4 — Development Foundation
 
 ## Implemented
@@ -11,6 +11,8 @@ Gate: 4 — Development Foundation
 - Server identity helpers return only cryptographically verified claims and expose assurance level, signed AMR authentication-method evidence and server-controlled app metadata.
 - Capability resolution is a resource-aware interface. No client-supplied role string is authoritative.
 - Repository interfaces separate the eventual public expert projection from internal compliance records and keep opportunity/evidence access behind typed persistence boundaries.
+- A provider-neutral account-security manager now composes the approved Supabase MFA/session adapters: assurance refresh, verified TOTP-factor listing, transient TOTP enrollment/verification, explicit-confirmation factor removal and explicit-scope session revocation.
+- The account-security manager is deliberately not mounted on a production account route until a dedicated Nivedge Supabase/Auth environment and primary sign-in configuration are verified.
 
 ## High-risk step-up policy
 Current Supabase Auth documentation encodes MFA state in the signed JWT `aal` claim and authentication-method history in the signed `amr` claim. `aal2` means an additional factor was verified; AMR entries include authentication method and timestamp, ordered most-recent first.
@@ -30,7 +32,6 @@ JWT `iat` is not treated as reauthentication freshness because session/token ref
 
 ## Deliberately not implemented yet
 - Login/signup UI and primary provider selection.
-- TOTP enrollment/challenge UI.
 - Auth email template mutation.
 - User profile persistence, because M001 remains draft-only.
 - Database-backed capability resolver.
@@ -41,4 +42,4 @@ JWT `iat` is not treated as reauthentication freshness because session/token ref
 Current Supabase SSR guidance for Next.js recommends request-specific clients, Proxy-based token refresh, `getClaims()` to protect pages/data, and applying cache headers emitted during cookie rotation. Current Supabase MFA guidance defines AAL2 and AMR as signed authorization inputs and recommends enforcing MFA beyond the frontend. The implementation follows those boundaries without introducing privileged Supabase credentials.
 
 ## Verification
-CI checks that verified identity preserves `amr`, that high-risk policy requires AAL2/TOTP, that live execution confirmation keeps the 5-minute freshness window, and that JWT `iat` cannot drift into the step-up freshness rule. TypeScript/build/runtime smoke checks remain mandatory.
+CI checks that verified identity preserves `amr`, that high-risk policy requires AAL2/TOTP, that live execution confirmation keeps the 5-minute freshness window, and that JWT `iat` cannot drift into the step-up freshness rule. It also checks that the account-security manager uses the approved adapters, keeps TOTP material out of storage/logging sinks, requires explicit confirmation for factor removal/session revocation and remains gated from production account routing. TypeScript/build/runtime smoke checks remain mandatory.
