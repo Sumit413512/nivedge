@@ -35,7 +35,19 @@ function parseHttpUrl(value: string, name: string, httpsOnly = false): string {
 
 function assertDedicatedNivedgeSupabaseUrl(value: string): string {
   const url = parseHttpUrl(value, "NEXT_PUBLIC_SUPABASE_URL", true);
-  const hostname = new URL(url).hostname.toLowerCase();
+  const parsed = new URL(url);
+
+  if (parsed.username || parsed.password) {
+    throw new Error("NEXT_PUBLIC_SUPABASE_URL must not contain embedded credentials.");
+  }
+
+  if (parsed.pathname !== "/" || parsed.search || parsed.hash) {
+    throw new Error(
+      "NEXT_PUBLIC_SUPABASE_URL must be an origin-only URL with no path, query string or fragment."
+    );
+  }
+
+  const hostname = parsed.hostname.toLowerCase();
 
   for (const projectRef of blockedSupabaseProjectRefs) {
     if (hostname === `${projectRef}.supabase.co`) {
@@ -45,7 +57,7 @@ function assertDedicatedNivedgeSupabaseUrl(value: string): string {
     }
   }
 
-  return url;
+  return parsed.origin;
 }
 
 export function getPublicEnv(): PublicEnv {

@@ -88,7 +88,35 @@ try {
   );
   assert(hasSupabasePublicConfig() === true, "Eligible dedicated Supabase config should be reported as usable.");
 
-  console.log("Project isolation tests passed: PlaceAI Supabase is blocked and a distinct Nivedge project remains eligible.");
+  const invalidOrigins = [
+    ["https://user:password@nivedgeisolatedexample.supabase.co", /embedded credentials/, "embedded credentials"],
+    ["https://nivedgeisolatedexample.supabase.co/rest/v1", /origin-only URL/, "service path"],
+    ["https://nivedgeisolatedexample.supabase.co?tenant=nivedge", /origin-only URL/, "query string"],
+    ["https://nivedgeisolatedexample.supabase.co#auth", /origin-only URL/, "fragment"]
+  ];
+
+  for (const [candidate, expectedError, label] of invalidOrigins) {
+    process.env.NEXT_PUBLIC_SUPABASE_URL = candidate;
+    let rejected = false;
+
+    try {
+      getSupabasePublicConfig();
+    } catch (error) {
+      rejected = expectedError.test(String(error));
+    }
+
+    assert(rejected, `Nivedge must reject a Supabase URL containing ${label}.`);
+    assert(hasSupabasePublicConfig() === false, `Supabase config containing ${label} must not be reported as usable.`);
+  }
+
+  process.env.NEXT_PUBLIC_SUPABASE_URL = "https://api.nivedge.example/";
+  const customDomain = getSupabasePublicConfig();
+  assert(
+    customDomain.url === "https://api.nivedge.example",
+    "A clean HTTPS custom-domain origin must remain eligible for a dedicated Nivedge Supabase project."
+  );
+
+  console.log("Project isolation tests passed: PlaceAI Supabase is blocked, unsafe URL shapes are rejected, and clean dedicated/custom-domain origins remain eligible.");
 } finally {
   if (originalUrl === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL;
   else process.env.NEXT_PUBLIC_SUPABASE_URL = originalUrl;

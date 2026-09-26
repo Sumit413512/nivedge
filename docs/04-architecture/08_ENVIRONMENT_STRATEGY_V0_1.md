@@ -24,7 +24,7 @@ PlaceAI and Nivedge are separate products and must use separate persistence envi
 ## Environment variables
 Browser-safe `NEXT_PUBLIC_*` variables are explicitly reviewed. Server-only secrets never receive `NEXT_PUBLIC_` prefixes. Environment variable names are documented; values are not committed.
 
-`NEXT_PUBLIC_SUPABASE_URL` is validated centrally before browser/server/proxy Supabase clients are created. CI executes a project-isolation test that requires the known PlaceAI project URL to be rejected while allowing a distinct HTTPS Supabase project URL with a modern publishable key.
+`NEXT_PUBLIC_SUPABASE_URL` is validated centrally before browser/server/proxy Supabase clients are created. It must be a clean HTTPS origin: embedded credentials, service paths, query strings and fragments are rejected. This still permits an approved Supabase custom domain, because the application does not assume every valid project endpoint ends in `supabase.co`. CI executes project-isolation tests that require the known PlaceAI project URL and unsafe URL shapes to be rejected while allowing a distinct dedicated Supabase origin with a modern publishable key.
 
 ## Supabase migrations
 Draft SQL lives outside `supabase/migrations` until architecture/security review. Promotion creates an immutable timestamped migration, tests it in non-production, runs RLS/security/performance review, records rollback/forward-fix plan, then applies production only at the appropriate gate.
