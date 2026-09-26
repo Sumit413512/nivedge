@@ -47,7 +47,7 @@ assert(/never itself Nivedge authorization evidence/i.test(totpClient), "TOTP ve
 assert(/explicit UI confirmation/i.test(totpClient), "TOTP factor removal must retain explicit-confirmation boundary.");
 
 assert(/configuredPrimaryAuthMethods:\s*readonly PrimaryAuthMethodDescriptor\[\]\s*=\s*\[\]/.test(authMethods), "Primary auth methods must remain unconfigured until verified.");
-for (const hardcodedSignIn of ["signInWithPassword", "signInWithOtp", "signInWithOAuth", "signInWithSSO", "signInAnonymously"]) assert(!authMethods.includes(hardcodedSignIn), `Primary auth configuration must not hard-code ${hardcodedSignIn}.`);
+for (const hardcodedSignIn of ["signInWithPassword", "signInWithOtp", "signInWithOAuth", "signInWithSSO", "signInWithPasskey", "signInAnonymously"]) assert(!authMethods.includes(hardcodedSignIn), `Primary auth configuration must not hard-code ${hardcodedSignIn}.`);
 for (const scope of ['"local"', '"others"', '"global"']) assert(sessionSecurity.includes(scope), `Session revocation is missing scope ${scope}.`);
 assert(sessionSecurity.includes("auth.signOut({ scope })"), "Session revocation must use explicit Supabase sign-out scope.");
 for (const forbidden of ["access_token", "refresh_token", "console.", "localStorage", "sessionStorage"]) assert(!sessionSecurity.includes(forbidden), `Session security helper must not expose token sink ${forbidden}.`);
