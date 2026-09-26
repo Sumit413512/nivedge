@@ -39,8 +39,9 @@ try {
   assert(payload.service === "nivedge-web", "/healthz service identifier is unexpected.");
   assert(Object.keys(payload).sort().join(",") === "service,status", "/healthz exposes unexpected internal metadata.");
   assert(health.headers.get("cache-control")?.includes("no-store"), "/healthz must be non-cacheable.");
-  const requiredHeaders = { "x-content-type-options": "nosniff", "x-frame-options": "DENY", "referrer-policy": "strict-origin-when-cross-origin", "cross-origin-opener-policy": "same-origin", "cross-origin-resource-policy": "same-origin" };
+  const requiredHeaders = { "x-content-type-options": "nosniff", "x-frame-options": "DENY", "referrer-policy": "strict-origin-when-cross-origin", "cross-origin-opener-policy": "same-origin", "cross-origin-resource-policy": "same-origin", "permissions-policy": "camera=(), microphone=(), geolocation=()" };
   for (const [name, expected] of Object.entries(requiredHeaders)) assert(home.headers.get(name) === expected, `Missing or unexpected ${name} header.`);
   assert(home.headers.get("strict-transport-security")?.includes("max-age=31536000"), "Strict-Transport-Security header is missing or malformed.");
-  console.log("Nivedge product-shell runtime smoke passed: public routes, fail-closed dynamic routes, minimal health response, cache policy and security headers verified.");
+  assert(home.headers.get("x-powered-by") === null, "X-Powered-By must remain disabled.");
+  console.log("Nivedge product-shell runtime smoke passed: public routes, fail-closed dynamic routes, minimal health response, cache policy, complete security-header baseline and framework-header suppression verified.");
 } finally { if (!server.killed) server.kill("SIGTERM"); }
