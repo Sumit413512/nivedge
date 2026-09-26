@@ -1,4 +1,4 @@
-# Gate 4 Contract Guards v0.1
+# Gate 4 Contract Guards v0.2
 
 Gate 4 adds zero-dependency source controls before feature expansion.
 
@@ -23,3 +23,13 @@ The guards use Node's standard library. This avoids adding a test framework befo
 
 ## Architecture alignment repair
 `ExecutionIntentStatus` now uses `unknown_reconciling`, matching the accepted broker execution/reconciliation architecture. The old `reconciliation_required` label is rejected by CI to prevent ambiguous reintroduction.
+
+## Dependency coherence guard
+`npm run check:dependency-coherence` prevents dependency drift that deterministic install alone does not express as a product rule:
+- runtime and development dependencies remain exact semantic-version pins;
+- the package manifest, lockfile root and installed-package lock entries agree;
+- `react` and `react-dom` stay on the same exact version;
+- `@types/react` and `@types/react-dom` stay on the same major/minor lines as their runtimes;
+- the pinned `@supabase/supabase-js` version satisfies the peer contract declared by `@supabase/ssr`.
+
+The guard is intentionally zero-dependency and fails closed on an unsupported Supabase peer-range format so dependency-policy changes require deliberate review.
