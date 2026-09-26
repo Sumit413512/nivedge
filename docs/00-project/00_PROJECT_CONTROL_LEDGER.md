@@ -6,14 +6,14 @@ Last updated: 2026-09-26 (Asia/Kolkata)
 |---|---|
 | Project | Nivedge |
 | Current Phase | Gate 4 — Development Foundation |
-| Current Iteration | Account Security foundation + executable PlaceAI/Nivedge Supabase isolation |
+| Current Iteration | Dependency integrity + Supabase endpoint + runtime-header hardening |
 | Gate 0 | PASS |
 | Gate 1 | CONDITIONAL PASS |
 | Gate 2 | PASS |
 | Gate 3 | CONDITIONAL PASS — external legal/broker conditions carried |
 | Gate 4 | IN PROGRESS |
 | Repository | Private `Sumit413512/nivedge`, `main` |
-| Latest verified implementation checkpoint | `d19e3e3e966a31351ff7436776b9e6dc3efcd81b` — PR CI #81 PASS, main CI #82 PASS, Vercel status success |
+| Latest verified implementation checkpoint | `bf7726fe67ea243e70c1346a80bddda9c6c5b12d` — main CI #101 PASS, Vercel status success |
 | Vercel | Canonical deployment; Git status succeeds; direct live browser/screenshot inspection remains connector-scope blocked |
 | Supabase | Previously recorded ref `cnpsvfpcxbrygynihlxs` contains PlaceAI artifacts; Nivedge DB writes are hard-blocked pending dedicated project resolution (issue #16) |
 | Gmail | Human/business operations only; transactional provider TBD |
@@ -44,7 +44,10 @@ Last updated: 2026-09-26 (Asia/Kolkata)
 - Paper Follow domain foundation with explicit non-live provenance requirements;
 - Execution Reality Delta `erd-0.1.0` computation foundation with CI-verified behavior tests;
 - runtime config blocks the known PlaceAI Supabase project before Nivedge browser/server/proxy clients can use it;
-- CI verifies foundation, secrets, product gate, migration control, M001 scope/RLS plan, domain/auth/read-model/design/broker/paper-follow invariants, project isolation, ERD behavior, TypeScript, production build and runtime smoke.
+- Supabase URL configuration is restricted to clean HTTPS origins while preserving supported custom-domain endpoints;
+- dependency integrity is CI-enforced for exact pins, manifest/lock parity, React pairing and Supabase peer compatibility;
+- production runtime smoke asserts the full approved response-header baseline and framework-header suppression;
+- CI verifies foundation, secrets, dependency coherence, product gate, migration control, M001 scope/RLS plan, domain/auth/read-model/design/broker/paper-follow invariants, project isolation, ERD behavior, TypeScript, production build and runtime smoke.
 
 ## Gate 4 next work
 1. Resolve issue #16: designate or create a dedicated Nivedge Supabase project without touching PlaceAI data.
