@@ -23,6 +23,7 @@ assert(adapter.includes('status: Extract<ExecutionIntentStatus, "broker_acknowle
 assert(adapter.includes('status: Extract<ExecutionIntentStatus, "unknown_reconciling">') && adapter.includes('providerOrderId?: string;') && adapter.includes('observedAt: string;'), "Ambiguous submission receipts must remain representable without a provider order ID.");
 assert(adapter.includes("must be reconciled before any retry"), "Ambiguous submission must prohibit blind retry.");
 assert(adapter.includes("BrokerReconciliationRequest") && adapter.includes("reconcileSubmission"), "Reconciliation must be addressable from local submission evidence even when providerOrderId is absent.");
+assert(!adapter.includes("reconcileOrder("), "Provider-order-ID-only reconciliation must not be reintroduced.");
 for (const resolution of ['"matched"', '"still_unknown"', '"conflict"']) assert(adapter.includes(`resolution: ${resolution}`), `Reconciliation result missing ${resolution} state.`);
 assert(!/fetch\s*\(|axios|https:\/\//.test(adapter), "Gate-4 broker adapter contract must not perform provider HTTP calls yet.");
 for (const forbidden of ["client_secret", "access_token", "password", "api_secret", "partner_secret"]) assert(!adapter.includes(forbidden), `Broker UI/domain adapter contract must not expose secret field ${forbidden}.`);
