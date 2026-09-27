@@ -1,6 +1,6 @@
-# Auth / Session Foundation v0.3
+# Auth / Session Foundation v0.4
 
-Date: 2026-09-26
+Date: 2026-09-27
 Gate: 4 — Development Foundation
 
 ## Implemented
@@ -42,4 +42,4 @@ JWT `iat` is not treated as reauthentication freshness because session/token ref
 Current Supabase SSR guidance for Next.js recommends request-specific clients, Proxy-based token refresh, `getClaims()` to protect pages/data, and applying cache headers emitted during cookie rotation. Current Supabase MFA guidance defines AAL2 and AMR as signed authorization inputs and recommends enforcing MFA beyond the frontend. The implementation follows those boundaries without introducing privileged Supabase credentials.
 
 ## Verification
-CI checks that verified identity preserves `amr`, that high-risk policy requires AAL2/TOTP, that live execution confirmation keeps the 5-minute freshness window, and that JWT `iat` cannot drift into the step-up freshness rule. It also checks that the account-security manager uses the approved adapters, keeps TOTP material out of storage/logging sinks, requires explicit confirmation for factor removal/session revocation and remains gated from production account routing. TypeScript/build/runtime smoke checks remain mandatory.
+CI keeps the existing source-contract checks and now also executes `npm run test:step-up-policy` against the actual step-up implementation. The behavior test proves AAL1 rejection, latest-method TOTP semantics, every approved freshness window, exact-boundary acceptance, one-second-over expiry, the 30-second future clock-skew limit, typed step-up failures and the rule that `execution.create_intent` is not final live-order authorization. The account-security manager checks, TypeScript, production build and runtime smoke remain mandatory.
