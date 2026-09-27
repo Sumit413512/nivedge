@@ -33,6 +33,42 @@ function parseHttpUrl(value: string, name: string, httpsOnly = false): string {
   return parsed.toString().replace(/\/$/, "");
 }
 
+function isLocalDevelopmentHostname(hostname: string): boolean {
+  const normalized = hostname.toLowerCase();
+
+  return (
+    normalized === "localhost" ||
+    normalized.endsWith(".localhost") ||
+    normalized === "[::1]" ||
+    /^127(?:\.\d{1,3}){3}$/.test(normalized)
+  );
+}
+
+function assertSiteOrigin(value: string): string {
+  const parsed = new URL(parseHttpUrl(value, "NEXT_PUBLIC_SITE_URL"));
+
+  if (parsed.username || parsed.password) {
+    throw new Error("NEXT_PUBLIC_SITE_URL must not contain embedded credentials.");
+  }
+
+  if (parsed.pathname !== "/" || parsed.search || parsed.hash) {
+    throw new Error(
+      "NEXT_PUBLIC_SITE_URL must be an origin-only URL with no path, query string or fragment."
+    );
+  }
+
+  const localHttp =
+    parsed.protocol === "http:" && isLocalDevelopmentHostname(parsed.hostname);
+
+  if (parsed.protocol !== "https:" && !localHttp) {
+    throw new Error(
+      "NEXT_PUBLIC_SITE_URL must use https outside localhost/loopback development."
+    );
+  }
+
+  return parsed.origin;
+}
+
 function assertDedicatedNivedgeSupabaseUrl(value: string): string {
   const url = parseHttpUrl(value, "NEXT_PUBLIC_SUPABASE_URL", true);
   const parsed = new URL(url);
@@ -66,7 +102,7 @@ export function getPublicEnv(): PublicEnv {
 
   return {
     appEnv: process.env.NEXT_PUBLIC_APP_ENV ?? "development",
-    siteUrl: parseHttpUrl(siteUrl, "NEXT_PUBLIC_SITE_URL"),
+    siteUrl: assertSiteOrigin(siteUrl),
     supabaseUrl: supabaseUrl ? assertDedicatedNivedgeSupabaseUrl(supabaseUrl) : undefined,
     supabasePublishableKey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
   };
