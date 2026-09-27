@@ -26,6 +26,7 @@ jobs:
       - run: npm run check:domain-invariants
       - run: npm run check:documentation-set
       - run: npm run check:auth-foundation
+      - run: npm run test:step-up-policy
       - run: npm run check:read-model-foundation
       - run: npm run check:design-components
       - run: npm run check:broker-foundation
