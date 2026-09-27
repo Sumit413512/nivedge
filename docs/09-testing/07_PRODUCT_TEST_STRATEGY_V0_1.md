@@ -31,6 +31,7 @@ Provider sandbox/mocks:
 - static-IP/algo capability flags.
 
 ## 4. Execution safety
+- AAL2/TOTP step-up behavior is executable-tested at freshness and clock-skew boundaries;
 - cannot confirm another user's intent;
 - cannot confirm twice;
 - stale/withdrawn opportunity blocks execution;
