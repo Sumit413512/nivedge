@@ -26,6 +26,8 @@ Browser-safe `NEXT_PUBLIC_*` variables are explicitly reviewed. Server-only secr
 
 `NEXT_PUBLIC_SUPABASE_URL` is validated centrally before browser/server/proxy Supabase clients are created. It must be a clean HTTPS origin: embedded credentials, service paths, query strings and fragments are rejected. This still permits an approved Supabase custom domain, because the application does not assume every valid project endpoint ends in `supabase.co`. CI executes project-isolation tests that require the known PlaceAI project URL and unsafe URL shapes to be rejected while allowing a distinct dedicated Supabase origin with a modern publishable key.
 
+`NEXT_PUBLIC_SITE_URL` is also treated as a security-sensitive origin, not a free-form URL. Production/preview/staging values must be clean HTTPS origins with no embedded credentials, path, query string or fragment. Plain HTTP is accepted only for localhost/loopback development origins. This keeps future auth redirects, canonical URLs and callback construction anchored to a predictable application origin.
+
 ## Supabase migrations
 Draft SQL lives outside `supabase/migrations` until architecture/security review. Promotion creates an immutable timestamped migration, tests it in non-production, runs RLS/security/performance review, records rollback/forward-fix plan, then applies production only at the appropriate gate.
 
