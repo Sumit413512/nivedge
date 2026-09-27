@@ -1,0 +1,72 @@
+import type { CanonicalOrderDraft } from "@/domain/execution";
+import type {
+  BrokerReconciliationRequest,
+  BrokerReconciliationResult,
+  BrokerSubmissionReceipt
+} from "@/modules/brokers/adapter";
+
+const order: CanonicalOrderDraft = {
+  instrument: {
+    market: "NSE",
+    symbol: "TEST",
+    instrumentId: "canonical-test-instrument"
+  },
+  side: "buy",
+  quantity: 1,
+  orderType: "market",
+  productType: "delivery"
+};
+
+const acknowledged: BrokerSubmissionReceipt = {
+  status: "broker_acknowledged",
+  providerOrderId: "provider-order-1",
+  providerRequestId: "provider-request-1",
+  acknowledgedAt: "2026-09-27T10:00:00.000Z"
+};
+
+const ambiguousWithoutProviderOrderId: BrokerSubmissionReceipt = {
+  status: "unknown_reconciling",
+  providerRequestId: "provider-request-timeout",
+  observedAt: "2026-09-27T10:00:05.000Z"
+};
+
+// @ts-expect-error broker_acknowledged must carry authoritative provider order identity.
+const invalidAcknowledgedReceipt: BrokerSubmissionReceipt = {
+  status: "broker_acknowledged",
+  acknowledgedAt: "2026-09-27T10:00:00.000Z"
+};
+
+// @ts-expect-error unknown_reconciling must carry the observation time for the uncertain outcome.
+const invalidUnknownReceipt: BrokerSubmissionReceipt = {
+  status: "unknown_reconciling"
+};
+
+const reconciliationWithoutProviderOrderId: BrokerReconciliationRequest = {
+  executionIntentId: "intent-1",
+  submissionAttemptId: "attempt-1",
+  idempotencyReference: "idempotency-1",
+  order,
+  submittedAt: "2026-09-27T10:00:00.000Z",
+  providerRequestId: "provider-request-timeout"
+};
+
+const stillUnknown: BrokerReconciliationResult = {
+  resolution: "still_unknown",
+  checkedAt: "2026-09-27T10:01:00.000Z"
+};
+
+const conflict: BrokerReconciliationResult = {
+  resolution: "conflict",
+  checkedAt: "2026-09-27T10:01:00.000Z",
+  candidateProviderOrderIds: ["provider-order-a", "provider-order-b"]
+};
+
+void [
+  acknowledged,
+  ambiguousWithoutProviderOrderId,
+  invalidAcknowledgedReceipt,
+  invalidUnknownReceipt,
+  reconciliationWithoutProviderOrderId,
+  stillUnknown,
+  conflict
+];

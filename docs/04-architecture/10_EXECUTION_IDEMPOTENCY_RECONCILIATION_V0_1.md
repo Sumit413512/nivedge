@@ -33,12 +33,12 @@ Provider adapters use broker-supported idempotency/client-order/tag fields where
 6. Store provider acknowledgement/order reference if returned.
 7. Classify response: authoritative reject/acknowledge or uncertain.
 8. If uncertain, move to `unknown_reconciling`; never mark failed solely because HTTP timed out.
-9. Reconcile from provider order/fill APIs/postbacks.
+9. Reconcile from provider order/fill APIs/postbacks using the durable local submission attempt. A provider order ID is used when available, but its absence must not make reconciliation impossible.
 
 ## Reconciliation
-Reconciliation is periodic/event-driven and also triggered after uncertain responses. It compares provider order/fill truth with local attempts/events, records discrepancies, and updates state monotonically where possible.
+Reconciliation is periodic/event-driven and also triggered after uncertain responses. It compares provider order/fill truth with the durable local submission attempt, including intent ID, attempt ID, idempotency reference, canonical order snapshot and submission time. Provider order/request IDs are optional lookup evidence rather than mandatory prerequisites. A reconciliation result may be `matched`, `still_unknown` or `conflict`; only `matched` establishes a provider-order association.
 
-Duplicate provider events are deduplicated by provider/event/order/fill identifiers plus connection context.
+Duplicate provider events are deduplicated by provider/event/order/fill identifiers plus connection context. `still_unknown` and `conflict` remain non-retry-safe states: they require further reconciliation/manual review rather than automatic resubmission.
 
 ## Compensation prohibition
 Nivedge never automatically places an opposite trade to 'undo' a duplicated/incorrect external order. Corrective live orders require an explicit approved action/user confirmation appropriate to the incident.
