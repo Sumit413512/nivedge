@@ -7,7 +7,7 @@ Values are intentionally never stored in this document.
 | `NEXT_PUBLIC_SUPABASE_URL` | Browser-safe | Assigned Supabase project API URL | baseline required when Supabase client used |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Browser-safe publishable credential | Supabase client initialization with RLS | baseline required when Supabase client used |
 | `NEXT_PUBLIC_APP_ENV` | Browser-safe metadata | environment label | baseline |
-| `NEXT_PUBLIC_SITE_URL` | Browser-safe | canonical/current site origin for app behavior | baseline |
+| `NEXT_PUBLIC_SITE_URL` | Browser-safe | canonical/current site origin for app behavior; HTTPS required outside localhost/loopback development | baseline |
 
 ## Future server-only categories — names defined only when implementation exists
 - broker application/client secrets;
@@ -25,3 +25,8 @@ No generic `SUPABASE_SECRET_KEY` is requested until a specific reviewed privileg
 - Vercel environment scope is explicit: preview vs production.
 - Rotation procedure and owning integration are documented before adding a secret.
 - Logs/errors must redact environment values.
+
+## Public URL validation
+- `NEXT_PUBLIC_SITE_URL` must be an origin only; credentials, paths, query strings and fragments are rejected.
+- HTTPS is mandatory outside localhost/loopback development.
+- `NEXT_PUBLIC_SUPABASE_URL` must be a clean HTTPS origin and is separately checked against blocked cross-project Supabase refs.

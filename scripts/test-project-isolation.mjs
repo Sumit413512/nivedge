@@ -11,6 +11,7 @@ function assert(condition, message) {
 const tempDir = mkdtempSync(join(tmpdir(), "nivedge-project-isolation-"));
 const originalUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const originalKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+const originalSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
 
 try {
   const tscBinary = resolve(
@@ -116,13 +117,53 @@ try {
     "A clean HTTPS custom-domain origin must remain eligible for a dedicated Nivedge Supabase project."
   );
 
-  console.log("Project isolation tests passed: PlaceAI Supabase is blocked, unsafe URL shapes are rejected, and clean dedicated/custom-domain origins remain eligible.");
+  process.env.NEXT_PUBLIC_SITE_URL = "https://www.nivedge.example/";
+  const productionSite = getPublicEnv();
+  assert(
+    productionSite.siteUrl === "https://www.nivedge.example",
+    "A clean HTTPS site origin must be canonicalized and accepted."
+  );
+
+  for (const localOrigin of ["http://localhost:3000/", "http://127.0.0.1:3000/"]) {
+    process.env.NEXT_PUBLIC_SITE_URL = localOrigin;
+    const localEnv = getPublicEnv();
+    assert(
+      localEnv.siteUrl === localOrigin.replace(/\/$/, ""),
+      `Local development origin ${localOrigin} should remain eligible.`
+    );
+  }
+
+  const invalidSiteOrigins = [
+    ["http://nivedge.example", /must use https outside localhost\/loopback development/, "non-local HTTP"],
+    ["https://user:password@nivedge.example", /embedded credentials/, "embedded credentials"],
+    ["https://nivedge.example/auth/callback", /origin-only URL/, "path"],
+    ["https://nivedge.example?source=preview", /origin-only URL/, "query string"],
+    ["https://nivedge.example#login", /origin-only URL/, "fragment"]
+  ];
+
+  for (const [candidate, expectedError, label] of invalidSiteOrigins) {
+    process.env.NEXT_PUBLIC_SITE_URL = candidate;
+    let rejected = false;
+
+    try {
+      getPublicEnv();
+    } catch (error) {
+      rejected = expectedError.test(String(error));
+    }
+
+    assert(rejected, `Nivedge must reject NEXT_PUBLIC_SITE_URL containing ${label}.`);
+  }
+
+  console.log("Environment boundary tests passed: PlaceAI Supabase is blocked, Supabase/site URLs fail closed on unsafe shapes, and clean production/local origins remain eligible.");
 } finally {
   if (originalUrl === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL;
   else process.env.NEXT_PUBLIC_SUPABASE_URL = originalUrl;
 
   if (originalKey === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   else process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = originalKey;
+
+  if (originalSiteUrl === undefined) delete process.env.NEXT_PUBLIC_SITE_URL;
+  else process.env.NEXT_PUBLIC_SITE_URL = originalSiteUrl;
 
   rmSync(tempDir, { recursive: true, force: true });
 }
