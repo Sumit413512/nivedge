@@ -30,6 +30,8 @@ Encode current provider constraints and a server-side adapter contract without a
 - Read evidence and live execution are distinct adapter interfaces.
 - A submission acknowledgment is not a fill.
 - Ambiguous order submission becomes `unknown_reconciling`; blind retry is prohibited.
+- Reconciliation accepts the original local submission identity/order snapshot and does not require a provider order ID, because the ID itself may be missing after a transport timeout.
+- Reconciliation resolves explicitly to `matched`, `still_unknown` or `conflict`; only a matched result establishes provider-order association.
 - Provider capabilities are explicit and must not be inferred from provider name alone.
 - Static-IP/order/algo requirements are pre-trade deployment constraints, not UI decorations.
 - Documentation availability does not mean Nivedge has broker partnership/production approval.
