@@ -41,12 +41,46 @@ export interface BrokerSubmissionCommand {
  * Submission acknowledgment is never fill evidence. Ambiguous transport/provider
  * outcomes return unknown_reconciling and must be reconciled before any retry.
  */
-export interface BrokerSubmissionReceipt {
-  status: Extract<ExecutionIntentStatus, "broker_acknowledged" | "unknown_reconciling">;
+export type BrokerSubmissionReceipt =
+  | {
+      status: Extract<ExecutionIntentStatus, "broker_acknowledged">;
+      providerOrderId: string;
+      providerRequestId?: string;
+      acknowledgedAt: string;
+    }
+  | {
+      status: Extract<ExecutionIntentStatus, "unknown_reconciling">;
+      providerOrderId?: string;
+      providerRequestId?: string;
+      observedAt: string;
+    };
+
+export interface BrokerReconciliationRequest {
+  executionIntentId: string;
+  submissionAttemptId: string;
+  idempotencyReference: string;
+  order: CanonicalOrderDraft;
+  submittedAt: string;
   providerOrderId?: string;
   providerRequestId?: string;
-  acknowledgedAt?: string;
 }
+
+export type BrokerReconciliationResult =
+  | {
+      resolution: "matched";
+      checkedAt: string;
+      order: BrokerOrderEvidenceRecord;
+      trades: readonly BrokerTradeEvidenceRecord[];
+    }
+  | {
+      resolution: "still_unknown";
+      checkedAt: string;
+    }
+  | {
+      resolution: "conflict";
+      checkedAt: string;
+      candidateProviderOrderIds: readonly string[];
+    };
 
 export interface BrokerConnectionAdapter {
   readonly providerCode: BrokerProviderCode;
@@ -66,5 +100,5 @@ export interface BrokerEvidenceAdapter {
 export interface BrokerExecutionAdapter {
   readonly providerCode: BrokerProviderCode;
   submitOrder(connectionId: string, command: BrokerSubmissionCommand): Promise<BrokerSubmissionReceipt>;
-  reconcileOrder(connectionId: string, providerOrderId: string): Promise<BrokerOrderEvidenceRecord>;
+  reconcileSubmission(connectionId: string, request: BrokerReconciliationRequest): Promise<BrokerReconciliationResult>;
 }
