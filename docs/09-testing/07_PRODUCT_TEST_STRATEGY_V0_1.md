@@ -41,12 +41,15 @@ Provider sandbox/mocks:
 - broker connection must be active, not require reauthorization and retain `order_place` capability;
 - broker successful-sync evidence must exist and remain inside the configured freshness window; exact cutoff passes, stale/missing evidence blocks and future timestamps fail closed;
 - durable dispatch and broker-command reconstruction revalidate the persisted broker-sync timestamp against the recorded freshness policy;
+- provider execution readiness requires explicit live-access approval, required server credential configuration and provider-required static-IP proof at the exact dispatch timestamp;
+- outbound static IP must match registered provider evidence; missing/mismatched evidence blocks and provider/timestamp mismatches fail validation;
+- provider-readiness policy/environment/static-IP proof survives ambiguous outcomes and reconciliation;
 - market/reference evidence must match the canonical instrument, allowed market state and configured freshness window;
 - configured quantity, estimated-notional and explicit-price-deviation limits are executable-tested;
 - exact risk acknowledgement and disclosure-version evidence are required;
 - margin evidence follows explicit required/optional policy; stale or known-insufficient supplied evidence blocks;
 - malformed/cross-resource evidence is rejected separately from normal policy blockers;
-- `prepared -> dispatched` requires kill-control and pre-trade permits at one dispatch timestamp and persists their proof;
+- `prepared -> dispatched` requires kill-control, pre-trade and provider-readiness permits at one dispatch timestamp and persists all three proof sets;
 - broker command reconstructs only from the durable safety-authorized attempt;
 - missing MFA/recent-auth blocks live execution;
 - broker timeout never creates blind duplicate retry, and reconciliation preserves the original dispatch safety proof.
