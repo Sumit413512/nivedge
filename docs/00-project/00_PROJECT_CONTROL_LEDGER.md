@@ -6,14 +6,14 @@ Last updated: 2026-09-28 (Asia/Kolkata)
 |---|---|
 | Project | Nivedge |
 | Current Phase | Gate 4 — Development Foundation |
-| Current Iteration | Broker-connection freshness enforcement through pre-trade and dispatch |
+| Current Iteration | Provider-execution readiness enforcement before durable dispatch |
 | Gate 0 | PASS |
 | Gate 1 | CONDITIONAL PASS |
 | Gate 2 | PASS |
 | Gate 3 | CONDITIONAL PASS — external legal/broker conditions carried |
 | Gate 4 | IN PROGRESS |
 | Repository | Private `Sumit413512/nivedge`, `main` |
-| Latest verified implementation checkpoint | `52a4c7b971d6dd42a1499934b66bedd1facaddb2` — main CI #150 PASS; Vercel deployment rate-limited by platform plan |
+| Latest verified implementation checkpoint | `c178615593c76c600bc23ad022ffe8bc2431fa2a` — main CI #154 PASS; Vercel deployment rate-limited by platform plan |
 | Vercel | Previous canonical deployment remains; latest implementation deployment was rate-limited (`retry in 24 hours`); direct live browser/screenshot inspection also remains connector-scope blocked |
 | Supabase | Previously recorded ref `cnpsvfpcxbrygynihlxs` contains PlaceAI artifacts; Nivedge DB writes are hard-blocked pending dedicated project resolution (issue #16) |
 | Gmail | Human/business operations only; transactional provider TBD |
@@ -49,9 +49,10 @@ Last updated: 2026-09-28 (Asia/Kolkata)
 - reconciliation application preserves `unknown_reconciling` for `still_unknown` and `conflict`, records monotonic check/conflict evidence, rejects provider identity drift, and resolves matched evidence only to explicit normalized acknowledged/partial/filled/cancelled/rejected states;
 - resource-bound global/provider/account/opportunity kill controls produce a typed live-execution permit only when all controls are enabled;
 - provider-neutral pre-trade policy validates exact opportunity/broker/instrument binding, live/published/unexpired state, order-place capability, market-state/reference freshness, configured quantity/notional/price tolerance, risk acknowledgement and policy-driven margin evidence;
-- the `prepared -> dispatched` transition requires both safety permits at one dispatch timestamp and durably records control references, pre-trade policy/evidence references, reference price and estimated notional before broker-command reconstruction;
+- the `prepared -> dispatched` transition requires kill-control, pre-trade and provider-readiness permits at one dispatch timestamp and durably records all three proof sets before broker-command reconstruction;
 - the execution-intent time window is revalidated at final pre-trade, durable dispatch and broker-command reconstruction; the exact `expiresAt` instant is non-dispatchable and persisted post-expiry dispatch evidence fails closed;
 - broker-connection successful-sync freshness is policy-driven and fail-closed: missing/stale evidence blocks pre-trade, future-dated evidence is malformed, and the sync timestamp + maximum age are persisted/revalidated at dispatch and command reconstruction;
+- provider-execution readiness is a separate fail-closed permit requiring explicit live-access approval, server-side credential configuration when required, and exact registered static-IP evidence when provider policy requires order-mutation whitelisting; the proof is durably retained through dispatch/reconciliation;
 - Paper Follow domain foundation with explicit non-live provenance requirements, finite positive price/quantity validation, strict timezone-aware ISO 8601 calendar/clock validation and CI-enforced runtime behavior tests;
 - Execution Reality Delta `erd-0.1.0` computation foundation with CI-verified behavior tests;
 - runtime config blocks the known PlaceAI Supabase project before Nivedge browser/server/proxy clients can use it;
@@ -61,7 +62,7 @@ Last updated: 2026-09-28 (Asia/Kolkata)
 - broker submission/reconciliation contracts preserve `unknown_reconciling` even when no provider order ID was received and prohibit provider-ID-only reconciliation;
 - dependency integrity is CI-enforced for exact pins, manifest/lock parity, React pairing and Supabase peer compatibility;
 - production runtime smoke asserts the full approved response-header baseline and framework-header suppression;
-- CI verifies foundation, secrets, dependency coherence, product gate, migration control, M001 scope/RLS plan, domain/auth/read-model/design/broker/paper-follow invariants, canonical-order runtime behavior, execution-confirmation lifecycle behavior, submission idempotency/recovery behavior, reconciliation application behavior, live-execution kill-control behavior, pre-trade safety/intent-expiry/broker-freshness behavior, executable step-up behavior, Paper Follow runtime behavior, project/environment isolation, ERD behavior, TypeScript, production build and runtime smoke.
+- CI verifies foundation, secrets, dependency coherence, product gate, migration control, M001 scope/RLS plan, domain/auth/read-model/design/broker/paper-follow invariants, canonical-order runtime behavior, execution-confirmation lifecycle behavior, submission idempotency/recovery behavior, reconciliation application behavior, live-execution kill-control behavior, pre-trade safety/intent-expiry/broker-freshness behavior, provider-execution readiness behavior, executable step-up behavior, Paper Follow runtime behavior, project/environment isolation, ERD behavior, TypeScript, production build and runtime smoke.
 
 ## Gate 4 next work
 1. Resolve issue #16: designate or create a dedicated Nivedge Supabase project without touching PlaceAI data.
