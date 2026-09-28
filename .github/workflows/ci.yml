@@ -31,6 +31,7 @@ jobs:
       - run: npm run check:design-components
       - run: npm run check:broker-foundation
       - run: npm run check:paper-follow
+      - run: npm run test:paper-follow
       - run: npm run test:project-isolation
       - run: npm run test:execution-reality-delta
       - run: npm run typecheck
