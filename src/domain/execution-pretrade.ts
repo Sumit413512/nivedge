@@ -116,6 +116,7 @@ export type PreTradeSafetyEvaluation =
       readonly evaluatedAt: string;
       readonly policyReference: string;
       readonly brokerConnectionLastSuccessfulSyncAt: string;
+      readonly maxBrokerConnectionSyncAgeSeconds: number;
       readonly referencePrice: number;
       readonly estimatedNotional: number;
       readonly maxObservedOrderPriceDeviationBps: number;
@@ -787,6 +788,8 @@ export function evaluatePreTradeSafety(
     evaluatedAt,
     policyReference: policy.policyReference,
     brokerConnectionLastSuccessfulSyncAt: brokerConnectionLastSuccessfulSyncAt!,
+    maxBrokerConnectionSyncAgeSeconds:
+      policy.maxBrokerConnectionSyncAgeSeconds,
     referencePrice,
     estimatedNotional,
     maxObservedOrderPriceDeviationBps,
