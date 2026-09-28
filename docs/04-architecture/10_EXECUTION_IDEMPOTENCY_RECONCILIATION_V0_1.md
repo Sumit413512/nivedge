@@ -58,7 +58,14 @@ Provider adapters may map the local idempotency reference to broker-supported cl
 10. Reconcile from provider order/fill APIs/postbacks using the original local submission attempt. A provider order ID is used when available, but its absence must not make reconciliation impossible.
 
 ## Reconciliation
-Reconciliation is periodic/event-driven and also triggered after uncertain responses. It compares provider order/fill truth with the durable local submission attempt, including intent ID, attempt ID, idempotency reference, canonical order snapshot and submission time. Provider order/request IDs are optional lookup evidence rather than mandatory prerequisites. A reconciliation result may be `matched`, `still_unknown` or `conflict`; only `matched` establishes a provider-order association.
+Reconciliation is periodic/event-driven and also triggered after uncertain responses. It compares provider order/fill truth with the durable local submission attempt, including intent ID, attempt ID, idempotency reference, canonical order snapshot and submission time. Provider order/request IDs are optional lookup evidence rather than mandatory prerequisites.
+
+A reconciliation result is applied through one of three explicit outcomes:
+- `still_unknown`: the intent and attempt remain `unknown_reconciling`; the reconciliation check timestamp advances monotonically and automatic resubmission remains prohibited.
+- `conflict`: the intent and attempt remain `unknown_reconciling`; the conflict reason and normalized/deduplicated candidate provider-order IDs are retained for further reconciliation/manual review.
+- `matched`: a provider order ID is mandatory and must not conflict with any provider order/request identity already recorded on the attempt. The provider result must normalize to `broker_acknowledged`, `partially_filled`, `filled`, `cancelled` or `rejected`; matched rejection also requires an authoritative rejection reason.
+
+A matched result establishes provider-order association but does not turn acknowledgement into fill evidence. The execution intent advances only to the normalized provider state supported by reconciliation evidence, while the durable attempt retains the provider association/reconciliation timestamp.
 
 Duplicate provider events are deduplicated by provider/event/order/fill identifiers plus connection context. `still_unknown` and `conflict` remain non-retry-safe states: they require further reconciliation/manual review rather than automatic resubmission.
 
