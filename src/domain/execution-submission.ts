@@ -46,6 +46,8 @@ export interface ExecutionSubmissionAttempt {
   readonly preTradeEvaluatedAt?: string;
   readonly preTradePolicyReference?: string;
   readonly preTradeEvidenceReferences?: readonly string[];
+  readonly preTradeBrokerConnectionLastSuccessfulSyncAt?: string;
+  readonly preTradeMaxBrokerConnectionSyncAgeSeconds?: number;
   readonly preTradeReferencePrice?: number;
   readonly preTradeEstimatedNotional?: number;
   readonly preTradeMaxObservedOrderPriceDeviationBps?: number;
@@ -88,6 +90,8 @@ export interface ExecutionSubmissionCommand {
   readonly controlReferences: readonly string[];
   readonly preTradePolicyReference: string;
   readonly preTradeEvidenceReferences: readonly string[];
+  readonly brokerConnectionLastSuccessfulSyncAt: string;
+  readonly maxBrokerConnectionSyncAgeSeconds: number;
   readonly referencePrice: number;
   readonly estimatedNotional: number;
   readonly order: CanonicalOrderDraft;
@@ -158,6 +162,16 @@ function requireReconciledExecutionStatus(
 function requirePositiveVersion(value: number, name: string): number {
   if (!Number.isSafeInteger(value) || value <= 0) {
     throw new TypeError(`${name} must be a positive safe integer.`);
+  }
+  return value;
+}
+
+function requireNonNegativeSafeInteger(
+  value: number,
+  name: string
+): number {
+  if (!Number.isSafeInteger(value) || value < 0) {
+    throw new TypeError(`${name} must be a non-negative safe integer.`);
   }
   return value;
 }
@@ -464,6 +478,34 @@ export function markExecutionSubmissionAttemptDispatched(
       requireNonEmptyText(reference, `preTradePermit.evidenceReferences[${index}]`)
   );
 
+  const brokerConnectionLastSuccessfulSyncAt = requireIso8601Timestamp(
+    preTradePermit.brokerConnectionLastSuccessfulSyncAt,
+    "preTradePermit.brokerConnectionLastSuccessfulSyncAt"
+  );
+  const maxBrokerConnectionSyncAgeSeconds = requireNonNegativeSafeInteger(
+    preTradePermit.maxBrokerConnectionSyncAgeSeconds,
+    "preTradePermit.maxBrokerConnectionSyncAgeSeconds"
+  );
+  const brokerSyncAgeSeconds =
+    (dispatchedAtMs -
+      iso8601TimestampMs(
+        brokerConnectionLastSuccessfulSyncAt,
+        "preTradePermit.brokerConnectionLastSuccessfulSyncAt"
+      )) /
+    1000;
+
+  if (brokerSyncAgeSeconds < 0) {
+    throw new TypeError(
+      "preTradePermit.brokerConnectionLastSuccessfulSyncAt cannot be later than dispatchedAt."
+    );
+  }
+
+  if (brokerSyncAgeSeconds > maxBrokerConnectionSyncAgeSeconds) {
+    throw new TypeError(
+      "preTradePermit broker connection sync evidence is stale at dispatch."
+    );
+  }
+
   const preTradeReferencePrice = preTradePermit.referencePrice;
   const preTradeEstimatedNotional = preTradePermit.estimatedNotional;
   const preTradeMaxObservedOrderPriceDeviationBps =
@@ -523,6 +565,10 @@ export function markExecutionSubmissionAttemptDispatched(
       "preTradePermit.policyReference"
     ),
     preTradeEvidenceReferences,
+    preTradeBrokerConnectionLastSuccessfulSyncAt:
+      brokerConnectionLastSuccessfulSyncAt,
+    preTradeMaxBrokerConnectionSyncAgeSeconds:
+      maxBrokerConnectionSyncAgeSeconds,
     preTradeReferencePrice,
     preTradeEstimatedNotional,
     preTradeMaxObservedOrderPriceDeviationBps
@@ -620,6 +666,34 @@ export function createExecutionSubmissionCommand(
         `attempt.preTradeEvidenceReferences[${index}]`
       )
   );
+  const brokerConnectionLastSuccessfulSyncAt = requireIso8601Timestamp(
+    attempt.preTradeBrokerConnectionLastSuccessfulSyncAt ?? "",
+    "attempt.preTradeBrokerConnectionLastSuccessfulSyncAt"
+  );
+  const maxBrokerConnectionSyncAgeSeconds = requireNonNegativeSafeInteger(
+    attempt.preTradeMaxBrokerConnectionSyncAgeSeconds ?? Number.NaN,
+    "attempt.preTradeMaxBrokerConnectionSyncAgeSeconds"
+  );
+  const brokerSyncAgeSeconds =
+    (dispatchedAtMs -
+      iso8601TimestampMs(
+        brokerConnectionLastSuccessfulSyncAt,
+        "attempt.preTradeBrokerConnectionLastSuccessfulSyncAt"
+      )) /
+    1000;
+
+  if (brokerSyncAgeSeconds < 0) {
+    throw new TypeError(
+      "Dispatched attempt broker sync evidence cannot be later than dispatchedAt."
+    );
+  }
+
+  if (brokerSyncAgeSeconds > maxBrokerConnectionSyncAgeSeconds) {
+    throw new TypeError(
+      "Dispatched attempt broker sync evidence is stale for its recorded pre-trade policy."
+    );
+  }
+
   const referencePrice = attempt.preTradeReferencePrice;
   const estimatedNotional = attempt.preTradeEstimatedNotional;
 
@@ -663,6 +737,8 @@ export function createExecutionSubmissionCommand(
       "attempt.preTradePolicyReference"
     ),
     preTradeEvidenceReferences,
+    brokerConnectionLastSuccessfulSyncAt,
+    maxBrokerConnectionSyncAgeSeconds,
     referencePrice,
     estimatedNotional,
     order: createCanonicalOrderDraft(attempt.orderSnapshot)
