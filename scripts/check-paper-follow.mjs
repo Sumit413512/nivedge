@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 
 const source = readFileSync("src/domain/paper-follow.ts", "utf8");
+const validation = readFileSync("src/domain/validation.ts", "utf8");
 function assert(condition, message) { if (!condition) { console.error(message); process.exit(1); } }
 
 assert(source.includes('executionMode: "paper"'), "Paper fill evidence must be permanently labelled paper.");
@@ -16,8 +17,8 @@ assert(
 );
 assert(
   source.includes("requireIso8601Timestamp") &&
-    source.includes("explicit timezone"),
-  "Paper fill timestamps must use explicit timezone-aware ISO 8601 validation."
+    validation.includes("explicit timezone"),
+  "Paper fill timestamps must use shared explicit timezone-aware ISO 8601 validation."
 );
 
 console.log("Paper-follow checks passed: exact opportunity binding, paper labeling, market-data provenance and fail-closed runtime validation guards.");
