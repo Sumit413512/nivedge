@@ -370,6 +370,54 @@ try {
         attempt,
         "2026-09-28T10:04:30+05:30",
         permits.controlPermit,
+        permits.preTradePermit,
+        {
+          ...permits.providerReadinessPermit,
+          providerCode: "zerodha_kite"
+        }
+      ),
+    /must target the same provider/
+  );
+
+  assertTypeError(
+    () =>
+      submission.markExecutionSubmissionAttemptDispatched(
+        consumed.intent,
+        attempt,
+        "2026-09-28T10:04:30+05:30",
+        permits.controlPermit,
+        permits.preTradePermit,
+        {
+          ...permits.providerReadinessPermit,
+          evaluatedAt: "2026-09-28T10:04:29+05:30"
+        }
+      ),
+    /Provider execution readiness permit must be evaluated at the dispatch timestamp/
+  );
+
+  assertTypeError(
+    () =>
+      submission.markExecutionSubmissionAttemptDispatched(
+        consumed.intent,
+        attempt,
+        "2026-09-28T10:04:30+05:30",
+        permits.controlPermit,
+        permits.preTradePermit,
+        {
+          ...permits.providerReadinessPermit,
+          outboundStaticIp: "203.0.113.99"
+        }
+      ),
+    /outbound static IP must match registered static-IP evidence/
+  );
+
+  assertTypeError(
+    () =>
+      submission.markExecutionSubmissionAttemptDispatched(
+        consumed.intent,
+        attempt,
+        "2026-09-28T10:04:30+05:30",
+        permits.controlPermit,
         {
           ...permits.preTradePermit,
           brokerConnectionLastSuccessfulSyncAt:
