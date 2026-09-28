@@ -32,13 +32,20 @@ Provider sandbox/mocks:
 
 ## 4. Execution safety
 - AAL2/TOTP step-up behavior is executable-tested at freshness and clock-skew boundaries;
-- cannot confirm another user's intent;
-- cannot confirm twice;
-- stale/withdrawn opportunity blocks execution;
-- confirmation revalidates server-side order draft;
-- quantity/notional/risk validation;
+- cannot confirm another user's intent or reuse confirmation after an order-draft revision;
+- confirmation is consumed once before the logical submission attempt exists;
+- global/provider/account/opportunity kill controls are resource-bound and any disabled scope blocks dispatch;
+- final pre-trade evaluation rejects stale/withdrawn/non-live/expired opportunities;
+- broker connection must be active, not require reauthorization and retain `order_place` capability;
+- market/reference evidence must match the canonical instrument, allowed market state and configured freshness window;
+- configured quantity, estimated-notional and explicit-price-deviation limits are executable-tested;
+- exact risk acknowledgement and disclosure-version evidence are required;
+- margin evidence follows explicit required/optional policy; stale or known-insufficient supplied evidence blocks;
+- malformed/cross-resource evidence is rejected separately from normal policy blockers;
+- `prepared -> dispatched` requires kill-control and pre-trade permits at one dispatch timestamp and persists their proof;
+- broker command reconstructs only from the durable safety-authorized attempt;
 - missing MFA/recent-auth blocks live execution;
-- broker timeout never creates blind duplicate retry.
+- broker timeout never creates blind duplicate retry, and reconciliation preserves the original dispatch safety proof.
 
 ## 5. Evidence integrity
 - metric input set hash/version reproducible;

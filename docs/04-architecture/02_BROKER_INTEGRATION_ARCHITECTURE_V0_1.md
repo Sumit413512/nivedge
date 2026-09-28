@@ -76,20 +76,36 @@ Before a provider adapter receives an order, Nivedge validates a provider-neutra
 - stop-market orders require only a positive finite trigger price;
 - stop-limit orders require both positive finite limit and trigger prices.
 
-These checks are generic domain invariants only. Provider/exchange-specific lot-size multiples, tick size, price bands, market state, entitlement, margin and other suitability/risk controls remain mandatory later pre-trade checks.
+These checks are generic domain invariants only. Provider/exchange-specific lot-size multiples, tick size, price bands and other broker/exchange-specific rules remain mandatory adapter/provider checks rather than assumptions in the shared domain.
+
+## Provider-neutral pre-trade safety boundary
+Final live dispatch uses current evidence and an explicit policy reference. The provider-neutral layer:
+- binds the exact execution intent, user, order-draft version, broker connection, provider and immutable opportunity version;
+- requires the opportunity to be published, live and still within its explicit validity window;
+- requires an active broker connection with no reauthorization flag and current `order_place` capability;
+- requires market/reference evidence for the exact canonical instrument, a policy-allowed market state and evidence freshness inside a configured maximum age;
+- enforces configured maximum quantity and estimated notional without hard-coding a product-specific limit;
+- checks explicit limit/trigger prices against a configured maximum deviation from the supplied reference price;
+- requires exact risk-acknowledgement and disclosure-version evidence;
+- supports policy-driven required/optional margin evidence, while stale or known-insufficient supplied margin evidence blocks submission;
+- returns structured blockers for valid-but-unsafe conditions and rejects malformed/cross-resource evidence as validation errors.
+
+Policy thresholds are configuration/evidence, not invented constants in the shared code. Provider/exchange-specific lot sizes, tick sizes, price bands, auction/after-market behavior, margin formulas and entitlement rules remain adapter/provider responsibilities.
+
+A review-screen preflight is informative only. The authoritative kill-control + pre-trade decision is evaluated again at the intended dispatch timestamp.
 
 ## Live execution flow
-1. User opens eligible opportunity.
-2. Nivedge creates server-side execution intent with immutable opportunity version.
-3. Server maps canonical instrument to broker instrument.
-4. Pre-trade validation: validity/freshness, market state, capability, duplicate intent, quantity/notional, price tolerance, margin estimate if available, risk acknowledgment.
-5. UI displays complete order ticket and timestamped quote/reference context.
-6. User explicitly confirms.
-7. Server records confirmation evidence.
-8. Adapter submits once with correlation/idempotency reference where supported.
-9. Persist broker response immediately.
-10. Webhook/polling reconciliation records actual fills.
-11. Journal computes execution reality delta.
+1. User opens an eligible opportunity and Nivedge creates an execution intent bound to the immutable opportunity version.
+2. Server maps the canonical instrument to provider context and may run a non-authoritative preflight for review UX.
+3. UI displays the complete order ticket, current quote/reference context, risk disclosures and available margin/cost evidence without claiming submission.
+4. User explicitly confirms after required fresh TOTP/AAL2 step-up; confirmation binds the exact user/intent/order-draft version.
+5. Server consumes confirmation once and creates the durable logical submission attempt in `prepared`.
+6. At one intended dispatch timestamp, server evaluates all resource-bound kill controls and the final provider-neutral pre-trade policy from current evidence.
+7. Only if both permits succeed, persist `prepared -> dispatched` together with control references, pre-trade policy/evidence references, reference price and estimated notional.
+8. Derive the broker command only from that safety-authorized durable dispatched attempt and submit once with the stable idempotency/correlation reference.
+9. Persist normalized provider outcome immediately as acknowledged, authoritative rejection or `unknown_reconciling`.
+10. Webhook/polling reconciliation records provider order/fill truth; ambiguous outcomes never trigger blind resubmission.
+11. Journal computes execution reality delta from reconciled evidence.
 
 ## Forbidden MVP behavior
 - expert clicking “execute for subscriber”;
