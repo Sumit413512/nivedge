@@ -1,6 +1,6 @@
 # Nivedge Project Status
 
-Version: 1.0.13 — Gate 4 execution-intent expiry checkpoint
+Version: 1.0.14 — Gate 4 broker-connection freshness checkpoint
 Date: 2026-09-28
 
 ## Gates
@@ -40,15 +40,16 @@ Date: 2026-09-28
 - Provider-neutral pre-trade safety is now executable: final dispatch checks exact published/live/unexpired opportunity state, active broker/order-place capability, current market-state/reference evidence, configured quantity/notional/price-deviation limits, exact risk acknowledgement, and policy-driven margin evidence without inventing broker-specific lot/tick/price-band rules.
 - The durable `prepared -> dispatched` transition now requires both kill-control and pre-trade permits evaluated at the same dispatch timestamp and persists their references/pricing evidence; broker-command reconstruction reads that durable safety proof instead of trusting transient in-memory permits.
 - Execution intent validity now remains enforced through the final outbound boundary: pre-trade returns `execution_intent_expired` at the exact expiry cutoff, durable dispatch requires `createdAt <= dispatchedAt < expiresAt`, and broker-command reconstruction rejects persisted post-expiry dispatch evidence.
+- Broker connection freshness is now policy-enforced: active status alone is insufficient; missing/stale/future-dated successful-sync evidence fails closed, the allowed permit carries the sync timestamp + maximum permitted age, and durable dispatch/broker-command reconstruction independently revalidate that freshness proof.
 - Dependency coherence is CI-enforced: exact pins, manifest/lock parity, React/ReactDOM pairing, React type-line compatibility and Supabase SSR peer compatibility.
 - Current pinned runtime stack includes Next.js 16.3.6, `@supabase/ssr` 0.12.7 and `@supabase/supabase-js` 2.117.1.
 - Production runtime smoke verifies the complete approved header baseline, including `Permissions-Policy`, HSTS and suppression of `X-Powered-By`.
 
 ## Latest verified implementation checkpoint
-- Commit `bf14f567ee3e260d66f4767f46c5eab75c7f99b7` — execution-intent expiry enforcement across pre-trade, durable dispatch and broker-command reconstruction.
-- Main CI #145: PASS across deterministic install, dependency coherence, architecture/security/domain guards, canonical-order behavior, execution-confirmation lifecycle behavior, submission idempotency/recovery behavior, reconciliation application behavior, execution kill-control behavior, pre-trade safety/intent-expiry behavior, executable step-up behavior, broker checks, Paper Follow regression behavior, environment/project isolation, ERD tests, TypeScript, production build and runtime smoke.
+- Commit `52a4c7b971d6dd42a1499934b66bedd1facaddb2` — policy-driven broker-connection freshness enforcement across pre-trade, durable dispatch and broker-command reconstruction.
+- Main CI #150: PASS across deterministic install, dependency coherence, architecture/security/domain guards, canonical-order behavior, execution-confirmation lifecycle behavior, submission idempotency/recovery behavior, reconciliation application behavior, execution kill-control behavior, pre-trade safety/intent-expiry/broker-freshness behavior, executable step-up behavior, broker checks, Paper Follow regression behavior, environment/project isolation, ERD tests, TypeScript, production build and runtime smoke.
 - Vercel did not create a deployment for this commit because the project hit its build-rate limit (`Deployment rate limited — retry in 24 hours`); this is recorded separately from the successful source/build/runtime CI verdict.
-- Preceding checkpoints: submission-attempt idempotency `b341070c28e0601600baebf64f1daa7735a134af` (CI #128); reconciliation application `bded1396890e51215f25c38a41ae9bd71c7ce0be` (CI #133); live-execution kill controls `15d02b9763ecf642e84d1a75c86554962aedec9b` (CI #137); pre-trade safety `219d89fe4a5abe32adaf1c80c11e6a862f218aa2` (CI #141).
+- Preceding checkpoints: reconciliation application `bded1396890e51215f25c38a41ae9bd71c7ce0be` (CI #133); live-execution kill controls `15d02b9763ecf642e84d1a75c86554962aedec9b` (CI #137); pre-trade safety `219d89fe4a5abe32adaf1c80c11e6a862f218aa2` (CI #141); execution-intent expiry `bf14f567ee3e260d66f4767f46c5eab75c7f99b7` (CI #145).
 - Direct Vercel live browser/screenshot verification remains connector-scope blocked. The latest implementation commit additionally has no fresh Vercel deployment because of the platform build-rate limit.
 
 ## Database state and isolation boundary
