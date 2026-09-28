@@ -1,3 +1,5 @@
+import type { ProviderExecutionRequirements } from "../../domain/provider-execution-readiness";
+
 export const brokerProviderCodes = ["upstox", "zerodha_kite", "dhanhq_partner"] as const;
 export type BrokerProviderCode = (typeof brokerProviderCodes)[number];
 
@@ -35,7 +37,7 @@ export const brokerProviderPolicies: Readonly<Record<BrokerProviderCode, BrokerP
     sandboxOrderLifecycle: true,
     verifiedWebhookChecksum: false,
     correlationOrderLookup: false,
-    sourceReviewedAt: "2026-09-04"
+    sourceReviewedAt: "2026-09-28"
   },
   zerodha_kite: {
     code: "zerodha_kite",
@@ -47,7 +49,7 @@ export const brokerProviderPolicies: Readonly<Record<BrokerProviderCode, BrokerP
     sandboxOrderLifecycle: false,
     verifiedWebhookChecksum: true,
     correlationOrderLookup: false,
-    sourceReviewedAt: "2026-09-04"
+    sourceReviewedAt: "2026-09-28"
   },
   dhanhq_partner: {
     code: "dhanhq_partner",
@@ -59,6 +61,20 @@ export const brokerProviderPolicies: Readonly<Record<BrokerProviderCode, BrokerP
     sandboxOrderLifecycle: false,
     verifiedWebhookChecksum: false,
     correlationOrderLookup: true,
-    sourceReviewedAt: "2026-09-04"
+    sourceReviewedAt: "2026-09-28"
   }
 };
+
+
+export function getProviderExecutionRequirements(
+  code: BrokerProviderCode
+): ProviderExecutionRequirements {
+  const policy = brokerProviderPolicies[code];
+  return {
+    providerCode: policy.code,
+    policyReference: `broker-provider-policy:${policy.code}:${policy.sourceReviewedAt}`,
+    serverCredentialRequired: policy.serverSecretRequired,
+    staticIpRequiredForOrderMutation:
+      policy.staticIpRequiredForOrderMutation
+  };
+}
