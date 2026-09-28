@@ -359,8 +359,13 @@ export function markExecutionSubmissionAttemptDispatched(
     "markExecutionSubmissionAttemptDispatched"
   );
 
-  const normalizedDispatchedAt = requireAtOrAfter(
+  const dispatchedWithinIntentWindow = requireWithinIntentWindow(
+    intent,
     dispatchedAt,
+    "dispatchedAt"
+  );
+  const normalizedDispatchedAt = requireAtOrAfter(
+    dispatchedWithinIntentWindow,
     attempt.preparedAt,
     "dispatchedAt",
     "attempt.preparedAt"
@@ -561,8 +566,13 @@ export function createExecutionSubmissionCommand(
     attempt.preTradeEvaluatedAt ?? "",
     "attempt.preTradeEvaluatedAt"
   );
-  const dispatchedAtMs = iso8601TimestampMs(
+  const normalizedDispatchedAt = requireWithinIntentWindow(
+    intent,
     attempt.dispatchedAt,
+    "attempt.dispatchedAt"
+  );
+  const dispatchedAtMs = iso8601TimestampMs(
+    normalizedDispatchedAt,
     "attempt.dispatchedAt"
   );
 
