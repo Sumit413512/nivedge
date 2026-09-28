@@ -36,6 +36,7 @@ try {
     [
       "src/domain/execution-controls.ts",
       "src/domain/execution-pretrade.ts",
+      "src/domain/provider-execution-readiness.ts",
       "src/domain/execution-submission.ts",
       "--target",
       "ES2022",
@@ -64,6 +65,9 @@ try {
   const submission = require(join(tempDir, "execution-submission.js"));
   const executionControls = require(join(tempDir, "execution-controls.js"));
   const pretrade = require(join(tempDir, "execution-pretrade.js"));
+  const providerReadiness = require(
+    join(tempDir, "provider-execution-readiness.js")
+  );
 
   const order = {
     instrument: {
@@ -201,7 +205,28 @@ try {
       evaluatedAt
     });
 
-    return { controlPermit, preTradePermit };
+    const providerReadinessPermit =
+      providerReadiness.requireProviderExecutionReadinessForLiveSubmission({
+        requirements: {
+          providerCode: "upstox",
+          policyReference: "broker-provider-policy:upstox:2026-09-28",
+          serverCredentialRequired: true,
+          staticIpRequiredForOrderMutation: true
+        },
+        environment: {
+          providerCode: "upstox",
+          checkedAt: evaluatedAt,
+          evidenceReference: "provider-env:upstox:dispatch",
+          liveAccessApproved: true,
+          serverCredentialConfigured: true,
+          outboundStaticIp: "203.0.113.10",
+          registeredStaticIps: ["203.0.113.10", "203.0.113.11"],
+          staticIpEvidenceReference: "provider-static-ip:upstox:user-001"
+        },
+        evaluatedAt
+      });
+
+    return { controlPermit, preTradePermit, providerReadinessPermit };
   }
 
   const attempt = submission.createExecutionSubmissionAttempt(
@@ -254,7 +279,8 @@ try {
         attempt,
         "2026-09-28T10:02:59+05:30",
         permits.controlPermit,
-        permits.preTradePermit
+        permits.preTradePermit,
+        permits.providerReadinessPermit
       ),
     /cannot be earlier than attempt\.preparedAt/
   );
@@ -266,7 +292,8 @@ try {
         { ...attempt, executionIntentId: "different-intent" },
         "2026-09-28T10:04:30+05:30",
         permits.controlPermit,
-        permits.preTradePermit
+        permits.preTradePermit,
+        permits.providerReadinessPermit
       ),
     /does not match the exact intent\/user\/broker\/order-draft version/
   );
@@ -278,7 +305,8 @@ try {
         attempt,
         "2026-09-28T10:04:30+05:30",
         undefined,
-        permits.preTradePermit
+        permits.preTradePermit,
+        permits.providerReadinessPermit
       ),
     /valid live execution control permit is required/
   );
@@ -290,7 +318,8 @@ try {
         attempt,
         "2026-09-28T10:04:30+05:30",
         permits.controlPermit,
-        undefined
+        undefined,
+        permits.providerReadinessPermit
       ),
     /valid pre-trade safety permit is required/
   );
@@ -301,8 +330,22 @@ try {
         consumed.intent,
         attempt,
         "2026-09-28T10:04:30+05:30",
+        permits.controlPermit,
+        permits.preTradePermit,
+        undefined
+      ),
+    /valid provider execution readiness permit is required/
+  );
+
+  assertTypeError(
+    () =>
+      submission.markExecutionSubmissionAttemptDispatched(
+        consumed.intent,
+        attempt,
+        "2026-09-28T10:04:30+05:30",
         { ...permits.controlPermit, providerCode: "zerodha_kite" },
-        permits.preTradePermit
+        permits.preTradePermit,
+        permits.providerReadinessPermit
       ),
     /must target the same provider/
   );
@@ -314,7 +357,8 @@ try {
         attempt,
         "2026-09-28T10:04:31+05:30",
         permits.controlPermit,
-        permits.preTradePermit
+        permits.preTradePermit,
+        permits.providerReadinessPermit
       ),
     /must be evaluated at the dispatch timestamp/
   );
@@ -330,7 +374,8 @@ try {
           ...permits.preTradePermit,
           brokerConnectionLastSuccessfulSyncAt:
             "2026-09-28T10:03:59+05:30"
-        }
+        },
+        permits.providerReadinessPermit
       ),
     /broker connection sync evidence is stale at dispatch/
   );
@@ -346,7 +391,8 @@ try {
           ...permits.preTradePermit,
           brokerConnectionLastSuccessfulSyncAt:
             "2026-09-28T10:04:31+05:30"
-        }
+        },
+        permits.providerReadinessPermit
       ),
     /cannot be later than dispatchedAt/
   );
@@ -364,6 +410,10 @@ try {
         {
           ...permits.preTradePermit,
           evaluatedAt: consumed.intent.expiresAt
+        },
+        {
+          ...permits.providerReadinessPermit,
+          evaluatedAt: consumed.intent.expiresAt
         }
       ),
     /dispatchedAt must be earlier than intent\.expiresAt/
@@ -374,7 +424,8 @@ try {
     attempt,
     "2026-09-28T10:04:30+05:30",
     permits.controlPermit,
-    permits.preTradePermit
+    permits.preTradePermit,
+    permits.providerReadinessPermit
   );
 
   assert(dispatched.status === "dispatched", "Prepared attempt should become dispatched.");
@@ -392,6 +443,17 @@ try {
       dispatched.preTradeMaxBrokerConnectionSyncAgeSeconds === 30,
     "Dispatched attempt must retain pre-trade pricing/notional and broker-sync freshness evidence."
   );
+  assert(
+    dispatched.providerReadinessPolicyReference ===
+      "broker-provider-policy:upstox:2026-09-28" &&
+      dispatched.providerReadinessEnvironmentEvidenceReference ===
+        "provider-env:upstox:dispatch" &&
+      dispatched.providerReadinessStaticIpRequiredForOrderMutation === true &&
+      dispatched.providerReadinessOutboundStaticIp === "203.0.113.10" &&
+      dispatched.providerReadinessMatchedRegisteredStaticIp ===
+        "203.0.113.10",
+    "Dispatched attempt must retain provider execution readiness proof."
+  );
 
   assertTypeError(
     () =>
@@ -400,7 +462,8 @@ try {
         dispatched,
         "2026-09-28T10:05:00+05:30",
         permits.controlPermit,
-        permits.preTradePermit
+        permits.preTradePermit,
+        permits.providerReadinessPermit
       ),
     /status=dispatched/
   );
@@ -434,6 +497,17 @@ try {
         "2026-09-28T10:04:20+05:30" &&
       command.maxBrokerConnectionSyncAgeSeconds === 30,
     "Broker command must carry validated pre-trade reference price, notional and broker-sync freshness evidence."
+  );
+  assert(
+    command.providerReadinessPolicyReference ===
+      "broker-provider-policy:upstox:2026-09-28" &&
+      command.providerReadinessEnvironmentEvidenceReference ===
+        "provider-env:upstox:dispatch" &&
+      command.providerReadinessStaticIpRequiredForOrderMutation === true &&
+      command.providerReadinessOutboundStaticIp === "203.0.113.10" &&
+      command.providerReadinessMatchedRegisteredStaticIp ===
+        "203.0.113.10",
+    "Broker command must carry durable provider execution readiness evidence."
   );
 
   assertTypeError(
@@ -477,6 +551,18 @@ try {
         }
       ),
     /broker sync evidence is stale for its recorded pre-trade policy/
+  );
+
+  assertTypeError(
+    () =>
+      submission.createExecutionSubmissionCommand(
+        consumed.intent,
+        {
+          ...dispatched,
+          providerReadinessOutboundStaticIp: "203.0.113.99"
+        }
+      ),
+    /outbound static IP must match/
   );
 
   assertTypeError(
@@ -589,7 +675,7 @@ try {
   );
 
   console.log(
-    "Execution submission tests passed: stable idempotency, unexpired safety-authorized dispatch, durable broker-sync/kill/pre-trade evidence, broker-command reconstruction and unknown reconciliation verified."
+    "Execution submission tests passed: stable idempotency, unexpired dispatch, durable kill/pre-trade/provider-readiness evidence, broker-command reconstruction and unknown reconciliation verified."
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });
