@@ -39,6 +39,8 @@ Provider sandbox/mocks:
 - execution-intent validity is half-open (`createdAt <= actionTime < expiresAt`); exact-cutoff pre-trade/dispatch is blocked and malformed windows fail closed;
 - broker-command reconstruction rejects persisted or forged dispatch evidence at/after intent expiry;
 - broker connection must be active, not require reauthorization and retain `order_place` capability;
+- broker successful-sync evidence must exist and remain inside the configured freshness window; exact cutoff passes, stale/missing evidence blocks and future timestamps fail closed;
+- durable dispatch and broker-command reconstruction revalidate the persisted broker-sync timestamp against the recorded freshness policy;
 - market/reference evidence must match the canonical instrument, allowed market state and configured freshness window;
 - configured quantity, estimated-notional and explicit-price-deviation limits are executable-tested;
 - exact risk acknowledgement and disclosure-version evidence are required;
