@@ -94,14 +94,28 @@ Policy thresholds are configuration/evidence, not invented constants in the shar
 
 A review-screen preflight is informative only. The authoritative kill-control + pre-trade decision is evaluated again at the intended dispatch timestamp.
 
+## Provider-execution readiness boundary
+Provider-neutral order safety is not enough to prove that Nivedge's deployment is operationally permitted to call a broker's live order endpoint. A separate provider-readiness policy therefore checks deployment/configuration evidence at the exact dispatch timestamp.
+
+The readiness layer:
+- binds the same provider targeted by kill-control and pre-trade permits;
+- requires explicit live provider access approval rather than assuming documentation availability equals production permission;
+- requires server-side credential/configuration presence when the provider policy requires it, without exposing secret values;
+- requires dispatch-time outbound static-IP evidence when provider order mutation requires a registered/whitelisted IP;
+- proves the observed outbound IP matches one of the provider-registered IP identities;
+- retains provider policy, environment and static-IP evidence references on the durable dispatched attempt;
+- is revalidated during broker-command reconstruction so persisted/tampered IP proof cannot silently authorize submission.
+
+As of the 2026-09-28 documentation review, current Upstox, Zerodha Kite Connect and DhanHQ order-mutation policies all require registered/whitelisted static-IP handling. The shared readiness contract records that requirement without enabling broker HTTP execution.
+
 ## Live execution flow
 1. User opens an eligible opportunity and Nivedge creates an execution intent bound to the immutable opportunity version.
 2. Server maps the canonical instrument to provider context and may run a non-authoritative preflight for review UX.
 3. UI displays the complete order ticket, current quote/reference context, risk disclosures and available margin/cost evidence without claiming submission.
 4. User explicitly confirms after required fresh TOTP/AAL2 step-up; confirmation binds the exact user/intent/order-draft version.
 5. Server consumes confirmation once and creates the durable logical submission attempt in `prepared`.
-6. At one intended dispatch timestamp, server evaluates all resource-bound kill controls and the final provider-neutral pre-trade policy from current evidence.
-7. Only if both permits succeed, persist `prepared -> dispatched` together with control references, pre-trade policy/evidence references, reference price and estimated notional.
+6. At one intended dispatch timestamp, server evaluates all resource-bound kill controls, the final provider-neutral pre-trade policy, and provider-execution readiness from current deployment evidence.
+7. Only if all three permits succeed, persist `prepared -> dispatched` together with control references, pre-trade policy/evidence references, provider-readiness policy/environment/static-IP proof, reference price and estimated notional.
 8. Derive the broker command only from that safety-authorized durable dispatched attempt and submit once with the stable idempotency/correlation reference.
 9. Persist normalized provider outcome immediately as acknowledged, authoritative rejection or `unknown_reconciling`.
 10. Webhook/polling reconciliation records provider order/fill truth; ambiguous outcomes never trigger blind resubmission.
@@ -117,7 +131,9 @@ A review-screen preflight is informative only. The authoritative kill-control + 
 Official source references:
 - https://upstox.com/developer/api-documentation/authentication/
 - https://upstox.com/developer/api-documentation
+- https://upstox.com/developer/api-documentation/announcements/static-ip-apis/
 - https://kite.trade/docs/connect/v3/
 - https://kite.trade/docs/connect/v3/orders/
+- https://kite.trade/forum/discussion/15350/notes-on-the-nse-circular-prescribing-operating-procedures-for-api-usage
 - https://dhanhq.co/docs/v2/authentication/
 - https://dhanhq.co/docs/v2/orders/
