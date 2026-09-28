@@ -24,6 +24,7 @@ jobs:
       - run: npm run check:m001-draft
       - run: npm run check:m001-rls-plan
       - run: npm run check:domain-invariants
+      - run: npm run test:canonical-order-draft
       - run: npm run check:documentation-set
       - run: npm run check:auth-foundation
       - run: npm run test:step-up-policy
