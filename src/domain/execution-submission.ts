@@ -7,6 +7,7 @@ import {
 } from "./execution";
 import type { LiveExecutionControlPermit } from "./execution-controls";
 import type { PreTradeSafetyPermit } from "./execution-pretrade";
+import type { ProviderExecutionReadinessPermit } from "./provider-execution-readiness";
 import {
   iso8601TimestampMs,
   requireIso8601Timestamp,
@@ -51,6 +52,13 @@ export interface ExecutionSubmissionAttempt {
   readonly preTradeReferencePrice?: number;
   readonly preTradeEstimatedNotional?: number;
   readonly preTradeMaxObservedOrderPriceDeviationBps?: number;
+  readonly providerReadinessEvaluatedAt?: string;
+  readonly providerReadinessPolicyReference?: string;
+  readonly providerReadinessEnvironmentEvidenceReference?: string;
+  readonly providerReadinessStaticIpRequiredForOrderMutation?: boolean;
+  readonly providerReadinessStaticIpEvidenceReference?: string;
+  readonly providerReadinessOutboundStaticIp?: string;
+  readonly providerReadinessMatchedRegisteredStaticIp?: string;
   readonly lastReconciledAt?: string;
   readonly lastConflictReason?: string;
   readonly lastConflictCandidateProviderOrderIds?: readonly string[];
@@ -92,6 +100,12 @@ export interface ExecutionSubmissionCommand {
   readonly preTradeEvidenceReferences: readonly string[];
   readonly brokerConnectionLastSuccessfulSyncAt: string;
   readonly maxBrokerConnectionSyncAgeSeconds: number;
+  readonly providerReadinessPolicyReference: string;
+  readonly providerReadinessEnvironmentEvidenceReference: string;
+  readonly providerReadinessStaticIpRequiredForOrderMutation: boolean;
+  readonly providerReadinessStaticIpEvidenceReference?: string;
+  readonly providerReadinessOutboundStaticIp?: string;
+  readonly providerReadinessMatchedRegisteredStaticIp?: string;
   readonly referencePrice: number;
   readonly estimatedNotional: number;
   readonly order: CanonicalOrderDraft;
@@ -358,7 +372,8 @@ export function markExecutionSubmissionAttemptDispatched(
   attempt: ExecutionSubmissionAttempt,
   dispatchedAt: string,
   controlPermit: LiveExecutionControlPermit,
-  preTradePermit: PreTradeSafetyPermit
+  preTradePermit: PreTradeSafetyPermit,
+  providerReadinessPermit: ProviderExecutionReadinessPermit
 ): ExecutionSubmissionAttempt {
   if (intent.status !== "submitting") {
     throw new TypeError(
@@ -397,6 +412,12 @@ export function markExecutionSubmissionAttemptDispatched(
     );
   }
 
+  if (!providerReadinessPermit || providerReadinessPermit.allowed !== true) {
+    throw new TypeError(
+      "A valid provider execution readiness permit is required before dispatch."
+    );
+  }
+
   if (
     controlPermit.executionIntentId !== intent.id ||
     controlPermit.brokerConnectionId !== intent.brokerConnectionId ||
@@ -419,9 +440,12 @@ export function markExecutionSubmissionAttemptDispatched(
     );
   }
 
-  if (controlPermit.providerCode !== preTradePermit.providerCode) {
+  if (
+    controlPermit.providerCode !== preTradePermit.providerCode ||
+    controlPermit.providerCode !== providerReadinessPermit.providerCode
+  ) {
     throw new TypeError(
-      "Live execution control and pre-trade permits must target the same provider."
+      "Live execution control, pre-trade and provider-readiness permits must target the same provider."
     );
   }
 
@@ -448,6 +472,17 @@ export function markExecutionSubmissionAttemptDispatched(
   ) {
     throw new TypeError(
       "Pre-trade safety permit must be evaluated at the dispatch timestamp."
+    );
+  }
+
+  if (
+    iso8601TimestampMs(
+      providerReadinessPermit.evaluatedAt,
+      "providerReadinessPermit.evaluatedAt"
+    ) !== dispatchedAtMs
+  ) {
+    throw new TypeError(
+      "Provider execution readiness permit must be evaluated at the dispatch timestamp."
     );
   }
 
@@ -503,6 +538,50 @@ export function markExecutionSubmissionAttemptDispatched(
   if (brokerSyncAgeSeconds > maxBrokerConnectionSyncAgeSeconds) {
     throw new TypeError(
       "preTradePermit broker connection sync evidence is stale at dispatch."
+    );
+  }
+
+  const providerReadinessPolicyReference = requireNonEmptyText(
+    providerReadinessPermit.policyReference,
+    "providerReadinessPermit.policyReference"
+  );
+  const providerReadinessEnvironmentEvidenceReference = requireNonEmptyText(
+    providerReadinessPermit.environmentEvidenceReference,
+    "providerReadinessPermit.environmentEvidenceReference"
+  );
+  const providerReadinessStaticIpEvidenceReference = requireOptionalText(
+    providerReadinessPermit.staticIpEvidenceReference,
+    "providerReadinessPermit.staticIpEvidenceReference"
+  );
+  const providerReadinessOutboundStaticIp = requireOptionalText(
+    providerReadinessPermit.outboundStaticIp,
+    "providerReadinessPermit.outboundStaticIp"
+  );
+  const providerReadinessMatchedRegisteredStaticIp = requireOptionalText(
+    providerReadinessPermit.matchedRegisteredStaticIp,
+    "providerReadinessPermit.matchedRegisteredStaticIp"
+  );
+
+  if (
+    providerReadinessPermit.staticIpRequiredForOrderMutation &&
+    (
+      providerReadinessStaticIpEvidenceReference === undefined ||
+      providerReadinessOutboundStaticIp === undefined ||
+      providerReadinessMatchedRegisteredStaticIp === undefined
+    )
+  ) {
+    throw new TypeError(
+      "Provider readiness permit must retain static-IP proof when order mutation requires it."
+    );
+  }
+
+  if (
+    providerReadinessOutboundStaticIp !== undefined &&
+    providerReadinessMatchedRegisteredStaticIp !== undefined &&
+    providerReadinessOutboundStaticIp !== providerReadinessMatchedRegisteredStaticIp
+  ) {
+    throw new TypeError(
+      "Provider readiness permit outbound static IP must match registered static-IP evidence."
     );
   }
 
@@ -571,7 +650,26 @@ export function markExecutionSubmissionAttemptDispatched(
       maxBrokerConnectionSyncAgeSeconds,
     preTradeReferencePrice,
     preTradeEstimatedNotional,
-    preTradeMaxObservedOrderPriceDeviationBps
+    preTradeMaxObservedOrderPriceDeviationBps,
+    providerReadinessEvaluatedAt: requireIso8601Timestamp(
+      providerReadinessPermit.evaluatedAt,
+      "providerReadinessPermit.evaluatedAt"
+    ),
+    providerReadinessPolicyReference,
+    providerReadinessEnvironmentEvidenceReference,
+    providerReadinessStaticIpRequiredForOrderMutation:
+      providerReadinessPermit.staticIpRequiredForOrderMutation,
+    ...(providerReadinessStaticIpEvidenceReference === undefined
+      ? {}
+      : {
+          providerReadinessStaticIpEvidenceReference
+        }),
+    ...(providerReadinessOutboundStaticIp === undefined
+      ? {}
+      : { providerReadinessOutboundStaticIp }),
+    ...(providerReadinessMatchedRegisteredStaticIp === undefined
+      ? {}
+      : { providerReadinessMatchedRegisteredStaticIp })
   };
 }
 
@@ -612,6 +710,10 @@ export function createExecutionSubmissionCommand(
     attempt.preTradeEvaluatedAt ?? "",
     "attempt.preTradeEvaluatedAt"
   );
+  const providerReadinessEvaluatedAt = requireIso8601Timestamp(
+    attempt.providerReadinessEvaluatedAt ?? "",
+    "attempt.providerReadinessEvaluatedAt"
+  );
   const normalizedDispatchedAt = requireWithinIntentWindow(
     intent,
     attempt.dispatchedAt,
@@ -630,6 +732,10 @@ export function createExecutionSubmissionCommand(
     iso8601TimestampMs(
       preTradeEvaluatedAt,
       "attempt.preTradeEvaluatedAt"
+    ) !== dispatchedAtMs ||
+    iso8601TimestampMs(
+      providerReadinessEvaluatedAt,
+      "attempt.providerReadinessEvaluatedAt"
     ) !== dispatchedAtMs
   ) {
     throw new TypeError(
@@ -694,6 +800,61 @@ export function createExecutionSubmissionCommand(
     );
   }
 
+  const providerReadinessPolicyReference = requireNonEmptyText(
+    attempt.providerReadinessPolicyReference ?? "",
+    "attempt.providerReadinessPolicyReference"
+  );
+  const providerReadinessEnvironmentEvidenceReference = requireNonEmptyText(
+    attempt.providerReadinessEnvironmentEvidenceReference ?? "",
+    "attempt.providerReadinessEnvironmentEvidenceReference"
+  );
+  const providerReadinessStaticIpRequiredForOrderMutation =
+    attempt.providerReadinessStaticIpRequiredForOrderMutation;
+
+  if (
+    typeof providerReadinessStaticIpRequiredForOrderMutation !== "boolean"
+  ) {
+    throw new TypeError(
+      "Dispatched attempt must retain whether provider static IP is required for order mutation."
+    );
+  }
+
+  const providerReadinessStaticIpEvidenceReference = requireOptionalText(
+    attempt.providerReadinessStaticIpEvidenceReference,
+    "attempt.providerReadinessStaticIpEvidenceReference"
+  );
+  const providerReadinessOutboundStaticIp = requireOptionalText(
+    attempt.providerReadinessOutboundStaticIp,
+    "attempt.providerReadinessOutboundStaticIp"
+  );
+  const providerReadinessMatchedRegisteredStaticIp = requireOptionalText(
+    attempt.providerReadinessMatchedRegisteredStaticIp,
+    "attempt.providerReadinessMatchedRegisteredStaticIp"
+  );
+
+  if (
+    providerReadinessStaticIpRequiredForOrderMutation &&
+    (
+      providerReadinessStaticIpEvidenceReference === undefined ||
+      providerReadinessOutboundStaticIp === undefined ||
+      providerReadinessMatchedRegisteredStaticIp === undefined
+    )
+  ) {
+    throw new TypeError(
+      "Dispatched attempt must retain static-IP proof required by provider readiness policy."
+    );
+  }
+
+  if (
+    providerReadinessOutboundStaticIp !== undefined &&
+    providerReadinessMatchedRegisteredStaticIp !== undefined &&
+    providerReadinessOutboundStaticIp !== providerReadinessMatchedRegisteredStaticIp
+  ) {
+    throw new TypeError(
+      "Dispatched attempt outbound static IP must match its registered static-IP evidence."
+    );
+  }
+
   const referencePrice = attempt.preTradeReferencePrice;
   const estimatedNotional = attempt.preTradeEstimatedNotional;
 
@@ -739,6 +900,18 @@ export function createExecutionSubmissionCommand(
     preTradeEvidenceReferences,
     brokerConnectionLastSuccessfulSyncAt,
     maxBrokerConnectionSyncAgeSeconds,
+    providerReadinessPolicyReference,
+    providerReadinessEnvironmentEvidenceReference,
+    providerReadinessStaticIpRequiredForOrderMutation,
+    ...(providerReadinessStaticIpEvidenceReference === undefined
+      ? {}
+      : { providerReadinessStaticIpEvidenceReference }),
+    ...(providerReadinessOutboundStaticIp === undefined
+      ? {}
+      : { providerReadinessOutboundStaticIp }),
+    ...(providerReadinessMatchedRegisteredStaticIp === undefined
+      ? {}
+      : { providerReadinessMatchedRegisteredStaticIp }),
     referencePrice,
     estimatedNotional,
     order: createCanonicalOrderDraft(attempt.orderSnapshot)
