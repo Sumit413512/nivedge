@@ -49,10 +49,10 @@ export const canonicalInstrumentMarkets = [
 export type CanonicalInstrumentMarket = (typeof canonicalInstrumentMarkets)[number];
 
 export interface CanonicalInstrumentRef {
-  market: CanonicalInstrumentMarket;
-  symbol: string;
-  instrumentId: string;
-  brokerInstrumentId?: string;
+  readonly market: CanonicalInstrumentMarket;
+  readonly symbol: string;
+  readonly instrumentId: string;
+  readonly brokerInstrumentId?: string;
 }
 
 /**
