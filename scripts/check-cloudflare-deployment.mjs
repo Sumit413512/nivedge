@@ -13,6 +13,7 @@ function assert(condition, message) {
 
 const config = JSON.parse(read("wrangler.jsonc"));
 const pkg = JSON.parse(read("package.json"));
+const nextConfig = read("next.config.ts");
 const workflow = read(".github/workflows/cloudflare-preview.yml");
 const openNextConfig = read("open-next.config.ts");
 const gitignore = read(".gitignore");
@@ -44,6 +45,7 @@ assert(
   "Cloudflare Preview command must use the prepared pinned Wrangler."
 );
 assert(openNextConfig.includes("defineCloudflareConfig"), "OpenNext Cloudflare config must remain explicit.");
+assert(/output:\s*["']standalone["']/.test(nextConfig), "Next.js must emit standalone server output for OpenNext adaptation.");
 
 for (const required of [
   "github.event.pull_request.head.repo.full_name == github.repository",
