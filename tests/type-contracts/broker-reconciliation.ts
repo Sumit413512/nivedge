@@ -63,6 +63,35 @@ const reconciliationWithoutProviderOrderId: BrokerReconciliationRequest = {
   providerRequestId: "provider-request-timeout"
 };
 
+const matchedFilled: BrokerReconciliationResult = {
+  resolution: "matched",
+  checkedAt: "2026-09-27T10:01:00.000Z",
+  providerOrderId: "provider-order-1",
+  normalizedStatus: "filled",
+  order: {
+    providerOrderId: "provider-order-1",
+    providerStatus: "COMPLETE",
+    observedAt: "2026-09-27T10:01:00.000Z",
+    rawPayloadReference: "evidence/order/1"
+  },
+  trades: []
+};
+
+const matchedRejected: BrokerReconciliationResult = {
+  resolution: "matched",
+  checkedAt: "2026-09-27T10:01:00.000Z",
+  providerOrderId: "provider-order-2",
+  normalizedStatus: "rejected",
+  rejectionReason: "Provider rejected order",
+  order: {
+    providerOrderId: "provider-order-2",
+    providerStatus: "REJECTED",
+    observedAt: "2026-09-27T10:01:00.000Z",
+    rawPayloadReference: "evidence/order/2"
+  },
+  trades: []
+};
+
 const stillUnknown: BrokerReconciliationResult = {
   resolution: "still_unknown",
   checkedAt: "2026-09-27T10:01:00.000Z"
@@ -71,7 +100,37 @@ const stillUnknown: BrokerReconciliationResult = {
 const conflict: BrokerReconciliationResult = {
   resolution: "conflict",
   checkedAt: "2026-09-27T10:01:00.000Z",
+  conflictReason: "Multiple plausible provider orders matched the local submission.",
   candidateProviderOrderIds: ["provider-order-a", "provider-order-b"]
+};
+
+// @ts-expect-error matched reconciliation must carry a normalized execution state.
+const invalidMatchedMissingStatus: BrokerReconciliationResult = {
+  resolution: "matched",
+  checkedAt: "2026-09-27T10:01:00.000Z",
+  providerOrderId: "provider-order-3",
+  order: {
+    providerOrderId: "provider-order-3",
+    providerStatus: "OPEN",
+    observedAt: "2026-09-27T10:01:00.000Z",
+    rawPayloadReference: "evidence/order/3"
+  },
+  trades: []
+};
+
+// @ts-expect-error matched rejected reconciliation must carry rejectionReason.
+const invalidMatchedRejected: BrokerReconciliationResult = {
+  resolution: "matched",
+  checkedAt: "2026-09-27T10:01:00.000Z",
+  providerOrderId: "provider-order-4",
+  normalizedStatus: "rejected",
+  order: {
+    providerOrderId: "provider-order-4",
+    providerStatus: "REJECTED",
+    observedAt: "2026-09-27T10:01:00.000Z",
+    rawPayloadReference: "evidence/order/4"
+  },
+  trades: []
 };
 
 void [
@@ -82,6 +141,10 @@ void [
   invalidRejectedReceipt,
   invalidUnknownReceipt,
   reconciliationWithoutProviderOrderId,
+  matchedFilled,
+  matchedRejected,
   stillUnknown,
-  conflict
+  conflict,
+  invalidMatchedMissingStatus,
+  invalidMatchedRejected
 ];
