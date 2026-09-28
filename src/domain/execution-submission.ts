@@ -6,6 +6,7 @@ import {
   type ExecutionIntentStatus
 } from "./execution";
 import type { LiveExecutionControlPermit } from "./execution-controls";
+import type { PreTradeSafetyPermit } from "./execution-pretrade";
 import {
   iso8601TimestampMs,
   requireIso8601Timestamp,
@@ -39,6 +40,15 @@ export interface ExecutionSubmissionAttempt {
   readonly providerOrderId?: string;
   readonly providerRequestId?: string;
   readonly rejectionReason?: string;
+  readonly providerCode?: string;
+  readonly liveControlEvaluatedAt?: string;
+  readonly liveControlReferences?: readonly string[];
+  readonly preTradeEvaluatedAt?: string;
+  readonly preTradePolicyReference?: string;
+  readonly preTradeEvidenceReferences?: readonly string[];
+  readonly preTradeReferencePrice?: number;
+  readonly preTradeEstimatedNotional?: number;
+  readonly preTradeMaxObservedOrderPriceDeviationBps?: number;
   readonly lastReconciledAt?: string;
   readonly lastConflictReason?: string;
   readonly lastConflictCandidateProviderOrderIds?: readonly string[];
@@ -76,6 +86,10 @@ export interface ExecutionSubmissionCommand {
   readonly idempotencyReference: string;
   readonly providerCode: string;
   readonly controlReferences: readonly string[];
+  readonly preTradePolicyReference: string;
+  readonly preTradeEvidenceReferences: readonly string[];
+  readonly referencePrice: number;
+  readonly estimatedNotional: number;
   readonly order: CanonicalOrderDraft;
 }
 
@@ -328,7 +342,9 @@ export function createExecutionSubmissionAttempt(
 export function markExecutionSubmissionAttemptDispatched(
   intent: ExecutionIntent,
   attempt: ExecutionSubmissionAttempt,
-  dispatchedAt: string
+  dispatchedAt: string,
+  controlPermit: LiveExecutionControlPermit,
+  preTradePermit: PreTradeSafetyPermit
 ): ExecutionSubmissionAttempt {
   if (intent.status !== "submitting") {
     throw new TypeError(
@@ -350,6 +366,131 @@ export function markExecutionSubmissionAttemptDispatched(
     "attempt.preparedAt"
   );
 
+  if (!controlPermit || controlPermit.allowed !== true) {
+    throw new TypeError(
+      "A valid live execution control permit is required before dispatch."
+    );
+  }
+
+  if (!preTradePermit || preTradePermit.allowed !== true) {
+    throw new TypeError(
+      "A valid pre-trade safety permit is required before dispatch."
+    );
+  }
+
+  if (
+    controlPermit.executionIntentId !== intent.id ||
+    controlPermit.brokerConnectionId !== intent.brokerConnectionId ||
+    controlPermit.opportunityVersionId !== intent.opportunityVersionId
+  ) {
+    throw new TypeError(
+      "Live execution control permit does not match the exact intent/broker/opportunity binding."
+    );
+  }
+
+  if (
+    preTradePermit.executionIntentId !== intent.id ||
+    preTradePermit.userId !== intent.userId ||
+    preTradePermit.brokerConnectionId !== intent.brokerConnectionId ||
+    preTradePermit.opportunityVersionId !== intent.opportunityVersionId ||
+    preTradePermit.orderDraftVersion !== intent.orderDraftVersion
+  ) {
+    throw new TypeError(
+      "Pre-trade safety permit does not match the exact intent/user/broker/opportunity/order-draft version."
+    );
+  }
+
+  if (controlPermit.providerCode !== preTradePermit.providerCode) {
+    throw new TypeError(
+      "Live execution control and pre-trade permits must target the same provider."
+    );
+  }
+
+  const dispatchedAtMs = iso8601TimestampMs(
+    normalizedDispatchedAt,
+    "dispatchedAt"
+  );
+  if (
+    iso8601TimestampMs(
+      controlPermit.evaluatedAt,
+      "controlPermit.evaluatedAt"
+    ) !== dispatchedAtMs
+  ) {
+    throw new TypeError(
+      "Live execution control permit must be evaluated at the dispatch timestamp."
+    );
+  }
+
+  if (
+    iso8601TimestampMs(
+      preTradePermit.evaluatedAt,
+      "preTradePermit.evaluatedAt"
+    ) !== dispatchedAtMs
+  ) {
+    throw new TypeError(
+      "Pre-trade safety permit must be evaluated at the dispatch timestamp."
+    );
+  }
+
+  if (
+    !Array.isArray(controlPermit.controlReferences) ||
+    controlPermit.controlReferences.length !== 4
+  ) {
+    throw new TypeError(
+      "Live execution control permit must retain all four control references."
+    );
+  }
+
+  if (
+    !Array.isArray(preTradePermit.evidenceReferences) ||
+    preTradePermit.evidenceReferences.length < 3
+  ) {
+    throw new TypeError(
+      "Pre-trade safety permit must retain required evidence references."
+    );
+  }
+
+  const liveControlReferences = controlPermit.controlReferences.map(
+    (reference, index) =>
+      requireNonEmptyText(reference, `controlPermit.controlReferences[${index}]`)
+  );
+  const preTradeEvidenceReferences = preTradePermit.evidenceReferences.map(
+    (reference, index) =>
+      requireNonEmptyText(reference, `preTradePermit.evidenceReferences[${index}]`)
+  );
+
+  const preTradeReferencePrice = preTradePermit.referencePrice;
+  const preTradeEstimatedNotional = preTradePermit.estimatedNotional;
+  const preTradeMaxObservedOrderPriceDeviationBps =
+    preTradePermit.maxObservedOrderPriceDeviationBps;
+
+  if (
+    !Number.isFinite(preTradeReferencePrice) ||
+    preTradeReferencePrice <= 0
+  ) {
+    throw new TypeError(
+      "preTradePermit.referencePrice must be a finite number greater than zero."
+    );
+  }
+
+  if (
+    !Number.isFinite(preTradeEstimatedNotional) ||
+    preTradeEstimatedNotional <= 0
+  ) {
+    throw new TypeError(
+      "preTradePermit.estimatedNotional must be a finite number greater than zero."
+    );
+  }
+
+  if (
+    !Number.isFinite(preTradeMaxObservedOrderPriceDeviationBps) ||
+    preTradeMaxObservedOrderPriceDeviationBps < 0
+  ) {
+    throw new TypeError(
+      "preTradePermit.maxObservedOrderPriceDeviationBps must be finite and non-negative."
+    );
+  }
+
   return {
     ...attempt,
     orderSnapshot: createCanonicalOrderDraft(attempt.orderSnapshot),
@@ -358,18 +499,38 @@ export function markExecutionSubmissionAttemptDispatched(
       "idempotencyReference"
     ),
     status: "dispatched",
-    dispatchedAt: normalizedDispatchedAt
+    dispatchedAt: normalizedDispatchedAt,
+    providerCode: requireNonEmptyText(
+      controlPermit.providerCode,
+      "controlPermit.providerCode"
+    ),
+    liveControlEvaluatedAt: requireIso8601Timestamp(
+      controlPermit.evaluatedAt,
+      "controlPermit.evaluatedAt"
+    ),
+    liveControlReferences,
+    preTradeEvaluatedAt: requireIso8601Timestamp(
+      preTradePermit.evaluatedAt,
+      "preTradePermit.evaluatedAt"
+    ),
+    preTradePolicyReference: requireNonEmptyText(
+      preTradePermit.policyReference,
+      "preTradePermit.policyReference"
+    ),
+    preTradeEvidenceReferences,
+    preTradeReferencePrice,
+    preTradeEstimatedNotional,
+    preTradeMaxObservedOrderPriceDeviationBps
   };
 }
 
 /**
- * Builds the exact broker command from the already-dispatched durable attempt.
- * Callers must persist the dispatched state before sending this command.
+ * Builds the exact broker command only from a durable dispatched attempt that
+ * already contains both kill-control and pre-trade safety evidence.
  */
 export function createExecutionSubmissionCommand(
   intent: ExecutionIntent,
-  attempt: ExecutionSubmissionAttempt,
-  permit: LiveExecutionControlPermit
+  attempt: ExecutionSubmissionAttempt
 ): ExecutionSubmissionCommand {
   if (intent.status !== "submitting") {
     throw new TypeError(
@@ -388,38 +549,81 @@ export function createExecutionSubmissionCommand(
     throw new TypeError("A dispatched submission attempt must retain dispatchedAt.");
   }
 
-  if (!permit || permit.allowed !== true) {
+  const providerCode = requireNonEmptyText(
+    attempt.providerCode ?? "",
+    "attempt.providerCode"
+  );
+  const liveControlEvaluatedAt = requireIso8601Timestamp(
+    attempt.liveControlEvaluatedAt ?? "",
+    "attempt.liveControlEvaluatedAt"
+  );
+  const preTradeEvaluatedAt = requireIso8601Timestamp(
+    attempt.preTradeEvaluatedAt ?? "",
+    "attempt.preTradeEvaluatedAt"
+  );
+  const dispatchedAtMs = iso8601TimestampMs(
+    attempt.dispatchedAt,
+    "attempt.dispatchedAt"
+  );
+
+  if (
+    iso8601TimestampMs(
+      liveControlEvaluatedAt,
+      "attempt.liveControlEvaluatedAt"
+    ) !== dispatchedAtMs ||
+    iso8601TimestampMs(
+      preTradeEvaluatedAt,
+      "attempt.preTradeEvaluatedAt"
+    ) !== dispatchedAtMs
+  ) {
     throw new TypeError(
-      "A valid live execution control permit is required to create a broker submission command."
+      "Dispatched attempt safety evaluations must match the dispatch timestamp."
     );
   }
 
   if (
-    permit.executionIntentId !== intent.id ||
-    permit.brokerConnectionId !== intent.brokerConnectionId ||
-    permit.opportunityVersionId !== intent.opportunityVersionId
+    !Array.isArray(attempt.liveControlReferences) ||
+    attempt.liveControlReferences.length !== 4
   ) {
     throw new TypeError(
-      "Live execution control permit does not match the exact intent/broker/opportunity binding."
+      "Dispatched attempt must retain all four live execution control references."
     );
   }
 
-  requireAtOrAfter(
-    permit.evaluatedAt,
-    attempt.dispatchedAt,
-    "permit.evaluatedAt",
-    "attempt.dispatchedAt"
-  );
-
-  if (!Array.isArray(permit.controlReferences) || permit.controlReferences.length !== 4) {
+  if (
+    !Array.isArray(attempt.preTradeEvidenceReferences) ||
+    attempt.preTradeEvidenceReferences.length < 3
+  ) {
     throw new TypeError(
-      "Live execution control permit must retain all four control references."
+      "Dispatched attempt must retain required pre-trade evidence references."
     );
   }
 
-  const controlReferences = permit.controlReferences.map((reference, index) =>
-    requireNonEmptyText(reference, `controlReferences[${index}]`)
+  const controlReferences = attempt.liveControlReferences.map(
+    (reference, index) =>
+      requireNonEmptyText(reference, `attempt.liveControlReferences[${index}]`)
   );
+  const preTradeEvidenceReferences = attempt.preTradeEvidenceReferences.map(
+    (reference, index) =>
+      requireNonEmptyText(
+        reference,
+        `attempt.preTradeEvidenceReferences[${index}]`
+      )
+  );
+  const referencePrice = attempt.preTradeReferencePrice;
+  const estimatedNotional = attempt.preTradeEstimatedNotional;
+
+  if (!Number.isFinite(referencePrice) || (referencePrice ?? 0) <= 0) {
+    throw new TypeError(
+      "Dispatched attempt must retain a positive finite pre-trade reference price."
+    );
+  }
+
+  if (!Number.isFinite(estimatedNotional) || (estimatedNotional ?? 0) <= 0) {
+    throw new TypeError(
+      "Dispatched attempt must retain a positive finite pre-trade estimated notional."
+    );
+  }
 
   return {
     executionIntentId: requireNonEmptyText(
@@ -434,8 +638,15 @@ export function createExecutionSubmissionCommand(
       attempt.idempotencyReference,
       "idempotencyReference"
     ),
-    providerCode: requireNonEmptyText(permit.providerCode, "providerCode"),
+    providerCode,
     controlReferences,
+    preTradePolicyReference: requireNonEmptyText(
+      attempt.preTradePolicyReference ?? "",
+      "attempt.preTradePolicyReference"
+    ),
+    preTradeEvidenceReferences,
+    referencePrice,
+    estimatedNotional,
     order: createCanonicalOrderDraft(attempt.orderSnapshot)
   };
 }
