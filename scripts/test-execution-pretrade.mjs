@@ -240,6 +240,26 @@ try {
   });
   assert(blockerCodes(expired).includes("opportunity_expired"), "Opportunity at its validity cutoff must be expired.");
 
+  const intentExpired = evaluate({
+    evaluatedAt: "2026-09-28T10:15:00+05:30",
+    opportunity: {
+      ...opportunity,
+      validUntil: "2026-09-28T10:20:00+05:30"
+    },
+    marketReference: {
+      ...marketReference,
+      observedAt: "2026-09-28T10:14:50+05:30"
+    },
+    marginEstimate: {
+      ...marginEstimate,
+      observedAt: "2026-09-28T10:14:50+05:30"
+    }
+  });
+  assert(
+    blockerCodes(intentExpired).includes("execution_intent_expired"),
+    "Execution intent must be expired exactly at its expiresAt boundary."
+  );
+
   const brokerDegraded = evaluate({
     brokerConnection: { ...brokerConnection, status: "degraded" }
   });
@@ -424,6 +444,23 @@ try {
 
   assertTypeError(
     () => evaluate({
+      evaluatedAt: "2026-09-28T09:59:59+05:30"
+    }),
+    /evaluatedAt cannot be earlier than intent\.createdAt/
+  );
+
+  assertTypeError(
+    () => evaluate({
+      intent: {
+        ...intent,
+        expiresAt: "2026-09-28T10:00:00+05:30"
+      }
+    }),
+    /intent\.expiresAt must be later than intent\.createdAt/
+  );
+
+  assertTypeError(
+    () => evaluate({
       policy: { ...policy, allowedMarketStates: [] }
     }),
     /must contain at least one state/
@@ -445,7 +482,7 @@ try {
   );
 
   console.log(
-    "Pre-trade safety tests passed: opportunity freshness, broker capability, quote/market state, quantity/notional/price tolerance, risk acknowledgement, margin evidence and exact resource binding verified."
+    "Pre-trade safety tests passed: intent/opportunity expiry, broker capability, quote/market state, quantity/notional/price tolerance, risk acknowledgement, margin evidence and exact resource binding verified."
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });

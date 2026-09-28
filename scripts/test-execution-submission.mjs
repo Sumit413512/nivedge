@@ -317,6 +317,24 @@ try {
     /must be evaluated at the dispatch timestamp/
   );
 
+  assertTypeError(
+    () =>
+      submission.markExecutionSubmissionAttemptDispatched(
+        consumed.intent,
+        attempt,
+        consumed.intent.expiresAt,
+        {
+          ...permits.controlPermit,
+          evaluatedAt: consumed.intent.expiresAt
+        },
+        {
+          ...permits.preTradePermit,
+          evaluatedAt: consumed.intent.expiresAt
+        }
+      ),
+    /dispatchedAt must be earlier than intent\.expiresAt/
+  );
+
   const dispatched = submission.markExecutionSubmissionAttemptDispatched(
     consumed.intent,
     attempt,
@@ -405,6 +423,20 @@ try {
         }
       ),
     /safety evaluations must match the dispatch timestamp/
+  );
+
+  assertTypeError(
+    () =>
+      submission.createExecutionSubmissionCommand(
+        consumed.intent,
+        {
+          ...dispatched,
+          dispatchedAt: consumed.intent.expiresAt,
+          liveControlEvaluatedAt: consumed.intent.expiresAt,
+          preTradeEvaluatedAt: consumed.intent.expiresAt
+        }
+      ),
+    /attempt\.dispatchedAt must be earlier than intent\.expiresAt/
   );
 
   assertTypeError(
@@ -503,7 +535,7 @@ try {
   );
 
   console.log(
-    "Execution submission tests passed: stable idempotency, safety-authorized dispatch, durable kill/pre-trade evidence, broker-command reconstruction and unknown reconciliation verified."
+    "Execution submission tests passed: stable idempotency, unexpired safety-authorized dispatch, durable kill/pre-trade evidence, broker-command reconstruction and unknown reconciliation verified."
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });

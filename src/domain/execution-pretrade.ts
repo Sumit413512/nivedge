@@ -74,6 +74,7 @@ export interface PreTradeSafetyEvaluationInput {
 }
 
 export const preTradeBlockCodes = [
+  "execution_intent_expired",
   "opportunity_not_published",
   "opportunity_not_live",
   "opportunity_publication_missing",
@@ -345,6 +346,32 @@ export function evaluatePreTradeSafety(
     "intent.orderDraftVersion"
   );
 
+  const intentCreatedAt = requireIso8601Timestamp(
+    input.intent.createdAt,
+    "intent.createdAt"
+  );
+  const intentExpiresAt = requireIso8601Timestamp(
+    input.intent.expiresAt,
+    "intent.expiresAt"
+  );
+  const evaluatedAtMs = iso8601TimestampMs(evaluatedAt, "evaluatedAt");
+  const intentCreatedAtMs = iso8601TimestampMs(
+    intentCreatedAt,
+    "intent.createdAt"
+  );
+  const intentExpiresAtMs = iso8601TimestampMs(
+    intentExpiresAt,
+    "intent.expiresAt"
+  );
+
+  if (intentExpiresAtMs <= intentCreatedAtMs) {
+    throw new TypeError("intent.expiresAt must be later than intent.createdAt.");
+  }
+
+  if (evaluatedAtMs < intentCreatedAtMs) {
+    throw new TypeError("evaluatedAt cannot be earlier than intent.createdAt.");
+  }
+
   if (input.opportunity.versionId !== input.intent.opportunityVersionId) {
     throw new TypeError(
       "Opportunity version does not match the execution intent opportunityVersionId."
@@ -414,6 +441,14 @@ export function evaluatePreTradeSafety(
   }
 
   const blockers: PreTradeBlocker[] = [];
+
+  if (evaluatedAtMs >= intentExpiresAtMs) {
+    appendBlocker(
+      blockers,
+      "execution_intent_expired",
+      "Execution intent has expired at the pre-trade evaluation time."
+    );
+  }
 
   if (input.opportunity.status !== "published") {
     appendBlocker(

@@ -58,6 +58,7 @@ assert(submission.includes("applyExecutionSubmissionReconciliationOutcome"), "Re
 assert(submission.includes("reconciledExecutionStatuses"), "Matched reconciliation must use an explicit normalized execution-status allowlist.");
 assert(submission.includes("nivedge-submission-v1"), "Submission idempotency references must remain versioned and deterministic.");
 assert(submission.includes('status: "dispatched"'), "Submission attempts must retain a one-way dispatched state.");
+assert(/const\s+dispatchedWithinIntentWindow\s*=\s*requireWithinIntentWindow\(\s*intent,\s*dispatchedAt,\s*"dispatchedAt"/m.test(submission), "Dispatch must remain inside the execution intent validity window.");
 assert(executionControls.includes("requireExecutionControlsForLiveSubmission"), "Live submission must retain executable kill-control enforcement.");
 for (const scope of ["global", "provider", "account_connection", "opportunity"]) {
   assert(executionControls.includes(`"${scope}"`), `Execution kill controls are missing scope: ${scope}`);
@@ -66,7 +67,7 @@ assert(executionControls.includes("LiveExecutionDisabledError"), "Disabled execu
 assert(preTrade.includes("evaluatePreTradeSafety"), "Pre-trade policy must retain executable evaluation.");
 assert(preTrade.includes("requirePreTradeSafetyForLiveSubmission"), "Live submission must retain final pre-trade enforcement.");
 assert(preTrade.includes("PreTradeBlockedError"), "Unsafe pre-trade decisions must fail with a typed error.");
-for (const code of ["opportunity_expired", "order_place_capability_missing", "market_reference_stale", "quantity_limit_exceeded", "notional_limit_exceeded", "order_price_deviation_exceeded", "risk_acknowledgement_missing", "margin_evidence_missing", "insufficient_margin"]) {
+for (const code of ["execution_intent_expired", "opportunity_expired", "order_place_capability_missing", "market_reference_stale", "quantity_limit_exceeded", "notional_limit_exceeded", "order_price_deviation_exceeded", "risk_acknowledgement_missing", "margin_evidence_missing", "insufficient_margin"]) {
   assert(preTrade.includes(`"${code}"`), `Pre-trade policy is missing blocker code: ${code}`);
 }
 assert(execution.includes("Number.isSafeInteger(input.quantity)"), "Canonical order quantity must fail closed on unsafe or fractional values.");
