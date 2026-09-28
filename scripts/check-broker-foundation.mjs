@@ -27,6 +27,9 @@ assert(submission.includes('"unknown_reconciling"') && submission.includes("prov
 assert(/Unknown outcomes[\s\S]*non-retry-safe until reconciliation/i.test(submission), "Ambiguous submission must prohibit blind retry.");
 assert(adapter.includes("BrokerReconciliationRequest") && adapter.includes("reconcileSubmission"), "Reconciliation must be addressable from local submission evidence even when providerOrderId is absent.");
 assert(submission.includes("createExecutionSubmissionReconciliationContext"), "Submission domain must construct reconciliation context from durable local evidence.");
+assert(submission.includes("applyExecutionSubmissionReconciliationOutcome"), "Submission domain must own reconciliation state transitions.");
+assert(adapter.includes("ExecutionSubmissionReconciliationOutcome"), "Broker reconciliation results must include the domain-normalized reconciliation outcome contract.");
+assert(submission.includes("normalizedStatus") && submission.includes("conflictReason"), "Reconciliation must distinguish matched normalized execution state from unresolved conflict evidence.");
 assert(!adapter.includes("reconcileOrder("), "Provider-order-ID-only reconciliation must not be reintroduced.");
 for (const resolution of ['"matched"', '"still_unknown"', '"conflict"']) assert(adapter.includes(`resolution: ${resolution}`), `Reconciliation result missing ${resolution} state.`);
 assert(!/fetch\s*\(|axios|https:\/\//.test(adapter), "Gate-4 broker adapter contract must not perform provider HTTP calls yet.");
