@@ -50,6 +50,7 @@ The durable submission attempt carries:
 - provider code;
 - all four live-execution control references plus their evaluation time;
 - pre-trade policy reference, evidence references, evaluation time, reference price, estimated notional and observed explicit-price deviation;
+- provider-readiness evaluation time, policy reference, environment evidence reference and static-IP proof where required;
 - optional provider request/order identifiers;
 - terminal rejection reason when the provider authoritatively rejects.
 
@@ -62,9 +63,9 @@ Provider adapters may map the local idempotency reference to broker-supported cl
 2. Lock/read execution intent and verify it remains eligible to submit.
 3. Re-run exact opportunity/order version, broker capability and current evidence checks.
 4. Atomically persist consumed confirmation, intent `submitting` state and the durable logical submission attempt in `prepared`.
-5. Choose the intended dispatch timestamp and evaluate both the resource-bound kill controls and provider-neutral pre-trade policy at that same logical instant.
-6. If either policy blocks, leave the attempt non-dispatched; no broker command exists.
-7. If both permits succeed, persist the one-way `prepared -> dispatched` transition together with the durable control/pre-trade safety proof.
+5. Choose the intended dispatch timestamp and evaluate resource-bound kill controls, provider-neutral pre-trade safety and provider-execution readiness at that same logical instant.
+6. If any policy blocks, leave the attempt non-dispatched; no broker command exists.
+7. If all three permits succeed, persist the one-way `prepared -> dispatched` transition together with durable kill-control, pre-trade and provider-readiness proof.
 8. Derive the broker command only from that dispatched attempt/order snapshot/idempotency/safety evidence and submit through the approved provider adapter.
 9. Store the normalized outcome: `broker_acknowledged`, authoritative `rejected`, or `unknown_reconciling`.
 10. If the process crashes after durable dispatch but before an outcome is stored, recovery treats the dispatch as uncertain and reconciles it; it does not resend.
@@ -81,6 +82,18 @@ An `active` connection label is necessary but not sufficient for live dispatch. 
 - broker-command reconstruction recomputes freshness from the persisted proof, so forged or corrupted stale evidence cannot produce an outbound command.
 
 This remains provider-neutral freshness evidence. Provider-specific session/token validity, exchange connectivity and broker-side risk checks remain additional adapter/runtime requirements.
+
+## Provider-execution readiness
+Before a live broker command can exist, Nivedge must prove that the provider integration environment is itself ready for order mutation at the intended dispatch instant.
+- explicit live-access approval is required; documentation availability never implies production permission;
+- required server-side provider credential/configuration must be present, but no secret value is exposed to the domain/UI;
+- where provider policy requires static IP for order mutation, dispatch-time environment evidence must include the observed outbound IP, registered provider IP identities and an evidence reference;
+- the observed outbound IP must exactly match registered evidence;
+- provider requirements, environment evidence and kill/pre-trade permits must all target the same provider and dispatch timestamp;
+- the durable attempt stores provider-readiness policy/environment/static-IP proof;
+- broker-command reconstruction rejects missing or inconsistent persisted readiness proof.
+
+This layer still does not perform provider HTTP calls, validate exchange-specific lot/tick/price-band rules, or substitute for legal/partnership approval. It only prevents Nivedge from constructing a broker command when required provider/deployment prerequisites are unproven.
 
 ## Reconciliation
 Reconciliation is periodic/event-driven and also triggered after uncertain responses. It compares provider order/fill truth with the durable local submission attempt, including intent ID, attempt ID, idempotency reference, canonical order snapshot and submission time. Provider order/request IDs are optional lookup evidence rather than mandatory prerequisites.
@@ -107,12 +120,12 @@ The executable policy is fail closed:
 - opportunity control must match the exact immutable opportunity version;
 - disabled controls require an explicit retained reason and may produce multiple simultaneous blockers;
 - a live-execution permit binds the exact execution intent, provider, connection and opportunity plus the four control references;
-- kill-control evaluation and final pre-trade evaluation occur at the same logical timestamp used for the `prepared -> dispatched` transition;
+- kill-control, final pre-trade and provider-readiness evaluations occur at the same logical timestamp used for the `prepared -> dispatched` transition;
 - a blocked policy means the attempt remains non-dispatched and no broker command can be constructed;
-- the dispatched attempt durably carries the provider/control references and pre-trade policy/evidence references;
+- the dispatched attempt durably carries provider/control references, pre-trade policy/evidence references and provider-readiness policy/environment/static-IP proof;
 - broker-command creation reconstructs from that durable proof and rejects missing or inconsistent safety evidence.
 
-Kill controls do not replace authenticated ownership, capability authorization, fresh TOTP/AAL2 or pre-trade safety. The pre-trade permit likewise does not replace provider/exchange-specific lot-size, tick-size, price-band, entitlement or final broker risk checks. Both are independent fail-closed layers that must be durably associated with the outbound dispatch.
+Kill controls do not replace authenticated ownership, capability authorization, fresh TOTP/AAL2 or pre-trade safety. The pre-trade permit does not replace provider readiness, and provider readiness does not replace exchange-specific lot-size, tick-size, price-band, entitlement or final broker risk checks. All three dispatch permits are independent fail-closed layers that must be durably associated with the outbound dispatch.
 
 ## Test matrix
 Duplicate click/request, retry after timeout, broker 5xx, rate limit, provider reject, acknowledgement lost, delayed postback, partial fill, cancel race, stale opportunity, token expiry, network partition, duplicate webhook, broker status mismatch and restart during submission.
