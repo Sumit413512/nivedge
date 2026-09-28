@@ -38,9 +38,10 @@
     "test:execution-pretrade": "node scripts/test-execution-pretrade.mjs",
     "test:provider-execution-readiness": "node scripts/test-provider-execution-readiness.mjs",
     "check:cloudflare-deployment": "node scripts/check-cloudflare-deployment.mjs",
-    "cloudflare:build": "npx --yes --package=@opennextjs/cloudflare@1.20.6 opennextjs-cloudflare build",
-    "cloudflare:preview": "npm run cloudflare:build && npx --yes --package=wrangler@4.142.0 wrangler preview",
-    "cloudflare:deploy": "npm run cloudflare:build && npx --yes --package=wrangler@4.142.0 wrangler deploy"
+    "cloudflare:build": "npm run cloudflare:prepare && opennextjs-cloudflare build",
+    "cloudflare:preview": "npm run cloudflare:build && wrangler preview",
+    "cloudflare:deploy": "npm run cloudflare:build && wrangler deploy",
+    "cloudflare:prepare": "npm install --no-save --package-lock=false @opennextjs/cloudflare@1.20.6 wrangler@4.142.0"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
