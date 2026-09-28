@@ -50,6 +50,7 @@ export type ProviderExecutionReadinessEvaluation =
       readonly evaluatedAt: string;
       readonly policyReference: string;
       readonly environmentEvidenceReference: string;
+      readonly staticIpRequiredForOrderMutation: boolean;
       readonly staticIpEvidenceReference?: string;
       readonly outboundStaticIp?: string;
       readonly matchedRegisteredStaticIp?: string;
@@ -238,6 +239,8 @@ export function evaluateProviderExecutionReadiness(
     evaluatedAt,
     policyReference,
     environmentEvidenceReference,
+    staticIpRequiredForOrderMutation:
+      input.requirements.staticIpRequiredForOrderMutation,
     ...(staticIpEvidenceReference === undefined
       ? {}
       : { staticIpEvidenceReference }),
