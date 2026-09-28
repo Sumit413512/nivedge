@@ -613,13 +613,21 @@ export function createExecutionSubmissionCommand(
   const referencePrice = attempt.preTradeReferencePrice;
   const estimatedNotional = attempt.preTradeEstimatedNotional;
 
-  if (!Number.isFinite(referencePrice) || (referencePrice ?? 0) <= 0) {
+  if (
+    referencePrice === undefined ||
+    !Number.isFinite(referencePrice) ||
+    referencePrice <= 0
+  ) {
     throw new TypeError(
       "Dispatched attempt must retain a positive finite pre-trade reference price."
     );
   }
 
-  if (!Number.isFinite(estimatedNotional) || (estimatedNotional ?? 0) <= 0) {
+  if (
+    estimatedNotional === undefined ||
+    !Number.isFinite(estimatedNotional) ||
+    estimatedNotional <= 0
+  ) {
     throw new TypeError(
       "Dispatched attempt must retain a positive finite pre-trade estimated notional."
     );
