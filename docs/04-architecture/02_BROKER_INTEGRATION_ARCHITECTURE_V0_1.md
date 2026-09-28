@@ -66,6 +66,18 @@ Production integration requires broker approval/terms and compliance review; doc
 - Browser receives connection IDs/status, never usable broker tokens.
 - Disconnect revokes token if broker supports revocation, then deletes/invalidates local secret.
 
+## Canonical order validation boundary
+Before a provider adapter receives an order, Nivedge validates a provider-neutral canonical draft:
+- canonical market, side, order type and product type must be from explicit allowlists;
+- instrument symbol and canonical/provider instrument identifiers must be non-empty and normalized;
+- quantity must be a positive safe integer;
+- market orders carry neither limit nor trigger price;
+- limit orders require only a positive finite limit price;
+- stop-market orders require only a positive finite trigger price;
+- stop-limit orders require both positive finite limit and trigger prices.
+
+These checks are generic domain invariants only. Provider/exchange-specific lot-size multiples, tick size, price bands, market state, entitlement, margin and other suitability/risk controls remain mandatory later pre-trade checks.
+
 ## Live execution flow
 1. User opens eligible opportunity.
 2. Nivedge creates server-side execution intent with immutable opportunity version.

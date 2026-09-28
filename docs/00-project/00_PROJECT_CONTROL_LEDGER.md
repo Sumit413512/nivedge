@@ -6,14 +6,14 @@ Last updated: 2026-09-28 (Asia/Kolkata)
 |---|---|
 | Project | Nivedge |
 | Current Phase | Gate 4 — Development Foundation |
-| Current Iteration | Paper Follow runtime evidence validation + executable behavior coverage |
+| Current Iteration | Canonical instrument/order runtime validation + executable behavior coverage |
 | Gate 0 | PASS |
 | Gate 1 | CONDITIONAL PASS |
 | Gate 2 | PASS |
 | Gate 3 | CONDITIONAL PASS — external legal/broker conditions carried |
 | Gate 4 | IN PROGRESS |
 | Repository | Private `Sumit413512/nivedge`, `main` |
-| Latest verified implementation checkpoint | `03dbbcd34e096bd824b60a063801b9627e98e6fb` — main CI #116 PASS, Vercel status success |
+| Latest verified implementation checkpoint | `9307495edd316536c73f2c8ec12664fd42cd725a` — main CI #120 PASS, Vercel status success |
 | Vercel | Canonical deployment; Git status succeeds; direct live browser/screenshot inspection remains connector-scope blocked |
 | Supabase | Previously recorded ref `cnpsvfpcxbrygynihlxs` contains PlaceAI artifacts; Nivedge DB writes are hard-blocked pending dedicated project resolution (issue #16) |
 | Gmail | Human/business operations only; transactional provider TBD |
@@ -41,6 +41,7 @@ Last updated: 2026-09-28 (Asia/Kolkata)
 - controlled expert/opportunity indexes and fail-closed Evidence Passport/opportunity/stress routes;
 - evidence, methodology, risk, broker state, registration, coverage, stress, compliance, audit, consent, account-security and execution-review UI primitives;
 - current broker integration policy catalog and separate evidence/execution adapter contracts for Upstox, Zerodha Kite Connect and DhanHQ Partner without live clients or credentials;
+- canonical instrument/order validators normalize provider-neutral identity and fail closed on unsupported markets/sides/order/product types, unsafe quantities and invalid order-type price-field combinations before provider-specific pre-trade checks;
 - Paper Follow domain foundation with explicit non-live provenance requirements, finite positive price/quantity validation, strict timezone-aware ISO 8601 calendar/clock validation and CI-enforced runtime behavior tests;
 - Execution Reality Delta `erd-0.1.0` computation foundation with CI-verified behavior tests;
 - runtime config blocks the known PlaceAI Supabase project before Nivedge browser/server/proxy clients can use it;
@@ -50,7 +51,7 @@ Last updated: 2026-09-28 (Asia/Kolkata)
 - broker submission/reconciliation contracts preserve `unknown_reconciling` even when no provider order ID was received and prohibit provider-ID-only reconciliation;
 - dependency integrity is CI-enforced for exact pins, manifest/lock parity, React pairing and Supabase peer compatibility;
 - production runtime smoke asserts the full approved response-header baseline and framework-header suppression;
-- CI verifies foundation, secrets, dependency coherence, product gate, migration control, M001 scope/RLS plan, domain/auth/read-model/design/broker/paper-follow invariants, executable step-up behavior, Paper Follow runtime behavior, project/environment isolation, ERD behavior, TypeScript, production build and runtime smoke.
+- CI verifies foundation, secrets, dependency coherence, product gate, migration control, M001 scope/RLS plan, domain/auth/read-model/design/broker/paper-follow invariants, canonical-order runtime behavior, executable step-up behavior, Paper Follow runtime behavior, project/environment isolation, ERD behavior, TypeScript, production build and runtime smoke.
 
 ## Gate 4 next work
 1. Resolve issue #16: designate or create a dedicated Nivedge Supabase project without touching PlaceAI data.
