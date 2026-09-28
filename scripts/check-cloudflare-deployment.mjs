@@ -14,6 +14,7 @@ function assert(condition, message) {
 const config = JSON.parse(read("wrangler.jsonc"));
 const pkg = JSON.parse(read("package.json"));
 const workflow = read(".github/workflows/cloudflare-preview.yml");
+const openNextConfig = read("open-next.config.ts");
 const gitignore = read(".gitignore");
 
 assert(config.name === "nivedge", "Cloudflare Worker name must remain nivedge.");
@@ -28,15 +29,21 @@ assert(config.observability?.enabled === true, "Cloudflare Worker observability 
 assert(config.previews && typeof config.previews === "object", "Cloudflare previews configuration must remain explicit.");
 
 assert(
+  pkg.scripts["cloudflare:prepare"] ===
+    "npm install --no-save --package-lock=false @opennextjs/cloudflare@1.20.6 wrangler@4.142.0",
+  "Cloudflare tooling preparation must remain exact-pinned and lockfile-neutral."
+);
+assert(
   pkg.scripts["cloudflare:build"] ===
-    "npx --yes --package=@opennextjs/cloudflare@1.20.6 opennextjs-cloudflare build",
-  "Cloudflare OpenNext build must remain exactly pinned."
+    "npm run cloudflare:prepare && opennextjs-cloudflare build",
+  "Cloudflare OpenNext build command must remain pinned through cloudflare:prepare."
 );
 assert(
   pkg.scripts["cloudflare:preview"] ===
-    "npm run cloudflare:build && npx --yes --package=wrangler@4.142.0 wrangler preview",
-  "Cloudflare Preview command must remain exactly pinned."
+    "npm run cloudflare:build && wrangler preview",
+  "Cloudflare Preview command must use the prepared pinned Wrangler."
 );
+assert(openNextConfig.includes("defineCloudflareConfig"), "OpenNext Cloudflare config must remain explicit.");
 
 for (const required of [
   "github.event.pull_request.head.repo.full_name == github.repository",
