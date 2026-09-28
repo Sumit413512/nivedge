@@ -70,6 +70,18 @@ Provider adapters may map the local idempotency reference to broker-supported cl
 10. If the process crashes after durable dispatch but before an outcome is stored, recovery treats the dispatch as uncertain and reconciles it; it does not resend.
 11. Reconcile from provider order/fill APIs/postbacks using the original local submission attempt. A provider order ID is used when available, but its absence must not make reconciliation impossible.
 
+## Broker connection freshness
+An `active` connection label is necessary but not sufficient for live dispatch. Final pre-trade safety also requires recent successful broker-connection sync evidence.
+- the active policy defines `maxBrokerConnectionSyncAgeSeconds`;
+- missing successful-sync evidence blocks dispatch;
+- future-dated sync evidence is malformed and fails closed;
+- evidence exactly at the maximum age remains valid, while older evidence is stale;
+- the allowed pre-trade permit carries both the successful-sync timestamp and the policy freshness bound;
+- durable dispatch persists both values and recomputes freshness at the dispatch timestamp;
+- broker-command reconstruction recomputes freshness from the persisted proof, so forged or corrupted stale evidence cannot produce an outbound command.
+
+This remains provider-neutral freshness evidence. Provider-specific session/token validity, exchange connectivity and broker-side risk checks remain additional adapter/runtime requirements.
+
 ## Reconciliation
 Reconciliation is periodic/event-driven and also triggered after uncertain responses. It compares provider order/fill truth with the durable local submission attempt, including intent ID, attempt ID, idempotency reference, canonical order snapshot and submission time. Provider order/request IDs are optional lookup evidence rather than mandatory prerequisites.
 
