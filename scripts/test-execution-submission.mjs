@@ -174,13 +174,26 @@ try {
   assertTypeError(
     () =>
       submission.markExecutionSubmissionAttemptDispatched(
+        consumed.intent,
         attempt,
         "2026-09-28T10:02:59+05:30"
       ),
     /cannot be earlier than attempt\.preparedAt/
   );
 
+  assertTypeError(
+    () =>
+      submission.markExecutionSubmissionAttemptDispatched(
+        consumed.intent,
+        { ...attempt, executionIntentId: "different-intent" },
+        "2026-09-28T10:04:00+05:30"
+      ),
+    /does not match the exact intent\/user\/broker\/order-draft version/
+  );
+
+
   const dispatched = submission.markExecutionSubmissionAttemptDispatched(
+    consumed.intent,
     attempt,
     "2026-09-28T10:04:00+05:30"
   );
@@ -189,13 +202,17 @@ try {
   assertTypeError(
     () =>
       submission.markExecutionSubmissionAttemptDispatched(
+        consumed.intent,
         dispatched,
         "2026-09-28T10:05:00+05:30"
       ),
     /status=dispatched/
   );
 
-  const command = submission.createExecutionSubmissionCommand(dispatched);
+  const command = submission.createExecutionSubmissionCommand(
+    consumed.intent,
+    dispatched
+  );
   assert(
     command.executionIntentId === "intent-001" &&
       command.submissionAttemptId === "attempt-001",
@@ -208,7 +225,7 @@ try {
   assert(command.order.quantity === 10, "Broker command must use the canonical order snapshot.");
 
   assertTypeError(
-    () => submission.createExecutionSubmissionCommand(attempt),
+    () => submission.createExecutionSubmissionCommand(consumed.intent, attempt),
     /status=prepared/
   );
 
@@ -323,6 +340,7 @@ try {
   assertTypeError(
     () =>
       submission.markExecutionSubmissionAttemptDispatched(
+        unknown.intent,
         unknown.attempt,
         "2026-09-28T10:06:00+05:30"
       ),
