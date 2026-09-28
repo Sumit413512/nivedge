@@ -63,6 +63,7 @@ try {
   const require = createRequire(import.meta.url);
   const execution = require(join(tempDir, "execution.js"));
   const submission = require(join(tempDir, "execution-submission.js"));
+  const executionControls = require(join(tempDir, "execution-controls.js"));
 
   const order = {
     instrument: {
@@ -209,9 +210,47 @@ try {
     /status=dispatched/
   );
 
+  const enabledControls = {
+    global: {
+      scope: "global",
+      enabled: true,
+      controlReference: "global-live-execution-v1",
+      checkedAt: "2026-09-28T10:04:10+05:30"
+    },
+    provider: {
+      scope: "provider",
+      providerCode: "upstox",
+      enabled: true,
+      controlReference: "provider-upstox-v1",
+      checkedAt: "2026-09-28T10:04:10+05:30"
+    },
+    accountConnection: {
+      scope: "account_connection",
+      brokerConnectionId: "broker-001",
+      enabled: true,
+      controlReference: "account-broker-001-v1",
+      checkedAt: "2026-09-28T10:04:10+05:30"
+    },
+    opportunity: {
+      scope: "opportunity",
+      opportunityVersionId: "opp-v1",
+      enabled: true,
+      controlReference: "opportunity-opp-v1-v1",
+      checkedAt: "2026-09-28T10:04:10+05:30"
+    }
+  };
+
+  const permit = executionControls.requireExecutionControlsForLiveSubmission({
+    intent: consumed.intent,
+    providerCode: "upstox",
+    controls: enabledControls,
+    evaluatedAt: "2026-09-28T10:04:30+05:30"
+  });
+
   const command = submission.createExecutionSubmissionCommand(
     consumed.intent,
-    dispatched
+    dispatched,
+    permit
   );
   assert(
     command.executionIntentId === "intent-001" &&
@@ -223,9 +262,68 @@ try {
     "Broker command must reuse the stable idempotency reference."
   );
   assert(command.order.quantity === 10, "Broker command must use the canonical order snapshot.");
+  assert(
+    command.providerCode === "upstox" &&
+      command.controlReferences.length === 4,
+    "Broker command must retain the resource-bound live execution permit evidence."
+  );
 
   assertTypeError(
-    () => submission.createExecutionSubmissionCommand(consumed.intent, attempt),
+    () =>
+      submission.createExecutionSubmissionCommand(
+        consumed.intent,
+        dispatched,
+        undefined
+      ),
+    /valid live execution control permit is required/
+  );
+
+  assertTypeError(
+    () =>
+      submission.createExecutionSubmissionCommand(
+        consumed.intent,
+        dispatched,
+        {
+          ...permit,
+          executionIntentId: "different-intent"
+        }
+      ),
+    /does not match the exact intent\/broker\/opportunity binding/
+  );
+
+  assertTypeError(
+    () =>
+      submission.createExecutionSubmissionCommand(
+        consumed.intent,
+        dispatched,
+        {
+          ...permit,
+          evaluatedAt: "2026-09-28T10:03:59+05:30"
+        }
+      ),
+    /permit\.evaluatedAt cannot be earlier than attempt\.dispatchedAt/
+  );
+
+  assertTypeError(
+    () =>
+      submission.createExecutionSubmissionCommand(
+        consumed.intent,
+        dispatched,
+        {
+          ...permit,
+          controlReferences: permit.controlReferences.slice(0, 3)
+        }
+      ),
+    /must retain all four control references/
+  );
+
+  assertTypeError(
+    () =>
+      submission.createExecutionSubmissionCommand(
+        consumed.intent,
+        attempt,
+        permit
+      ),
     /status=prepared/
   );
 

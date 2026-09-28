@@ -15,6 +15,7 @@ function assert(condition, message) {
 const evidence = read("src/domain/evidence.ts");
 const execution = read("src/domain/execution.ts");
 const submission = read("src/domain/execution-submission.ts");
+const executionControls = read("src/domain/execution-controls.ts");
 const broker = read("src/domain/broker.ts");
 const opportunity = read("src/domain/opportunity.ts");
 const executionArchitecture = read("docs/04-architecture/10_EXECUTION_IDEMPOTENCY_RECONCILIATION_V0_1.md");
@@ -45,12 +46,19 @@ assert(execution.includes("confirmExecutionIntent"), "Execution domain must reta
 assert(execution.includes("consumeExecutionConfirmationForSubmission"), "Execution confirmation must retain single-use submission consumption.");
 assert(submission.includes("createExecutionSubmissionAttempt"), "Submission domain must retain durable attempt creation.");
 assert(submission.includes("createExecutionSubmissionCommand"), "Broker commands must derive from a dispatched durable attempt.");
+assert(submission.includes("LiveExecutionControlPermit"), "Broker command creation must require a live execution control permit.");
+assert(submission.includes("controlReferences"), "Broker command creation must retain kill-control evidence.");
 assert(submission.includes("applyExecutionSubmissionOutcome"), "Submission outcomes must transition through the domain model.");
 assert(submission.includes("createExecutionSubmissionReconciliationContext"), "Ambiguous submissions must retain reconciliation context.");
 assert(submission.includes("applyExecutionSubmissionReconciliationOutcome"), "Reconciliation results must transition through the submission domain.");
 assert(submission.includes("reconciledExecutionStatuses"), "Matched reconciliation must use an explicit normalized execution-status allowlist.");
 assert(submission.includes("nivedge-submission-v1"), "Submission idempotency references must remain versioned and deterministic.");
 assert(submission.includes('status: "dispatched"'), "Submission attempts must retain a one-way dispatched state.");
+assert(executionControls.includes("requireExecutionControlsForLiveSubmission"), "Live submission must retain executable kill-control enforcement.");
+for (const scope of ["global", "provider", "account_connection", "opportunity"]) {
+  assert(executionControls.includes(`"${scope}"`), `Execution kill controls are missing scope: ${scope}`);
+}
+assert(executionControls.includes("LiveExecutionDisabledError"), "Disabled execution controls must fail with a typed error.");
 assert(execution.includes("Number.isSafeInteger(input.quantity)"), "Canonical order quantity must fail closed on unsafe or fractional values.");
 assert(execution.includes('case "market"'), "Canonical order validation must distinguish market-order pricing semantics.");
 assert(execution.includes('case "stop_limit"'), "Canonical order validation must distinguish stop-limit pricing semantics.");
@@ -58,6 +66,7 @@ assert(broker.includes("createCanonicalInstrumentRef"), "Broker domain must reta
 assert(broker.includes("canonicalInstrumentMarkets"), "Canonical instrument market allowlist must remain explicit.");
 assert(!/Date\.now|Math\.random|fetch\s*\(/.test(execution), "Execution domain transitions must not invent time, randomness or perform hidden network calls.");
 assert(!/Date\.now|Math\.random|fetch\s*\(/.test(submission), "Submission domain transitions must not invent time, randomness or perform hidden network calls.");
+assert(!/Date\.now|Math\.random|fetch\s*\(/.test(executionControls), "Execution control policy must not invent time, randomness or perform hidden network calls.");
 assert(opportunity.includes("versionId") && opportunity.includes("versionNumber"), "Opportunity contract must remain explicitly versioned.");
 assert(
   /(explicit user confirmation|explicit confirmation|trader['’]s explicit confirmation)/i.test(executionArchitecture),
@@ -90,4 +99,4 @@ for (const file of walk("src/app")) {
   }
 }
 
-console.log("Domain invariant checks passed: evidence layers, execution safety, order validation, confirmation lifecycle, submission idempotency, reconciliation application, versioning and claim controls are intact.");
+console.log("Domain invariant checks passed: evidence layers, execution safety, kill controls, order validation, confirmation lifecycle, submission idempotency, reconciliation application, versioning and claim controls are intact.");

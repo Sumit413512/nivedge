@@ -5,6 +5,7 @@ import {
   type ExecutionIntent,
   type ExecutionIntentStatus
 } from "./execution";
+import type { LiveExecutionControlPermit } from "./execution-controls";
 import {
   iso8601TimestampMs,
   requireIso8601Timestamp,
@@ -73,6 +74,8 @@ export interface ExecutionSubmissionCommand {
   readonly executionIntentId: string;
   readonly submissionAttemptId: string;
   readonly idempotencyReference: string;
+  readonly providerCode: string;
+  readonly controlReferences: readonly string[];
   readonly order: CanonicalOrderDraft;
 }
 
@@ -365,7 +368,8 @@ export function markExecutionSubmissionAttemptDispatched(
  */
 export function createExecutionSubmissionCommand(
   intent: ExecutionIntent,
-  attempt: ExecutionSubmissionAttempt
+  attempt: ExecutionSubmissionAttempt,
+  permit: LiveExecutionControlPermit
 ): ExecutionSubmissionCommand {
   if (intent.status !== "submitting") {
     throw new TypeError(
@@ -384,6 +388,39 @@ export function createExecutionSubmissionCommand(
     throw new TypeError("A dispatched submission attempt must retain dispatchedAt.");
   }
 
+  if (!permit || permit.allowed !== true) {
+    throw new TypeError(
+      "A valid live execution control permit is required to create a broker submission command."
+    );
+  }
+
+  if (
+    permit.executionIntentId !== intent.id ||
+    permit.brokerConnectionId !== intent.brokerConnectionId ||
+    permit.opportunityVersionId !== intent.opportunityVersionId
+  ) {
+    throw new TypeError(
+      "Live execution control permit does not match the exact intent/broker/opportunity binding."
+    );
+  }
+
+  requireAtOrAfter(
+    permit.evaluatedAt,
+    attempt.dispatchedAt,
+    "permit.evaluatedAt",
+    "attempt.dispatchedAt"
+  );
+
+  if (!Array.isArray(permit.controlReferences) || permit.controlReferences.length !== 4) {
+    throw new TypeError(
+      "Live execution control permit must retain all four control references."
+    );
+  }
+
+  const controlReferences = permit.controlReferences.map((reference, index) =>
+    requireNonEmptyText(reference, `controlReferences[${index}]`)
+  );
+
   return {
     executionIntentId: requireNonEmptyText(
       attempt.executionIntentId,
@@ -397,6 +434,8 @@ export function createExecutionSubmissionCommand(
       attempt.idempotencyReference,
       "idempotencyReference"
     ),
+    providerCode: requireNonEmptyText(permit.providerCode, "providerCode"),
+    controlReferences,
     order: createCanonicalOrderDraft(attempt.orderSnapshot)
   };
 }
