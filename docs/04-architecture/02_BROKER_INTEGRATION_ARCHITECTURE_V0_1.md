@@ -92,7 +92,7 @@ Final live dispatch uses current evidence and an explicit policy reference. The 
 
 Policy thresholds are configuration/evidence, not invented constants in the shared code. Provider/exchange-specific lot sizes, tick sizes, price bands, auction/after-market behavior, margin formulas and entitlement rules remain adapter/provider responsibilities.
 
-A review-screen preflight is informative only. The authoritative kill-control + pre-trade decision is evaluated again at the intended dispatch timestamp.
+A review-screen preflight is informative only. The authoritative kill-control, pre-trade and provider-readiness decisions are evaluated again at the intended dispatch timestamp.
 
 ## Provider-execution readiness boundary
 Provider-neutral order safety is not enough to prove that Nivedge's deployment is operationally permitted to call a broker's live order endpoint. A separate provider-readiness policy therefore checks deployment/configuration evidence at the exact dispatch timestamp.
