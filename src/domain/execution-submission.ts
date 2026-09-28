@@ -86,10 +86,16 @@ export interface ExecutionSubmissionReconciliationContext {
   readonly providerRequestId?: string;
 }
 
-export type ReconciledExecutionStatus = Extract<
-  ExecutionIntentStatus,
-  "broker_acknowledged" | "partially_filled" | "filled" | "rejected" | "cancelled"
->;
+export const reconciledExecutionStatuses = [
+  "broker_acknowledged",
+  "partially_filled",
+  "filled",
+  "rejected",
+  "cancelled"
+] as const;
+
+export type ReconciledExecutionStatus =
+  (typeof reconciledExecutionStatuses)[number];
 
 type NonRejectedReconciledExecutionStatus = Exclude<
   ReconciledExecutionStatus,
@@ -122,6 +128,15 @@ export type ExecutionSubmissionReconciliationOutcome =
       readonly conflictReason: string;
       readonly candidateProviderOrderIds: readonly string[];
     };
+
+function requireReconciledExecutionStatus(
+  value: string
+): ReconciledExecutionStatus {
+  if (!(reconciledExecutionStatuses as readonly string[]).includes(value)) {
+    throw new TypeError("normalizedStatus is not supported.");
+  }
+  return value as ReconciledExecutionStatus;
+}
 
 function requirePositiveVersion(value: number, name: string): number {
   if (!Number.isSafeInteger(value) || value <= 0) {
@@ -494,6 +509,9 @@ export function applyExecutionSubmissionOutcome(
         }
       };
     }
+
+    default:
+      throw new TypeError("submission outcome status is not supported.");
   }
 }
 
@@ -688,6 +706,9 @@ export function applyExecutionSubmissionReconciliationOutcome(
     }
 
     case "matched": {
+      const normalizedStatus = requireReconciledExecutionStatus(
+        outcome.normalizedStatus
+      );
       const providerOrderId = requireNonEmptyText(
         outcome.providerOrderId,
         "providerOrderId"
@@ -704,7 +725,7 @@ export function applyExecutionSubmissionReconciliationOutcome(
         "providerRequestId"
       );
 
-      if (outcome.normalizedStatus === "rejected") {
+      if (normalizedStatus === "rejected") {
         const rejectionReason = requireNonEmptyText(
           outcome.rejectionReason,
           "rejectionReason"
@@ -731,7 +752,7 @@ export function applyExecutionSubmissionReconciliationOutcome(
       return {
         intent: {
           ...intent,
-          status: outcome.normalizedStatus
+          status: normalizedStatus
         },
         attempt: {
           ...attempt,
@@ -744,5 +765,8 @@ export function applyExecutionSubmissionReconciliationOutcome(
         }
       };
     }
+
+    default:
+      throw new TypeError("reconciliation resolution is not supported.");
   }
 }
