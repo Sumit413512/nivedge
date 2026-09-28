@@ -65,6 +65,7 @@ Last updated: 2026-09-28
 - Broker missing-provider-order-ID reconciliation checkpoint `43a07d815f519a315a8eae5c7d2ab182e91d2a6c` passed main CI #111 and Vercel Git deployment status.
 - Paper Follow runtime-validation checkpoint `03dbbcd34e096bd824b60a063801b9627e98e6fb` passed main CI #116, including executable non-finite-number and malformed-timestamp rejection tests, and Vercel Git deployment status.
 - Canonical order-validation checkpoint `9307495edd316536c73f2c8ec12664fd42cd725a` passed main CI #120, including executable instrument, quantity and order-type pricing invariant tests, and Vercel Git deployment status.
+- Execution-confirmation lifecycle checkpoint `3c699d99bb28d6e4ccad454bb81f227eabfc9bfe` passed main CI #124, including exact user/intent/draft-version confirmation, edit invalidation, expiry and single-use submission-consumption tests, and Vercel Git deployment status.
 
 ## Gmail operations evidence
 - `Nivedge` Gmail label exists and contains the matching project notification found during audit.
