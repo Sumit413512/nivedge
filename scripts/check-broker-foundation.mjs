@@ -31,7 +31,12 @@ assert(submission.includes("applyExecutionSubmissionReconciliationOutcome"), "Su
 assert(adapter.includes("ExecutionSubmissionReconciliationOutcome"), "Broker reconciliation results must include the domain-normalized reconciliation outcome contract.");
 assert(submission.includes("normalizedStatus") && submission.includes("conflictReason"), "Reconciliation must distinguish matched normalized execution state from unresolved conflict evidence.");
 assert(!adapter.includes("reconcileOrder("), "Provider-order-ID-only reconciliation must not be reintroduced.");
-for (const resolution of ['"matched"', '"still_unknown"', '"conflict"']) assert(adapter.includes(`resolution: ${resolution}`), `Reconciliation result missing ${resolution} state.`);
+for (const resolution of ['"matched"', '"still_unknown"', '"conflict"']) {
+  assert(
+    submission.includes(`resolution: ${resolution}`),
+    `Domain reconciliation result missing ${resolution} state.`
+  );
+}
 assert(!/fetch\s*\(|axios|https:\/\//.test(adapter), "Gate-4 broker adapter contract must not perform provider HTTP calls yet.");
 for (const forbidden of ["client_secret", "access_token", "password", "api_secret", "partner_secret"]) assert(!adapter.includes(forbidden), `Broker UI/domain adapter contract must not expose secret field ${forbidden}.`);
 
