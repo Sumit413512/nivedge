@@ -388,6 +388,12 @@ export function createExecutionSubmissionCommand(
     throw new TypeError("A dispatched submission attempt must retain dispatchedAt.");
   }
 
+  if (!permit || permit.allowed !== true) {
+    throw new TypeError(
+      "A valid live execution control permit is required to create a broker submission command."
+    );
+  }
+
   if (
     permit.executionIntentId !== intent.id ||
     permit.brokerConnectionId !== intent.brokerConnectionId ||
