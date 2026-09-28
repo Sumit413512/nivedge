@@ -35,8 +35,8 @@ assert(
 );
 assert(
   pkg.scripts["cloudflare:build"] ===
-    "npm run cloudflare:prepare && opennextjs-cloudflare build",
-  "Cloudflare OpenNext build command must remain pinned through cloudflare:prepare."
+    "npm run cloudflare:prepare && opennextjs-cloudflare build --webpack",
+  "Cloudflare OpenNext build must remain pinned and force Webpack for Next 16 compatibility."
 );
 assert(
   pkg.scripts["cloudflare:preview"] ===
