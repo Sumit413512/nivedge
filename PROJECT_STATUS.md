@@ -1,6 +1,6 @@
 # Nivedge Project Status
 
-Version: 1.0.10 — Gate 4 reconciliation-application checkpoint
+Version: 1.0.11 — Gate 4 live-execution kill-control checkpoint
 Date: 2026-09-28
 
 ## Gates
@@ -36,15 +36,16 @@ Date: 2026-09-28
 - Execution intent lifecycle now has executable domain transitions: new intents start at draft version 1, review preparation revalidates the order, edits invalidate review and increment the draft version, confirmation binds exact user/intent/version, and confirmation is single-use before submission.
 - Submission attempts now have a durable domain model with deterministic versioned idempotency references, exact intent/user/broker/draft binding, one-way `prepared -> dispatched` semantics, broker-command derivation from the durable order snapshot, authoritative acknowledgement/rejection outcomes, and non-retry-safe `unknown_reconciling` recovery.
 - Reconciliation outcomes now apply through the domain: `still_unknown` and `conflict` remain non-retry-safe, reconciliation timestamps are monotonic, conflicts retain candidate provider-order evidence, matched outcomes require consistent provider identity plus a normalized broker state, and matched rejection requires a reason.
+- Live-execution kill controls are now executable and resource-bound: global/provider/account/opportunity controls must all be enabled, disabled scopes retain explicit reasons, permits bind the exact intent/provider/connection/opportunity, and broker-command creation requires a fresh permit evaluated at or after durable dispatch.
 - Dependency coherence is CI-enforced: exact pins, manifest/lock parity, React/ReactDOM pairing, React type-line compatibility and Supabase SSR peer compatibility.
 - Current pinned runtime stack includes Next.js 16.3.6, `@supabase/ssr` 0.12.7 and `@supabase/supabase-js` 2.117.1.
 - Production runtime smoke verifies the complete approved header baseline, including `Permissions-Policy`, HSTS and suppression of `X-Powered-By`.
 
 ## Latest verified implementation checkpoint
-- Commit `bded1396890e51215f25c38a41ae9bd71c7ce0be` — reconciliation-outcome application hardening with CI-enforced matched/unknown/conflict behavior.
-- Main CI #133: PASS across deterministic install, dependency coherence, architecture/security/domain guards, canonical-order behavior, execution-confirmation lifecycle behavior, submission idempotency/recovery behavior, reconciliation application behavior, executable step-up behavior, broker checks, Paper Follow regression behavior, environment/project isolation, ERD tests, TypeScript, production build and runtime smoke.
+- Commit `15d02b9763ecf642e84d1a75c86554962aedec9b` — resource-bound live-execution kill controls enforced at broker-command creation.
+- Main CI #137: PASS across deterministic install, dependency coherence, architecture/security/domain guards, canonical-order behavior, execution-confirmation lifecycle behavior, submission idempotency/recovery behavior, reconciliation application behavior, execution kill-control behavior, executable step-up behavior, broker checks, Paper Follow regression behavior, environment/project isolation, ERD tests, TypeScript, production build and runtime smoke.
 - Vercel Git deployment status for the same commit: success.
-- Preceding checkpoints: Paper Follow runtime validation `03dbbcd34e096bd824b60a063801b9627e98e6fb` (CI #116); canonical order validation `9307495edd316536c73f2c8ec12664fd42cd725a` (CI #120); execution-confirmation lifecycle `3c699d99bb28d6e4ccad454bb81f227eabfc9bfe` (CI #124); submission-attempt idempotency `b341070c28e0601600baebf64f1daa7735a134af` (CI #128).
+- Preceding checkpoints: canonical order validation `9307495edd316536c73f2c8ec12664fd42cd725a` (CI #120); execution-confirmation lifecycle `3c699d99bb28d6e4ccad454bb81f227eabfc9bfe` (CI #124); submission-attempt idempotency `b341070c28e0601600baebf64f1daa7735a134af` (CI #128); reconciliation application `bded1396890e51215f25c38a41ae9bd71c7ce0be` (CI #133).
 - Direct Vercel live browser/screenshot verification remains connector-scope blocked; successful Git deployment status is not represented as visual/browser acceptance.
 
 ## Database state and isolation boundary
