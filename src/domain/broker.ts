@@ -1,3 +1,5 @@
+import { requireNonEmptyText } from "./validation";
+
 export const brokerCapabilities = [
   "read_orders",
   "read_trades",
@@ -53,12 +55,6 @@ export interface CanonicalInstrumentRef {
   brokerInstrumentId?: string;
 }
 
-function requireInstrumentText(value: string, name: string): string {
-  const normalized = value.trim();
-  if (!normalized) throw new TypeError(`${name} is required.`);
-  return normalized;
-}
-
 /**
  * Validates and normalizes the provider-neutral instrument identity used by
  * paper and live execution flows. Provider-specific lot/tick constraints remain
@@ -74,12 +70,12 @@ export function createCanonicalInstrumentRef(
   const brokerInstrumentId =
     input.brokerInstrumentId === undefined
       ? undefined
-      : requireInstrumentText(input.brokerInstrumentId, "instrument.brokerInstrumentId");
+      : requireNonEmptyText(input.brokerInstrumentId, "instrument.brokerInstrumentId");
 
   return {
     ...input,
-    symbol: requireInstrumentText(input.symbol, "instrument.symbol"),
-    instrumentId: requireInstrumentText(input.instrumentId, "instrument.instrumentId"),
+    symbol: requireNonEmptyText(input.symbol, "instrument.symbol"),
+    instrumentId: requireNonEmptyText(input.instrumentId, "instrument.instrumentId"),
     ...(brokerInstrumentId === undefined ? {} : { brokerInstrumentId })
   };
 }
