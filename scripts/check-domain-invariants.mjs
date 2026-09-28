@@ -13,7 +13,7 @@ function assert(condition, message) {
 }
 
 const evidence = read("src/domain/evidence.ts");
-const execution = read("src/domain/execution.ts");
+const execution = read("src/domain/execution.ts");\nconst broker = read("src/domain/broker.ts");
 const opportunity = read("src/domain/opportunity.ts");
 const executionArchitecture = read("docs/04-architecture/10_EXECUTION_IDEMPOTENCY_RECONCILIATION_V0_1.md");
 const productDefinition = read("docs/01-product/00_PRODUCT_DEFINITION_GATE.md");
@@ -34,7 +34,7 @@ for (const layer of [
 assert(execution.includes('"unknown_reconciling"'), "Execution contract must retain unknown_reconciling as a durable state.");
 assert(!execution.includes('"reconciliation_required"'), "Legacy reconciliation_required state must not drift back into the execution contract.");
 assert(execution.includes("opportunityVersionId"), "Execution intent must bind to an exact opportunity version.");
-assert(execution.includes("ExecutionConfirmation"), "Execution contract must retain explicit confirmation evidence.");
+assert(execution.includes("ExecutionConfirmation"), "Execution contract must retain explicit confirmation evidence.");\nassert(execution.includes("createCanonicalOrderDraft"), "Execution domain must retain runtime canonical order validation.");\nassert(execution.includes("Number.isSafeInteger(input.quantity)"), "Canonical order quantity must fail closed on unsafe or fractional values.");\nassert(execution.includes("orderType=market") || execution.includes('case "market"'), "Canonical order validation must distinguish market-order pricing semantics.");\nassert(broker.includes("createCanonicalInstrumentRef"), "Broker domain must retain canonical instrument runtime validation.");\nassert(broker.includes("canonicalInstrumentMarkets"), "Canonical instrument market allowlist must remain explicit.");
 assert(opportunity.includes("versionId") && opportunity.includes("versionNumber"), "Opportunity contract must remain explicitly versioned.");
 assert(
   /(explicit user confirmation|explicit confirmation|trader['’]s explicit confirmation)/i.test(executionArchitecture),
