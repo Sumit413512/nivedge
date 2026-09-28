@@ -17,6 +17,7 @@ const execution = read("src/domain/execution.ts");
 const submission = read("src/domain/execution-submission.ts");
 const executionControls = read("src/domain/execution-controls.ts");
 const preTrade = read("src/domain/execution-pretrade.ts");
+const providerReadiness = read("src/domain/provider-execution-readiness.ts");
 const broker = read("src/domain/broker.ts");
 const opportunity = read("src/domain/opportunity.ts");
 const executionArchitecture = read("docs/04-architecture/10_EXECUTION_IDEMPOTENCY_RECONCILIATION_V0_1.md");
@@ -49,11 +50,15 @@ assert(submission.includes("createExecutionSubmissionAttempt"), "Submission doma
 assert(submission.includes("createExecutionSubmissionCommand"), "Broker commands must derive from a dispatched durable attempt.");
 assert(submission.includes("LiveExecutionControlPermit"), "Dispatch must retain a live execution control permit.");
 assert(submission.includes("PreTradeSafetyPermit"), "Dispatch must retain a pre-trade safety permit.");
+assert(submission.includes("ProviderExecutionReadinessPermit"), "Dispatch must retain a provider execution readiness permit.");
 assert(submission.includes("liveControlReferences"), "Dispatched attempts must retain kill-control evidence.");
 assert(submission.includes("preTradePolicyReference"), "Dispatched attempts must retain pre-trade policy evidence.");
 assert(submission.includes("preTradeEvidenceReferences"), "Dispatched attempts must retain pre-trade source evidence.");
 assert(submission.includes("preTradeBrokerConnectionLastSuccessfulSyncAt"), "Dispatched attempts must retain broker connection sync freshness evidence.");
 assert(submission.includes("preTradeMaxBrokerConnectionSyncAgeSeconds"), "Dispatched attempts must retain the broker sync freshness policy bound.");
+assert(submission.includes("providerReadinessPolicyReference"), "Dispatched attempts must retain provider readiness policy evidence.");
+assert(submission.includes("providerReadinessEnvironmentEvidenceReference"), "Dispatched attempts must retain provider environment evidence.");
+assert(submission.includes("providerReadinessStaticIpRequiredForOrderMutation"), "Dispatched attempts must retain provider static-IP requirement evidence.");
 assert(submission.includes("applyExecutionSubmissionOutcome"), "Submission outcomes must transition through the domain model.");
 assert(submission.includes("createExecutionSubmissionReconciliationContext"), "Ambiguous submissions must retain reconciliation context.");
 assert(submission.includes("applyExecutionSubmissionReconciliationOutcome"), "Reconciliation results must transition through the submission domain.");
@@ -69,6 +74,12 @@ assert(executionControls.includes("LiveExecutionDisabledError"), "Disabled execu
 assert(preTrade.includes("evaluatePreTradeSafety"), "Pre-trade policy must retain executable evaluation.");
 assert(preTrade.includes("requirePreTradeSafetyForLiveSubmission"), "Live submission must retain final pre-trade enforcement.");
 assert(preTrade.includes("PreTradeBlockedError"), "Unsafe pre-trade decisions must fail with a typed error.");
+assert(providerReadiness.includes("evaluateProviderExecutionReadiness"), "Provider readiness policy must retain executable evaluation.");
+assert(providerReadiness.includes("requireProviderExecutionReadinessForLiveSubmission"), "Live submission must retain final provider readiness enforcement.");
+assert(providerReadiness.includes("ProviderExecutionNotReadyError"), "Provider environment blockers must fail with a typed error.");
+for (const code of ["live_access_not_approved", "server_credential_missing", "static_ip_evidence_missing", "outbound_static_ip_not_registered"]) {
+  assert(providerReadiness.includes(`"${code}"`), `Provider readiness policy is missing blocker code: ${code}`);
+}
 for (const code of ["execution_intent_expired", "opportunity_expired", "broker_connection_sync_missing", "broker_connection_sync_stale", "order_place_capability_missing", "market_reference_stale", "quantity_limit_exceeded", "notional_limit_exceeded", "order_price_deviation_exceeded", "risk_acknowledgement_missing", "margin_evidence_missing", "insufficient_margin"]) {
   assert(preTrade.includes(`"${code}"`), `Pre-trade policy is missing blocker code: ${code}`);
 }
@@ -81,6 +92,7 @@ assert(!/Date\.now|Math\.random|fetch\s*\(/.test(execution), "Execution domain t
 assert(!/Date\.now|Math\.random|fetch\s*\(/.test(submission), "Submission domain transitions must not invent time, randomness or perform hidden network calls.");
 assert(!/Date\.now|Math\.random|fetch\s*\(/.test(executionControls), "Execution control policy must not invent time, randomness or perform hidden network calls.");
 assert(!/Date\.now|Math\.random|fetch\s*\(/.test(preTrade), "Pre-trade policy must not invent time, randomness or perform hidden network calls.");
+assert(!/Date\.now|Math\.random|fetch\s*\(/.test(providerReadiness), "Provider readiness policy must not invent time, randomness or perform hidden network calls.");
 assert(opportunity.includes("versionId") && opportunity.includes("versionNumber"), "Opportunity contract must remain explicitly versioned.");
 assert(
   /(explicit user confirmation|explicit confirmation|trader['’]s explicit confirmation)/i.test(executionArchitecture),
@@ -113,4 +125,4 @@ for (const file of walk("src/app")) {
   }
 }
 
-console.log("Domain invariant checks passed: evidence layers, execution safety, kill controls, pre-trade safety, order validation, confirmation lifecycle, submission idempotency, reconciliation application, versioning and claim controls are intact.");
+console.log("Domain invariant checks passed: evidence layers, execution safety, kill controls, pre-trade safety, provider readiness, order validation, confirmation lifecycle, submission idempotency, reconciliation application, versioning and claim controls are intact.");

@@ -36,6 +36,7 @@ try {
     [
       "src/domain/execution-controls.ts",
       "src/domain/execution-pretrade.ts",
+      "src/domain/provider-execution-readiness.ts",
       "src/domain/execution-submission.ts",
       "--target",
       "ES2022",
@@ -64,6 +65,9 @@ try {
   const submission = require(join(tempDir, "execution-submission.js"));
   const executionControls = require(join(tempDir, "execution-controls.js"));
   const pretrade = require(join(tempDir, "execution-pretrade.js"));
+  const providerReadiness = require(
+    join(tempDir, "provider-execution-readiness.js")
+  );
 
   const order = {
     instrument: {
@@ -174,7 +178,33 @@ try {
       evaluatedAt
     });
 
-    return { controlPermit, preTradePermit, evaluatedAt };
+    const providerReadinessPermit =
+      providerReadiness.requireProviderExecutionReadinessForLiveSubmission({
+        requirements: {
+          providerCode: "upstox",
+          policyReference: "broker-provider-policy:upstox:2026-09-28",
+          serverCredentialRequired: true,
+          staticIpRequiredForOrderMutation: true
+        },
+        environment: {
+          providerCode: "upstox",
+          checkedAt: evaluatedAt,
+          evidenceReference: "provider-env:upstox:reconcile",
+          liveAccessApproved: true,
+          serverCredentialConfigured: true,
+          outboundStaticIp: "203.0.113.10",
+          registeredStaticIps: ["203.0.113.10"],
+          staticIpEvidenceReference: "provider-static-ip:upstox:reconcile"
+        },
+        evaluatedAt
+      });
+
+    return {
+      controlPermit,
+      preTradePermit,
+      providerReadinessPermit,
+      evaluatedAt
+    };
   }
 
   function createUnknownAttempt({ providerOrderId, providerRequestId } = {}) {
@@ -214,7 +244,8 @@ try {
       prepared,
       permits.evaluatedAt,
       permits.controlPermit,
-      permits.preTradePermit
+      permits.preTradePermit,
+      permits.providerReadinessPermit
     );
     return submission.applyExecutionSubmissionOutcome(
       consumed.intent,
@@ -250,7 +281,9 @@ try {
   );
   assert(
     stillUnknown.attempt.preTradePolicyReference === "pretrade-policy:v1" &&
-      stillUnknown.attempt.liveControlReferences?.length === 4,
+      stillUnknown.attempt.liveControlReferences?.length === 4 &&
+      stillUnknown.attempt.providerReadinessPolicyReference ===
+        "broker-provider-policy:upstox:2026-09-28",
     "Reconciliation must preserve the original durable safety proof."
   );
 
