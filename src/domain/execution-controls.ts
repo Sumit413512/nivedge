@@ -252,6 +252,12 @@ export function evaluateExecutionControls(
 export function requireExecutionControlsForLiveSubmission(
   input: ExecutionControlEvaluationInput
 ): ExecutionControlEvaluation & { readonly allowed: true } {
+  if (input.intent.status !== "submitting") {
+    throw new TypeError(
+      `Live submission control enforcement requires intent status=submitting, received ${input.intent.status}.`
+    );
+  }
+
   const evaluation = evaluateExecutionControls(input);
   if (!evaluation.allowed) {
     throw new LiveExecutionDisabledError(evaluation.blockingControls);
