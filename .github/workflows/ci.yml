@@ -26,6 +26,7 @@ jobs:
       - run: npm run check:domain-invariants
       - run: npm run test:canonical-order-draft
       - run: npm run test:execution-confirmation-lifecycle
+      - run: npm run test:execution-submission
       - run: npm run check:documentation-set
       - run: npm run check:auth-foundation
       - run: npm run test:step-up-policy
