@@ -1,7 +1,7 @@
 # Nivedge Project Status
 
-Version: 1.0.5 — Gate 4 auth and broker-safety checkpoint
-Date: 2026-09-27
+Version: 1.0.6 — Gate 4 Paper Follow runtime-validation checkpoint
+Date: 2026-09-28
 
 ## Gates
 - Gate 0 Discovery: PASS.
@@ -37,10 +37,10 @@ Date: 2026-09-27
 - Production runtime smoke verifies the complete approved header baseline, including `Permissions-Policy`, HSTS and suppression of `X-Powered-By`.
 
 ## Latest verified implementation checkpoint
-- Commit `43a07d815f519a315a8eae5c7d2ab182e91d2a6c` — broker reconciliation contract hardening for missing provider order IDs.
-- Main CI #111: PASS across deterministic install, dependency coherence, architecture/security/domain guards, executable step-up behavior tests, broker checks, environment/project isolation, ERD tests, TypeScript, production build and runtime smoke.
+- Commit `03dbbcd34e096bd824b60a063801b9627e98e6fb` — Paper Follow runtime evidence validation hardening and CI-enforced behavior coverage.
+- Main CI #116: PASS across deterministic install, dependency coherence, architecture/security/domain guards, executable step-up behavior, broker checks, Paper Follow runtime behavior, environment/project isolation, ERD tests, TypeScript, production build and runtime smoke.
 - Vercel Git deployment status for the same commit: success.
-- Preceding 2026-09-27 checkpoints: canonical site-origin boundary `75271dd7a7a8a3ac764537ed0fd56dcff6a635e4` (CI #105); living security-policy refresh `1ccb0d0a458e4fdf192d174a3e0e75a22773600b` (CI #107); executable step-up policy tests `d1c56ddcb62db123c4d5bf561e65d5200af2776e` (CI #109).
+- Preceding 2026-09-27 checkpoints: canonical site-origin boundary `75271dd7a7a8a3ac764537ed0fd56dcff6a635e4` (CI #105); living security-policy refresh `1ccb0d0a458e4fdf192d174a3e0e75a22773600b` (CI #107); executable step-up policy tests `d1c56ddcb62db123c4d5bf561e65d5200af2776e` (CI #109); broker reconciliation hardening `43a07d815f519a315a8eae5c7d2ab182e91d2a6c` (CI #111).
 - Direct Vercel live browser/screenshot verification remains connector-scope blocked; successful Git deployment status is not represented as visual/browser acceptance.
 
 ## Database state and isolation boundary
