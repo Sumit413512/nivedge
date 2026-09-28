@@ -30,6 +30,7 @@ jobs:
       - run: npm run test:execution-reconciliation
       - run: npm run test:execution-controls
       - run: npm run test:execution-pretrade
+      - run: npm run test:provider-execution-readiness
       - run: npm run check:documentation-set
       - run: npm run check:auth-foundation
       - run: npm run test:step-up-policy
