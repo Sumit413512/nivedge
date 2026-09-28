@@ -26,13 +26,14 @@
     "check:paper-follow": "node scripts/check-paper-follow.mjs",
     "test:paper-follow": "node scripts/test-paper-follow.mjs",
     "test:execution-reality-delta": "node scripts/test-execution-reality-delta.mjs",
-    "verify": "npm run verify:foundation && npm run check:secrets && npm run check:dependency-coherence && npm run check:product-gate && npm run check:supabase-change-control && npm run check:m001-draft && npm run check:m001-rls-plan && npm run check:domain-invariants && npm run test:canonical-order-draft && npm run test:execution-confirmation-lifecycle && npm run test:execution-submission && npm run check:documentation-set && npm run check:auth-foundation && npm run test:step-up-policy && npm run check:read-model-foundation && npm run check:design-components && npm run check:broker-foundation && npm run check:paper-follow && npm run test:paper-follow && npm run test:project-isolation && npm run test:execution-reality-delta",
+    "verify": "npm run verify:foundation && npm run check:secrets && npm run check:dependency-coherence && npm run check:product-gate && npm run check:supabase-change-control && npm run check:m001-draft && npm run check:m001-rls-plan && npm run check:domain-invariants && npm run test:canonical-order-draft && npm run test:execution-confirmation-lifecycle && npm run test:execution-submission && npm run test:execution-reconciliation && npm run check:documentation-set && npm run check:auth-foundation && npm run test:step-up-policy && npm run check:read-model-foundation && npm run check:design-components && npm run check:broker-foundation && npm run check:paper-follow && npm run test:paper-follow && npm run test:project-isolation && npm run test:execution-reality-delta",
     "test:project-isolation": "node scripts/test-project-isolation.mjs",
     "check:dependency-coherence": "node scripts/check-dependency-coherence.mjs",
     "test:step-up-policy": "node scripts/test-step-up-policy.mjs",
     "test:canonical-order-draft": "node scripts/test-canonical-order-draft.mjs",
     "test:execution-confirmation-lifecycle": "node scripts/test-execution-confirmation-lifecycle.mjs",
-    "test:execution-submission": "node scripts/test-execution-submission.mjs"
+    "test:execution-submission": "node scripts/test-execution-submission.mjs",
+    "test:execution-reconciliation": "node scripts/test-execution-reconciliation.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",

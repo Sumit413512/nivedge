@@ -47,6 +47,8 @@ assert(submission.includes("createExecutionSubmissionAttempt"), "Submission doma
 assert(submission.includes("createExecutionSubmissionCommand"), "Broker commands must derive from a dispatched durable attempt.");
 assert(submission.includes("applyExecutionSubmissionOutcome"), "Submission outcomes must transition through the domain model.");
 assert(submission.includes("createExecutionSubmissionReconciliationContext"), "Ambiguous submissions must retain reconciliation context.");
+assert(submission.includes("applyExecutionSubmissionReconciliationOutcome"), "Reconciliation results must transition through the submission domain.");
+assert(submission.includes("reconciledExecutionStatuses"), "Matched reconciliation must use an explicit normalized execution-status allowlist.");
 assert(submission.includes("nivedge-submission-v1"), "Submission idempotency references must remain versioned and deterministic.");
 assert(submission.includes('status: "dispatched"'), "Submission attempts must retain a one-way dispatched state.");
 assert(execution.includes("Number.isSafeInteger(input.quantity)"), "Canonical order quantity must fail closed on unsafe or fractional values.");
@@ -88,4 +90,4 @@ for (const file of walk("src/app")) {
   }
 }
 
-console.log("Domain invariant checks passed: evidence layers, execution safety, order validation, confirmation lifecycle, submission idempotency, versioning and claim controls are intact.");
+console.log("Domain invariant checks passed: evidence layers, execution safety, order validation, confirmation lifecycle, submission idempotency, reconciliation application, versioning and claim controls are intact.");
