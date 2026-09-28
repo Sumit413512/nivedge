@@ -34,9 +34,52 @@ export interface BrokerConnectionSummary {
   requiresReauthorization: boolean;
 }
 
+export const canonicalInstrumentMarkets = [
+  "NSE",
+  "BSE",
+  "NFO",
+  "BFO",
+  "MCX",
+  "CDS",
+  "OTHER"
+] as const;
+
+export type CanonicalInstrumentMarket = (typeof canonicalInstrumentMarkets)[number];
+
 export interface CanonicalInstrumentRef {
-  market: "NSE" | "BSE" | "NFO" | "BFO" | "MCX" | "CDS" | "OTHER";
+  market: CanonicalInstrumentMarket;
   symbol: string;
   instrumentId: string;
   brokerInstrumentId?: string;
+}
+
+function requireInstrumentText(value: string, name: string): string {
+  const normalized = value.trim();
+  if (!normalized) throw new TypeError(`${name} is required.`);
+  return normalized;
+}
+
+/**
+ * Validates and normalizes the provider-neutral instrument identity used by
+ * paper and live execution flows. Provider-specific lot/tick constraints remain
+ * the responsibility of the selected broker adapter and pre-trade policy.
+ */
+export function createCanonicalInstrumentRef(
+  input: CanonicalInstrumentRef
+): CanonicalInstrumentRef {
+  if (!(canonicalInstrumentMarkets as readonly string[]).includes(input.market)) {
+    throw new TypeError("instrument.market is not supported by the canonical market set.");
+  }
+
+  const brokerInstrumentId =
+    input.brokerInstrumentId === undefined
+      ? undefined
+      : requireInstrumentText(input.brokerInstrumentId, "instrument.brokerInstrumentId");
+
+  return {
+    ...input,
+    symbol: requireInstrumentText(input.symbol, "instrument.symbol"),
+    instrumentId: requireInstrumentText(input.instrumentId, "instrument.instrumentId"),
+    ...(brokerInstrumentId === undefined ? {} : { brokerInstrumentId })
+  };
 }
