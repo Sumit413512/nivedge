@@ -37,11 +37,17 @@ assert(!execution.includes('"reconciliation_required"'), "Legacy reconciliation_
 assert(execution.includes("opportunityVersionId"), "Execution intent must bind to an exact opportunity version.");
 assert(execution.includes("ExecutionConfirmation"), "Execution contract must retain explicit confirmation evidence.");
 assert(execution.includes("createCanonicalOrderDraft"), "Execution domain must retain runtime canonical order validation.");
+assert(execution.includes("createExecutionIntent"), "Execution domain must retain validated intent creation.");
+assert(execution.includes("prepareExecutionIntentForConfirmation"), "Execution domain must retain explicit review preparation.");
+assert(execution.includes("reviseExecutionIntentOrderDraft"), "Execution domain must invalidate review state when an order draft changes.");
+assert(execution.includes("confirmExecutionIntent"), "Execution domain must retain exact user/intent/draft-version confirmation binding.");
+assert(execution.includes("consumeExecutionConfirmationForSubmission"), "Execution confirmation must retain single-use submission consumption.");
 assert(execution.includes("Number.isSafeInteger(input.quantity)"), "Canonical order quantity must fail closed on unsafe or fractional values.");
 assert(execution.includes('case "market"'), "Canonical order validation must distinguish market-order pricing semantics.");
 assert(execution.includes('case "stop_limit"'), "Canonical order validation must distinguish stop-limit pricing semantics.");
 assert(broker.includes("createCanonicalInstrumentRef"), "Broker domain must retain canonical instrument runtime validation.");
 assert(broker.includes("canonicalInstrumentMarkets"), "Canonical instrument market allowlist must remain explicit.");
+assert(!/Date\.now|Math\.random|fetch\s*\(/.test(execution), "Execution domain transitions must not invent time, randomness or perform hidden network calls.");
 assert(opportunity.includes("versionId") && opportunity.includes("versionNumber"), "Opportunity contract must remain explicitly versioned.");
 assert(
   /(explicit user confirmation|explicit confirmation|trader['’]s explicit confirmation)/i.test(executionArchitecture),
@@ -74,4 +80,4 @@ for (const file of walk("src/app")) {
   }
 }
 
-console.log("Domain invariant checks passed: evidence layers, execution safety, order validation, versioning, confirmation and claim controls are intact.");
+console.log("Domain invariant checks passed: evidence layers, execution safety, order validation, confirmation lifecycle, versioning and claim controls are intact.");
