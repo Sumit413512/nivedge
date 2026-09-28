@@ -40,7 +40,8 @@ Last updated: 2026-09-28 (Asia/Kolkata)
 - empty-by-default composed marketplace repositories;
 - controlled expert/opportunity indexes and fail-closed Evidence Passport/opportunity/stress routes;
 - evidence, methodology, risk, broker state, registration, coverage, stress, compliance, audit, consent, account-security and execution-review UI primitives;
-- current broker integration policy catalog and separate evidence/execution adapter contracts for Upstox, Zerodha Kite Connect and DhanHQ Partner without live clients or credentials;\n- canonical instrument/order validators normalize provider-neutral identity and fail closed on unsupported markets/sides/order/product types, unsafe quantities and invalid order-type price-field combinations before provider-specific pre-trade checks;
+- current broker integration policy catalog and separate evidence/execution adapter contracts for Upstox, Zerodha Kite Connect and DhanHQ Partner without live clients or credentials;
+- canonical instrument/order validators normalize provider-neutral identity and fail closed on unsupported markets/sides/order/product types, unsafe quantities and invalid order-type price-field combinations before provider-specific pre-trade checks;
 - Paper Follow domain foundation with explicit non-live provenance requirements, finite positive price/quantity validation, strict timezone-aware ISO 8601 calendar/clock validation and CI-enforced runtime behavior tests;
 - Execution Reality Delta `erd-0.1.0` computation foundation with CI-verified behavior tests;
 - runtime config blocks the known PlaceAI Supabase project before Nivedge browser/server/proxy clients can use it;
