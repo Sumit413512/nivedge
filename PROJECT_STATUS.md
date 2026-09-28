@@ -22,7 +22,7 @@ Date: 2026-09-27
 - Evidence/risk/workflow/trust/compliance/account-security UI primitives are source-guarded against fabricated claims and unsafe execution semantics.
 - Broker adapter/policy foundation covers Upstox, Zerodha Kite Connect and DhanHQ Partner constraints without HTTP clients, credentials or production-order activation.
 - Broker evidence and execution interfaces are separate; submission acknowledgment is not fill evidence; ambiguous submission must reconcile before retry.
-- Paper Follow remains explicitly non-live and requires supplied market-data provenance/methodology before a simulated fill can exist.
+- Paper Follow remains explicitly non-live and requires supplied market-data provenance/methodology before a simulated fill can exist; runtime evidence validation rejects non-finite/non-positive price or quantity values and malformed timezone-aware ISO 8601 timestamps, including impossible calendar/clock values.
 - Execution Reality Delta `erd-0.1.0` computes evidence-derived latency, fill, quantity, slippage and cost deltas and fails closed on invalid evidence.
 - M001 remains draft-only and is CI-guarded for exact scope, RLS, least privilege, immutable consent and public/private separation.
 - M001 has 39 machine-readable positive/negative RLS cases and a non-production rehearsal plan; none are falsely marked executed.
