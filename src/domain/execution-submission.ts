@@ -718,14 +718,14 @@ export function applyExecutionSubmissionReconciliationOutcome(
           attempt.providerOrderId,
           providerOrderId,
           "providerOrderId"
-        );
+        ) ?? providerOrderId;
       const providerRequestId = requireProviderIdentityConsistency(
         attempt.providerRequestId,
         outcome.providerRequestId,
         "providerRequestId"
       );
 
-      if (normalizedStatus === "rejected") {
+      if (outcome.normalizedStatus === "rejected") {
         const rejectionReason = requireNonEmptyText(
           outcome.rejectionReason,
           "rejectionReason"
@@ -740,7 +740,7 @@ export function applyExecutionSubmissionReconciliationOutcome(
             ...attempt,
             status: "rejected",
             lastReconciledAt: checkedAt,
-            providerOrderId: consistentProviderOrderId!,
+            providerOrderId: consistentProviderOrderId,
             ...(providerRequestId === undefined
               ? {}
               : { providerRequestId }),
@@ -758,7 +758,7 @@ export function applyExecutionSubmissionReconciliationOutcome(
           ...attempt,
           status: "broker_acknowledged",
           lastReconciledAt: checkedAt,
-          providerOrderId: consistentProviderOrderId!,
+          providerOrderId: consistentProviderOrderId,
           ...(providerRequestId === undefined
             ? {}
             : { providerRequestId })
