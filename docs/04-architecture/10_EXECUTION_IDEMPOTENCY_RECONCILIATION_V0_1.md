@@ -29,20 +29,33 @@ At confirmation persist an immutable snapshot/reference containing:
 - client-generated request correlation plus server execution-intent ID.
 
 ## Idempotency
-Each intent gets a server-generated stable idempotency key. A retry after network/client timeout reuses the existing execution intent; it does not create another order intent.
+A consumed confirmation creates one logical submission identity. The domain derives a deterministic, versioned local idempotency reference from the execution-intent ID, exact order-draft version and confirmation ID. Reconstructing the same logical submission after a request retry therefore yields the same idempotency reference rather than inventing a new logical order.
 
-Provider adapters use broker-supported idempotency/client-order/tag fields where available. If a provider lacks true idempotency, Nivedge prevents duplicate submission through durable local state and reconciles provider order books before allowing a retry.
+The durable submission attempt carries:
+- attempt ID;
+- exact intent/user/broker/draft-version binding;
+- confirmation ID;
+- stable idempotency reference;
+- canonical order snapshot;
+- preparation/dispatch/outcome timestamps;
+- optional provider request/order identifiers;
+- terminal rejection reason when the provider authoritatively rejects.
+
+Persistence must eventually enforce uniqueness/atomicity for the logical submission reference when the dedicated Nivedge database is available. Until issue #16 is resolved, the domain contract and CI tests define this invariant without applying database DDL.
+
+Provider adapters may map the local idempotency reference to broker-supported client-order/tag/idempotency fields where available. If a provider lacks true idempotency, Nivedge relies on durable local state plus reconciliation; it never treats a timeout as permission to create a new logical submission.
 
 ## Submission algorithm
 1. Re-auth/authorize trader and connection ownership.
 2. Lock/read execution intent and verify it is eligible to submit.
 3. Re-run stale/version/capability checks.
-4. Atomically transition local intent to `submitting` with attempt record.
-5. Submit through provider adapter.
-6. Store provider acknowledgement/order reference if returned.
-7. Classify response: authoritative reject/acknowledge or uncertain.
-8. If uncertain, move to `unknown_reconciling`; never mark failed solely because HTTP timed out.
-9. Reconcile from provider order/fill APIs/postbacks using the durable local submission attempt. A provider order ID is used when available, but its absence must not make reconciliation impossible.
+4. Atomically persist consumed confirmation, intent `submitting` state and the prepared durable submission attempt.
+5. Before any provider call, persist the one-way attempt transition `prepared -> dispatched`.
+6. Derive the broker command from that exact dispatched attempt/order snapshot/idempotency reference.
+7. Submit through the approved provider adapter.
+8. Store the normalized outcome: `broker_acknowledged`, authoritative `rejected`, or `unknown_reconciling`.
+9. If the process crashes after durable dispatch but before an outcome is stored, recovery treats the dispatch as uncertain and reconciles it; it does not resend.
+10. Reconcile from provider order/fill APIs/postbacks using the original local submission attempt. A provider order ID is used when available, but its absence must not make reconciliation impossible.
 
 ## Reconciliation
 Reconciliation is periodic/event-driven and also triggered after uncertain responses. It compares provider order/fill truth with the durable local submission attempt, including intent ID, attempt ID, idempotency reference, canonical order snapshot and submission time. Provider order/request IDs are optional lookup evidence rather than mandatory prerequisites. A reconciliation result may be `matched`, `still_unknown` or `conflict`; only `matched` establishes a provider-order association.
