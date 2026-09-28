@@ -17,6 +17,15 @@ A live order is created only from an authenticated trader's explicit confirmatio
 - Pure domain functions do not invent current time, authorize a user, satisfy TOTP/AAL2, or submit to a broker. Those controls remain server-side prerequisites.
 - Persistence must commit the consumed confirmation, intent `submitting` transition and durable submission-attempt identity atomically before external broker submission.
 
+## Execution intent validity window
+The execution intent uses one half-open validity interval: `createdAt <= actionTime < expiresAt`.
+- review/confirmation/consumption, final pre-trade evaluation and durable dispatch must all occur before `expiresAt`;
+- at the exact `expiresAt` instant the intent is expired and cannot authorize a new dispatch;
+- malformed persisted windows where `expiresAt <= createdAt` fail closed;
+- durable dispatch revalidates the window even after pre-trade succeeds;
+- broker-command reconstruction revalidates persisted `dispatchedAt` so forged or corrupted post-expiry dispatch evidence cannot produce an outbound command;
+- broker outcomes/reconciliation may arrive after expiry because they describe an order that was already validly dispatched before expiry.
+
 ## Confirmation snapshot
 At confirmation persist an immutable snapshot/reference containing:
 - user and broker connection reference;
