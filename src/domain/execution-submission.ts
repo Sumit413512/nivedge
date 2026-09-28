@@ -66,6 +66,13 @@ export interface ExecutionSubmissionOutcomeResult {
   readonly attempt: ExecutionSubmissionAttempt;
 }
 
+export interface ExecutionSubmissionCommand {
+  readonly executionIntentId: string;
+  readonly submissionAttemptId: string;
+  readonly idempotencyReference: string;
+  readonly order: CanonicalOrderDraft;
+}
+
 export interface ExecutionSubmissionReconciliationContext {
   readonly executionIntentId: string;
   readonly submissionAttemptId: string;
@@ -134,6 +141,27 @@ function requireAtOrAfter(
   return normalized;
 }
 
+function requireWithinIntentWindow(
+  intent: ExecutionIntent,
+  value: string,
+  name: string
+): string {
+  const normalized = requireIso8601Timestamp(value, name);
+  const atMs = iso8601TimestampMs(normalized, name);
+  const createdAtMs = iso8601TimestampMs(intent.createdAt, "intent.createdAt");
+  const expiresAtMs = iso8601TimestampMs(intent.expiresAt, "intent.expiresAt");
+
+  if (atMs < createdAtMs) {
+    throw new TypeError(`${name} cannot be earlier than intent.createdAt.`);
+  }
+
+  if (atMs >= expiresAtMs) {
+    throw new TypeError(`${name} must be earlier than intent.expiresAt.`);
+  }
+
+  return normalized;
+}
+
 function deriveIdempotencyReference(
   intent: ExecutionIntent,
   confirmation: ExecutionConfirmation
@@ -187,11 +215,13 @@ export function createExecutionSubmissionAttempt(
     confirmation.id,
     "confirmation.id"
   );
-  const consumedAt = requireIso8601Timestamp(
+  const consumedAt = requireWithinIntentWindow(
+    intent,
     confirmation.consumedAt,
     "confirmation.consumedAt"
   );
-  const confirmedAt = requireIso8601Timestamp(
+  const confirmedAt = requireWithinIntentWindow(
+    intent,
     confirmation.confirmedAt,
     "confirmation.confirmedAt"
   );
@@ -257,6 +287,40 @@ export function markExecutionSubmissionAttemptDispatched(
     ),
     status: "dispatched",
     dispatchedAt: normalizedDispatchedAt
+  };
+}
+
+/**
+ * Builds the exact broker command from the already-dispatched durable attempt.
+ * Callers must persist the dispatched state before sending this command.
+ */
+export function createExecutionSubmissionCommand(
+  attempt: ExecutionSubmissionAttempt
+): ExecutionSubmissionCommand {
+  requireAttemptStatus(
+    attempt,
+    "dispatched",
+    "createExecutionSubmissionCommand"
+  );
+
+  if (attempt.dispatchedAt === undefined) {
+    throw new TypeError("A dispatched submission attempt must retain dispatchedAt.");
+  }
+
+  return {
+    executionIntentId: requireNonEmptyText(
+      attempt.executionIntentId,
+      "executionIntentId"
+    ),
+    submissionAttemptId: requireNonEmptyText(
+      attempt.id,
+      "submissionAttemptId"
+    ),
+    idempotencyReference: requireNonEmptyText(
+      attempt.idempotencyReference,
+      "idempotencyReference"
+    ),
+    order: createCanonicalOrderDraft(attempt.orderSnapshot)
   };
 }
 
