@@ -1,6 +1,6 @@
 # Nivedge Project Status
 
-Version: 1.0.8 — Gate 4 execution-confirmation lifecycle checkpoint
+Version: 1.0.9 — Gate 4 submission-attempt idempotency checkpoint
 Date: 2026-09-28
 
 ## Gates
@@ -34,15 +34,16 @@ Date: 2026-09-28
 - Broker reconciliation no longer requires a provider order ID; it can start from durable local submission evidence and resolve only to `matched`, `still_unknown` or `conflict`.
 - Canonical instrument/order construction now fails closed at runtime: instrument identity is normalized, markets/sides/order/product types are allowlisted, quantity must be a positive safe integer, and market/limit/stop price-field semantics are enforced before provider-specific pre-trade checks.
 - Execution intent lifecycle now has executable domain transitions: new intents start at draft version 1, review preparation revalidates the order, edits invalidate review and increment the draft version, confirmation binds exact user/intent/version, and confirmation is single-use before submission.
+- Submission attempts now have a durable domain model with deterministic versioned idempotency references, exact intent/user/broker/draft binding, one-way `prepared -> dispatched` semantics, broker-command derivation from the durable order snapshot, authoritative acknowledgement/rejection outcomes, and non-retry-safe `unknown_reconciling` recovery.
 - Dependency coherence is CI-enforced: exact pins, manifest/lock parity, React/ReactDOM pairing, React type-line compatibility and Supabase SSR peer compatibility.
 - Current pinned runtime stack includes Next.js 16.3.6, `@supabase/ssr` 0.12.7 and `@supabase/supabase-js` 2.117.1.
 - Production runtime smoke verifies the complete approved header baseline, including `Permissions-Policy`, HSTS and suppression of `X-Powered-By`.
 
 ## Latest verified implementation checkpoint
-- Commit `3c699d99bb28d6e4ccad454bb81f227eabfc9bfe` — execution-confirmation lifecycle hardening with shared domain validation and CI-enforced behavior coverage.
-- Main CI #124: PASS across deterministic install, dependency coherence, architecture/security/domain guards, canonical-order behavior, execution-confirmation lifecycle behavior, executable step-up behavior, broker checks, Paper Follow regression behavior, environment/project isolation, ERD tests, TypeScript, production build and runtime smoke.
+- Commit `b341070c28e0601600baebf64f1daa7735a134af` — durable submission-attempt/idempotency hardening with CI-enforced retry/recovery behavior.
+- Main CI #128: PASS across deterministic install, dependency coherence, architecture/security/domain guards, canonical-order behavior, execution-confirmation lifecycle behavior, submission idempotency/recovery behavior, executable step-up behavior, broker checks, Paper Follow regression behavior, environment/project isolation, ERD tests, TypeScript, production build and runtime smoke.
 - Vercel Git deployment status for the same commit: success.
-- Preceding checkpoints: executable step-up policy tests `d1c56ddcb62db123c4d5bf561e65d5200af2776e` (CI #109); broker reconciliation hardening `43a07d815f519a315a8eae5c7d2ab182e91d2a6c` (CI #111); Paper Follow runtime validation `03dbbcd34e096bd824b60a063801b9627e98e6fb` (CI #116); canonical order validation `9307495edd316536c73f2c8ec12664fd42cd725a` (CI #120).
+- Preceding checkpoints: broker reconciliation hardening `43a07d815f519a315a8eae5c7d2ab182e91d2a6c` (CI #111); Paper Follow runtime validation `03dbbcd34e096bd824b60a063801b9627e98e6fb` (CI #116); canonical order validation `9307495edd316536c73f2c8ec12664fd42cd725a` (CI #120); execution-confirmation lifecycle `3c699d99bb28d6e4ccad454bb81f227eabfc9bfe` (CI #124).
 - Direct Vercel live browser/screenshot verification remains connector-scope blocked; successful Git deployment status is not represented as visual/browser acceptance.
 
 ## Database state and isolation boundary
