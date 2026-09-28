@@ -68,6 +68,7 @@ Last updated: 2026-09-28
 - Execution-confirmation lifecycle checkpoint `3c699d99bb28d6e4ccad454bb81f227eabfc9bfe` passed main CI #124, including exact user/intent/draft-version confirmation, edit invalidation, expiry and single-use submission-consumption tests, and Vercel Git deployment status.
 - Submission-attempt idempotency checkpoint `b341070c28e0601600baebf64f1daa7735a134af` passed main CI #128, including deterministic logical idempotency, one-way dispatch, authoritative rejection, timeout/restart ambiguity, no-blind-retry and reconciliation-without-provider-order-ID behavior, and Vercel Git deployment status.
 - Reconciliation-application checkpoint `bded1396890e51215f25c38a41ae9bd71c7ce0be` passed main CI #133, including monotonic still-unknown checks, retained conflict evidence, normalized matched execution states, provider identity consistency and no retry reopening, and Vercel Git deployment status.
+- Live-execution kill-control checkpoint `15d02b9763ecf642e84d1a75c86554962aedec9b` passed main CI #137, including global/provider/account/opportunity disable behavior, exact resource binding, post-dispatch permit freshness and broker-command permit enforcement, and Vercel Git deployment status.
 
 ## Gmail operations evidence
 - `Nivedge` Gmail label exists and contains the matching project notification found during audit.

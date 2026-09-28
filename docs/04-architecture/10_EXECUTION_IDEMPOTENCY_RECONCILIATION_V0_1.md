@@ -75,5 +75,17 @@ Nivedge never automatically places an opposite trade to 'undo' a duplicated/inco
 ## Kill controls
 Global live-execution disable, provider disable, account-connection disable and opportunity disable are separate controls. Disabling submission does not delete evidence/history.
 
+The executable policy is fail closed:
+- all four scopes must be explicitly present and enabled;
+- provider control must match the exact provider selected for submission;
+- account control must match the execution intent's broker connection;
+- opportunity control must match the exact immutable opportunity version;
+- disabled controls require an explicit retained reason and may produce multiple simultaneous blockers;
+- a live-execution permit binds the exact execution intent, provider, connection and opportunity plus the four control references;
+- the final permit must be evaluated at or after the durable `dispatchedAt` timestamp;
+- broker-command creation rejects missing, stale or mismatched permits and carries the provider code plus control references as audit evidence.
+
+The permit does not replace authenticated ownership, capability authorization, fresh TOTP/AAL2, broker capability checks, market/risk checks or persistence atomicity. It is one additional independent fail-closed layer at the outbound live-execution boundary.
+
 ## Test matrix
 Duplicate click/request, retry after timeout, broker 5xx, rate limit, provider reject, acknowledgement lost, delayed postback, partial fill, cancel race, stale opportunity, token expiry, network partition, duplicate webhook, broker status mismatch and restart during submission.
