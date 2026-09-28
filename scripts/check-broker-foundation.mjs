@@ -5,6 +5,7 @@ function assert(condition, message) { if (!condition) { console.error(message); 
 
 const policy = read("src/modules/brokers/provider-policy.ts");
 const adapter = read("src/modules/brokers/adapter.ts");
+const submission = read("src/domain/execution-submission.ts");
 
 for (const provider of ["upstox", "zerodha_kite", "dhanhq_partner"]) {
   assert(policy.includes(provider), `Broker policy missing ${provider}.`);
@@ -19,10 +20,13 @@ assert(/zerodha_kite:[\s\S]*?authorizationModel:\s*"broker_hosted_request_token_
 assert(/dhanhq_partner:[\s\S]*?authorizationModel:\s*"partner_consent_redirect"[\s\S]*?correlationOrderLookup:\s*true/.test(policy), "Dhan partner policy must retain consent flow and correlation lookup.");
 
 assert(adapter.includes("BrokerEvidenceAdapter") && adapter.includes("BrokerExecutionAdapter"), "Broker read evidence and execution interfaces must remain separate.");
-assert(adapter.includes('status: Extract<ExecutionIntentStatus, "broker_acknowledged">') && adapter.includes('providerOrderId: string;') && adapter.includes('acknowledgedAt: string;'), "Acknowledged submission receipts must carry authoritative provider order identity and acknowledgement time.");
-assert(adapter.includes('status: Extract<ExecutionIntentStatus, "unknown_reconciling">') && adapter.includes('providerOrderId?: string;') && adapter.includes('observedAt: string;'), "Ambiguous submission receipts must remain representable without a provider order ID.");
-assert(adapter.includes("must be reconciled before any retry"), "Ambiguous submission must prohibit blind retry.");
+assert(adapter.includes("BrokerSubmissionReceipt = ExecutionSubmissionOutcome"), "Broker submission receipts must use the domain-owned normalized submission outcome.");
+assert(submission.includes('"broker_acknowledged"') && submission.includes("providerOrderId: string;") && submission.includes("acknowledgedAt: string;"), "Acknowledged submission outcomes must carry authoritative provider order identity and acknowledgement time.");
+assert(submission.includes('"rejected"') && submission.includes("rejectionReason: string;") && submission.includes("rejectedAt: string;"), "Authoritative broker rejection must remain a first-class terminal submission outcome.");
+assert(submission.includes('"unknown_reconciling"') && submission.includes("providerOrderId?: string;") && submission.includes("observedAt: string;"), "Ambiguous submission outcomes must remain representable without a provider order ID.");
+assert(/Unknown outcomes[\s\S]*non-retry-safe until reconciliation/i.test(submission), "Ambiguous submission must prohibit blind retry.");
 assert(adapter.includes("BrokerReconciliationRequest") && adapter.includes("reconcileSubmission"), "Reconciliation must be addressable from local submission evidence even when providerOrderId is absent.");
+assert(submission.includes("createExecutionSubmissionReconciliationContext"), "Submission domain must construct reconciliation context from durable local evidence.");
 assert(!adapter.includes("reconcileOrder("), "Provider-order-ID-only reconciliation must not be reintroduced.");
 for (const resolution of ['"matched"', '"still_unknown"', '"conflict"']) assert(adapter.includes(`resolution: ${resolution}`), `Reconciliation result missing ${resolution} state.`);
 assert(!/fetch\s*\(|axios|https:\/\//.test(adapter), "Gate-4 broker adapter contract must not perform provider HTTP calls yet.");
