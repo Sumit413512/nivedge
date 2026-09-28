@@ -64,6 +64,10 @@ export interface BlockingExecutionControl {
 export type ExecutionControlEvaluation =
   | {
       readonly allowed: true;
+      readonly executionIntentId: string;
+      readonly providerCode: string;
+      readonly brokerConnectionId: string;
+      readonly opportunityVersionId: string;
       readonly evaluatedAt: string;
       readonly controlReferences: readonly string[];
     }
@@ -242,6 +246,16 @@ export function evaluateExecutionControls(
 
   return {
     allowed: true,
+    executionIntentId: requireNonEmptyText(input.intent.id, "intent.id"),
+    providerCode,
+    brokerConnectionId: requireNonEmptyText(
+      input.intent.brokerConnectionId,
+      "intent.brokerConnectionId"
+    ),
+    opportunityVersionId: requireNonEmptyText(
+      input.intent.opportunityVersionId,
+      "intent.opportunityVersionId"
+    ),
     evaluatedAt,
     controlReferences: evaluatedControls.map(
       (control) => control.controlReference
@@ -249,9 +263,14 @@ export function evaluateExecutionControls(
   };
 }
 
+export type LiveExecutionControlPermit = Extract<
+  ExecutionControlEvaluation,
+  { readonly allowed: true }
+>;
+
 export function requireExecutionControlsForLiveSubmission(
   input: ExecutionControlEvaluationInput
-): ExecutionControlEvaluation & { readonly allowed: true } {
+): LiveExecutionControlPermit {
   if (input.intent.status !== "submitting") {
     throw new TypeError(
       `Live submission control enforcement requires intent status=submitting, received ${input.intent.status}.`
