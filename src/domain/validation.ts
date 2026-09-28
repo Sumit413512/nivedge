@@ -2,6 +2,9 @@ const ISO_8601_TIMESTAMP_WITH_TIMEZONE =
   /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?(Z|[+-](\d{2}):(\d{2}))$/;
 
 export function requireNonEmptyText(value: string, name: string): string {
+  if (typeof value !== "string") {
+    throw new TypeError(`${name} must be a non-empty string.`);
+  }
   const normalized = value.trim();
   if (!normalized) throw new TypeError(`${name} is required.`);
   return normalized;
