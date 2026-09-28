@@ -163,14 +163,15 @@ function requireWithinIntentWindow(
 }
 
 function deriveIdempotencyReference(
-  intent: ExecutionIntent,
-  confirmation: ExecutionConfirmation
+  intentId: string,
+  orderDraftVersion: number,
+  confirmationId: string
 ): string {
   return [
     "nivedge-submission-v1",
-    intent.id,
-    String(intent.orderDraftVersion),
-    confirmation.id
+    intentId,
+    String(orderDraftVersion),
+    confirmationId
   ].join(":");
 }
 
@@ -211,6 +212,7 @@ export function createExecutionSubmissionAttempt(
     intent.orderDraftVersion,
     "intent.orderDraftVersion"
   );
+  const intentId = requireNonEmptyText(intent.id, "intent.id");
   const confirmationId = requireNonEmptyText(
     confirmation.id,
     "confirmation.id"
@@ -242,7 +244,7 @@ export function createExecutionSubmissionAttempt(
 
   return {
     id: requireNonEmptyText(attemptId, "submissionAttempt.id"),
-    executionIntentId: requireNonEmptyText(intent.id, "intent.id"),
+    executionIntentId: intentId,
     confirmationId,
     userId: requireNonEmptyText(intent.userId, "intent.userId"),
     brokerConnectionId: requireNonEmptyText(
@@ -250,7 +252,11 @@ export function createExecutionSubmissionAttempt(
       "intent.brokerConnectionId"
     ),
     orderDraftVersion: version,
-    idempotencyReference: deriveIdempotencyReference(intent, confirmation),
+    idempotencyReference: deriveIdempotencyReference(
+      intentId,
+      version,
+      confirmationId
+    ),
     orderSnapshot: createCanonicalOrderDraft(intent.orderDraft),
     status: "prepared",
     preparedAt: consumedAt
@@ -262,9 +268,17 @@ export function createExecutionSubmissionAttempt(
  * is dispatched, no domain transition can return it to prepared.
  */
 export function markExecutionSubmissionAttemptDispatched(
+  intent: ExecutionIntent,
   attempt: ExecutionSubmissionAttempt,
   dispatchedAt: string
 ): ExecutionSubmissionAttempt {
+  if (intent.status !== "submitting") {
+    throw new TypeError(
+      `markExecutionSubmissionAttemptDispatched is not allowed while execution intent status=${intent.status}.`
+    );
+  }
+
+  requireAttemptBinding(intent, attempt);
   requireAttemptStatus(
     attempt,
     "prepared",
@@ -295,8 +309,16 @@ export function markExecutionSubmissionAttemptDispatched(
  * Callers must persist the dispatched state before sending this command.
  */
 export function createExecutionSubmissionCommand(
+  intent: ExecutionIntent,
   attempt: ExecutionSubmissionAttempt
 ): ExecutionSubmissionCommand {
+  if (intent.status !== "submitting") {
+    throw new TypeError(
+      `createExecutionSubmissionCommand is not allowed while execution intent status=${intent.status}.`
+    );
+  }
+
+  requireAttemptBinding(intent, attempt);
   requireAttemptStatus(
     attempt,
     "dispatched",
