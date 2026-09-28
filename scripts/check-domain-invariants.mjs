@@ -58,7 +58,7 @@ assert(submission.includes("applyExecutionSubmissionReconciliationOutcome"), "Re
 assert(submission.includes("reconciledExecutionStatuses"), "Matched reconciliation must use an explicit normalized execution-status allowlist.");
 assert(submission.includes("nivedge-submission-v1"), "Submission idempotency references must remain versioned and deterministic.");
 assert(submission.includes('status: "dispatched"'), "Submission attempts must retain a one-way dispatched state.");
-assert(submission.includes('requireWithinIntentWindow(\n    intent,\n    dispatchedAt,'), "Dispatch must remain inside the execution intent validity window.");
+assert(/const\s+dispatchedWithinIntentWindow\s*=\s*requireWithinIntentWindow\(\s*intent,\s*dispatchedAt,\s*"dispatchedAt"/m.test(submission), "Dispatch must remain inside the execution intent validity window.");
 assert(executionControls.includes("requireExecutionControlsForLiveSubmission"), "Live submission must retain executable kill-control enforcement.");
 for (const scope of ["global", "provider", "account_connection", "opportunity"]) {
   assert(executionControls.includes(`"${scope}"`), `Execution kill controls are missing scope: ${scope}`);
