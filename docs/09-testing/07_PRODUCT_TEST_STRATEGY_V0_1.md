@@ -36,6 +36,8 @@ Provider sandbox/mocks:
 - confirmation is consumed once before the logical submission attempt exists;
 - global/provider/account/opportunity kill controls are resource-bound and any disabled scope blocks dispatch;
 - final pre-trade evaluation rejects stale/withdrawn/non-live/expired opportunities;
+- execution-intent validity is half-open (`createdAt <= actionTime < expiresAt`); exact-cutoff pre-trade/dispatch is blocked and malformed windows fail closed;
+- broker-command reconstruction rejects persisted or forged dispatch evidence at/after intent expiry;
 - broker connection must be active, not require reauthorization and retain `order_place` capability;
 - market/reference evidence must match the canonical instrument, allowed market state and configured freshness window;
 - configured quantity, estimated-notional and explicit-price-deviation limits are executable-tested;
