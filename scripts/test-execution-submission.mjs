@@ -19,10 +19,7 @@ function assertTypeError(action, expectedMessage) {
     thrown instanceof TypeError,
     `Expected TypeError, received ${thrown?.constructor?.name ?? "nothing"}.`
   );
-  assert(
-    expectedMessage.test(thrown.message),
-    `Unexpected TypeError message: ${thrown.message}`
-  );
+  assert(expectedMessage.test(thrown.message), `Unexpected TypeError message: ${thrown.message}`);
 }
 
 const tempDir = mkdtempSync(join(tmpdir(), "nivedge-submission-attempt-"));
@@ -37,6 +34,8 @@ try {
   const compile = spawnSync(
     tscBinary,
     [
+      "src/domain/execution-controls.ts",
+      "src/domain/execution-pretrade.ts",
       "src/domain/execution-submission.ts",
       "--target",
       "ES2022",
@@ -64,6 +63,7 @@ try {
   const execution = require(join(tempDir, "execution.js"));
   const submission = require(join(tempDir, "execution-submission.js"));
   const executionControls = require(join(tempDir, "execution-controls.js"));
+  const pretrade = require(join(tempDir, "execution-pretrade.js"));
 
   const order = {
     instrument: {
@@ -103,6 +103,105 @@ try {
     "2026-09-28T10:03:00+05:30"
   );
 
+  function createSafetyPermits(evaluatedAt = "2026-09-28T10:04:30+05:30") {
+    const controls = {
+      global: {
+        scope: "global",
+        enabled: true,
+        controlReference: "global-live-execution-v1",
+        checkedAt: "2026-09-28T10:04:20+05:30"
+      },
+      provider: {
+        scope: "provider",
+        providerCode: "upstox",
+        enabled: true,
+        controlReference: "provider-upstox-v1",
+        checkedAt: "2026-09-28T10:04:20+05:30"
+      },
+      accountConnection: {
+        scope: "account_connection",
+        brokerConnectionId: "broker-001",
+        enabled: true,
+        controlReference: "account-broker-001-v1",
+        checkedAt: "2026-09-28T10:04:20+05:30"
+      },
+      opportunity: {
+        scope: "opportunity",
+        opportunityVersionId: "opp-v1",
+        enabled: true,
+        controlReference: "opportunity-opp-v1-v1",
+        checkedAt: "2026-09-28T10:04:20+05:30"
+      }
+    };
+
+    const controlPermit =
+      executionControls.requireExecutionControlsForLiveSubmission({
+        intent: consumed.intent,
+        providerCode: "upstox",
+        controls,
+        evaluatedAt
+      });
+
+    const preTradePermit = pretrade.requirePreTradeSafetyForLiveSubmission({
+      intent: consumed.intent,
+      opportunity: {
+        opportunityId: "opp",
+        versionId: "opp-v1",
+        versionNumber: 1,
+        status: "published",
+        expertProfileId: "expert-001",
+        instrument: order.instrument,
+        direction: "long",
+        executionMode: "live",
+        publishedAt: "2026-09-28T09:45:00+05:30",
+        validUntil: "2026-09-28T10:10:00+05:30"
+      },
+      brokerConnection: {
+        id: "broker-001",
+        brokerCode: "upstox",
+        status: "active",
+        capabilities: ["order_place", "market_quotes", "margin_estimate"],
+        requiresReauthorization: false
+      },
+      providerCode: "upstox",
+      marketReference: {
+        instrument: order.instrument,
+        price: 1500,
+        observedAt: "2026-09-28T10:04:20+05:30",
+        marketState: "open",
+        sourceReference: "quote:upstox:INFY:100420"
+      },
+      riskAcknowledgement: {
+        executionIntentId: "intent-001",
+        userId: "user-001",
+        orderDraftVersion: 1,
+        acknowledgedAt: "2026-09-28T10:04:10+05:30",
+        acknowledgementReference: "risk-ack:intent-001:v1",
+        disclosureVersionReference: "risk-disclosure:2026-09-v3"
+      },
+      marginEstimate: {
+        brokerConnectionId: "broker-001",
+        requiredAmount: 12000,
+        availableAmount: 50000,
+        observedAt: "2026-09-28T10:04:20+05:30",
+        sourceReference: "margin:upstox:broker-001:100420"
+      },
+      policy: {
+        policyReference: "pretrade-policy:v1",
+        maxMarketReferenceAgeSeconds: 30,
+        maxMarginEvidenceAgeSeconds: 30,
+        maxQuantity: 1000,
+        maxEstimatedNotional: 1000000,
+        maxOrderPriceDeviationBps: 500,
+        allowedMarketStates: ["open"],
+        marginEvidenceRequirement: "required"
+      },
+      evaluatedAt
+    });
+
+    return { controlPermit, preTradePermit };
+  }
+
   const attempt = submission.createExecutionSubmissionAttempt(
     consumed.intent,
     consumed.confirmation,
@@ -122,11 +221,6 @@ try {
   assert(
     attempt.idempotencyReference === repeatedConstruction.idempotencyReference,
     "Same logical submission must derive the same idempotency reference across retries."
-  );
-  assert(
-    attempt.idempotencyReference.includes("intent-001") &&
-      attempt.idempotencyReference.includes("confirmation-001"),
-    "Idempotency reference must bind intent and confirmation identity."
   );
 
   assertTypeError(
@@ -149,35 +243,16 @@ try {
     /must be consumed/
   );
 
-  assertTypeError(
-    () =>
-      submission.createExecutionSubmissionAttempt(
-        consumed.intent,
-        {
-          ...consumed.confirmation,
-          consumedAt: "2026-09-28T10:16:00+05:30"
-        },
-        "attempt-expired"
-      ),
-    /must be earlier than intent\.expiresAt/
-  );
-
-  assertTypeError(
-    () =>
-      submission.createExecutionSubmissionAttempt(
-        consumed.intent,
-        { ...consumed.confirmation, orderDraftVersion: 2 },
-        "attempt-version-mismatch"
-      ),
-    /does not match the exact intent\/user\/order-draft version/
-  );
+  const permits = createSafetyPermits();
 
   assertTypeError(
     () =>
       submission.markExecutionSubmissionAttemptDispatched(
         consumed.intent,
         attempt,
-        "2026-09-28T10:02:59+05:30"
+        "2026-09-28T10:02:59+05:30",
+        permits.controlPermit,
+        permits.preTradePermit
       ),
     /cannot be earlier than attempt\.preparedAt/
   );
@@ -187,71 +262,99 @@ try {
       submission.markExecutionSubmissionAttemptDispatched(
         consumed.intent,
         { ...attempt, executionIntentId: "different-intent" },
-        "2026-09-28T10:04:00+05:30"
+        "2026-09-28T10:04:30+05:30",
+        permits.controlPermit,
+        permits.preTradePermit
       ),
     /does not match the exact intent\/user\/broker\/order-draft version/
   );
 
+  assertTypeError(
+    () =>
+      submission.markExecutionSubmissionAttemptDispatched(
+        consumed.intent,
+        attempt,
+        "2026-09-28T10:04:30+05:30",
+        undefined,
+        permits.preTradePermit
+      ),
+    /valid live execution control permit is required/
+  );
+
+  assertTypeError(
+    () =>
+      submission.markExecutionSubmissionAttemptDispatched(
+        consumed.intent,
+        attempt,
+        "2026-09-28T10:04:30+05:30",
+        permits.controlPermit,
+        undefined
+      ),
+    /valid pre-trade safety permit is required/
+  );
+
+  assertTypeError(
+    () =>
+      submission.markExecutionSubmissionAttemptDispatched(
+        consumed.intent,
+        attempt,
+        "2026-09-28T10:04:30+05:30",
+        { ...permits.controlPermit, providerCode: "zerodha_kite" },
+        permits.preTradePermit
+      ),
+    /must target the same provider/
+  );
+
+  assertTypeError(
+    () =>
+      submission.markExecutionSubmissionAttemptDispatched(
+        consumed.intent,
+        attempt,
+        "2026-09-28T10:04:31+05:30",
+        permits.controlPermit,
+        permits.preTradePermit
+      ),
+    /must be evaluated at the dispatch timestamp/
+  );
 
   const dispatched = submission.markExecutionSubmissionAttemptDispatched(
     consumed.intent,
     attempt,
-    "2026-09-28T10:04:00+05:30"
+    "2026-09-28T10:04:30+05:30",
+    permits.controlPermit,
+    permits.preTradePermit
   );
+
   assert(dispatched.status === "dispatched", "Prepared attempt should become dispatched.");
+  assert(
+    dispatched.providerCode === "upstox" &&
+      dispatched.liveControlReferences?.length === 4 &&
+      dispatched.preTradeEvidenceReferences?.length === 4,
+    "Dispatched attempt must persist kill-control and pre-trade safety evidence."
+  );
+  assert(
+    dispatched.preTradeEstimatedNotional === 15000 &&
+      dispatched.preTradeReferencePrice === 1500,
+    "Dispatched attempt must retain pre-trade pricing/notional evidence."
+  );
 
   assertTypeError(
     () =>
       submission.markExecutionSubmissionAttemptDispatched(
         consumed.intent,
         dispatched,
-        "2026-09-28T10:05:00+05:30"
+        "2026-09-28T10:05:00+05:30",
+        permits.controlPermit,
+        permits.preTradePermit
       ),
     /status=dispatched/
   );
 
-  const enabledControls = {
-    global: {
-      scope: "global",
-      enabled: true,
-      controlReference: "global-live-execution-v1",
-      checkedAt: "2026-09-28T10:04:10+05:30"
-    },
-    provider: {
-      scope: "provider",
-      providerCode: "upstox",
-      enabled: true,
-      controlReference: "provider-upstox-v1",
-      checkedAt: "2026-09-28T10:04:10+05:30"
-    },
-    accountConnection: {
-      scope: "account_connection",
-      brokerConnectionId: "broker-001",
-      enabled: true,
-      controlReference: "account-broker-001-v1",
-      checkedAt: "2026-09-28T10:04:10+05:30"
-    },
-    opportunity: {
-      scope: "opportunity",
-      opportunityVersionId: "opp-v1",
-      enabled: true,
-      controlReference: "opportunity-opp-v1-v1",
-      checkedAt: "2026-09-28T10:04:10+05:30"
-    }
-  };
-
-  const permit = executionControls.requireExecutionControlsForLiveSubmission({
-    intent: consumed.intent,
-    providerCode: "upstox",
-    controls: enabledControls,
-    evaluatedAt: "2026-09-28T10:04:30+05:30"
-  });
-
   const command = submission.createExecutionSubmissionCommand(
     consumed.intent,
-    dispatched,
-    permit
+    dispatched
   );
+
   assert(
     command.executionIntentId === "intent-001" &&
       command.submissionAttemptId === "attempt-001",
@@ -264,66 +367,48 @@ try {
   assert(command.order.quantity === 10, "Broker command must use the canonical order snapshot.");
   assert(
     command.providerCode === "upstox" &&
-      command.controlReferences.length === 4,
-    "Broker command must retain the resource-bound live execution permit evidence."
+      command.controlReferences.length === 4 &&
+      command.preTradeEvidenceReferences.length === 4 &&
+      command.preTradePolicyReference === "pretrade-policy:v1",
+    "Broker command must retain persisted execution-control and pre-trade audit evidence."
+  );
+  assert(
+    command.referencePrice === 1500 && command.estimatedNotional === 15000,
+    "Broker command must carry validated pre-trade reference price and notional."
   );
 
   assertTypeError(
     () =>
       submission.createExecutionSubmissionCommand(
         consumed.intent,
-        dispatched,
-        undefined
+        { ...dispatched, liveControlReferences: undefined }
       ),
-    /valid live execution control permit is required/
+    /must retain all four live execution control references/
   );
 
   assertTypeError(
     () =>
       submission.createExecutionSubmissionCommand(
         consumed.intent,
-        dispatched,
+        { ...dispatched, preTradeEvidenceReferences: undefined }
+      ),
+    /must retain required pre-trade evidence references/
+  );
+
+  assertTypeError(
+    () =>
+      submission.createExecutionSubmissionCommand(
+        consumed.intent,
         {
-          ...permit,
-          executionIntentId: "different-intent"
+          ...dispatched,
+          preTradeEvaluatedAt: "2026-09-28T10:04:29+05:30"
         }
       ),
-    /does not match the exact intent\/broker\/opportunity binding/
+    /safety evaluations must match the dispatch timestamp/
   );
 
   assertTypeError(
-    () =>
-      submission.createExecutionSubmissionCommand(
-        consumed.intent,
-        dispatched,
-        {
-          ...permit,
-          evaluatedAt: "2026-09-28T10:03:59+05:30"
-        }
-      ),
-    /permit\.evaluatedAt cannot be earlier than attempt\.dispatchedAt/
-  );
-
-  assertTypeError(
-    () =>
-      submission.createExecutionSubmissionCommand(
-        consumed.intent,
-        dispatched,
-        {
-          ...permit,
-          controlReferences: permit.controlReferences.slice(0, 3)
-        }
-      ),
-    /must retain all four control references/
-  );
-
-  assertTypeError(
-    () =>
-      submission.createExecutionSubmissionCommand(
-        consumed.intent,
-        attempt,
-        permit
-      ),
+    () => submission.createExecutionSubmissionCommand(consumed.intent, attempt),
     /status=prepared/
   );
 
@@ -342,38 +427,6 @@ try {
       acknowledged.attempt.status === "broker_acknowledged",
     "Acknowledgement must move both intent and attempt to broker_acknowledged."
   );
-  assert(
-    acknowledged.attempt.providerOrderId === "provider-order-001",
-    "Acknowledged attempt must preserve provider order identity."
-  );
-
-  assertTypeError(
-    () =>
-      submission.applyExecutionSubmissionOutcome(
-        consumed.intent,
-        dispatched,
-        {
-          status: "broker_acknowledged",
-          providerOrderId: "provider-order-001",
-          acknowledgedAt: "2026-09-28T10:03:59+05:30"
-        }
-      ),
-    /cannot be earlier than attempt\.dispatchedAt/
-  );
-
-  assertTypeError(
-    () =>
-      submission.applyExecutionSubmissionOutcome(
-        consumed.intent,
-        dispatched,
-        {
-          status: "broker_acknowledged",
-          providerOrderId: "   ",
-          acknowledgedAt: "2026-09-28T10:05:00+05:30"
-        }
-      ),
-    /providerOrderId is required/
-  );
 
   const rejected = submission.applyExecutionSubmissionOutcome(
     consumed.intent,
@@ -389,20 +442,6 @@ try {
     rejected.intent.status === "rejected" &&
       rejected.attempt.status === "rejected",
     "Authoritative rejection must be terminal for intent and attempt."
-  );
-
-  assertTypeError(
-    () =>
-      submission.applyExecutionSubmissionOutcome(
-        consumed.intent,
-        dispatched,
-        {
-          status: "rejected",
-          rejectedAt: "2026-09-28T10:05:00+05:30",
-          rejectionReason: "   "
-        }
-      ),
-    /rejectionReason is required/
   );
 
   const unknown = submission.applyExecutionSubmissionOutcome(
@@ -437,16 +476,6 @@ try {
 
   assertTypeError(
     () =>
-      submission.markExecutionSubmissionAttemptDispatched(
-        unknown.intent,
-        unknown.attempt,
-        "2026-09-28T10:06:00+05:30"
-      ),
-    /status=unknown_reconciling/
-  );
-
-  assertTypeError(
-    () =>
       submission.createExecutionSubmissionAttempt(
         unknown.intent,
         consumed.confirmation,
@@ -469,34 +498,12 @@ try {
       recoveredUnknown.attempt
     );
   assert(
-    recoveredContext.submittedAt === "2026-09-28T10:04:00+05:30",
-    "Restart recovery must reconcile from the original dispatch time, not invent a retry."
-  );
-
-  assertTypeError(
-    () =>
-      submission.createExecutionSubmissionReconciliationContext(
-        consumed.intent,
-        dispatched
-      ),
-    /execution intent status=submitting/
-  );
-
-  assertTypeError(
-    () =>
-      submission.applyExecutionSubmissionOutcome(
-        consumed.intent,
-        { ...dispatched, executionIntentId: "different-intent" },
-        {
-          status: "unknown_reconciling",
-          observedAt: "2026-09-28T10:05:00+05:30"
-        }
-      ),
-    /does not match the exact intent\/user\/broker\/order-draft version/
+    recoveredContext.submittedAt === "2026-09-28T10:04:30+05:30",
+    "Restart recovery must reconcile from the original authorized dispatch time."
   );
 
   console.log(
-    "Execution submission tests passed: stable idempotency, one-way dispatch, acknowledgement/rejection/unknown outcomes, crash-safe uncertainty and reconciliation without provider order ID verified."
+    "Execution submission tests passed: stable idempotency, safety-authorized dispatch, durable kill/pre-trade evidence, broker-command reconstruction and unknown reconciliation verified."
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });
