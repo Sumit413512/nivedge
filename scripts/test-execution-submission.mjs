@@ -161,6 +161,7 @@ try {
         brokerCode: "upstox",
         status: "active",
         capabilities: ["order_place", "market_quotes", "margin_estimate"],
+        lastSuccessfulSyncAt: "2026-09-28T10:04:20+05:30",
         requiresReauthorization: false
       },
       providerCode: "upstox",
@@ -188,6 +189,7 @@ try {
       },
       policy: {
         policyReference: "pretrade-policy:v1",
+        maxBrokerConnectionSyncAgeSeconds: 30,
         maxMarketReferenceAgeSeconds: 30,
         maxMarginEvidenceAgeSeconds: 30,
         maxQuantity: 1000,
@@ -322,6 +324,38 @@ try {
       submission.markExecutionSubmissionAttemptDispatched(
         consumed.intent,
         attempt,
+        "2026-09-28T10:04:30+05:30",
+        permits.controlPermit,
+        {
+          ...permits.preTradePermit,
+          brokerConnectionLastSuccessfulSyncAt:
+            "2026-09-28T10:03:59+05:30"
+        }
+      ),
+    /broker connection sync evidence is stale at dispatch/
+  );
+
+  assertTypeError(
+    () =>
+      submission.markExecutionSubmissionAttemptDispatched(
+        consumed.intent,
+        attempt,
+        "2026-09-28T10:04:30+05:30",
+        permits.controlPermit,
+        {
+          ...permits.preTradePermit,
+          brokerConnectionLastSuccessfulSyncAt:
+            "2026-09-28T10:04:31+05:30"
+        }
+      ),
+    /cannot be later than dispatchedAt/
+  );
+
+  assertTypeError(
+    () =>
+      submission.markExecutionSubmissionAttemptDispatched(
+        consumed.intent,
+        attempt,
         consumed.intent.expiresAt,
         {
           ...permits.controlPermit,
@@ -352,8 +386,11 @@ try {
   );
   assert(
     dispatched.preTradeEstimatedNotional === 15000 &&
-      dispatched.preTradeReferencePrice === 1500,
-    "Dispatched attempt must retain pre-trade pricing/notional evidence."
+      dispatched.preTradeReferencePrice === 1500 &&
+      dispatched.preTradeBrokerConnectionLastSuccessfulSyncAt ===
+        "2026-09-28T10:04:20+05:30" &&
+      dispatched.preTradeMaxBrokerConnectionSyncAgeSeconds === 30,
+    "Dispatched attempt must retain pre-trade pricing/notional and broker-sync freshness evidence."
   );
 
   assertTypeError(
@@ -391,8 +428,12 @@ try {
     "Broker command must retain persisted execution-control and pre-trade audit evidence."
   );
   assert(
-    command.referencePrice === 1500 && command.estimatedNotional === 15000,
-    "Broker command must carry validated pre-trade reference price and notional."
+    command.referencePrice === 1500 &&
+      command.estimatedNotional === 15000 &&
+      command.brokerConnectionLastSuccessfulSyncAt ===
+        "2026-09-28T10:04:20+05:30" &&
+      command.maxBrokerConnectionSyncAgeSeconds === 30,
+    "Broker command must carry validated pre-trade reference price, notional and broker-sync freshness evidence."
   );
 
   assertTypeError(
@@ -423,6 +464,19 @@ try {
         }
       ),
     /safety evaluations must match the dispatch timestamp/
+  );
+
+  assertTypeError(
+    () =>
+      submission.createExecutionSubmissionCommand(
+        consumed.intent,
+        {
+          ...dispatched,
+          preTradeBrokerConnectionLastSuccessfulSyncAt:
+            "2026-09-28T10:03:59+05:30"
+        }
+      ),
+    /broker sync evidence is stale for its recorded pre-trade policy/
   );
 
   assertTypeError(
@@ -535,7 +589,7 @@ try {
   );
 
   console.log(
-    "Execution submission tests passed: stable idempotency, unexpired safety-authorized dispatch, durable kill/pre-trade evidence, broker-command reconstruction and unknown reconciliation verified."
+    "Execution submission tests passed: stable idempotency, unexpired safety-authorized dispatch, durable broker-sync/kill/pre-trade evidence, broker-command reconstruction and unknown reconciliation verified."
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });

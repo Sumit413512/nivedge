@@ -134,6 +134,7 @@ try {
         brokerCode: "upstox",
         status: "active",
         capabilities: ["order_place", "market_quotes", "margin_estimate"],
+        lastSuccessfulSyncAt: "2026-09-28T10:03:50+05:30",
         requiresReauthorization: false
       },
       providerCode: "upstox",
@@ -161,6 +162,7 @@ try {
       },
       policy: {
         policyReference: "pretrade-policy:v1",
+        maxBrokerConnectionSyncAgeSeconds: 30,
         maxMarketReferenceAgeSeconds: 30,
         maxMarginEvidenceAgeSeconds: 30,
         maxQuantity: 1000,

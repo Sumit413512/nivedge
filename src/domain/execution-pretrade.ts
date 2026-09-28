@@ -52,6 +52,7 @@ export interface RiskAcknowledgementEvidence {
 
 export interface PreTradeSafetyPolicy {
   readonly policyReference: string;
+  readonly maxBrokerConnectionSyncAgeSeconds: number;
   readonly maxMarketReferenceAgeSeconds: number;
   readonly maxMarginEvidenceAgeSeconds: number;
   readonly maxQuantity: number;
@@ -82,6 +83,8 @@ export const preTradeBlockCodes = [
   "opportunity_expired",
   "broker_not_active",
   "broker_reauthorization_required",
+  "broker_connection_sync_missing",
+  "broker_connection_sync_stale",
   "order_place_capability_missing",
   "market_state_not_allowed",
   "market_reference_stale",
@@ -112,6 +115,8 @@ export type PreTradeSafetyEvaluation =
       readonly orderDraftVersion: number;
       readonly evaluatedAt: string;
       readonly policyReference: string;
+      readonly brokerConnectionLastSuccessfulSyncAt: string;
+      readonly maxBrokerConnectionSyncAgeSeconds: number;
       readonly referencePrice: number;
       readonly estimatedNotional: number;
       readonly maxObservedOrderPriceDeviationBps: number;
@@ -249,6 +254,7 @@ function validatePolicy(
   policy: PreTradeSafetyPolicy
 ): {
   readonly policyReference: string;
+  readonly maxBrokerConnectionSyncAgeSeconds: number;
   readonly maxMarketReferenceAgeSeconds: number;
   readonly maxMarginEvidenceAgeSeconds: number;
   readonly maxQuantity: number;
@@ -268,6 +274,10 @@ function validatePolicy(
     policyReference: requireNonEmptyText(
       policy.policyReference,
       "policy.policyReference"
+    ),
+    maxBrokerConnectionSyncAgeSeconds: requireNonNegativeSafeInteger(
+      policy.maxBrokerConnectionSyncAgeSeconds,
+      "policy.maxBrokerConnectionSyncAgeSeconds"
     ),
     maxMarketReferenceAgeSeconds: requireNonNegativeSafeInteger(
       policy.maxMarketReferenceAgeSeconds,
@@ -540,6 +550,35 @@ export function evaluatePreTradeSafety(
     );
   }
 
+  let brokerConnectionLastSuccessfulSyncAt: string | undefined;
+  if (input.brokerConnection.lastSuccessfulSyncAt === undefined) {
+    appendBlocker(
+      blockers,
+      "broker_connection_sync_missing",
+      "Broker connection is missing recent successful sync evidence."
+    );
+  } else {
+    brokerConnectionLastSuccessfulSyncAt = requireNotFuture(
+      input.brokerConnection.lastSuccessfulSyncAt,
+      evaluatedAt,
+      "brokerConnection.lastSuccessfulSyncAt"
+    );
+
+    if (
+      ageSeconds(
+        brokerConnectionLastSuccessfulSyncAt,
+        evaluatedAt,
+        "brokerConnection.lastSuccessfulSyncAt"
+      ) > policy.maxBrokerConnectionSyncAgeSeconds
+    ) {
+      appendBlocker(
+        blockers,
+        "broker_connection_sync_stale",
+        "Broker connection sync evidence is older than the active policy allows."
+      );
+    }
+  }
+
   if (!policy.allowedMarketStates.includes(input.marketReference.marketState)) {
     appendBlocker(
       blockers,
@@ -748,6 +787,9 @@ export function evaluatePreTradeSafety(
     ),
     evaluatedAt,
     policyReference: policy.policyReference,
+    brokerConnectionLastSuccessfulSyncAt: brokerConnectionLastSuccessfulSyncAt!,
+    maxBrokerConnectionSyncAgeSeconds:
+      policy.maxBrokerConnectionSyncAgeSeconds,
     referencePrice,
     estimatedNotional,
     maxObservedOrderPriceDeviationBps,

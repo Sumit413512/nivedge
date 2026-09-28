@@ -52,6 +52,8 @@ assert(submission.includes("PreTradeSafetyPermit"), "Dispatch must retain a pre-
 assert(submission.includes("liveControlReferences"), "Dispatched attempts must retain kill-control evidence.");
 assert(submission.includes("preTradePolicyReference"), "Dispatched attempts must retain pre-trade policy evidence.");
 assert(submission.includes("preTradeEvidenceReferences"), "Dispatched attempts must retain pre-trade source evidence.");
+assert(submission.includes("preTradeBrokerConnectionLastSuccessfulSyncAt"), "Dispatched attempts must retain broker connection sync freshness evidence.");
+assert(submission.includes("preTradeMaxBrokerConnectionSyncAgeSeconds"), "Dispatched attempts must retain the broker sync freshness policy bound.");
 assert(submission.includes("applyExecutionSubmissionOutcome"), "Submission outcomes must transition through the domain model.");
 assert(submission.includes("createExecutionSubmissionReconciliationContext"), "Ambiguous submissions must retain reconciliation context.");
 assert(submission.includes("applyExecutionSubmissionReconciliationOutcome"), "Reconciliation results must transition through the submission domain.");
@@ -67,7 +69,7 @@ assert(executionControls.includes("LiveExecutionDisabledError"), "Disabled execu
 assert(preTrade.includes("evaluatePreTradeSafety"), "Pre-trade policy must retain executable evaluation.");
 assert(preTrade.includes("requirePreTradeSafetyForLiveSubmission"), "Live submission must retain final pre-trade enforcement.");
 assert(preTrade.includes("PreTradeBlockedError"), "Unsafe pre-trade decisions must fail with a typed error.");
-for (const code of ["execution_intent_expired", "opportunity_expired", "order_place_capability_missing", "market_reference_stale", "quantity_limit_exceeded", "notional_limit_exceeded", "order_price_deviation_exceeded", "risk_acknowledgement_missing", "margin_evidence_missing", "insufficient_margin"]) {
+for (const code of ["execution_intent_expired", "opportunity_expired", "broker_connection_sync_missing", "broker_connection_sync_stale", "order_place_capability_missing", "market_reference_stale", "quantity_limit_exceeded", "notional_limit_exceeded", "order_price_deviation_exceeded", "risk_acknowledgement_missing", "margin_evidence_missing", "insufficient_margin"]) {
   assert(preTrade.includes(`"${code}"`), `Pre-trade policy is missing blocker code: ${code}`);
 }
 assert(execution.includes("Number.isSafeInteger(input.quantity)"), "Canonical order quantity must fail closed on unsafe or fractional values.");

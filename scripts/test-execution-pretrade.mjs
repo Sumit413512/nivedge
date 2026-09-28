@@ -143,6 +143,7 @@ try {
 
   const policy = {
     policyReference: "pretrade-policy:v1",
+    maxBrokerConnectionSyncAgeSeconds: 120,
     maxMarketReferenceAgeSeconds: 30,
     maxMarginEvidenceAgeSeconds: 30,
     maxQuantity: 1000,
@@ -258,6 +259,50 @@ try {
   assert(
     blockerCodes(intentExpired).includes("execution_intent_expired"),
     "Execution intent must be expired exactly at its expiresAt boundary."
+  );
+
+  const missingBrokerSync = evaluate({
+    brokerConnection: {
+      ...brokerConnection,
+      lastSuccessfulSyncAt: undefined
+    }
+  });
+  assert(
+    blockerCodes(missingBrokerSync).includes("broker_connection_sync_missing"),
+    "Missing broker sync evidence must block live execution."
+  );
+
+  const exactBrokerSyncCutoff = evaluate({
+    brokerConnection: {
+      ...brokerConnection,
+      lastSuccessfulSyncAt: "2026-09-28T10:03:00+05:30"
+    }
+  });
+  assert(
+    exactBrokerSyncCutoff.allowed === true,
+    "Broker sync evidence exactly at the configured max age should remain valid."
+  );
+
+  const staleBrokerSync = evaluate({
+    brokerConnection: {
+      ...brokerConnection,
+      lastSuccessfulSyncAt: "2026-09-28T10:02:59+05:30"
+    }
+  });
+  assert(
+    blockerCodes(staleBrokerSync).includes("broker_connection_sync_stale"),
+    "Broker sync evidence older than policy maximum must block."
+  );
+
+  assertTypeError(
+    () =>
+      evaluate({
+        brokerConnection: {
+          ...brokerConnection,
+          lastSuccessfulSyncAt: "2026-09-28T10:05:01+05:30"
+        }
+      }),
+    /brokerConnection\.lastSuccessfulSyncAt cannot be later than evaluatedAt/
   );
 
   const brokerDegraded = evaluate({
@@ -482,7 +527,7 @@ try {
   );
 
   console.log(
-    "Pre-trade safety tests passed: intent/opportunity expiry, broker capability, quote/market state, quantity/notional/price tolerance, risk acknowledgement, margin evidence and exact resource binding verified."
+    "Pre-trade safety tests passed: intent/opportunity expiry, broker status/sync freshness/capability, quote/market state, quantity/notional/price tolerance, risk acknowledgement, margin evidence and exact resource binding verified."
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });
