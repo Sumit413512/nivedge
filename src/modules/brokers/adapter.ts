@@ -1,5 +1,9 @@
 import type { BrokerCapability, BrokerConnectionStatus } from "@/domain/broker";
-import type { CanonicalOrderDraft, ExecutionIntentStatus } from "@/domain/execution";
+import type {
+  ExecutionSubmissionCommand,
+  ExecutionSubmissionOutcome,
+  ExecutionSubmissionReconciliationContext
+} from "@/domain/execution-submission";
 import type { BrokerProviderCode } from "./provider-policy";
 
 export interface BrokerAuthorizationStart {
@@ -30,40 +34,17 @@ export interface BrokerTradeEvidenceRecord {
   rawPayloadReference: string;
 }
 
-export interface BrokerSubmissionCommand {
-  executionIntentId: string;
-  submissionAttemptId: string;
-  idempotencyReference: string;
-  order: CanonicalOrderDraft;
-}
+export type BrokerSubmissionCommand = ExecutionSubmissionCommand;
 
 /**
- * Submission acknowledgment is never fill evidence. Ambiguous transport/provider
- * outcomes return unknown_reconciling and must be reconciled before any retry.
+ * Normalized submission outcomes are domain-owned. Acknowledgement is not fill
+ * evidence; authoritative rejection is terminal; ambiguity must reconcile
+ * before any retry.
  */
-export type BrokerSubmissionReceipt =
-  | {
-      status: Extract<ExecutionIntentStatus, "broker_acknowledged">;
-      providerOrderId: string;
-      providerRequestId?: string;
-      acknowledgedAt: string;
-    }
-  | {
-      status: Extract<ExecutionIntentStatus, "unknown_reconciling">;
-      providerOrderId?: string;
-      providerRequestId?: string;
-      observedAt: string;
-    };
+export type BrokerSubmissionReceipt = ExecutionSubmissionOutcome;
 
-export interface BrokerReconciliationRequest {
-  executionIntentId: string;
-  submissionAttemptId: string;
-  idempotencyReference: string;
-  order: CanonicalOrderDraft;
-  submittedAt: string;
-  providerOrderId?: string;
-  providerRequestId?: string;
-}
+export type BrokerReconciliationRequest =
+  ExecutionSubmissionReconciliationContext;
 
 export type BrokerReconciliationResult =
   | {
@@ -99,6 +80,12 @@ export interface BrokerEvidenceAdapter {
 /** Optional execution surface, instantiated only for approved/provider-capable integrations. */
 export interface BrokerExecutionAdapter {
   readonly providerCode: BrokerProviderCode;
-  submitOrder(connectionId: string, command: BrokerSubmissionCommand): Promise<BrokerSubmissionReceipt>;
-  reconcileSubmission(connectionId: string, request: BrokerReconciliationRequest): Promise<BrokerReconciliationResult>;
+  submitOrder(
+    connectionId: string,
+    command: BrokerSubmissionCommand
+  ): Promise<BrokerSubmissionReceipt>;
+  reconcileSubmission(
+    connectionId: string,
+    request: BrokerReconciliationRequest
+  ): Promise<BrokerReconciliationResult>;
 }

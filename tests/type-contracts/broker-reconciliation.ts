@@ -24,6 +24,13 @@ const acknowledged: BrokerSubmissionReceipt = {
   acknowledgedAt: "2026-09-27T10:00:00.000Z"
 };
 
+const rejectedWithoutProviderOrderId: BrokerSubmissionReceipt = {
+  status: "rejected",
+  providerRequestId: "provider-request-rejected",
+  rejectedAt: "2026-09-27T10:00:03.000Z",
+  rejectionReason: "Provider rejected order"
+};
+
 const ambiguousWithoutProviderOrderId: BrokerSubmissionReceipt = {
   status: "unknown_reconciling",
   providerRequestId: "provider-request-timeout",
@@ -34,6 +41,12 @@ const ambiguousWithoutProviderOrderId: BrokerSubmissionReceipt = {
 const invalidAcknowledgedReceipt: BrokerSubmissionReceipt = {
   status: "broker_acknowledged",
   acknowledgedAt: "2026-09-27T10:00:00.000Z"
+};
+
+// @ts-expect-error rejected receipts must carry an authoritative rejection reason.
+const invalidRejectedReceipt: BrokerSubmissionReceipt = {
+  status: "rejected",
+  rejectedAt: "2026-09-27T10:00:03.000Z"
 };
 
 // @ts-expect-error unknown_reconciling must carry the observation time for the uncertain outcome.
@@ -63,8 +76,10 @@ const conflict: BrokerReconciliationResult = {
 
 void [
   acknowledged,
+  rejectedWithoutProviderOrderId,
   ambiguousWithoutProviderOrderId,
   invalidAcknowledgedReceipt,
+  invalidRejectedReceipt,
   invalidUnknownReceipt,
   reconciliationWithoutProviderOrderId,
   stillUnknown,
