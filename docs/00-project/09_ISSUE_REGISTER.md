@@ -1,6 +1,6 @@
 # Nivedge Issue Register
 
-Last updated: 2026-09-27
+Last updated: 2026-09-28
 
 | ID | GitHub issue | Severity | State | Summary |
 |---|---:|---:|---|---|
@@ -62,7 +62,7 @@ Last updated: 2026-09-27
 - Canonical site-origin checkpoint `75271dd7a7a8a3ac764537ed0fd56dcff6a635e4` passed main CI #105 and Vercel Git deployment status.
 - Living security-policy checkpoint `1ccb0d0a458e4fdf192d174a3e0e75a22773600b` passed main CI #107 and Vercel Git deployment status.
 - Executable AAL2/TOTP step-up boundary-test checkpoint `d1c56ddcb62db123c4d5bf561e65d5200af2776e` passed main CI #109 and Vercel Git deployment status.
-- Broker missing-provider-order-ID reconciliation checkpoint `43a07d815f519a315a8eae5c7d2ab182e91d2a6c` passed main CI #111 and Vercel Git deployment status.
+- Broker missing-provider-order-ID reconciliation checkpoint `43a07d815f519a315a8eae5c7d2ab182e91d2a6c` passed main CI #111 and Vercel Git deployment status.\n- Paper Follow runtime-validation checkpoint `03dbbcd34e096bd824b60a063801b9627e98e6fb` passed main CI #116, including executable non-finite-number and malformed-timestamp rejection tests, and Vercel Git deployment status.
 
 ## Gmail operations evidence
 - `Nivedge` Gmail label exists and contains the matching project notification found during audit.
