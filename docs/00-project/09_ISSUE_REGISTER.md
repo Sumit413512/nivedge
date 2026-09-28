@@ -71,6 +71,7 @@ Last updated: 2026-09-28
 - Live-execution kill-control checkpoint `15d02b9763ecf642e84d1a75c86554962aedec9b` passed main CI #137, including global/provider/account/opportunity disable behavior, exact resource binding and broker-command permit enforcement, and Vercel Git deployment status.
 - Pre-trade safety checkpoint `219d89fe4a5abe32adaf1c80c11e6a862f218aa2` passed main CI #141, including opportunity/broker/market/risk/margin policy behavior plus durable safety-authorized dispatch and reconciliation-proof retention. Vercel did not deploy this commit because the project hit its build-rate limit (`retry in 24 hours`); this is an external platform limit, not a failed Next.js build/runtime smoke check.
 - Execution-intent expiry checkpoint `bf14f567ee3e260d66f4767f46c5eab75c7f99b7` passed main CI #145, including exact-cutoff expiry blocking, malformed intent-window rejection, no post-expiry durable dispatch and broker-command reconstruction rejection for forged/persisted post-expiry dispatch evidence. Vercel remained build-rate limited.
+- Broker-connection freshness checkpoint `52a4c7b971d6dd42a1499934b66bedd1facaddb2` passed main CI #150, including missing/stale/future-dated sync evidence behavior, exact freshness cutoff, durable sync-proof retention and stale-proof rejection during broker-command reconstruction. Vercel remained build-rate limited.
 
 ## Gmail operations evidence
 - `Nivedge` Gmail label exists and contains the matching project notification found during audit.
