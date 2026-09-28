@@ -4,9 +4,18 @@
 A live order is created only from an authenticated trader's explicit confirmation of a reviewed execution ticket. Expert actions cannot directly create live execution requests.
 
 ## State model
-`draft_intent -> review_ready -> confirmed -> submitting -> acknowledged/open|partial|filled|rejected|cancelled|unknown_reconciling`.
+`draft -> awaiting_confirmation -> confirmed -> submitting -> broker_acknowledged|partially_filled|filled|rejected|cancelled|unknown_reconciling`.
 
 `unknown_reconciling` is an authoritative product state, not an error placeholder.
+
+## Review and confirmation lifecycle
+- A new execution intent starts at `draft` with `orderDraftVersion = 1`.
+- Preparing review revalidates the canonical order and moves only `draft -> awaiting_confirmation`.
+- Editing quantity/order type/price/trigger while in `draft` or `awaiting_confirmation` returns the intent to `draft` and increments `orderDraftVersion`.
+- Confirmation is valid only for the same authenticated user and the exact reviewed `orderDraftVersion`, before the intent expiry boundary.
+- Confirmation is single-use: consumption binds the same intent/user/version and moves `confirmed -> submitting`; a second consumption is invalid.
+- Pure domain functions do not invent current time, authorize a user, satisfy TOTP/AAL2, or submit to a broker. Those controls remain server-side prerequisites.
+- Persistence must commit the consumed confirmation, intent `submitting` transition and durable submission-attempt identity atomically before external broker submission.
 
 ## Confirmation snapshot
 At confirmation persist an immutable snapshot/reference containing:
