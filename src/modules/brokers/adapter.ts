@@ -2,7 +2,8 @@ import type { BrokerCapability, BrokerConnectionStatus } from "@/domain/broker";
 import type {
   ExecutionSubmissionCommand,
   ExecutionSubmissionOutcome,
-  ExecutionSubmissionReconciliationContext
+  ExecutionSubmissionReconciliationContext,
+  ExecutionSubmissionReconciliationOutcome
 } from "@/domain/execution-submission";
 import type { BrokerProviderCode } from "./provider-policy";
 
@@ -46,22 +47,20 @@ export type BrokerSubmissionReceipt = ExecutionSubmissionOutcome;
 export type BrokerReconciliationRequest =
   ExecutionSubmissionReconciliationContext;
 
+type MatchedReconciliationOutcome = Extract<
+  ExecutionSubmissionReconciliationOutcome,
+  { resolution: "matched" }
+>;
+
 export type BrokerReconciliationResult =
-  | {
-      resolution: "matched";
-      checkedAt: string;
+  | (MatchedReconciliationOutcome & {
       order: BrokerOrderEvidenceRecord;
       trades: readonly BrokerTradeEvidenceRecord[];
-    }
-  | {
-      resolution: "still_unknown";
-      checkedAt: string;
-    }
-  | {
-      resolution: "conflict";
-      checkedAt: string;
-      candidateProviderOrderIds: readonly string[];
-    };
+    })
+  | Extract<
+      ExecutionSubmissionReconciliationOutcome,
+      { resolution: "still_unknown" | "conflict" }
+    >;
 
 export interface BrokerConnectionAdapter {
   readonly providerCode: BrokerProviderCode;
