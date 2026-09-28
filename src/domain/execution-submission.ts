@@ -398,6 +398,13 @@ export function createExecutionSubmissionCommand(
     );
   }
 
+  requireAtOrAfter(
+    permit.evaluatedAt,
+    attempt.dispatchedAt,
+    "permit.evaluatedAt",
+    "attempt.dispatchedAt"
+  );
+
   if (!Array.isArray(permit.controlReferences) || permit.controlReferences.length !== 4) {
     throw new TypeError(
       "Live execution control permit must retain all four control references."
