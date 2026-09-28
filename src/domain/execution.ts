@@ -395,7 +395,13 @@ export function consumeExecutionConfirmationForSubmission(
     );
   }
 
-  const normalizedConfirmedAt = requireIso8601Timestamp(
+  requireNonEmptyText(confirmation.id, "confirmation.id");
+  requireNonEmptyText(
+    confirmation.confirmationNonceHash,
+    "confirmationNonceHash"
+  );
+  const normalizedConfirmedAt = requireIntentActiveAt(
+    intent,
     confirmation.confirmedAt,
     "confirmation.confirmedAt"
   );
