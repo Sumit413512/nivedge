@@ -1,0 +1,58 @@
+import { readFileSync } from "node:fs";
+
+function read(path) {
+  return readFileSync(path, "utf8");
+}
+
+function assert(condition, message) {
+  if (!condition) {
+    console.error(message);
+    process.exit(1);
+  }
+}
+
+const config = JSON.parse(read("wrangler.jsonc"));
+const pkg = JSON.parse(read("package.json"));
+const workflow = read(".github/workflows/cloudflare-preview.yml");
+const gitignore = read(".gitignore");
+
+assert(config.name === "nivedge", "Cloudflare Worker name must remain nivedge.");
+assert(config.main === ".open-next/worker.js", "Cloudflare Worker entry must remain the OpenNext worker.");
+assert(config.compatibility_date === "2026-09-28", "Cloudflare compatibility date must remain explicit and reviewed.");
+assert(Array.isArray(config.compatibility_flags) && config.compatibility_flags.includes("nodejs_compat"), "Cloudflare deployment must retain nodejs_compat.");
+assert(config.workers_dev === true, "Cloudflare workers.dev access must remain explicit.");
+assert(config.preview_urls === true, "Cloudflare Preview URLs must remain explicitly enabled.");
+assert(config.assets?.directory === ".open-next/assets", "Cloudflare assets directory must remain .open-next/assets.");
+assert(config.assets?.binding === "ASSETS", "Cloudflare assets binding must remain ASSETS.");
+assert(config.observability?.enabled === true, "Cloudflare Worker observability must remain enabled.");
+assert(config.previews && typeof config.previews === "object", "Cloudflare previews configuration must remain explicit.");
+
+assert(
+  pkg.scripts["cloudflare:build"] ===
+    "npx --yes --package=@opennextjs/cloudflare@1.20.6 opennextjs-cloudflare build",
+  "Cloudflare OpenNext build must remain exactly pinned."
+);
+assert(
+  pkg.scripts["cloudflare:preview"] ===
+    "npm run cloudflare:build && npx --yes --package=wrangler@4.142.0 wrangler preview",
+  "Cloudflare Preview command must remain exactly pinned."
+);
+
+for (const required of [
+  "github.event.pull_request.head.repo.full_name == github.repository",
+  "CLOUDFLARE_API_TOKEN",
+  "CLOUDFLARE_ACCOUNT_ID",
+  "npm run cloudflare:build",
+  "wrangler preview",
+  "/healthz",
+  "pull-requests: write"
+]) {
+  assert(workflow.includes(required), `Cloudflare Preview workflow missing: ${required}`);
+}
+
+assert(!workflow.includes("client_secret"), "Cloudflare workflow must never contain application client secrets.");
+assert(!workflow.includes("access_token:"), "Cloudflare workflow must never commit access tokens.");
+assert(gitignore.includes(".open-next/"), "OpenNext build output must stay ignored.");
+assert(gitignore.includes(".wrangler/"), "Wrangler local state must stay ignored.");
+
+console.log("Cloudflare deployment checks passed: pinned OpenNext/Wrangler preview build, explicit Worker runtime settings, same-repo secret boundary and health probe are intact.");
