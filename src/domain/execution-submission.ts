@@ -38,6 +38,9 @@ export interface ExecutionSubmissionAttempt {
   readonly providerOrderId?: string;
   readonly providerRequestId?: string;
   readonly rejectionReason?: string;
+  readonly lastReconciledAt?: string;
+  readonly lastConflictReason?: string;
+  readonly lastConflictCandidateProviderOrderIds?: readonly string[];
 }
 
 export type ExecutionSubmissionOutcome =
@@ -82,6 +85,43 @@ export interface ExecutionSubmissionReconciliationContext {
   readonly providerOrderId?: string;
   readonly providerRequestId?: string;
 }
+
+export type ReconciledExecutionStatus = Extract<
+  ExecutionIntentStatus,
+  "broker_acknowledged" | "partially_filled" | "filled" | "rejected" | "cancelled"
+>;
+
+type NonRejectedReconciledExecutionStatus = Exclude<
+  ReconciledExecutionStatus,
+  "rejected"
+>;
+
+export type ExecutionSubmissionReconciliationOutcome =
+  | {
+      readonly resolution: "matched";
+      readonly checkedAt: string;
+      readonly providerOrderId: string;
+      readonly providerRequestId?: string;
+      readonly normalizedStatus: NonRejectedReconciledExecutionStatus;
+    }
+  | {
+      readonly resolution: "matched";
+      readonly checkedAt: string;
+      readonly providerOrderId: string;
+      readonly providerRequestId?: string;
+      readonly normalizedStatus: Extract<ReconciledExecutionStatus, "rejected">;
+      readonly rejectionReason: string;
+    }
+  | {
+      readonly resolution: "still_unknown";
+      readonly checkedAt: string;
+    }
+  | {
+      readonly resolution: "conflict";
+      readonly checkedAt: string;
+      readonly conflictReason: string;
+      readonly candidateProviderOrderIds: readonly string[];
+    };
 
 function requirePositiveVersion(value: number, name: string): number {
   if (!Number.isSafeInteger(value) || value <= 0) {
@@ -521,4 +561,188 @@ export function createExecutionSubmissionReconciliationContext(
           )
         })
   };
+}
+
+
+function requireReconciliationCheckedAt(
+  attempt: ExecutionSubmissionAttempt,
+  checkedAt: string
+): string {
+  const lowerBound =
+    attempt.lastReconciledAt ??
+    attempt.outcomeObservedAt ??
+    attempt.dispatchedAt;
+
+  if (lowerBound === undefined) {
+    throw new TypeError(
+      "An unknown submission attempt must retain dispatch/outcome timing evidence."
+    );
+  }
+
+  return requireAtOrAfter(
+    checkedAt,
+    lowerBound,
+    "checkedAt",
+    attempt.lastReconciledAt === undefined
+      ? attempt.outcomeObservedAt === undefined
+        ? "attempt.dispatchedAt"
+        : "attempt.outcomeObservedAt"
+      : "attempt.lastReconciledAt"
+  );
+}
+
+function requireProviderIdentityConsistency(
+  existing: string | undefined,
+  next: string | undefined,
+  name: string
+): string | undefined {
+  const normalizedExisting = requireOptionalText(existing, `attempt.${name}`);
+  const normalizedNext = requireOptionalText(next, name);
+
+  if (
+    normalizedExisting !== undefined &&
+    normalizedNext !== undefined &&
+    normalizedExisting !== normalizedNext
+  ) {
+    throw new TypeError(
+      `${name} conflicts with provider identity already recorded on the submission attempt.`
+    );
+  }
+
+  return normalizedNext ?? normalizedExisting;
+}
+
+function normalizeConflictCandidateProviderOrderIds(
+  values: readonly string[]
+): readonly string[] {
+  if (!Array.isArray(values) || values.length === 0) {
+    throw new TypeError(
+      "candidateProviderOrderIds must contain at least one provider order ID."
+    );
+  }
+
+  const normalized = values.map((value, index) =>
+    requireNonEmptyText(value, `candidateProviderOrderIds[${index}]`)
+  );
+
+  return [...new Set(normalized)];
+}
+
+/**
+ * Applies a reconciliation result only while both the intent and durable
+ * submission attempt remain unknown. still_unknown/conflict never re-open
+ * submission; matched resolves to an explicit normalized broker state.
+ */
+export function applyExecutionSubmissionReconciliationOutcome(
+  intent: ExecutionIntent,
+  attempt: ExecutionSubmissionAttempt,
+  outcome: ExecutionSubmissionReconciliationOutcome
+): ExecutionSubmissionOutcomeResult {
+  if (intent.status !== "unknown_reconciling") {
+    throw new TypeError(
+      `applyExecutionSubmissionReconciliationOutcome is not allowed while execution intent status=${intent.status}.`
+    );
+  }
+
+  requireAttemptBinding(intent, attempt);
+  requireAttemptStatus(
+    attempt,
+    "unknown_reconciling",
+    "applyExecutionSubmissionReconciliationOutcome"
+  );
+
+  const checkedAt = requireReconciliationCheckedAt(
+    attempt,
+    outcome.checkedAt
+  );
+
+  switch (outcome.resolution) {
+    case "still_unknown":
+      return {
+        intent,
+        attempt: {
+          ...attempt,
+          lastReconciledAt: checkedAt
+        }
+      };
+
+    case "conflict": {
+      const candidateProviderOrderIds =
+        normalizeConflictCandidateProviderOrderIds(
+          outcome.candidateProviderOrderIds
+        );
+
+      return {
+        intent,
+        attempt: {
+          ...attempt,
+          lastReconciledAt: checkedAt,
+          lastConflictReason: requireNonEmptyText(
+            outcome.conflictReason,
+            "conflictReason"
+          ),
+          lastConflictCandidateProviderOrderIds:
+            candidateProviderOrderIds
+        }
+      };
+    }
+
+    case "matched": {
+      const providerOrderId = requireNonEmptyText(
+        outcome.providerOrderId,
+        "providerOrderId"
+      );
+      const consistentProviderOrderId =
+        requireProviderIdentityConsistency(
+          attempt.providerOrderId,
+          providerOrderId,
+          "providerOrderId"
+        );
+      const providerRequestId = requireProviderIdentityConsistency(
+        attempt.providerRequestId,
+        outcome.providerRequestId,
+        "providerRequestId"
+      );
+
+      if (outcome.normalizedStatus === "rejected") {
+        const rejectionReason = requireNonEmptyText(
+          outcome.rejectionReason,
+          "rejectionReason"
+        );
+
+        return {
+          intent: {
+            ...intent,
+            status: "rejected"
+          },
+          attempt: {
+            ...attempt,
+            status: "rejected",
+            lastReconciledAt: checkedAt,
+            providerOrderId: consistentProviderOrderId!,
+            ...(providerRequestId === undefined
+              ? {}
+              : { providerRequestId }),
+            rejectionReason
+          }
+        };
+      }
+
+      return {
+        intent: {
+          ...intent,
+          status: outcome.normalizedStatus
+        },
+        attempt: {
+          ...attempt,
+          status: "broker_acknowledged",
+          lastReconciledAt: checkedAt,
+          providerOrderId: consistentProviderOrderId!,
+          ...(providerRequestId === undefined
+            ? {}
+            : { providerRequestId })
+        }
+      };
+    }
+  }
 }
