@@ -136,6 +136,13 @@ try {
   });
 
   assert(required.allowed === true, "Submitting intent with all enabled controls should pass.");
+  assert(
+    required.executionIntentId === "intent-001" &&
+      required.providerCode === "upstox" &&
+      required.brokerConnectionId === "broker-connection-001" &&
+      required.opportunityVersionId === "opportunity-version-001",
+    "Live execution permit must bind the exact intent/provider/account/opportunity resources."
+  );
 
   const scopes = [
     ["global", "global", "Global incident stop"],
