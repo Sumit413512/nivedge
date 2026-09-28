@@ -1,6 +1,6 @@
 import type { BrokerCapability, BrokerConnectionStatus } from "@/domain/broker";
-import type { CanonicalOrderDraft } from "@/domain/execution";
 import type {
+  ExecutionSubmissionCommand,
   ExecutionSubmissionOutcome,
   ExecutionSubmissionReconciliationContext
 } from "@/domain/execution-submission";
@@ -34,12 +34,7 @@ export interface BrokerTradeEvidenceRecord {
   rawPayloadReference: string;
 }
 
-export interface BrokerSubmissionCommand {
-  executionIntentId: string;
-  submissionAttemptId: string;
-  idempotencyReference: string;
-  order: CanonicalOrderDraft;
-}
+export type BrokerSubmissionCommand = ExecutionSubmissionCommand;
 
 /**
  * Normalized submission outcomes are domain-owned. Acknowledgement is not fill
