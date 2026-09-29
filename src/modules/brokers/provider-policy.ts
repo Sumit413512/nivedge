@@ -1,4 +1,5 @@
 import type { ProviderExecutionRequirements } from "../../domain/provider-execution-readiness";
+import type { ProviderOrderCompatibilityPolicy } from "../../domain/provider-order-compatibility";
 
 export const brokerProviderCodes = ["upstox", "zerodha_kite", "dhanhq_partner"] as const;
 export type BrokerProviderCode = (typeof brokerProviderCodes)[number];
@@ -37,7 +38,7 @@ export const brokerProviderPolicies: Readonly<Record<BrokerProviderCode, BrokerP
     sandboxOrderLifecycle: true,
     verifiedWebhookChecksum: false,
     correlationOrderLookup: false,
-    sourceReviewedAt: "2026-09-28"
+    sourceReviewedAt: "2026-09-29"
   },
   zerodha_kite: {
     code: "zerodha_kite",
@@ -49,7 +50,7 @@ export const brokerProviderPolicies: Readonly<Record<BrokerProviderCode, BrokerP
     sandboxOrderLifecycle: false,
     verifiedWebhookChecksum: true,
     correlationOrderLookup: false,
-    sourceReviewedAt: "2026-09-28"
+    sourceReviewedAt: "2026-09-29"
   },
   dhanhq_partner: {
     code: "dhanhq_partner",
@@ -61,7 +62,7 @@ export const brokerProviderPolicies: Readonly<Record<BrokerProviderCode, BrokerP
     sandboxOrderLifecycle: false,
     verifiedWebhookChecksum: false,
     correlationOrderLookup: true,
-    sourceReviewedAt: "2026-09-28"
+    sourceReviewedAt: "2026-09-29"
   }
 };
 
@@ -77,4 +78,132 @@ export function getProviderExecutionRequirements(
     staticIpRequiredForOrderMutation:
       policy.staticIpRequiredForOrderMutation
   };
+}
+
+
+const liveEnabledPricedOrderTypes = ["limit", "stop_limit"] as const;
+
+export function getProviderOrderCompatibilityPolicy(
+  code: BrokerProviderCode
+): ProviderOrderCompatibilityPolicy {
+  const policyReference =
+    `broker-order-compatibility:${code}:${brokerProviderPolicies[code].sourceReviewedAt}`;
+
+  switch (code) {
+    case "upstox":
+      return {
+        providerCode: code,
+        policyReference,
+        providerInstrumentReferenceRequired: true,
+        providerMarketCodeRequired: false,
+        marketCodes: {},
+        orderTypeCodes: {
+          market: "MARKET",
+          limit: "LIMIT",
+          stop_market: "SL-M",
+          stop_limit: "SL"
+        },
+        validityCodes: {
+          day: "DAY",
+          ioc: "IOC"
+        },
+        productCodesByMarket: {
+          delivery: {
+            NSE: "D",
+            BSE: "D",
+            NFO: "D",
+            BFO: "D",
+            MCX: "D",
+            CDS: "D"
+          },
+          intraday: {
+            NSE: "I",
+            BSE: "I",
+            NFO: "I",
+            BFO: "I",
+            MCX: "I",
+            CDS: "I"
+          }
+        },
+        liveEnabledOrderTypes: liveEnabledPricedOrderTypes
+      };
+
+    case "zerodha_kite":
+      return {
+        providerCode: code,
+        policyReference,
+        providerInstrumentReferenceRequired: true,
+        providerMarketCodeRequired: true,
+        marketCodes: {
+          NSE: "NSE",
+          BSE: "BSE",
+          NFO: "NFO",
+          CDS: "CDS",
+          MCX: "MCX"
+        },
+        orderTypeCodes: {
+          market: "MARKET",
+          limit: "LIMIT",
+          stop_market: "SL-M",
+          stop_limit: "SL"
+        },
+        validityCodes: {
+          day: "DAY",
+          ioc: "IOC"
+        },
+        productCodesByMarket: {
+          delivery: {
+            NSE: "CNC",
+            BSE: "CNC"
+          },
+          intraday: {
+            NSE: "MIS",
+            BSE: "MIS",
+            NFO: "MIS",
+            CDS: "MIS",
+            MCX: "MIS"
+          }
+        },
+        liveEnabledOrderTypes: liveEnabledPricedOrderTypes
+      };
+
+    case "dhanhq_partner":
+      return {
+        providerCode: code,
+        policyReference,
+        providerInstrumentReferenceRequired: true,
+        providerMarketCodeRequired: true,
+        marketCodes: {
+          NSE: "NSE_EQ",
+          BSE: "BSE_EQ",
+          NFO: "NSE_FNO",
+          BFO: "BSE_FNO",
+          MCX: "MCX_COMM"
+        },
+        orderTypeCodes: {
+          market: "MARKET",
+          limit: "LIMIT",
+          stop_market: "STOP_LOSS_MARKET",
+          stop_limit: "STOP_LOSS"
+        },
+        validityCodes: {
+          day: "DAY",
+          ioc: "IOC"
+        },
+        productCodesByMarket: {
+          delivery: {
+            NSE: "CNC",
+            BSE: "CNC"
+          },
+          intraday: {
+            NSE: "INTRADAY",
+            BSE: "INTRADAY",
+            NFO: "INTRADAY",
+            BFO: "INTRADAY",
+            MCX: "INTRADAY"
+          }
+        },
+        liveEnabledOrderTypes: liveEnabledPricedOrderTypes
+      };
+  }
 }
