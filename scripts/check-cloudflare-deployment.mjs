@@ -61,7 +61,8 @@ for (const required of [
   "npm run cloudflare:build:prepared",
   "wrangler preview",
   "/healthz",
-  "pull-requests: write"
+  "pull-requests: write",
+  "cancel-in-progress: true"
 ]) {
   assert(workflow.includes(required), `Cloudflare Preview workflow missing: ${required}`);
 }
@@ -72,3 +73,13 @@ assert(gitignore.includes(".open-next/"), "OpenNext build output must stay ignor
 assert(gitignore.includes(".wrangler/"), "Wrangler local state must stay ignored.");
 
 console.log("Cloudflare deployment checks passed: pinned OpenNext/Wrangler preview build, explicit Worker runtime settings, same-repo secret boundary and health probe are intact.");
+
+const credentialCheckIndex = workflow.indexOf("id: cloudflare_auth");
+const authValidationIndex = workflow.indexOf("Validate Cloudflare authentication");
+const workerBuildIndex = workflow.indexOf("Build Cloudflare Worker bundle");
+assert(
+  credentialCheckIndex >= 0 &&
+    authValidationIndex > credentialCheckIndex &&
+    workerBuildIndex > authValidationIndex,
+  "Cloudflare credentials must be checked and authenticated before the Worker build."
+);
