@@ -37,6 +37,7 @@ try {
       "src/domain/execution-controls.ts",
       "src/domain/execution-pretrade.ts",
       "src/domain/provider-execution-readiness.ts",
+      "src/domain/provider-order-compatibility.ts",
       "src/domain/execution-submission.ts",
       "--target",
       "ES2022",
@@ -68,18 +69,23 @@ try {
   const providerReadiness = require(
     join(tempDir, "provider-execution-readiness.js")
   );
+  const providerCompatibility = require(
+    join(tempDir, "provider-order-compatibility.js")
+  );
 
   const order = {
     instrument: {
       market: "NSE",
       symbol: "INFY",
-      instrumentId: "NSE_EQ|INE009A01021"
+      instrumentId: "NSE_EQ|INE009A01021",
+      brokerInstrumentId: "NSE_EQ|INE009A01021"
     },
     side: "buy",
     quantity: 10,
-    orderType: "market",
+    orderType: "limit",
     productType: "delivery",
-    validity: "day"
+    validity: "day",
+    limitPrice: 1500
   };
 
   function safetyPermits(intent) {
