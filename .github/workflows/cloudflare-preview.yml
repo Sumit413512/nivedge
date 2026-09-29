@@ -1,0 +1,255 @@
+name: Cloudflare Preview
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: cloudflare-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    if: github.event.action != 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install application dependencies
+        run: npm ci --ignore-scripts
+
+      - id: cloudflare_auth
+        name: Check Cloudflare credentials
+        shell: bash
+        run: |
+          if [[ -n "$CLOUDFLARE_API_TOKEN" && -n "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Prepare pinned Cloudflare tooling
+        run: npm run cloudflare:prepare
+
+      - name: Validate Cloudflare API token
+        if: steps.cloudflare_auth.outputs.configured == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          user_result="$(curl --silent --show-error \
+            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/user/tokens/verify" || true)"
+
+          if printf '%s' "$user_result" | jq -e '.success == true and .result.status == "active"' >/dev/null; then
+            exit 0
+          fi
+
+          account_result="$(curl --silent --show-error \
+            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/verify" || true)"
+
+          if printf '%s' "$account_result" | jq -e '.success == true and .result.status == "active"' >/dev/null; then
+            exit 0
+          fi
+
+          echo "::error::Cloudflare API token is invalid, expired, disabled, or unusable with Bearer authentication."
+          exit 1
+
+      - name: Ensure undeployed Cloudflare Worker identity exists
+        if: steps.cloudflare_auth.outputs.configured == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          workers_json="$(curl --silent --show-error \
+            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/workers?per_page=100")"
+
+          if ! printf '%s' "$workers_json" | jq -e '.success == true' >/dev/null; then
+            echo "::error::Cloudflare token cannot list Workers for the configured account."
+            exit 1
+          fi
+
+          if printf '%s' "$workers_json" | jq -e '.result[]? | select(.name == "nivedge")' >/dev/null; then
+            exit 0
+          fi
+
+          create_json="$(curl --silent --show-error \
+            --request POST \
+            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            --header "Content-Type: application/json" \
+            --data '{"name":"nivedge","observability":{"enabled":true}}' \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/workers")"
+
+          if ! printf '%s' "$create_json" | jq -e '.success == true and .result.name == "nivedge"' >/dev/null; then
+            echo "::error::Cloudflare token cannot create the undeployed nivedge Worker identity."
+            exit 1
+          fi
+
+      - name: Ensure preview-only workers.dev host exists
+        if: steps.cloudflare_auth.outputs.configured == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          account_subdomain_json="$(curl --silent --show-error \
+            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" || true)"
+
+          if printf '%s' "$account_subdomain_json" | jq -e '.success == true and ((.result.subdomain // "") | length > 0)' >/dev/null; then
+            account_subdomain="$(printf '%s' "$account_subdomain_json" | jq -r '.result.subdomain')"
+          else
+            account_subdomain="nivedge-sumit413512"
+            create_subdomain_json="$(curl --silent --show-error \
+              --request PUT \
+              --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              --header "Content-Type: application/json" \
+              --data "$(jq -nc --arg subdomain "$account_subdomain" '{subdomain:$subdomain}')" \
+              "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain")"
+
+            if ! printf '%s' "$create_subdomain_json" | jq -e '.success == true and .result.subdomain == "nivedge-sumit413512"' >/dev/null; then
+              echo "::error::Cloudflare account has no workers.dev namespace and nivedge-sumit413512 could not be created."
+              exit 1
+            fi
+          fi
+
+          worker_host_json="$(curl --silent --show-error \
+            --request PATCH \
+            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            --header "Content-Type: application/json" \
+            --data '{"subdomain":{"enabled":false,"previews_enabled":true}}' \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/workers/nivedge")"
+
+          if ! printf '%s' "$worker_host_json" | jq -e '.success == true and .result.subdomain.enabled == false and .result.subdomain.previews_enabled == true and ((.result.subdomain.preview_url_suffix // "") | length > 0)' >/dev/null; then
+            echo "::error::Cloudflare could not enable preview-only workers.dev hosting for nivedge."
+            exit 1
+          fi
+
+          preview_suffix="$(printf '%s' "$worker_host_json" | jq -r '.result.subdomain.preview_url_suffix')"
+          echo "Cloudflare preview host ready: <preview>-$preview_suffix"
+
+      - name: Build Cloudflare Worker bundle
+        run: npm run cloudflare:build:prepared
+
+      - name: Package verified Cloudflare Worker bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloudflare-worker-pr-${{ github.event.pull_request.number }}
+          path: |
+            .open-next
+            wrangler.jsonc
+          include-hidden-files: true
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Explain missing Cloudflare credentials
+        if: steps.cloudflare_auth.outputs.configured != 'true'
+        run: |
+          gh pr comment "${{ github.event.pull_request.number }}" \
+            --edit-last --create-if-none \
+            --body "Cloudflare Preview: build passed, but deployment is waiting for repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`."
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: preview
+        name: Create or update Cloudflare Preview
+        if: steps.cloudflare_auth.outputs.configured == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          output_file="$RUNNER_TEMP/wrangler-preview-output.txt"
+          npx --no-install wrangler preview \
+            --name "pr-${{ github.event.pull_request.number }}" \
+            --json >"$output_file" 2>&1
+
+          cat "$output_file"
+
+          node <<'NODE'
+          const fs = require("node:fs");
+
+          const raw = fs.readFileSync(
+            process.env.RUNNER_TEMP + "/wrangler-preview-output.txt",
+            "utf8"
+          );
+
+          let parsed = null;
+          for (
+            let index = raw.lastIndexOf("{");
+            index >= 0;
+            index = raw.lastIndexOf("{", index - 1)
+          ) {
+            try {
+              const candidate = JSON.parse(raw.slice(index));
+              if (candidate?.preview) {
+                parsed = candidate;
+                break;
+              }
+            } catch {
+              // Keep scanning backward until the root JSON object is found.
+            }
+          }
+
+          if (!parsed) {
+            throw new Error("Wrangler returned no parseable Preview JSON object.");
+          }
+
+          const previewUrl = parsed.preview?.urls?.[0];
+          if (typeof previewUrl !== "string" || previewUrl.length === 0) {
+            throw new Error("Cloudflare created the Preview but returned no public URL.");
+          }
+
+          fs.appendFileSync(
+            process.env.GITHUB_OUTPUT,
+            "preview_url=" + previewUrl + "\n"
+          );
+          NODE
+
+      - name: Probe Cloudflare Preview health
+        if: steps.cloudflare_auth.outputs.configured == 'true'
+        run: curl --fail --show-error --silent "${{ steps.preview.outputs.preview_url }}/healthz"
+
+      - name: Comment Cloudflare Preview URL
+        if: steps.cloudflare_auth.outputs.configured == 'true'
+        run: |
+          gh pr comment "${{ github.event.pull_request.number }}" \
+            --edit-last --create-if-none \
+            --body "Cloudflare Preview: ${{ steps.preview.outputs.preview_url }}"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  cleanup:
+    if: github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+    steps:
+      - id: cloudflare_auth
+        name: Check Cloudflare credentials
+        shell: bash
+        run: |
+          if [[ -n "$CLOUDFLARE_API_TOKEN" && -n "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Delete closed pull-request Preview
+        if: steps.cloudflare_auth.outputs.configured == 'true'
+        run: npx --yes --package=wrangler@4.142.0 wrangler preview delete --name "pr-${{ github.event.pull_request.number }}" --skip-confirmation
