@@ -22,7 +22,7 @@ assert(config.name === "nivedge", "Cloudflare Worker name must remain nivedge.")
 assert(config.main === ".open-next/worker.js", "Cloudflare Worker entry must remain the OpenNext worker.");
 assert(config.compatibility_date === "2026-09-28", "Cloudflare compatibility date must remain explicit and reviewed.");
 assert(Array.isArray(config.compatibility_flags) && config.compatibility_flags.includes("nodejs_compat"), "Cloudflare deployment must retain nodejs_compat.");
-assert(config.workers_dev === true, "Cloudflare workers.dev access must remain explicit.");
+assert(config.workers_dev === false, "Cloudflare production workers.dev route must remain disabled for preview-only foundation.");
 assert(config.preview_urls === true, "Cloudflare Preview URLs must remain explicitly enabled.");
 assert(config.assets?.directory === ".open-next/assets", "Cloudflare assets directory must remain .open-next/assets.");
 assert(config.assets?.binding === "ASSETS", "Cloudflare assets binding must remain ASSETS.");
@@ -60,10 +60,16 @@ for (const required of [
   "user/tokens/verify",
   "accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/verify",
   "Ensure undeployed Cloudflare Worker identity exists",
+  "Ensure workers.dev preview host exists",
+  "/workers/subdomain",
+  "nivedge-sumit413512",
+  "\"enabled\":false",
+  "\"previews_enabled\":true",
   "/workers/workers?per_page=100",
   "\"name\":\"nivedge\"",
   "npm run cloudflare:build:prepared",
   "npx --no-install wrangler preview",
+  "json_output=",
   "/healthz",
   "pull-requests: write",
   "cancel-in-progress: true"
@@ -93,4 +99,11 @@ assert(
   workerBootstrapIndex > authValidationIndex &&
     workerBuildIndex > workerBootstrapIndex,
   "Cloudflare Worker identity bootstrap must run after token validation and before the Worker build."
+);
+
+const previewHostIndex = workflow.indexOf("Ensure workers.dev preview host exists");
+assert(
+  previewHostIndex > workerBootstrapIndex &&
+    workerBuildIndex > previewHostIndex,
+  "Preview-only workers.dev host setup must run after Worker bootstrap and before the Worker build."
 );
