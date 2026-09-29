@@ -1,10 +1,6 @@
 import type { CanonicalInstrumentMarket } from "./broker";
 import {
-  canonicalOrderTypes,
   createCanonicalOrderDraft,
-  orderValidities,
-  productTypes,
-  type CanonicalOrderDraft,
   type CanonicalOrderType,
   type ExecutionIntent,
   type OrderValidity,
@@ -436,6 +432,3 @@ export function requireProviderOrderCompatibilityForLiveSubmission(
   return evaluation;
 }
 
-void canonicalOrderTypes;
-void orderValidities;
-void productTypes;
