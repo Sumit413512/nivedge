@@ -59,6 +59,9 @@ for (const required of [
   "npm run cloudflare:prepare",
   "user/tokens/verify",
   "accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/verify",
+  "Ensure undeployed Cloudflare Worker identity exists",
+  "/workers/workers?per_page=100",
+  "\"name\":\"nivedge\"",
   "npm run cloudflare:build:prepared",
   "npx --no-install wrangler preview",
   "/healthz",
@@ -83,4 +86,11 @@ assert(
     authValidationIndex > credentialCheckIndex &&
     workerBuildIndex > authValidationIndex,
   "Cloudflare credentials must be checked and authenticated before the Worker build."
+);
+
+const workerBootstrapIndex = workflow.indexOf("Ensure undeployed Cloudflare Worker identity exists");
+assert(
+  workerBootstrapIndex > authValidationIndex &&
+    workerBuildIndex > workerBootstrapIndex,
+  "Cloudflare Worker identity bootstrap must run after token validation and before the Worker build."
 );
