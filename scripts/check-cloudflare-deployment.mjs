@@ -35,9 +35,14 @@ assert(
   "Cloudflare tooling preparation must remain exact-pinned and lockfile-neutral."
 );
 assert(
+  pkg.scripts["cloudflare:build:prepared"] ===
+    "next build --webpack && opennextjs-cloudflare build --skipNextBuild",
+  "Prepared Cloudflare build must explicitly create a Next 16 Webpack output before OpenNext adaptation."
+);
+assert(
   pkg.scripts["cloudflare:build"] ===
-    "npm run cloudflare:prepare && next build --webpack && opennextjs-cloudflare build --skipNextBuild",
-  "Cloudflare build must explicitly create a Next 16 Webpack output before OpenNext adaptation."
+    "npm run cloudflare:prepare && npm run cloudflare:build:prepared",
+  "Cloudflare build must prepare pinned tooling before the prepared worker build."
 );
 assert(
   pkg.scripts["cloudflare:preview"] ===
@@ -51,7 +56,9 @@ for (const required of [
   "github.event.pull_request.head.repo.full_name == github.repository",
   "CLOUDFLARE_API_TOKEN",
   "CLOUDFLARE_ACCOUNT_ID",
-  "npm run cloudflare:build",
+  "npm run cloudflare:prepare",
+  "wrangler whoami",
+  "npm run cloudflare:build:prepared",
   "wrangler preview",
   "/healthz",
   "pull-requests: write"
