@@ -68,6 +68,37 @@ jobs:
           echo "::error::Cloudflare API token is invalid, expired, disabled, or is not an API token usable with Bearer authentication."
           exit 1
 
+      - name: Ensure undeployed Cloudflare Worker identity exists
+        if: steps.cloudflare_auth.outputs.configured == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          workers_json="$(curl --silent --show-error \
+            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/workers?per_page=100")"
+
+          if ! printf '%s' "$workers_json" | jq -e '.success == true' >/dev/null; then
+            echo "::error::Cloudflare token cannot list Workers for the configured account."
+            exit 1
+          fi
+
+          if printf '%s' "$workers_json" | jq -e '.result[]? | select(.name == "nivedge")' >/dev/null; then
+            exit 0
+          fi
+
+          create_json="$(curl --silent --show-error \
+            --request POST \
+            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            --header "Content-Type: application/json" \
+            --data '{"name":"nivedge","observability":{"enabled":true}}' \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/workers")"
+
+          if ! printf '%s' "$create_json" | jq -e '.success == true and .result.name == "nivedge"' >/dev/null; then
+            echo "::error::Cloudflare token cannot create the undeployed nivedge Worker identity. Grant Workers creation permission for this account."
+            exit 1
+          fi
+
       - name: Build Cloudflare Worker bundle
         run: npm run cloudflare:build:prepared
 
