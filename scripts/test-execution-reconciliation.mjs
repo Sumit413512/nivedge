@@ -206,10 +206,40 @@ try {
         evaluatedAt
       });
 
+    const providerCompatibilityPermit =
+      providerCompatibility.requireProviderOrderCompatibilityForLiveSubmission({
+        intent,
+        providerCode: "upstox",
+        policy: {
+          providerCode: "upstox",
+          policyReference: "broker-order-compatibility:upstox:2026-09-29",
+          providerInstrumentReferenceRequired: true,
+          providerMarketCodeRequired: false,
+          marketCodes: {},
+          orderTypeCodes: {
+            market: "MARKET",
+            limit: "LIMIT",
+            stop_market: "SL-M",
+            stop_limit: "SL"
+          },
+          validityCodes: {
+            day: "DAY",
+            ioc: "IOC"
+          },
+          productCodesByMarket: {
+            delivery: { NSE: "D" },
+            intraday: { NSE: "I" }
+          },
+          liveEnabledOrderTypes: ["limit", "stop_limit"]
+        },
+        evaluatedAt
+      });
+
     return {
       controlPermit,
       preTradePermit,
       providerReadinessPermit,
+      providerCompatibilityPermit,
       evaluatedAt
     };
   }
@@ -252,7 +282,8 @@ try {
       permits.evaluatedAt,
       permits.controlPermit,
       permits.preTradePermit,
-      permits.providerReadinessPermit
+      permits.providerReadinessPermit,
+      permits.providerCompatibilityPermit
     );
     return submission.applyExecutionSubmissionOutcome(
       consumed.intent,
@@ -290,7 +321,9 @@ try {
     stillUnknown.attempt.preTradePolicyReference === "pretrade-policy:v1" &&
       stillUnknown.attempt.liveControlReferences?.length === 4 &&
       stillUnknown.attempt.providerReadinessPolicyReference ===
-        "broker-provider-policy:upstox:2026-09-28",
+        "broker-provider-policy:upstox:2026-09-28" &&
+      stillUnknown.attempt.providerCompatibilityPolicyReference ===
+        "broker-order-compatibility:upstox:2026-09-29",
     "Reconciliation must preserve the original durable safety proof."
   );
 
