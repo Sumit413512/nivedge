@@ -71,7 +71,8 @@ try {
     side: "buy",
     quantity: 10,
     orderType: "market",
-    productType: "delivery"
+    productType: "delivery",
+    validity: "day"
   };
 
   const market = createCanonicalOrderDraft(base);
