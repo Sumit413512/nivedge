@@ -233,7 +233,41 @@ try {
         evaluatedAt
       });
 
-    return { controlPermit, preTradePermit, providerReadinessPermit };
+    const providerCompatibilityPermit =
+      providerCompatibility.requireProviderOrderCompatibilityForLiveSubmission({
+        intent: consumed.intent,
+        providerCode: "upstox",
+        policy: {
+          providerCode: "upstox",
+          policyReference: "broker-order-compatibility:upstox:2026-09-29",
+          providerInstrumentReferenceRequired: true,
+          providerMarketCodeRequired: false,
+          marketCodes: {},
+          orderTypeCodes: {
+            market: "MARKET",
+            limit: "LIMIT",
+            stop_market: "SL-M",
+            stop_limit: "SL"
+          },
+          validityCodes: {
+            day: "DAY",
+            ioc: "IOC"
+          },
+          productCodesByMarket: {
+            delivery: { NSE: "D" },
+            intraday: { NSE: "I" }
+          },
+          liveEnabledOrderTypes: ["limit", "stop_limit"]
+        },
+        evaluatedAt
+      });
+
+    return {
+      controlPermit,
+      preTradePermit,
+      providerReadinessPermit,
+      providerCompatibilityPermit
+    };
   }
 
   const attempt = submission.createExecutionSubmissionAttempt(
@@ -287,7 +321,8 @@ try {
         "2026-09-28T10:02:59+05:30",
         permits.controlPermit,
         permits.preTradePermit,
-        permits.providerReadinessPermit
+        permits.providerReadinessPermit,
+        permits.providerCompatibilityPermit
       ),
     /cannot be earlier than attempt\.preparedAt/
   );
@@ -300,7 +335,8 @@ try {
         "2026-09-28T10:04:30+05:30",
         permits.controlPermit,
         permits.preTradePermit,
-        permits.providerReadinessPermit
+        permits.providerReadinessPermit,
+        permits.providerCompatibilityPermit
       ),
     /does not match the exact intent\/user\/broker\/order-draft version/
   );
@@ -313,7 +349,8 @@ try {
         "2026-09-28T10:04:30+05:30",
         undefined,
         permits.preTradePermit,
-        permits.providerReadinessPermit
+        permits.providerReadinessPermit,
+        permits.providerCompatibilityPermit
       ),
     /valid live execution control permit is required/
   );
@@ -326,7 +363,8 @@ try {
         "2026-09-28T10:04:30+05:30",
         permits.controlPermit,
         undefined,
-        permits.providerReadinessPermit
+        permits.providerReadinessPermit,
+        permits.providerCompatibilityPermit
       ),
     /valid pre-trade safety permit is required/
   );
@@ -339,7 +377,8 @@ try {
         "2026-09-28T10:04:30+05:30",
         permits.controlPermit,
         permits.preTradePermit,
-        undefined
+        undefined,
+        permits.providerCompatibilityPermit
       ),
     /valid provider execution readiness permit is required/
   );
@@ -352,7 +391,8 @@ try {
         "2026-09-28T10:04:30+05:30",
         { ...permits.controlPermit, providerCode: "zerodha_kite" },
         permits.preTradePermit,
-        permits.providerReadinessPermit
+        permits.providerReadinessPermit,
+        permits.providerCompatibilityPermit
       ),
     /must target the same provider/
   );
@@ -365,7 +405,8 @@ try {
         "2026-09-28T10:04:31+05:30",
         permits.controlPermit,
         permits.preTradePermit,
-        permits.providerReadinessPermit
+        permits.providerReadinessPermit,
+        permits.providerCompatibilityPermit
       ),
     /must be evaluated at the dispatch timestamp/
   );
@@ -381,7 +422,8 @@ try {
         {
           ...permits.providerReadinessPermit,
           providerCode: "zerodha_kite"
-        }
+        },
+        permits.providerCompatibilityPermit
       ),
     /must target the same provider/
   );
@@ -397,7 +439,8 @@ try {
         {
           ...permits.providerReadinessPermit,
           evaluatedAt: "2026-09-28T10:04:29+05:30"
-        }
+        },
+        permits.providerCompatibilityPermit
       ),
     /Provider execution readiness permit must be evaluated at the dispatch timestamp/
   );
@@ -413,7 +456,8 @@ try {
         {
           ...permits.providerReadinessPermit,
           outboundStaticIp: "203.0.113.99"
-        }
+        },
+        permits.providerCompatibilityPermit
       ),
     /outbound static IP must match registered static-IP evidence/
   );
@@ -430,7 +474,8 @@ try {
           brokerConnectionLastSuccessfulSyncAt:
             "2026-09-28T10:03:59+05:30"
         },
-        permits.providerReadinessPermit
+        permits.providerReadinessPermit,
+        permits.providerCompatibilityPermit
       ),
     /broker connection sync evidence is stale at dispatch/
   );
@@ -447,7 +492,8 @@ try {
           brokerConnectionLastSuccessfulSyncAt:
             "2026-09-28T10:04:31+05:30"
         },
-        permits.providerReadinessPermit
+        permits.providerReadinessPermit,
+        permits.providerCompatibilityPermit
       ),
     /cannot be later than dispatchedAt/
   );
@@ -469,9 +515,78 @@ try {
         {
           ...permits.providerReadinessPermit,
           evaluatedAt: consumed.intent.expiresAt
+        },
+        {
+          ...permits.providerCompatibilityPermit,
+          evaluatedAt: consumed.intent.expiresAt
         }
       ),
     /dispatchedAt must be earlier than intent\.expiresAt/
+  );
+
+  assertTypeError(
+    () =>
+      submission.markExecutionSubmissionAttemptDispatched(
+        consumed.intent,
+        attempt,
+        "2026-09-28T10:04:30+05:30",
+        permits.controlPermit,
+        permits.preTradePermit,
+        permits.providerReadinessPermit,
+        undefined
+      ),
+    /valid provider order compatibility permit is required/
+  );
+
+  assertTypeError(
+    () =>
+      submission.markExecutionSubmissionAttemptDispatched(
+        consumed.intent,
+        attempt,
+        "2026-09-28T10:04:30+05:30",
+        permits.controlPermit,
+        permits.preTradePermit,
+        permits.providerReadinessPermit,
+        {
+          ...permits.providerCompatibilityPermit,
+          providerCode: "zerodha_kite"
+        }
+      ),
+    /must target the same provider/
+  );
+
+  assertTypeError(
+    () =>
+      submission.markExecutionSubmissionAttemptDispatched(
+        consumed.intent,
+        attempt,
+        "2026-09-28T10:04:30+05:30",
+        permits.controlPermit,
+        permits.preTradePermit,
+        permits.providerReadinessPermit,
+        {
+          ...permits.providerCompatibilityPermit,
+          providerInstrumentReference: "different-instrument"
+        }
+      ),
+    /instrument reference must match/
+  );
+
+  assertTypeError(
+    () =>
+      submission.markExecutionSubmissionAttemptDispatched(
+        consumed.intent,
+        attempt,
+        "2026-09-28T10:04:30+05:30",
+        permits.controlPermit,
+        permits.preTradePermit,
+        permits.providerReadinessPermit,
+        {
+          ...permits.providerCompatibilityPermit,
+          providerProductCode: "I"
+        }
+      ),
+    /compatibility reference does not match/
   );
 
   const dispatched = submission.markExecutionSubmissionAttemptDispatched(
@@ -480,7 +595,8 @@ try {
     "2026-09-28T10:04:30+05:30",
     permits.controlPermit,
     permits.preTradePermit,
-    permits.providerReadinessPermit
+    permits.providerReadinessPermit,
+    permits.providerCompatibilityPermit
   );
 
   assert(dispatched.status === "dispatched", "Prepared attempt should become dispatched.");
@@ -518,7 +634,8 @@ try {
         "2026-09-28T10:05:00+05:30",
         permits.controlPermit,
         permits.preTradePermit,
-        permits.providerReadinessPermit
+        permits.providerReadinessPermit,
+        permits.providerCompatibilityPermit
       ),
     /status=dispatched/
   );
