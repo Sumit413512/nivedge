@@ -143,6 +143,16 @@ try {
     );
   }
 
+  for (const validity of ["gtc", "", "DAY"]) {
+    assertTypeError(
+      () => createCanonicalOrderDraft({ ...base, validity }),
+      /validity is not supported/
+    );
+  }
+
+  const ioc = createCanonicalOrderDraft({ ...base, validity: "ioc" });
+  assert(ioc.validity === "ioc", "IOC validity should remain explicit in the canonical order.");
+
   for (const marketCode of ["", "NASDAQ", "nse"]) {
     assertTypeError(
       () =>
@@ -257,7 +267,7 @@ try {
   );
 
   console.log(
-    "Canonical order draft tests passed: instrument identity, quantity, order-type pricing, side and product invariants verified."
+    "Canonical order draft tests passed: instrument identity, quantity, validity, order-type pricing, side and product invariants verified."
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });
