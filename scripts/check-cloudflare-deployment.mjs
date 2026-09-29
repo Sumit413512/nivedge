@@ -57,7 +57,8 @@ for (const required of [
   "CLOUDFLARE_API_TOKEN",
   "CLOUDFLARE_ACCOUNT_ID",
   "npm run cloudflare:prepare",
-  "npx --no-install wrangler whoami",
+  "user/tokens/verify",
+  "accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/verify",
   "npm run cloudflare:build:prepared",
   "npx --no-install wrangler preview",
   "/healthz",
@@ -75,7 +76,7 @@ assert(gitignore.includes(".wrangler/"), "Wrangler local state must stay ignored
 console.log("Cloudflare deployment checks passed: pinned OpenNext/Wrangler preview build, explicit Worker runtime settings, same-repo secret boundary and health probe are intact.");
 
 const credentialCheckIndex = workflow.indexOf("id: cloudflare_auth");
-const authValidationIndex = workflow.indexOf("Validate Cloudflare authentication");
+const authValidationIndex = workflow.indexOf("Validate Cloudflare API token");
 const workerBuildIndex = workflow.indexOf("Build Cloudflare Worker bundle");
 assert(
   credentialCheckIndex >= 0 &&
