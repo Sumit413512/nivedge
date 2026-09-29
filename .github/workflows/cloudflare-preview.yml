@@ -26,8 +26,15 @@ jobs:
       - name: Install application dependencies
         run: npm ci --ignore-scripts
 
+      - name: Prepare pinned Cloudflare tooling
+        run: npm run cloudflare:prepare
+
+      - name: Validate Cloudflare authentication
+        if: steps.cloudflare_auth.outputs.configured == 'true'
+        run: wrangler whoami
+
       - name: Build Cloudflare Worker bundle
-        run: npm run cloudflare:build
+        run: npm run cloudflare:build:prepared
 
       - name: Package verified Cloudflare Worker bundle
         uses: actions/upload-artifact@v4
