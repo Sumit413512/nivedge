@@ -45,7 +45,7 @@ jobs:
 
       - name: Validate Cloudflare authentication
         if: steps.cloudflare_auth.outputs.configured == 'true'
-        run: wrangler whoami
+        run: npx --no-install wrangler whoami
 
       - name: Build Cloudflare Worker bundle
         run: npm run cloudflare:build:prepared
@@ -74,7 +74,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          output="$(npx --yes --package=wrangler@4.142.0 wrangler preview --name "pr-${{ github.event.pull_request.number }}" --json)"
+          output="$(npx --no-install wrangler preview --name "pr-${{ github.event.pull_request.number }}" --json)"
           printf '%s\n' "$output"
           preview_url="$(printf '%s' "$output" | jq -er '.preview.urls[0]')"
           echo "preview_url=$preview_url" >> "$GITHUB_OUTPUT"
