@@ -60,7 +60,7 @@ for (const required of [
   "user/tokens/verify",
   "accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/verify",
   "Ensure undeployed Cloudflare Worker identity exists",
-  "Ensure workers.dev preview host exists",
+  "Ensure preview-only workers.dev host exists",
   "/workers/subdomain",
   "nivedge-sumit413512",
   "\"enabled\":false",
@@ -69,7 +69,8 @@ for (const required of [
   "\"name\":\"nivedge\"",
   "npm run cloudflare:build:prepared",
   "npx --no-install wrangler preview",
-  "json_output=",
+  "wrangler-preview-output.txt",
+  "Cloudflare created the Preview but returned no public URL.",
   "/healthz",
   "pull-requests: write",
   "cancel-in-progress: true"
@@ -101,7 +102,7 @@ assert(
   "Cloudflare Worker identity bootstrap must run after token validation and before the Worker build."
 );
 
-const previewHostIndex = workflow.indexOf("Ensure workers.dev preview host exists");
+const previewHostIndex = workflow.indexOf("Ensure preview-only workers.dev host exists");
 assert(
   previewHostIndex > workerBootstrapIndex &&
     workerBuildIndex > previewHostIndex,
