@@ -36,7 +36,7 @@ export function ExecutionIntentTicket({
         <div className={styles.cell}><span className={styles.label}>Account</span><span className={styles.value}>{maskedAccountLabel}</span></div>
         <div className={styles.cell}><span className={styles.label}>Opportunity version</span><span className={styles.value}>{opportunityVersionLabel}</span></div>
         <div className={styles.cell}><span className={styles.label}>Side / quantity</span><span className={styles.value}>{draft.side.toUpperCase()} · {draft.quantity}</span></div>
-        <div className={styles.cell}><span className={styles.label}>Order type</span><span className={styles.value}>{draft.orderType.replaceAll("_", " ")} · {draft.productType}</span></div>
+        <div className={styles.cell}><span className={styles.label}>Order type</span><span className={styles.value}>{draft.orderType.replaceAll("_", " ")} · {draft.productType} · {draft.validity.toUpperCase()}</span></div>
         <div className={styles.cell}><span className={styles.label}>Price context</span><span className={styles.value}>{draft.limitPrice != null ? `Limit ${draft.limitPrice}` : "Market / broker-determined"}{draft.triggerPrice != null ? ` · Trigger ${draft.triggerPrice}` : ""}</span></div>
         <div className={styles.cell}><span className={styles.label}>Estimated costs</span><span className={styles.value}>{estimatedCosts ?? "Unavailable — do not infer zero"}</span></div>
         <div className={styles.cell}><span className={styles.label}>Margin estimate</span><span className={styles.value}>{marginEstimate ?? "Unavailable"}</span></div>
