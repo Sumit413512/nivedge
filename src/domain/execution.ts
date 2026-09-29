@@ -22,6 +22,9 @@ export type CanonicalOrderType = (typeof canonicalOrderTypes)[number];
 export const productTypes = ["delivery", "intraday", "margin", "other"] as const;
 export type ProductType = (typeof productTypes)[number];
 
+export const orderValidities = ["day", "ioc"] as const;
+export type OrderValidity = (typeof orderValidities)[number];
+
 export type ExecutionIntentStatus =
   | "draft"
   | "awaiting_confirmation"
@@ -41,6 +44,7 @@ export interface CanonicalOrderDraft {
   readonly quantity: number;
   readonly orderType: CanonicalOrderType;
   readonly productType: ProductType;
+  readonly validity: OrderValidity;
   readonly limitPrice?: number;
   readonly triggerPrice?: number;
 }
@@ -189,6 +193,7 @@ export function createCanonicalOrderDraft(
   requireAllowedValue(input.side, orderSides, "side");
   requireAllowedValue(input.orderType, canonicalOrderTypes, "orderType");
   requireAllowedValue(input.productType, productTypes, "productType");
+  requireAllowedValue(input.validity, orderValidities, "validity");
 
   if (!Number.isSafeInteger(input.quantity) || input.quantity <= 0) {
     throw new TypeError("quantity must be a positive safe integer.");
