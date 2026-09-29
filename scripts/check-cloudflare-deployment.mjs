@@ -57,9 +57,9 @@ for (const required of [
   "CLOUDFLARE_API_TOKEN",
   "CLOUDFLARE_ACCOUNT_ID",
   "npm run cloudflare:prepare",
-  "wrangler whoami",
+  "npx --no-install wrangler whoami",
   "npm run cloudflare:build:prepared",
-  "wrangler preview",
+  "npx --no-install wrangler preview",
   "/healthz",
   "pull-requests: write",
   "cancel-in-progress: true"
