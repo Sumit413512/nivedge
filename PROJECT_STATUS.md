@@ -1,6 +1,6 @@
 # Nivedge Project Status
 
-Version: 1.0.18 — Gate 4 broker-connection-bound execution checkpoint
+Version: 1.0.19 — Gate 4 provider-submission transport-plan checkpoint
 Date: 2026-09-30
 
 ## Gates
@@ -46,18 +46,19 @@ Date: 2026-09-30
 - A pure provider-order encoder now converts an already safety-authorized broker command into reviewed Upstox V3, Zerodha regular-order or DhanHQ V2 request shapes. It performs no HTTP calls, reads no credentials and keeps Dhan client/correlation context explicit rather than inferred.
 - Provider submission observations are now normalized through a pure fail-closed boundary: trustworthy single-order placement acknowledgements become `broker_acknowledged`, authoritative Dhan `REJECTED`/`EXPIRED` states become `rejected`, and malformed/non-2xx/transport-ambiguous/unexpected multi-order observations become non-retry-safe `unknown_reconciling`. Placement acknowledgement never becomes fill evidence.
 - Broker execution is now connection-bound end to end: the exact `brokerConnectionId` is embedded inside both submission commands and reconciliation requests, while `BrokerExecutionAdapter.submitOrder`/`reconcileSubmission` no longer accept an ambient connection ID that could drift from the confirmed intent.
+- Provider submission transport planning is now explicit but non-executable: reviewed Upstox/Zerodha/Dhan origins, paths, content types, non-secret headers and auth-shape descriptors are bound to the already authorized command plus an opaque server-side credential-bundle reference. Policies are runtime-frozen, the encoded request is generated internally from the command, no HTTP function exists, and automatic resubmission remains forbidden in favor of reconciliation.
 - Cloudflare Workers deployment is verified for development: PR previews build through Next.js 16.3.6 + Webpack + OpenNext 1.20.6, and the stable `nivedge` workers.dev development target is deployed from `main`, script-route enabled, API-resolved and exact-JSON health-probed.
 - Dependency coherence is CI-enforced: exact pins, manifest/lock parity, React/ReactDOM pairing, React type-line compatibility and Supabase SSR peer compatibility.
 - Current pinned runtime stack includes Next.js 16.3.6, `@supabase/ssr` 0.12.7 and `@supabase/supabase-js` 2.117.1.
 - Production runtime smoke verifies the complete approved header baseline, including `Permissions-Policy`, HSTS and suppression of `X-Powered-By`.
 
 ## Latest verified implementation checkpoint
-- Commit `ff61d0cd00ca231828efb6a3011644a5196bb58f` — exact broker-connection binding across submission command, execution adapter and reconciliation context.
-- Main CI #215: PASS across deterministic install, dependency coherence, Cloudflare deployment guards, architecture/security/domain guards, canonical-order behavior, execution-confirmation lifecycle behavior, exact broker-connection-bound submission/reconciliation behavior, submission idempotency/recovery behavior, reconciliation application behavior, execution kill-control behavior, pre-trade safety/intent-expiry/broker-freshness behavior, provider-execution readiness, provider-order compatibility/encoding/submission-normalization behavior, executable step-up behavior, broker checks, Paper Follow regression behavior, environment/project isolation, ERD tests, TypeScript, production build and runtime smoke.
-- Cloudflare Development #10: PASS for pinned tooling, token verification, OpenNext Worker build, `nivedge` deployment, stable script-route enablement, API-derived workers.dev URL and exact `/healthz` verification.
+- Commit `fa8d384b01845c0f37ae7a5ca8b6e45fe3771ad8` — non-executable provider submission transport planning with reviewed origins/auth shapes, exact connection-bound credential references and reconcile-before-resubmit semantics.
+- Main CI #219: PASS across deterministic install, dependency coherence, Cloudflare deployment guards, architecture/security/domain guards, canonical-order behavior, execution-confirmation lifecycle behavior, connection-bound submission/reconciliation behavior, submission idempotency/recovery behavior, reconciliation application behavior, execution kill-control behavior, pre-trade safety/intent-expiry/broker-freshness behavior, provider-execution readiness, provider-order compatibility/encoding/submission-normalization/transport-plan behavior, executable step-up behavior, broker checks, Paper Follow regression behavior, environment/project isolation, ERD tests, TypeScript, production build and runtime smoke.
+- Cloudflare Development #12: PASS for pinned tooling, token verification, OpenNext Worker build, `nivedge` deployment, stable script-route enablement, API-derived workers.dev URL and exact `/healthz` verification.
 - Persistent development URL independently verified: `https://nivedge.jagtapsumit192005.workers.dev`; `/healthz` returns `{"status":"ok","service":"nivedge-web"}`.
 - Cloudflare is now the verified development deployment path. Vercel remains a secondary/legacy deployment signal; Vercel-specific connector inspection limitations no longer block Nivedge development preview verification.
-- Preceding checkpoints: provider-order encoder `99c0d7f106c5958784f9e853986047cbcee278b6` (CI #200); stable Cloudflare development `fa72ae3eb695ca1b729bbc8fa61450a6acf0eaab` (CI #204 / Cloudflare Development #6); provider submission normalization `233ee2e86323011d53d95fe455dba46b7ddb1f92` (CI #211 / Cloudflare Development #8).
+- Preceding checkpoints: stable Cloudflare development `fa72ae3eb695ca1b729bbc8fa61450a6acf0eaab` (CI #204 / Cloudflare Development #6); provider submission normalization `233ee2e86323011d53d95fe455dba46b7ddb1f92` (CI #211 / Cloudflare Development #8); broker-connection-bound execution `ff61d0cd00ca231828efb6a3011644a5196bb58f` (CI #215 / Cloudflare Development #10).
 - Direct Vercel-specific connector inspection remains scope-dependent, but Cloudflare workers.dev development rendering and health are independently verified and no longer depend on Vercel inspection.
 
 ## Database state and isolation boundary
