@@ -58,10 +58,21 @@ const invalidUnknownReceipt: BrokerSubmissionReceipt = {
 const reconciliationWithoutProviderOrderId: BrokerReconciliationRequest = {
   executionIntentId: "intent-1",
   submissionAttemptId: "attempt-1",
+  brokerConnectionId: "broker-connection-1",
   idempotencyReference: "idempotency-1",
   order,
   submittedAt: "2026-09-27T10:00:00.000Z",
   providerRequestId: "provider-request-timeout"
+};
+
+
+// @ts-expect-error reconciliation must remain bound to the exact broker connection used for submission.
+const invalidReconciliationWithoutBrokerConnection: BrokerReconciliationRequest = {
+  executionIntentId: "intent-1",
+  submissionAttemptId: "attempt-1",
+  idempotencyReference: "idempotency-1",
+  order,
+  submittedAt: "2026-09-27T10:00:00.000Z"
 };
 
 const matchedFilled: BrokerReconciliationResult = {
@@ -142,6 +153,7 @@ void [
   invalidRejectedReceipt,
   invalidUnknownReceipt,
   reconciliationWithoutProviderOrderId,
+  invalidReconciliationWithoutBrokerConnection,
   matchedFilled,
   matchedRejected,
   stillUnknown,
