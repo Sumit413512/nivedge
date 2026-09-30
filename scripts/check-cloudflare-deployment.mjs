@@ -108,3 +108,8 @@ assert(
     workerBuildIndex > previewHostIndex,
   "Preview-only workers.dev host setup must run after Worker bootstrap and before the Worker build."
 );
+
+assert(
+  workflow.includes('wrangler preview delete --worker-name "nivedge" --name "pr-' + '$' + '{{ github.event.pull_request.number }}" --skip-confirmation'),
+  "Cloudflare preview cleanup must target the nivedge Worker explicitly."
+);
