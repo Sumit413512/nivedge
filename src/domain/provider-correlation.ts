@@ -1,4 +1,5 @@
-/// <reference types="node" />\nimport { createHash } from "node:crypto";
+/// <reference types="node" />
+import { createHash } from "node:crypto";
 import { requireNonEmptyText } from "./validation";
 
 export interface ProviderCorrelationIdentityInput {
