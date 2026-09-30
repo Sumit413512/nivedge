@@ -118,6 +118,7 @@ assert(
   "Cloudflare preview cleanup must target the nivedge Worker."
 );
 assert(
-  workflow.includes("--force"),
-  "Cloudflare preview cleanup must use the supported non-interactive force flag."
+  workflow.includes('wrangler preview delete --worker-name "nivedge"') &&
+    workflow.includes("--skip-confirmation"),
+  "Cloudflare preview cleanup must bind the parent nivedge Worker and use the supported non-interactive confirmation flag."
 );
