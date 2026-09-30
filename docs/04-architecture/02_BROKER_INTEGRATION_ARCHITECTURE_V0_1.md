@@ -153,24 +153,6 @@ Raw broker placement responses are treated as untrusted external input and never
 - this layer is pure: it performs no HTTP, reads no credentials and never creates fill evidence.
 12. Journal computes execution reality delta from reconciled evidence.
 
-## Forbidden MVP behavior
-- expert clicking “execute for subscriber”;
-- automatic copying of an expert's order to users;
-- blind retry after ambiguous broker timeout;
-- credentials in client bundle/local storage;
-- using one user's broker market data as a public redistributed feed.
-
-Official source references:
-- https://upstox.com/developer/api-documentation/authentication/
-- https://upstox.com/developer/api-documentation
-- https://upstox.com/developer/api-documentation/v3/place-order/
-- https://upstox.com/developer/api-documentation/announcements/static-ip-apis/
-- https://kite.trade/docs/connect/v3/
-- https://kite.trade/docs/connect/v3/orders/
-- https://kite.trade/forum/discussion/15350/notes-on-the-nse-circular-prescribing-operating-procedures-for-api-usage
-- https://dhanhq.co/docs/v2/authentication/
-- https://dhanhq.co/docs/v2/orders/
-
 ## Provider submission transport plan
 The provider encoder still does not authorize network activity. After an already safety-authorized, connection-bound command is encoded, a separate pure transport planner may construct only the reviewed server-side transport description.
 
@@ -189,3 +171,20 @@ The planner:
 
 Local Nivedge idempotency identifies the logical submission and supports reconciliation. It is not evidence that a provider guarantees idempotent HTTP replay.
 
+## Forbidden MVP behavior
+- expert clicking “execute for subscriber”;
+- automatic copying of an expert's order to users;
+- blind retry after ambiguous broker timeout;
+- credentials in client bundle/local storage;
+- using one user's broker market data as a public redistributed feed.
+
+Official source references:
+- https://upstox.com/developer/api-documentation/authentication/
+- https://upstox.com/developer/api-documentation
+- https://upstox.com/developer/api-documentation/v3/place-order/
+- https://upstox.com/developer/api-documentation/announcements/static-ip-apis/
+- https://kite.trade/docs/connect/v3/
+- https://kite.trade/docs/connect/v3/orders/
+- https://kite.trade/forum/discussion/15350/notes-on-the-nse-circular-prescribing-operating-procedures-for-api-usage
+- https://dhanhq.co/docs/v2/authentication/
+- https://dhanhq.co/docs/v2/orders/
