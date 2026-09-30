@@ -216,7 +216,7 @@ try {
       providerReadiness.requireProviderExecutionReadinessForLiveSubmission({
         requirements: {
           providerCode: "upstox",
-          policyReference: "broker-provider-policy:upstox:2026-09-28",
+          policyReference: "broker-provider-policy:upstox:2026-09-30",
           serverCredentialRequired: true,
           staticIpRequiredForOrderMutation: true
         },
@@ -239,7 +239,7 @@ try {
         providerCode: "upstox",
         policy: {
           providerCode: "upstox",
-          policyReference: "broker-order-compatibility:upstox:2026-09-29",
+          policyReference: "broker-order-compatibility:upstox:2026-09-30",
           providerInstrumentReferenceRequired: true,
           providerMarketCodeRequired: false,
           marketCodes: {},
@@ -258,6 +258,18 @@ try {
             intraday: { NSE: "I" }
           },
           liveEnabledOrderTypes: ["limit", "stop_limit"]
+        },
+        instrumentEvidence: {
+          providerCode: "upstox",
+          canonicalInstrumentId: order.instrument.instrumentId,
+          providerInstrumentReference: order.instrument.brokerInstrumentId,
+          observedAt: "2026-09-28T10:03:50+05:30",
+          validUntil: "2026-09-28T15:30:00+05:30",
+          sourceReference: "provider-instrument-master:upstox:2026-09-30",
+          quantityStep: 1,
+          tickSize: 0.05,
+          allowedProviderOrderTypeCodes: ["LIMIT", "SL"],
+          allowedProviderProductCodes: ["D", "I"]
         },
         evaluatedAt
       });
@@ -616,7 +628,7 @@ try {
   );
   assert(
     dispatched.providerReadinessPolicyReference ===
-      "broker-provider-policy:upstox:2026-09-28" &&
+      "broker-provider-policy:upstox:2026-09-30" &&
       dispatched.providerReadinessEnvironmentEvidenceReference ===
         "provider-env:upstox:dispatch" &&
       dispatched.providerReadinessStaticIpRequiredForOrderMutation === true &&
@@ -624,6 +636,19 @@ try {
       dispatched.providerReadinessMatchedRegisteredStaticIp ===
         "203.0.113.10",
     "Dispatched attempt must retain provider execution readiness proof."
+  );
+  assert(
+    dispatched.providerCompatibilityPolicyReference ===
+      "broker-order-compatibility:upstox:2026-09-30" &&
+      dispatched.providerInstrumentEvidenceReference ===
+        "provider-instrument-master:upstox:2026-09-30" &&
+      dispatched.providerInstrumentEvidenceObservedAt ===
+        "2026-09-28T10:03:50+05:30" &&
+      dispatched.providerInstrumentEvidenceValidUntil ===
+        "2026-09-28T15:30:00+05:30" &&
+      dispatched.providerQuantityStep === 1 &&
+      dispatched.providerTickSize === 0.05,
+    "Dispatched attempt must retain provider instrument compatibility proof."
   );
 
   assertTypeError(
@@ -672,7 +697,7 @@ try {
   );
   assert(
     command.providerReadinessPolicyReference ===
-      "broker-provider-policy:upstox:2026-09-28" &&
+      "broker-provider-policy:upstox:2026-09-30" &&
       command.providerReadinessEnvironmentEvidenceReference ===
         "provider-env:upstox:dispatch" &&
       command.providerReadinessStaticIpRequiredForOrderMutation === true &&
@@ -680,6 +705,15 @@ try {
       command.providerReadinessMatchedRegisteredStaticIp ===
         "203.0.113.10",
     "Broker command must carry durable provider execution readiness evidence."
+  );
+  assert(
+    command.providerCompatibilityPolicyReference ===
+      "broker-order-compatibility:upstox:2026-09-30" &&
+      command.providerInstrumentEvidenceReference ===
+        "provider-instrument-master:upstox:2026-09-30" &&
+      command.providerQuantityStep === 1 &&
+      command.providerTickSize === 0.05,
+    "Broker command must carry durable provider instrument compatibility evidence."
   );
 
   assertTypeError(
@@ -735,6 +769,56 @@ try {
         }
       ),
     /outbound static IP must match/
+  );
+
+  assertTypeError(
+    () =>
+      submission.createExecutionSubmissionCommand(
+        consumed.intent,
+        {
+          ...dispatched,
+          providerInstrumentEvidenceValidUntil:
+            "2026-09-28T10:04:30+05:30"
+        }
+      ),
+    /provider instrument evidence is expired at dispatch/
+  );
+
+  assertTypeError(
+    () =>
+      submission.createExecutionSubmissionCommand(
+        consumed.intent,
+        {
+          ...dispatched,
+          providerQuantityStep: 3
+        }
+      ),
+    /provider quantity step does not align with order quantity/
+  );
+
+  assertTypeError(
+    () =>
+      submission.createExecutionSubmissionCommand(
+        consumed.intent,
+        {
+          ...dispatched,
+          providerTickSize: 0.03
+        }
+      ),
+    /provider tick size does not align with limitPrice/
+  );
+
+  assertTypeError(
+    () =>
+      submission.createExecutionSubmissionCommand(
+        consumed.intent,
+        {
+          ...dispatched,
+          providerInstrumentEvidenceReference:
+            "provider-instrument-master:upstox:tampered"
+        }
+      ),
+    /provider compatibility reference does not match/
   );
 
   assertTypeError(
@@ -847,7 +931,7 @@ try {
   );
 
   console.log(
-    "Execution submission tests passed: stable idempotency, unexpired dispatch, durable kill/pre-trade/provider-readiness evidence, broker-command reconstruction and unknown reconciliation verified."
+    "Execution submission tests passed: stable idempotency, unexpired dispatch, durable kill/pre-trade/provider-readiness/provider-compatibility evidence, broker-command reconstruction and unknown reconciliation verified."
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });
