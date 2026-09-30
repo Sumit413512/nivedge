@@ -69,6 +69,7 @@ for (const required of [
   "\"name\":\"nivedge\"",
   "npm run cloudflare:build:prepared",
   "npx --no-install wrangler preview",
+  "grep -Eo 'https://pr-[0-9]+-nivedge",
   "wrangler-preview-output.txt",
   "Cloudflare created the Preview but returned no public URL.",
   "/healthz",
