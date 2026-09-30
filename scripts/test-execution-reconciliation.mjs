@@ -189,7 +189,7 @@ try {
       providerReadiness.requireProviderExecutionReadinessForLiveSubmission({
         requirements: {
           providerCode: "upstox",
-          policyReference: "broker-provider-policy:upstox:2026-09-28",
+          policyReference: "broker-provider-policy:upstox:2026-09-30",
           serverCredentialRequired: true,
           staticIpRequiredForOrderMutation: true
         },
@@ -212,7 +212,7 @@ try {
         providerCode: "upstox",
         policy: {
           providerCode: "upstox",
-          policyReference: "broker-order-compatibility:upstox:2026-09-29",
+          policyReference: "broker-order-compatibility:upstox:2026-09-30",
           providerInstrumentReferenceRequired: true,
           providerMarketCodeRequired: false,
           marketCodes: {},
@@ -231,6 +231,18 @@ try {
             intraday: { NSE: "I" }
           },
           liveEnabledOrderTypes: ["limit", "stop_limit"]
+        },
+        instrumentEvidence: {
+          providerCode: "upstox",
+          canonicalInstrumentId: order.instrument.instrumentId,
+          providerInstrumentReference: order.instrument.brokerInstrumentId,
+          observedAt: "2026-09-28T10:03:50+05:30",
+          validUntil: "2026-09-28T15:30:00+05:30",
+          sourceReference: "provider-instrument-master:upstox:2026-09-30",
+          quantityStep: 1,
+          tickSize: 0.05,
+          allowedProviderOrderTypeCodes: ["LIMIT", "SL"],
+          allowedProviderProductCodes: ["D", "I"]
         },
         evaluatedAt
       });
@@ -321,9 +333,13 @@ try {
     stillUnknown.attempt.preTradePolicyReference === "pretrade-policy:v1" &&
       stillUnknown.attempt.liveControlReferences?.length === 4 &&
       stillUnknown.attempt.providerReadinessPolicyReference ===
-        "broker-provider-policy:upstox:2026-09-28" &&
+        "broker-provider-policy:upstox:2026-09-30" &&
       stillUnknown.attempt.providerCompatibilityPolicyReference ===
-        "broker-order-compatibility:upstox:2026-09-29",
+        "broker-order-compatibility:upstox:2026-09-30" &&
+      stillUnknown.attempt.providerInstrumentEvidenceReference ===
+        "provider-instrument-master:upstox:2026-09-30" &&
+      stillUnknown.attempt.providerQuantityStep === 1 &&
+      stillUnknown.attempt.providerTickSize === 0.05,
     "Reconciliation must preserve the original durable safety proof."
   );
 
