@@ -10,6 +10,9 @@ const required = [
   "accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/verify",
   "npm run cloudflare:prepare",
   "npm run cloudflare:build:prepared",
+  "Enable stable workers.dev development target",
+  '"enabled":true',
+  "/workers/workers/nivedge",
   "npx --no-install wrangler deploy --name nivedge",
   "/healthz",
   "deployment_url"
