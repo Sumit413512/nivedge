@@ -38,7 +38,7 @@ export const brokerProviderPolicies: Readonly<Record<BrokerProviderCode, BrokerP
     sandboxOrderLifecycle: true,
     verifiedWebhookChecksum: false,
     correlationOrderLookup: false,
-    sourceReviewedAt: "2026-09-29"
+    sourceReviewedAt: "2026-09-30"
   },
   zerodha_kite: {
     code: "zerodha_kite",
@@ -50,7 +50,7 @@ export const brokerProviderPolicies: Readonly<Record<BrokerProviderCode, BrokerP
     sandboxOrderLifecycle: false,
     verifiedWebhookChecksum: true,
     correlationOrderLookup: false,
-    sourceReviewedAt: "2026-09-29"
+    sourceReviewedAt: "2026-09-30"
   },
   dhanhq_partner: {
     code: "dhanhq_partner",
@@ -62,7 +62,7 @@ export const brokerProviderPolicies: Readonly<Record<BrokerProviderCode, BrokerP
     sandboxOrderLifecycle: false,
     verifiedWebhookChecksum: false,
     correlationOrderLookup: true,
-    sourceReviewedAt: "2026-09-29"
+    sourceReviewedAt: "2026-09-30"
   }
 };
 
