@@ -3,6 +3,10 @@ import {
   type CanonicalOrderDraft
 } from "../../domain/execution";
 import type { ExecutionSubmissionCommand } from "../../domain/execution-submission";
+import {
+  createProviderCorrelationReference,
+  requireProviderCorrelationReference
+} from "../../domain/provider-correlation";
 import { requireNonEmptyText } from "../../domain/validation";
 import type { BrokerProviderCode } from "./provider-policy";
 
@@ -16,7 +20,6 @@ export type ProviderOrderEncodingContext =
   | {
       readonly providerCode: "dhanhq_partner";
       readonly dhanClientId: string;
-      readonly correlationId?: string;
     };
 
 export interface UpstoxPlaceOrderBody {
@@ -29,6 +32,7 @@ export interface UpstoxPlaceOrderBody {
   readonly transaction_type: "BUY" | "SELL";
   readonly disclosed_quantity: 0;
   readonly trigger_price: number;
+  readonly tag: string;
 }
 
 export interface ZerodhaPlaceOrderBody {
@@ -42,6 +46,7 @@ export interface ZerodhaPlaceOrderBody {
   readonly price: number;
   readonly trigger_price?: number;
   readonly disclosed_quantity: 0;
+  readonly tag: string;
 }
 
 export interface DhanPlaceOrderBody {
@@ -57,7 +62,7 @@ export interface DhanPlaceOrderBody {
   readonly price: number;
   readonly triggerPrice: number;
   readonly afterMarketOrder: false;
-  readonly correlationId?: string;
+  readonly correlationId: string;
 }
 
 export type EncodedProviderOrderRequest =
@@ -217,21 +222,6 @@ function requirePriceEncoding(
   );
 }
 
-function requireDhanCorrelationId(value: string | undefined): string | undefined {
-  if (value === undefined) return undefined;
-
-  const normalized = requireNonEmptyText(value, "context.correlationId");
-  if (normalized.length > 30) {
-    throw new TypeError("context.correlationId must be at most 30 characters.");
-  }
-  if (!/^[A-Za-z0-9_-]+$/.test(normalized)) {
-    throw new TypeError(
-      "context.correlationId must contain only letters, numbers, underscore or hyphen."
-    );
-  }
-  return normalized;
-}
-
 /**
  * Converts an already safety-authorized, provider-compatible Nivedge command
  * into the exact provider request shape. This module performs no HTTP calls,
@@ -246,6 +236,15 @@ export function encodeProviderOrderRequest(
 
   const order = requireLiveEncodedOrder(command.order);
   const side = transactionType(order);
+  const correlationReference = requireProviderCorrelationReference(
+    createProviderCorrelationReference({
+      executionIntentId: command.executionIntentId,
+      submissionAttemptId: command.submissionAttemptId,
+      brokerConnectionId: command.brokerConnectionId,
+      providerCode,
+      idempotencyReference: command.idempotencyReference
+    })
+  );
   const { price, triggerPrice } = requirePriceEncoding(
     order,
     command.providerOrderTypeCode
@@ -279,7 +278,8 @@ export function encodeProviderOrderRequest(
           ),
           transaction_type: side,
           disclosed_quantity: 0,
-          trigger_price: triggerPrice
+          trigger_price: triggerPrice,
+          tag: correlationReference
         }
       };
 
@@ -316,7 +316,8 @@ export function encodeProviderOrderRequest(
           ...(order.orderType === "stop_limit"
             ? { trigger_price: triggerPrice }
             : {}),
-          disclosed_quantity: 0
+          disclosed_quantity: 0,
+          tag: correlationReference
         }
       };
 
@@ -329,8 +330,6 @@ export function encodeProviderOrderRequest(
         context.dhanClientId,
         "context.dhanClientId"
       );
-      const correlationId = requireDhanCorrelationId(context.correlationId);
-
       return {
         providerCode,
         method: "POST",
@@ -364,7 +363,7 @@ export function encodeProviderOrderRequest(
           price,
           triggerPrice,
           afterMarketOrder: false,
-          ...(correlationId === undefined ? {} : { correlationId })
+          correlationId: correlationReference
         }
       };
     }

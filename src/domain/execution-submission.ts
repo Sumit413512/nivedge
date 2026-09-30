@@ -12,6 +12,7 @@ import {
   createProviderOrderCompatibilityReference,
   type ProviderOrderCompatibilityPermit
 } from "./provider-order-compatibility";
+import { createProviderCorrelationReference } from "./provider-correlation";
 import {
   iso8601TimestampMs,
   requireIso8601Timestamp,
@@ -145,6 +146,8 @@ export interface ExecutionSubmissionReconciliationContext {
   readonly executionIntentId: string;
   readonly submissionAttemptId: string;
   readonly brokerConnectionId: string;
+  readonly providerCode: string;
+  readonly providerCorrelationReference: string;
   readonly idempotencyReference: string;
   readonly order: CanonicalOrderDraft;
   readonly submittedAt: string;
@@ -1288,23 +1291,28 @@ export function createExecutionSubmissionCommand(
     );
   }
 
+  const executionIntentId = requireNonEmptyText(
+    attempt.executionIntentId,
+    "executionIntentId"
+  );
+  const submissionAttemptId = requireNonEmptyText(
+    attempt.id,
+    "submissionAttemptId"
+  );
+  const brokerConnectionId = requireNonEmptyText(
+    attempt.brokerConnectionId,
+    "brokerConnectionId"
+  );
+  const idempotencyReference = requireNonEmptyText(
+    attempt.idempotencyReference,
+    "idempotencyReference"
+  );
+
   return {
-    executionIntentId: requireNonEmptyText(
-      attempt.executionIntentId,
-      "executionIntentId"
-    ),
-    submissionAttemptId: requireNonEmptyText(
-      attempt.id,
-      "submissionAttemptId"
-    ),
-    brokerConnectionId: requireNonEmptyText(
-      attempt.brokerConnectionId,
-      "brokerConnectionId"
-    ),
-    idempotencyReference: requireNonEmptyText(
-      attempt.idempotencyReference,
-      "idempotencyReference"
-    ),
+    executionIntentId,
+    submissionAttemptId,
+    brokerConnectionId,
+    idempotencyReference,
     providerCode,
     controlReferences,
     preTradePolicyReference: requireNonEmptyText(
@@ -1487,23 +1495,40 @@ export function createExecutionSubmissionReconciliationContext(
     );
   }
 
+  const executionIntentId = requireNonEmptyText(
+    attempt.executionIntentId,
+    "executionIntentId"
+  );
+  const submissionAttemptId = requireNonEmptyText(
+    attempt.id,
+    "submissionAttemptId"
+  );
+  const brokerConnectionId = requireNonEmptyText(
+    attempt.brokerConnectionId,
+    "brokerConnectionId"
+  );
+  const providerCode = requireNonEmptyText(
+    attempt.providerCode ?? "",
+    "attempt.providerCode"
+  );
+  const idempotencyReference = requireNonEmptyText(
+    attempt.idempotencyReference,
+    "idempotencyReference"
+  );
+
   return {
-    executionIntentId: requireNonEmptyText(
-      attempt.executionIntentId,
-      "executionIntentId"
-    ),
-    submissionAttemptId: requireNonEmptyText(
-      attempt.id,
-      "submissionAttemptId"
-    ),
-    brokerConnectionId: requireNonEmptyText(
-      attempt.brokerConnectionId,
-      "brokerConnectionId"
-    ),
-    idempotencyReference: requireNonEmptyText(
-      attempt.idempotencyReference,
-      "idempotencyReference"
-    ),
+    executionIntentId,
+    submissionAttemptId,
+    brokerConnectionId,
+    providerCode,
+    providerCorrelationReference: createProviderCorrelationReference({
+      executionIntentId,
+      submissionAttemptId,
+      brokerConnectionId,
+      providerCode,
+      idempotencyReference
+    }),
+    idempotencyReference,
     order: createCanonicalOrderDraft(attempt.orderSnapshot),
     submittedAt: requireIso8601Timestamp(
       attempt.dispatchedAt,
@@ -1527,7 +1552,6 @@ export function createExecutionSubmissionReconciliationContext(
         })
   };
 }
-
 
 function requireReconciliationCheckedAt(
   attempt: ExecutionSubmissionAttempt,

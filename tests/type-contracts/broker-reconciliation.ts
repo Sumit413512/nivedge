@@ -59,6 +59,8 @@ const reconciliationWithoutProviderOrderId: BrokerReconciliationRequest = {
   executionIntentId: "intent-1",
   submissionAttemptId: "attempt-1",
   brokerConnectionId: "broker-connection-1",
+  providerCode: "upstox",
+  providerCorrelationReference: "NV0123456789ABCDEF01",
   idempotencyReference: "idempotency-1",
   order,
   submittedAt: "2026-09-27T10:00:00.000Z",

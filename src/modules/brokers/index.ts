@@ -3,3 +3,5 @@ export * from "./provider-policy";
 export * from "./order-encoder";
 export * from "./submission-normalizer";
 export * from "./submission-transport-plan";
+
+export * from "./reconciliation-transport-plan";
