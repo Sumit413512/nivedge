@@ -42,20 +42,48 @@ export interface ProviderOrderCompatibilityPolicy {
   readonly liveEnabledOrderTypes: readonly CanonicalOrderType[];
 }
 
+/**
+ * Provider/exchange instrument metadata supplied by an authoritative resolver.
+ * The compatibility layer never invents lot size, price tick, product
+ * eligibility or provider instrument identity from the canonical symbol.
+ */
+export interface ProviderInstrumentOrderEvidence {
+  readonly providerCode: string;
+  readonly canonicalInstrumentId: string;
+  readonly providerInstrumentReference: string;
+  readonly providerMarketCode?: string;
+  readonly observedAt: string;
+  readonly validUntil: string;
+  readonly sourceReference: string;
+  readonly quantityStep: number;
+  readonly tickSize?: number;
+  readonly allowedProviderOrderTypeCodes: readonly string[];
+  readonly allowedProviderProductCodes: readonly string[];
+}
+
 export interface ProviderOrderCompatibilityInput {
   readonly intent: ExecutionIntent;
   readonly providerCode: string;
   readonly policy: ProviderOrderCompatibilityPolicy;
+  readonly instrumentEvidence?: ProviderInstrumentOrderEvidence;
   readonly evaluatedAt: string;
 }
 
 export const providerOrderCompatibilityBlockCodes = [
   "provider_instrument_reference_missing",
+  "provider_instrument_evidence_missing",
+  "provider_instrument_evidence_expired",
   "provider_market_mapping_missing",
   "provider_order_type_mapping_missing",
   "provider_order_type_not_live_enabled",
+  "provider_order_type_not_allowed_for_instrument",
   "provider_product_mapping_missing",
-  "provider_validity_mapping_missing"
+  "provider_product_not_allowed_for_instrument",
+  "provider_validity_mapping_missing",
+  "provider_quantity_step_mismatch",
+  "provider_tick_size_missing",
+  "provider_limit_price_tick_mismatch",
+  "provider_trigger_price_tick_mismatch"
 ] as const;
 
 export type ProviderOrderCompatibilityBlockCode =
@@ -83,6 +111,11 @@ export type ProviderOrderCompatibilityEvaluation =
       readonly providerOrderTypeCode: string;
       readonly providerProductCode: string;
       readonly providerValidityCode: string;
+      readonly instrumentEvidenceReference: string;
+      readonly instrumentEvidenceObservedAt: string;
+      readonly instrumentEvidenceValidUntil: string;
+      readonly quantityStep: number;
+      readonly tickSize?: number;
     }
   | {
       readonly allowed: false;
@@ -125,11 +158,34 @@ function requirePositiveSafeInteger(value: number, name: string): number {
   return value;
 }
 
+function requireFinitePositive(value: number, name: string): number {
+  if (!Number.isFinite(value) || value <= 0) {
+    throw new TypeError(`${name} must be a finite number greater than zero.`);
+  }
+  return value;
+}
+
 function normalizeMappedCode(
   value: string | undefined,
   name: string
 ): string | undefined {
   return value === undefined ? undefined : requireNonEmptyText(value, name);
+}
+
+function normalizeCodeSet(
+  values: readonly string[],
+  name: string
+): readonly string[] {
+  if (!Array.isArray(values)) {
+    throw new TypeError(`${name} must be an array.`);
+  }
+  return [
+    ...new Set(
+      values.map((value, index) =>
+        requireNonEmptyText(value, `${name}[${index}]`)
+      )
+    )
+  ];
 }
 
 function requireEvaluatedInsideIntent(
@@ -156,6 +212,12 @@ function requireEvaluatedInsideIntent(
   return normalized;
 }
 
+function isPriceAlignedToTick(price: number, tickSize: number): boolean {
+  const ratio = price / tickSize;
+  const nearest = Math.round(ratio);
+  return Math.abs(ratio - nearest) <= 1e-9 * Math.max(1, Math.abs(ratio));
+}
+
 function deriveCompatibilityReference(input: {
   readonly executionIntentId: string;
   readonly orderDraftVersion: number;
@@ -166,9 +228,14 @@ function deriveCompatibilityReference(input: {
   readonly providerOrderTypeCode: string;
   readonly providerProductCode: string;
   readonly providerValidityCode: string;
+  readonly instrumentEvidenceReference: string;
+  readonly instrumentEvidenceObservedAt: string;
+  readonly instrumentEvidenceValidUntil: string;
+  readonly quantityStep: number;
+  readonly tickSize?: number;
 }): string {
   return [
-    "nivedge-provider-order-v1",
+    "nivedge-provider-order-v2",
     input.executionIntentId,
     String(input.orderDraftVersion),
     input.providerCode,
@@ -177,7 +244,12 @@ function deriveCompatibilityReference(input: {
     input.providerMarketCode ?? "-",
     input.providerOrderTypeCode,
     input.providerProductCode,
-    input.providerValidityCode
+    input.providerValidityCode,
+    input.instrumentEvidenceReference,
+    input.instrumentEvidenceObservedAt,
+    input.instrumentEvidenceValidUntil,
+    String(input.quantityStep),
+    input.tickSize === undefined ? "-" : String(input.tickSize)
   ]
     .map((value) => encodeURIComponent(value))
     .join(":");
@@ -193,6 +265,11 @@ export function createProviderOrderCompatibilityReference(input: {
   readonly providerOrderTypeCode: string;
   readonly providerProductCode: string;
   readonly providerValidityCode: string;
+  readonly instrumentEvidenceReference: string;
+  readonly instrumentEvidenceObservedAt: string;
+  readonly instrumentEvidenceValidUntil: string;
+  readonly quantityStep: number;
+  readonly tickSize?: number;
 }): string {
   return deriveCompatibilityReference({
     executionIntentId: requireNonEmptyText(
@@ -231,14 +308,33 @@ export function createProviderOrderCompatibilityReference(input: {
     providerValidityCode: requireNonEmptyText(
       input.providerValidityCode,
       "providerValidityCode"
-    )
+    ),
+    instrumentEvidenceReference: requireNonEmptyText(
+      input.instrumentEvidenceReference,
+      "instrumentEvidenceReference"
+    ),
+    instrumentEvidenceObservedAt: requireIso8601Timestamp(
+      input.instrumentEvidenceObservedAt,
+      "instrumentEvidenceObservedAt"
+    ),
+    instrumentEvidenceValidUntil: requireIso8601Timestamp(
+      input.instrumentEvidenceValidUntil,
+      "instrumentEvidenceValidUntil"
+    ),
+    quantityStep: requirePositiveSafeInteger(
+      input.quantityStep,
+      "quantityStep"
+    ),
+    ...(input.tickSize === undefined
+      ? {}
+      : { tickSize: requireFinitePositive(input.tickSize, "tickSize") })
   });
 }
 
 /**
  * Determines whether the exact reviewed canonical order has a complete,
- * unambiguous provider encoding. This is pure policy evaluation only: it does
- * not call a broker, look up an instrument, or infer undocumented defaults.
+ * unambiguous provider encoding backed by current provider-instrument metadata.
+ * This is pure policy evaluation only: it performs no broker/network lookup.
  */
 export function evaluateProviderOrderCompatibility(
   input: ProviderOrderCompatibilityInput
@@ -247,6 +343,7 @@ export function evaluateProviderOrderCompatibility(
     input.intent,
     input.evaluatedAt
   );
+  const evaluatedAtMs = iso8601TimestampMs(evaluatedAt, "evaluatedAt");
   const providerCode = requireNonEmptyText(
     input.providerCode,
     "providerCode"
@@ -350,6 +447,198 @@ export function evaluateProviderOrderCompatibility(
     }
   }
 
+  let instrumentEvidenceReference: string | undefined;
+  let instrumentEvidenceObservedAt: string | undefined;
+  let instrumentEvidenceValidUntil: string | undefined;
+  let quantityStep: number | undefined;
+  let tickSize: number | undefined;
+
+  if (input.instrumentEvidence === undefined) {
+    appendBlocker(
+      blockers,
+      "provider_instrument_evidence_missing",
+      "Current provider instrument/contract execution metadata is required."
+    );
+  } else {
+    const evidence = input.instrumentEvidence;
+    const evidenceProviderCode = requireNonEmptyText(
+      evidence.providerCode,
+      "instrumentEvidence.providerCode"
+    );
+    if (evidenceProviderCode !== providerCode) {
+      throw new TypeError(
+        "Provider instrument evidence does not match providerCode."
+      );
+    }
+
+    const canonicalInstrumentId = requireNonEmptyText(
+      evidence.canonicalInstrumentId,
+      "instrumentEvidence.canonicalInstrumentId"
+    );
+    if (canonicalInstrumentId !== order.instrument.instrumentId) {
+      throw new TypeError(
+        "Provider instrument evidence does not match the canonical instrumentId."
+      );
+    }
+
+    const evidenceProviderInstrumentReference = requireNonEmptyText(
+      evidence.providerInstrumentReference,
+      "instrumentEvidence.providerInstrumentReference"
+    );
+    if (
+      providerInstrumentReference !== undefined &&
+      evidenceProviderInstrumentReference !== providerInstrumentReference
+    ) {
+      throw new TypeError(
+        "Provider instrument evidence does not match order.instrument.brokerInstrumentId."
+      );
+    }
+
+    if (providerInstrumentReference === undefined) {
+      providerInstrumentReference = evidenceProviderInstrumentReference;
+    }
+
+    const evidenceProviderMarketCode =
+      evidence.providerMarketCode === undefined
+        ? undefined
+        : requireNonEmptyText(
+            evidence.providerMarketCode,
+            "instrumentEvidence.providerMarketCode"
+          );
+
+    if (
+      providerMarketCode !== undefined &&
+      evidenceProviderMarketCode !== providerMarketCode
+    ) {
+      throw new TypeError(
+        "Provider instrument evidence market code does not match reviewed provider mapping."
+      );
+    }
+
+    instrumentEvidenceObservedAt = requireIso8601Timestamp(
+      evidence.observedAt,
+      "instrumentEvidence.observedAt"
+    );
+    instrumentEvidenceValidUntil = requireIso8601Timestamp(
+      evidence.validUntil,
+      "instrumentEvidence.validUntil"
+    );
+    const observedAtMs = iso8601TimestampMs(
+      instrumentEvidenceObservedAt,
+      "instrumentEvidence.observedAt"
+    );
+    const validUntilMs = iso8601TimestampMs(
+      instrumentEvidenceValidUntil,
+      "instrumentEvidence.validUntil"
+    );
+
+    if (validUntilMs <= observedAtMs) {
+      throw new TypeError(
+        "instrumentEvidence.validUntil must be later than instrumentEvidence.observedAt."
+      );
+    }
+    if (observedAtMs > evaluatedAtMs) {
+      throw new TypeError(
+        "instrumentEvidence.observedAt cannot be later than evaluatedAt."
+      );
+    }
+    if (evaluatedAtMs >= validUntilMs) {
+      appendBlocker(
+        blockers,
+        "provider_instrument_evidence_expired",
+        "Provider instrument/contract execution metadata has expired."
+      );
+    }
+
+    instrumentEvidenceReference = requireNonEmptyText(
+      evidence.sourceReference,
+      "instrumentEvidence.sourceReference"
+    );
+    quantityStep = requirePositiveSafeInteger(
+      evidence.quantityStep,
+      "instrumentEvidence.quantityStep"
+    );
+
+    if (order.quantity % quantityStep !== 0) {
+      appendBlocker(
+        blockers,
+        "provider_quantity_step_mismatch",
+        "Order quantity is not aligned to the provider instrument quantity step/lot evidence."
+      );
+    }
+
+    const allowedProviderOrderTypeCodes = normalizeCodeSet(
+      evidence.allowedProviderOrderTypeCodes,
+      "instrumentEvidence.allowedProviderOrderTypeCodes"
+    );
+    const allowedProviderProductCodes = normalizeCodeSet(
+      evidence.allowedProviderProductCodes,
+      "instrumentEvidence.allowedProviderProductCodes"
+    );
+
+    if (
+      providerOrderTypeCode !== undefined &&
+      !allowedProviderOrderTypeCodes.includes(providerOrderTypeCode)
+    ) {
+      appendBlocker(
+        blockers,
+        "provider_order_type_not_allowed_for_instrument",
+        "Provider instrument evidence does not allow this order type."
+      );
+    }
+
+    if (
+      providerProductCode !== undefined &&
+      !allowedProviderProductCodes.includes(providerProductCode)
+    ) {
+      appendBlocker(
+        blockers,
+        "provider_product_not_allowed_for_instrument",
+        "Provider instrument evidence does not allow this product."
+      );
+    }
+
+    const hasExplicitPrice =
+      order.limitPrice !== undefined || order.triggerPrice !== undefined;
+
+    if (evidence.tickSize === undefined) {
+      if (hasExplicitPrice) {
+        appendBlocker(
+          blockers,
+          "provider_tick_size_missing",
+          "Price-bearing orders require provider tick-size evidence."
+        );
+      }
+    } else {
+      tickSize = requireFinitePositive(
+        evidence.tickSize,
+        "instrumentEvidence.tickSize"
+      );
+
+      if (
+        order.limitPrice !== undefined &&
+        !isPriceAlignedToTick(order.limitPrice, tickSize)
+      ) {
+        appendBlocker(
+          blockers,
+          "provider_limit_price_tick_mismatch",
+          "Limit price is not aligned to the provider instrument tick size."
+        );
+      }
+
+      if (
+        order.triggerPrice !== undefined &&
+        !isPriceAlignedToTick(order.triggerPrice, tickSize)
+      ) {
+        appendBlocker(
+          blockers,
+          "provider_trigger_price_tick_mismatch",
+          "Trigger price is not aligned to the provider instrument tick size."
+        );
+      }
+    }
+  }
+
   if (blockers.length > 0) {
     return {
       allowed: false,
@@ -363,10 +652,14 @@ export function evaluateProviderOrderCompatibility(
     providerInstrumentReference === undefined ||
     providerOrderTypeCode === undefined ||
     providerProductCode === undefined ||
-    providerValidityCode === undefined
+    providerValidityCode === undefined ||
+    instrumentEvidenceReference === undefined ||
+    instrumentEvidenceObservedAt === undefined ||
+    instrumentEvidenceValidUntil === undefined ||
+    quantityStep === undefined
   ) {
     throw new TypeError(
-      "Allowed provider order compatibility evaluation is missing required encoding evidence."
+      "Allowed provider order compatibility evaluation is missing required encoding/evidence."
     );
   }
 
@@ -388,7 +681,12 @@ export function evaluateProviderOrderCompatibility(
     ...(providerMarketCode === undefined ? {} : { providerMarketCode }),
     providerOrderTypeCode,
     providerProductCode,
-    providerValidityCode
+    providerValidityCode,
+    instrumentEvidenceReference,
+    instrumentEvidenceObservedAt,
+    instrumentEvidenceValidUntil,
+    quantityStep,
+    ...(tickSize === undefined ? {} : { tickSize })
   });
 
   return {
@@ -412,7 +710,12 @@ export function evaluateProviderOrderCompatibility(
     ...(providerMarketCode === undefined ? {} : { providerMarketCode }),
     providerOrderTypeCode,
     providerProductCode,
-    providerValidityCode
+    providerValidityCode,
+    instrumentEvidenceReference,
+    instrumentEvidenceObservedAt,
+    instrumentEvidenceValidUntil,
+    quantityStep,
+    ...(tickSize === undefined ? {} : { tickSize })
   };
 }
 
@@ -431,4 +734,3 @@ export function requireProviderOrderCompatibilityForLiveSubmission(
   }
   return evaluation;
 }
-
