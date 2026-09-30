@@ -49,7 +49,10 @@ Provider sandbox/mocks:
 - exact risk acknowledgement and disclosure-version evidence are required;
 - margin evidence follows explicit required/optional policy; stale or known-insufficient supplied evidence blocks;
 - malformed/cross-resource evidence is rejected separately from normal policy blockers;
-- `prepared -> dispatched` requires kill-control, pre-trade and provider-readiness permits at one dispatch timestamp and persists all three proof sets;
+- provider-order compatibility requires current exact provider instrument evidence, reviewed segment/product/order/validity mapping, quantity-step/lot alignment and tick-size alignment; missing/expired/ambiguous evidence fails closed;
+- MARKET and STOP_MARKET stay blocked from live compatibility/encoding until provider market-protection semantics are modeled;
+- `prepared -> dispatched` requires kill-control, pre-trade, provider-readiness and provider-order-compatibility permits at one dispatch timestamp and persists all four proof sets;
+- provider-order encoder tests assert exact reviewed Upstox V3, Zerodha regular and DhanHQ V2 request shapes, explicit Dhan client/correlation context, provider mismatch/tamper rejection and absence of HTTP/credential behavior;
 - broker command reconstructs only from the durable safety-authorized attempt;
 - missing MFA/recent-auth blocks live execution;
 - broker timeout never creates blind duplicate retry, and reconciliation preserves the original dispatch safety proof.
@@ -72,7 +75,7 @@ Keyboard-only, focus order, semantic landmarks, form errors, dialog focus, scree
 ## 8. Production verification
 After each release:
 - CI deterministic build/runtime smoke;
-- Vercel deployment success;
+- Cloudflare PR preview and stable development deployment health where applicable;
 - real live route tests;
 - browser console/network errors;
 - runtime logs;
@@ -81,4 +84,4 @@ After each release:
 - broker callback smoke using non-production/sandbox where available;
 - post-deploy regression.
 
-Real live Vercel verification remains blocked until connector scope is reauthorized.
+Cloudflare workers.dev development rendering and health are independently verified. Production-domain browser/console/network/screenshot acceptance remains a separate release gate; Vercel-specific connector inspection is no longer the only live-development verification path.

@@ -1,14 +1,14 @@
 # Nivedge Issue Register
 
-Last updated: 2026-09-28
+Last updated: 2026-09-30
 
 | ID | GitHub issue | Severity | State | Summary |
 |---|---:|---:|---|---|
 | ISS-001 | #1 | High / Gate-blocking | CLOSED | Product purpose/primary user/JTBD supplied; Gate 0 passed and Gate 1 architecture committed. |
-| ISS-002 | #2 | High | OPEN | Vercel deployment succeeds, but live inspection is blocked by connector team-scope authorization. |
+| ISS-002 | #2 | Medium / provider-specific | OPEN | Vercel-specific connector inspection remains scope-limited; Cloudflare PR previews and stable workers.dev development rendering/health are independently verified, so this no longer blocks development preview acceptance. |
 | ISS-003 | #3 | Medium | CLOSED | Reproducible npm lockfile committed; CI uses deterministic `npm ci`. |
 | ISS-006 | #6 | High / Production-blocking | OPEN | SEBI operating model, platform regulatory status, performance-claim policy and execution agency require qualified legal/compliance sign-off. |
-| ISS-007 | #7 | High / Production-blocking | OPEN | Production broker agreements, market-data entitlement and Vercel live-access authorization remain external dependencies. |
+| ISS-007 | #7 | High / Production-blocking | OPEN | Production broker agreements, market-data entitlement, registered static-IP/live-access approval and provider production credentials remain external dependencies. |
 | ISS-008 | #8 | Medium / Supply-chain hardening | OPEN | `main` is unprotected; GitHub reports private-repository rulesets require plan upgrade or public visibility. Keep repo private and compensate with CI until plan supports protection. |
 | ISS-016 | #16 | Critical / Database-blocking | OPEN | Supabase ref previously assigned to Nivedge now contains PlaceAI artifacts. No Nivedge DDL/M001 may run there; resolve a dedicated Nivedge project first. |
 
@@ -20,7 +20,7 @@ Last updated: 2026-09-28
 ## ISS-002 root cause
 - GitHub Vercel deployment status is successful.
 - Direct Vercel connector live fetch/team discovery is currently not authorized for the deployment scope. Re-test on 2026-09-26 still returned zero authorized teams and denied `nivedge.vercel.app` live fetch.
-- This blocks real browser, console/network, runtime-log and screenshot acceptance; it is not evidence of a source build failure.
+- This remains a Vercel-specific inspection limitation, not evidence of a source build failure. Cloudflare workers.dev development rendering and `/healthz` are now independently verified, so the Vercel limitation no longer blocks development preview acceptance.
 
 ## ISS-003 resolution
 - Lockfile v3 was generated from the pinned dependency graph and committed.
@@ -73,6 +73,9 @@ Last updated: 2026-09-28
 - Execution-intent expiry checkpoint `bf14f567ee3e260d66f4767f46c5eab75c7f99b7` passed main CI #145, including exact-cutoff expiry blocking, malformed intent-window rejection, no post-expiry durable dispatch and broker-command reconstruction rejection for forged/persisted post-expiry dispatch evidence. Vercel remained build-rate limited.
 - Broker-connection freshness checkpoint `52a4c7b971d6dd42a1499934b66bedd1facaddb2` passed main CI #150, including missing/stale/future-dated sync evidence behavior, exact freshness cutoff, durable sync-proof retention and stale-proof rejection during broker-command reconstruction. Vercel remained build-rate limited.
 - Provider-execution readiness checkpoint `c178615593c76c600bc23ad022ffe8bc2431fa2a` passed main CI #154, including live-access approval, server-side credential presence, dispatch-time static-IP registration/match evidence, provider/timestamp tamper rejection, durable proof retention and reconciliation preservation. Vercel remained build-rate limited.
+- Provider-order compatibility checkpoint `841bcf6b28279feb9c79fb6e78b94f003e4376d0` passed main CI #190, including provider instrument provenance/freshness, exact provider segment/product/order/validity mappings, quantity-step/lot and tick-size checks, ambiguity fail-closed behavior and durable fourth-permit retention.
+- Provider-order encoder checkpoint `99c0d7f106c5958784f9e853986047cbcee278b6` passed main CI #200, including exact reviewed Upstox V3/Zerodha regular/DhanHQ V2 payload shapes, explicit Dhan server context, provider/tamper rejection and market-order fail-closed behavior.
+- Cloudflare stable-development checkpoint `fa72ae3eb695ca1b729bbc8fa61450a6acf0eaab` passed main CI #204 and Cloudflare Development #6. The stable `nivedge` script route is explicitly enabled, the account workers.dev namespace is resolved from Cloudflare API state, propagation-aware exact health verification passes, and `https://nivedge.jagtapsumit192005.workers.dev` was independently fetched successfully.
 
 ## Gmail operations evidence
 - `Nivedge` Gmail label exists and contains the matching project notification found during audit.
