@@ -153,6 +153,24 @@ Raw broker placement responses are treated as untrusted external input and never
 - this layer is pure: it performs no HTTP, reads no credentials and never creates fill evidence.
 12. Journal computes execution reality delta from reconciled evidence.
 
+## Provider submission transport plan
+The provider encoder still does not authorize network activity. After an already safety-authorized, connection-bound command is encoded, a separate pure transport planner may construct only the reviewed server-side transport description.
+
+The current reviewed transport policies are:
+- Upstox V3: origin `https://api-hft.upstox.com`, path `/v3/order/place`, JSON, bearer-session auth shape and non-secret `Accept: application/json`;
+- Zerodha Kite Connect: origin `https://api.kite.trade`, path `/orders/regular`, form encoding, Kite session auth shape and non-secret `X-Kite-Version: 3`;
+- DhanHQ V2: origin `https://api.dhan.co`, path `/v2/orders`, JSON and Dhan session auth shape.
+
+The planner:
+- regenerates the provider request internally from the durable command plus explicit encoding context instead of accepting an arbitrary caller-supplied body;
+- requires provider and exact `brokerConnectionId` agreement across command, encoding context and credential binding;
+- carries only an opaque server-side `credentialBundleReference`, never a token, API secret or credential-bearing HTTP header;
+- runtime-freezes the reviewed provider policy catalog;
+- performs no `fetch`, Axios or other network call;
+- sets `automaticRetryAllowed: false` and `retryDisposition: reconcile_before_resubmit`.
+
+Local Nivedge idempotency identifies the logical submission and supports reconciliation. It is not evidence that a provider guarantees idempotent HTTP replay.
+
 ## Forbidden MVP behavior
 - expert clicking “execute for subscriber”;
 - automatic copying of an expert's order to users;
