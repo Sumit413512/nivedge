@@ -68,7 +68,7 @@ Provider adapters may map the local idempotency reference to broker-supported cl
 6. If any policy blocks, leave the attempt non-dispatched; no broker command exists.
 7. If all four permits succeed, persist the one-way `prepared -> dispatched` transition together with durable kill-control, pre-trade, provider-readiness and provider-compatibility proof.
 8. Derive the broker command only from that dispatched attempt/order snapshot/idempotency/safety evidence. A pure provider encoder may then create the reviewed provider request shape; this is still not an HTTP submission.
-9. Store the normalized outcome: `broker_acknowledged`, authoritative `rejected`, or `unknown_reconciling`.
+9. Normalize the raw provider placement observation through the provider-specific pure normalizer and store only `broker_acknowledged`, authoritative `rejected`, or `unknown_reconciling`.
 10. If the process crashes after durable dispatch but before an outcome is stored, recovery treats the dispatch as uncertain and reconciles it; it does not resend.
 11. Reconcile from provider order/fill APIs/postbacks using the original local submission attempt. A provider order ID is used when available, but its absence must not make reconciliation impossible.
 
@@ -95,6 +95,15 @@ Before a live broker command can exist, Nivedge must prove that the provider int
 - broker-command reconstruction rejects missing or inconsistent persisted readiness proof.
 
 This layer still does not perform provider HTTP calls, validate exchange-specific lot/tick/price-band rules, or substitute for legal/partnership approval. It only prevents Nivedge from constructing a broker command when required provider/deployment prerequisites are unproven.
+
+## Submission response normalization
+Provider placement responses are not trusted as domain state directly.
+- a trustworthy provider order identity may establish `broker_acknowledged` only;
+- acknowledgement is never promoted to `partially_filled` or `filled` from placement response alone;
+- Dhan `REJECTED`/`EXPIRED` are explicit terminal placement outcomes and normalize to `rejected`;
+- Upstox responses containing an unexpected number of order IDs remain ambiguous rather than selecting one ID;
+- any transport-unknown, non-2xx, malformed or future-unknown provider state becomes `unknown_reconciling` unless the provider contract gives authoritative terminal evidence;
+- `unknown_reconciling` is non-retry-safe and must enter the original reconciliation path.
 
 ## Reconciliation
 Reconciliation is periodic/event-driven and also triggered after uncertain responses. It compares provider order/fill truth with the durable local submission attempt, including intent ID, attempt ID, idempotency reference, canonical order snapshot and submission time. Provider order/request IDs are optional lookup evidence rather than mandatory prerequisites.
