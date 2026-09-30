@@ -6,14 +6,14 @@ Last updated: 2026-09-30 (Asia/Kolkata)
 |---|---|
 | Project | Nivedge |
 | Current Phase | Gate 4 — Development Foundation |
-| Current Iteration | Provider-order compatibility/encoding + verified Cloudflare development deployment |
+| Current Iteration | Provider submission-response normalization + verified Cloudflare development deployment |
 | Gate 0 | PASS |
 | Gate 1 | CONDITIONAL PASS |
 | Gate 2 | PASS |
 | Gate 3 | CONDITIONAL PASS — external legal/broker conditions carried |
 | Gate 4 | IN PROGRESS |
 | Repository | Private `Sumit413512/nivedge`, `main` |
-| Latest verified implementation checkpoint | `fa72ae3eb695ca1b729bbc8fa61450a6acf0eaab` — main CI #204 PASS; Cloudflare Development #6 PASS |
+| Latest verified implementation checkpoint | `233ee2e86323011d53d95fe455dba46b7ddb1f92` — main CI #211 PASS; Cloudflare Development #8 PASS |
 | Vercel | Secondary/legacy deployment signal; Vercel-specific connector inspection remains scope-dependent |
 | Supabase | Previously recorded ref `cnpsvfpcxbrygynihlxs` contains PlaceAI artifacts; Nivedge DB writes are hard-blocked pending dedicated project resolution (issue #16) |
 | Gmail | Human/business operations only; transactional provider TBD |
@@ -55,6 +55,7 @@ Last updated: 2026-09-30 (Asia/Kolkata)
 - provider-execution readiness is a separate fail-closed permit requiring explicit live-access approval, server-side credential configuration when required, and exact registered static-IP evidence when provider policy requires order-mutation whitelisting; the proof is durably retained through dispatch/reconciliation;
 - provider-order compatibility is a fourth fail-closed permit binding current provider instrument identity/segment, quantity step/lot, tick size, product/order eligibility and validity mapping; MARKET/STOP_MARKET remain disabled until market-protection semantics are modeled;
 - provider-order encoding is pure and credential-free: approved broker commands encode to reviewed Upstox V3, Zerodha regular and DhanHQ V2 payload shapes without performing HTTP;
+- provider submission-response normalization is pure and fail-closed: only trustworthy single-order acknowledgements become `broker_acknowledged`, Dhan `REJECTED`/`EXPIRED` become authoritative rejection, and malformed/non-2xx/transport-ambiguous/unexpected multi-order observations remain `unknown_reconciling`; acknowledgement never implies fill;
 - Cloudflare PR previews and the stable workers.dev development target use pinned OpenNext/Wrangler tooling, structured API-derived routing state and health verification; no custom domain/DNS route is attached;
 - Paper Follow domain foundation with explicit non-live provenance requirements, finite positive price/quantity validation, strict timezone-aware ISO 8601 calendar/clock validation and CI-enforced runtime behavior tests;
 - Execution Reality Delta `erd-0.1.0` computation foundation with CI-verified behavior tests;
@@ -65,7 +66,7 @@ Last updated: 2026-09-30 (Asia/Kolkata)
 - broker submission/reconciliation contracts preserve `unknown_reconciling` even when no provider order ID was received and prohibit provider-ID-only reconciliation;
 - dependency integrity is CI-enforced for exact pins, manifest/lock parity, React pairing and Supabase peer compatibility;
 - production runtime smoke asserts the full approved response-header baseline and framework-header suppression;
-- CI verifies foundation, secrets, dependency coherence, product gate, migration control, M001 scope/RLS plan, domain/auth/read-model/design/broker/paper-follow invariants, canonical-order runtime behavior, execution-confirmation lifecycle behavior, submission idempotency/recovery behavior, reconciliation application behavior, live-execution kill-control behavior, pre-trade safety/intent-expiry/broker-freshness behavior, provider-execution readiness behavior, provider-order compatibility/encoding behavior, executable step-up behavior, Paper Follow runtime behavior, project/environment isolation, ERD behavior, TypeScript, production build and runtime smoke.
+- CI verifies foundation, secrets, dependency coherence, product gate, migration control, M001 scope/RLS plan, domain/auth/read-model/design/broker/paper-follow invariants, canonical-order runtime behavior, execution-confirmation lifecycle behavior, submission idempotency/recovery behavior, reconciliation application behavior, live-execution kill-control behavior, pre-trade safety/intent-expiry/broker-freshness behavior, provider-execution readiness behavior, provider-order compatibility/encoding/submission-normalization behavior, executable step-up behavior, Paper Follow runtime behavior, project/environment isolation, ERD behavior, TypeScript, production build and runtime smoke.
 
 ## Gate 4 next work
 1. Resolve issue #16: designate or create a dedicated Nivedge Supabase project without touching PlaceAI data.
