@@ -43,6 +43,7 @@ A consumed confirmation creates one logical submission identity. The domain deri
 The durable submission attempt carries:
 - attempt ID;
 - exact intent/user/broker/draft-version binding;
+- exact broker-connection identity that is copied into the eventual submission command and any reconciliation request;
 - confirmation ID;
 - stable idempotency reference;
 - canonical order snapshot;
@@ -67,10 +68,20 @@ Provider adapters may map the local idempotency reference to broker-supported cl
 5. Choose the intended dispatch timestamp and evaluate resource-bound kill controls, provider-neutral pre-trade safety, provider-execution readiness and provider-order compatibility at that same logical instant.
 6. If any policy blocks, leave the attempt non-dispatched; no broker command exists.
 7. If all four permits succeed, persist the one-way `prepared -> dispatched` transition together with durable kill-control, pre-trade, provider-readiness and provider-compatibility proof.
-8. Derive the broker command only from that dispatched attempt/order snapshot/idempotency/safety evidence. A pure provider encoder may then create the reviewed provider request shape; this is still not an HTTP submission.
+8. Derive the broker command only from that dispatched attempt/order snapshot/idempotency/safety evidence, including the exact durable broker connection. The execution adapter receives that bound command rather than a separate connection argument. A pure provider encoder may then create the reviewed provider request shape; this is still not an HTTP submission.
 9. Normalize the raw provider placement observation through the provider-specific pure normalizer and store only `broker_acknowledged`, authoritative `rejected`, or `unknown_reconciling`.
 10. If the process crashes after durable dispatch but before an outcome is stored, recovery treats the dispatch as uncertain and reconciles it; it does not resend.
 11. Reconcile from provider order/fill APIs/postbacks using the original local submission attempt. A provider order ID is used when available, but its absence must not make reconciliation impossible.
+
+## Broker connection identity binding
+The broker account selected by the user is a resource identity, not an ambient transport parameter.
+- `ExecutionSubmissionCommand` embeds the exact `brokerConnectionId` already bound to the intent and durable attempt;
+- `ExecutionSubmissionReconciliationContext` embeds the same connection ID for ambiguous-outcome recovery;
+- `BrokerExecutionAdapter.submitOrder` accepts only the bound command;
+- `BrokerExecutionAdapter.reconcileSubmission` accepts only the bound reconciliation request;
+- callers cannot supply a second loose connection ID that could accidentally route an otherwise valid command through another broker account.
+
+Read-only broker evidence APIs may still accept an explicit connection ID because they are not executing a pre-confirmed command; live submission/reconciliation use the bound execution resource instead.
 
 ## Broker connection freshness
 An `active` connection label is necessary but not sufficient for live dispatch. Final pre-trade safety also requires recent successful broker-connection sync evidence.
@@ -106,7 +117,7 @@ Provider placement responses are not trusted as domain state directly.
 - `unknown_reconciling` is non-retry-safe and must enter the original reconciliation path.
 
 ## Reconciliation
-Reconciliation is periodic/event-driven and also triggered after uncertain responses. It compares provider order/fill truth with the durable local submission attempt, including intent ID, attempt ID, idempotency reference, canonical order snapshot and submission time. Provider order/request IDs are optional lookup evidence rather than mandatory prerequisites.
+Reconciliation is periodic/event-driven and also triggered after uncertain responses. It compares provider order/fill truth with the durable local submission attempt, including intent ID, attempt ID, exact broker connection ID, idempotency reference, canonical order snapshot and submission time. Provider order/request IDs are optional lookup evidence rather than mandatory prerequisites.
 
 A reconciliation result is applied through one of three explicit outcomes:
 - `still_unknown`: the intent and attempt remain `unknown_reconciling`; the reconciliation check timestamp advances monotonically and automatic resubmission remains prohibited.
