@@ -97,6 +97,7 @@ try {
     return {
       executionIntentId: "intent-001",
       submissionAttemptId: "attempt-001",
+      brokerConnectionId: "broker-connection-001",
       idempotencyReference: "nivedge-submission-v1:intent-001:1:confirmation-001",
       providerCode,
       controlReferences: [
