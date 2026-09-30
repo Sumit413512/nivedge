@@ -703,6 +703,84 @@ export function markExecutionSubmissionAttemptDispatched(
     providerCompatibilityPermit.providerValidityCode,
     "providerCompatibilityPermit.providerValidityCode"
   );
+  const providerInstrumentEvidenceReference = requireNonEmptyText(
+    providerCompatibilityPermit.instrumentEvidenceReference,
+    "providerCompatibilityPermit.instrumentEvidenceReference"
+  );
+  const providerInstrumentEvidenceObservedAt = requireIso8601Timestamp(
+    providerCompatibilityPermit.instrumentEvidenceObservedAt,
+    "providerCompatibilityPermit.instrumentEvidenceObservedAt"
+  );
+  const providerInstrumentEvidenceValidUntil = requireIso8601Timestamp(
+    providerCompatibilityPermit.instrumentEvidenceValidUntil,
+    "providerCompatibilityPermit.instrumentEvidenceValidUntil"
+  );
+  const providerQuantityStep = requirePositiveSafeInteger(
+    providerCompatibilityPermit.quantityStep,
+    "providerCompatibilityPermit.quantityStep"
+  );
+  const providerTickSize = requireOptionalPositiveFinite(
+    providerCompatibilityPermit.tickSize,
+    "providerCompatibilityPermit.tickSize"
+  );
+
+  const evidenceObservedAtMs = iso8601TimestampMs(
+    providerInstrumentEvidenceObservedAt,
+    "providerCompatibilityPermit.instrumentEvidenceObservedAt"
+  );
+  const evidenceValidUntilMs = iso8601TimestampMs(
+    providerInstrumentEvidenceValidUntil,
+    "providerCompatibilityPermit.instrumentEvidenceValidUntil"
+  );
+
+  if (evidenceValidUntilMs <= evidenceObservedAtMs) {
+    throw new TypeError(
+      "Provider instrument evidence validUntil must be later than observedAt."
+    );
+  }
+  if (evidenceObservedAtMs > dispatchedAtMs) {
+    throw new TypeError(
+      "Provider instrument evidence observedAt cannot be later than dispatchedAt."
+    );
+  }
+  if (dispatchedAtMs >= evidenceValidUntilMs) {
+    throw new TypeError(
+      "Provider instrument evidence must still be valid at dispatchedAt."
+    );
+  }
+  if (attempt.orderSnapshot.quantity % providerQuantityStep !== 0) {
+    throw new TypeError(
+      "Provider compatibility quantity step does not match the durable order quantity."
+    );
+  }
+
+  const hasExplicitProviderPrice =
+    attempt.orderSnapshot.limitPrice !== undefined ||
+    attempt.orderSnapshot.triggerPrice !== undefined;
+
+  if (hasExplicitProviderPrice && providerTickSize === undefined) {
+    throw new TypeError(
+      "Price-bearing provider-compatible order must retain tick-size evidence."
+    );
+  }
+  if (
+    providerTickSize !== undefined &&
+    attempt.orderSnapshot.limitPrice !== undefined &&
+    !isPriceAlignedToTick(attempt.orderSnapshot.limitPrice, providerTickSize)
+  ) {
+    throw new TypeError(
+      "Provider compatibility tick size does not align with durable limitPrice."
+    );
+  }
+  if (
+    providerTickSize !== undefined &&
+    attempt.orderSnapshot.triggerPrice !== undefined &&
+    !isPriceAlignedToTick(attempt.orderSnapshot.triggerPrice, providerTickSize)
+  ) {
+    throw new TypeError(
+      "Provider compatibility tick size does not align with durable triggerPrice."
+    );
+  }
 
   const orderProviderInstrumentReference =
     attempt.orderSnapshot.instrument.brokerInstrumentId;
@@ -728,7 +806,12 @@ export function markExecutionSubmissionAttemptDispatched(
       ...(providerMarketCode === undefined ? {} : { providerMarketCode }),
       providerOrderTypeCode,
       providerProductCode,
-      providerValidityCode
+      providerValidityCode,
+      instrumentEvidenceReference: providerInstrumentEvidenceReference,
+      instrumentEvidenceObservedAt: providerInstrumentEvidenceObservedAt,
+      instrumentEvidenceValidUntil: providerInstrumentEvidenceValidUntil,
+      quantityStep: providerQuantityStep,
+      ...(providerTickSize === undefined ? {} : { tickSize: providerTickSize })
     });
 
   if (
@@ -835,7 +918,12 @@ export function markExecutionSubmissionAttemptDispatched(
     ...(providerMarketCode === undefined ? {} : { providerMarketCode }),
     providerOrderTypeCode,
     providerProductCode,
-    providerValidityCode
+    providerValidityCode,
+    providerInstrumentEvidenceReference,
+    providerInstrumentEvidenceObservedAt,
+    providerInstrumentEvidenceValidUntil,
+    providerQuantityStep,
+    ...(providerTickSize === undefined ? {} : { providerTickSize })
   };
 }
 
