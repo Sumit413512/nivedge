@@ -1,23 +1,23 @@
 # Nivedge Project Control Ledger
 
-Last updated: 2026-09-28 (Asia/Kolkata)
+Last updated: 2026-09-30 (Asia/Kolkata)
 
 | Field | Current state |
 |---|---|
 | Project | Nivedge |
 | Current Phase | Gate 4 — Development Foundation |
-| Current Iteration | Provider-execution readiness enforcement before durable dispatch |
+| Current Iteration | Provider-order compatibility/encoding + verified Cloudflare development deployment |
 | Gate 0 | PASS |
 | Gate 1 | CONDITIONAL PASS |
 | Gate 2 | PASS |
 | Gate 3 | CONDITIONAL PASS — external legal/broker conditions carried |
 | Gate 4 | IN PROGRESS |
 | Repository | Private `Sumit413512/nivedge`, `main` |
-| Latest verified implementation checkpoint | `c178615593c76c600bc23ad022ffe8bc2431fa2a` — main CI #154 PASS; Vercel deployment rate-limited by platform plan |
-| Vercel | Previous canonical deployment remains; latest implementation deployment was rate-limited (`retry in 24 hours`); direct live browser/screenshot inspection also remains connector-scope blocked |
+| Latest verified implementation checkpoint | `fa72ae3eb695ca1b729bbc8fa61450a6acf0eaab` — main CI #204 PASS; Cloudflare Development #6 PASS |
+| Vercel | Secondary/legacy deployment signal; Vercel-specific connector inspection remains scope-dependent |
 | Supabase | Previously recorded ref `cnpsvfpcxbrygynihlxs` contains PlaceAI artifacts; Nivedge DB writes are hard-blocked pending dedicated project resolution (issue #16) |
 | Gmail | Human/business operations only; transactional provider TBD |
-| Cloudflare | Excluded by project decision |
+| Cloudflare | Verified development platform: PR previews plus stable `https://nivedge.jagtapsumit192005.workers.dev`; no custom domain/DNS route yet |
 | Logo | Official asset pending; semantic design slots preserved |
 
 ## Frozen architecture invariants
@@ -49,10 +49,13 @@ Last updated: 2026-09-28 (Asia/Kolkata)
 - reconciliation application preserves `unknown_reconciling` for `still_unknown` and `conflict`, records monotonic check/conflict evidence, rejects provider identity drift, and resolves matched evidence only to explicit normalized acknowledged/partial/filled/cancelled/rejected states;
 - resource-bound global/provider/account/opportunity kill controls produce a typed live-execution permit only when all controls are enabled;
 - provider-neutral pre-trade policy validates exact opportunity/broker/instrument binding, live/published/unexpired state, order-place capability, market-state/reference freshness, configured quantity/notional/price tolerance, risk acknowledgement and policy-driven margin evidence;
-- the `prepared -> dispatched` transition requires kill-control, pre-trade and provider-readiness permits at one dispatch timestamp and durably records all three proof sets before broker-command reconstruction;
+- the `prepared -> dispatched` transition requires kill-control, pre-trade, provider-readiness and provider-order-compatibility permits at one dispatch timestamp and durably records all four proof sets before broker-command reconstruction;
 - the execution-intent time window is revalidated at final pre-trade, durable dispatch and broker-command reconstruction; the exact `expiresAt` instant is non-dispatchable and persisted post-expiry dispatch evidence fails closed;
 - broker-connection successful-sync freshness is policy-driven and fail-closed: missing/stale evidence blocks pre-trade, future-dated evidence is malformed, and the sync timestamp + maximum age are persisted/revalidated at dispatch and command reconstruction;
 - provider-execution readiness is a separate fail-closed permit requiring explicit live-access approval, server-side credential configuration when required, and exact registered static-IP evidence when provider policy requires order-mutation whitelisting; the proof is durably retained through dispatch/reconciliation;
+- provider-order compatibility is a fourth fail-closed permit binding current provider instrument identity/segment, quantity step/lot, tick size, product/order eligibility and validity mapping; MARKET/STOP_MARKET remain disabled until market-protection semantics are modeled;
+- provider-order encoding is pure and credential-free: approved broker commands encode to reviewed Upstox V3, Zerodha regular and DhanHQ V2 payload shapes without performing HTTP;
+- Cloudflare PR previews and the stable workers.dev development target use pinned OpenNext/Wrangler tooling, structured API-derived routing state and health verification; no custom domain/DNS route is attached;
 - Paper Follow domain foundation with explicit non-live provenance requirements, finite positive price/quantity validation, strict timezone-aware ISO 8601 calendar/clock validation and CI-enforced runtime behavior tests;
 - Execution Reality Delta `erd-0.1.0` computation foundation with CI-verified behavior tests;
 - runtime config blocks the known PlaceAI Supabase project before Nivedge browser/server/proxy clients can use it;
@@ -62,7 +65,7 @@ Last updated: 2026-09-28 (Asia/Kolkata)
 - broker submission/reconciliation contracts preserve `unknown_reconciling` even when no provider order ID was received and prohibit provider-ID-only reconciliation;
 - dependency integrity is CI-enforced for exact pins, manifest/lock parity, React pairing and Supabase peer compatibility;
 - production runtime smoke asserts the full approved response-header baseline and framework-header suppression;
-- CI verifies foundation, secrets, dependency coherence, product gate, migration control, M001 scope/RLS plan, domain/auth/read-model/design/broker/paper-follow invariants, canonical-order runtime behavior, execution-confirmation lifecycle behavior, submission idempotency/recovery behavior, reconciliation application behavior, live-execution kill-control behavior, pre-trade safety/intent-expiry/broker-freshness behavior, provider-execution readiness behavior, executable step-up behavior, Paper Follow runtime behavior, project/environment isolation, ERD behavior, TypeScript, production build and runtime smoke.
+- CI verifies foundation, secrets, dependency coherence, product gate, migration control, M001 scope/RLS plan, domain/auth/read-model/design/broker/paper-follow invariants, canonical-order runtime behavior, execution-confirmation lifecycle behavior, submission idempotency/recovery behavior, reconciliation application behavior, live-execution kill-control behavior, pre-trade safety/intent-expiry/broker-freshness behavior, provider-execution readiness behavior, provider-order compatibility/encoding behavior, executable step-up behavior, Paper Follow runtime behavior, project/environment isolation, ERD behavior, TypeScript, production build and runtime smoke.
 
 ## Gate 4 next work
 1. Resolve issue #16: designate or create a dedicated Nivedge Supabase project without touching PlaceAI data.
@@ -71,8 +74,8 @@ Last updated: 2026-09-28 (Asia/Kolkata)
 4. Execute all 39 RLS cases, advisors and reset/reapply proof; repair before any M001 promotion.
 5. Replace preview in-memory repositories with durable Supabase adapters only after persistent schema gates pass.
 6. Freeze and verify actual primary Supabase Auth provider configuration before exposing sign-in UX.
-7. Implement provider-specific broker clients only after approval/credential/deployment/static-IP requirements are met; live execution remains disabled until later gates.
-8. Restore direct Vercel live browser/screenshot acceptance once connector scope is authorized.
+7. Implement provider-specific broker HTTP clients only after approval/credential/static-IP/legal requirements are met; the compatibility and encoding layers are ready, but live execution remains disabled until later gates.
+8. Keep Cloudflare workers.dev as development-only until a production-domain, security, observability and release-acceptance gate is explicitly approved.
 
 ## External production blockers
 Issues #2, #6, #7, #8 and #16 remain active. Branch/ruleset enforcement on this private repo remains unavailable under the current GitHub plan/tooling state. Issue #16 is a hard blocker for all Nivedge database changes.
