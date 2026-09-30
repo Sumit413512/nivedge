@@ -796,13 +796,38 @@ try {
     /provider quantity step does not align with order quantity/
   );
 
+  const forgedTickSize = 0.03;
+  const forgedTickCompatibilityReference =
+    providerCompatibility.createProviderOrderCompatibilityReference({
+      executionIntentId: dispatched.executionIntentId,
+      orderDraftVersion: dispatched.orderDraftVersion,
+      providerCode: dispatched.providerCode,
+      policyReference: dispatched.providerCompatibilityPolicyReference,
+      providerInstrumentReference: dispatched.providerInstrumentReference,
+      ...(dispatched.providerMarketCode === undefined
+        ? {}
+        : { providerMarketCode: dispatched.providerMarketCode }),
+      providerOrderTypeCode: dispatched.providerOrderTypeCode,
+      providerProductCode: dispatched.providerProductCode,
+      providerValidityCode: dispatched.providerValidityCode,
+      instrumentEvidenceReference:
+        dispatched.providerInstrumentEvidenceReference,
+      instrumentEvidenceObservedAt:
+        dispatched.providerInstrumentEvidenceObservedAt,
+      instrumentEvidenceValidUntil:
+        dispatched.providerInstrumentEvidenceValidUntil,
+      quantityStep: dispatched.providerQuantityStep,
+      tickSize: forgedTickSize
+    });
+
   assertTypeError(
     () =>
       submission.createExecutionSubmissionCommand(
         consumed.intent,
         {
           ...dispatched,
-          providerTickSize: 0.03
+          providerTickSize: forgedTickSize,
+          providerCompatibilityReference: forgedTickCompatibilityReference
         }
       ),
     /provider tick size does not align with limitPrice/
