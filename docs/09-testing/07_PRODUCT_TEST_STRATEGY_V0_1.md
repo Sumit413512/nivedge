@@ -52,9 +52,11 @@ Provider sandbox/mocks:
 - provider-order compatibility requires current exact provider instrument evidence, reviewed segment/product/order/validity mapping, quantity-step/lot alignment and tick-size alignment; missing/expired/ambiguous evidence fails closed;
 - MARKET and STOP_MARKET stay blocked from live compatibility/encoding until provider market-protection semantics are modeled;
 - `prepared -> dispatched` requires kill-control, pre-trade, provider-readiness and provider-order-compatibility permits at one dispatch timestamp and persists all four proof sets;
-- provider-order encoder tests assert exact reviewed Upstox V3, Zerodha regular and DhanHQ V2 request shapes, explicit Dhan client/correlation context, provider mismatch/tamper rejection and absence of HTTP/credential behavior;
+- provider-correlation tests assert deterministic binding to exact intent/attempt/broker-connection/provider/idempotency identity, the canonical 20-character format, and sensitivity to any bound-resource change;
+- provider-order encoder tests assert exact reviewed Upstox V3, Zerodha regular and DhanHQ V2 request shapes, Nivedge-owned Upstox/Zerodha tags and Dhan correlationId, provider mismatch/tamper rejection and absence of HTTP/credential behavior;
 - provider submission-normalizer tests cover trustworthy Upstox/Zerodha acknowledgements, Upstox unexpected multi-order ambiguity, Dhan acknowledgement/terminal rejection mappings, malformed/future provider states, all-provider non-2xx fail-closed behavior and transport uncertainty;
 - provider submission transport-plan tests assert exact reviewed Upstox/Zerodha/Dhan origins, paths, content types, non-secret headers and auth descriptors; exact broker-connection credential binding; runtime-frozen policies; internally regenerated encoded requests; absence of secret headers/network calls; deterministic plan identity; and mandatory reconcile-before-resubmit semantics;
+- provider reconciliation transport-plan tests cover known-order-ID direct lookup plus Upstox tag, Dhan correlation-ID and Zerodha daily-orderbook exact-tag fallback behavior; exact provider/connection credential binding; deterministic plan identity; absence of HTTP/secret leakage; and mandatory no-automatic-resubmission semantics;
 - placement acknowledgement never produces fill evidence; ambiguous observations always remain non-retry-safe until reconciliation;
 - broker command reconstructs only from the durable safety-authorized attempt;
 - missing MFA/recent-auth blocks live execution;

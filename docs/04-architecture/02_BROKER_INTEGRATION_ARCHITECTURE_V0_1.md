@@ -188,3 +188,15 @@ Official source references:
 - https://kite.trade/forum/discussion/15350/notes-on-the-nse-circular-prescribing-operating-procedures-for-api-usage
 - https://dhanhq.co/docs/v2/authentication/
 - https://dhanhq.co/docs/v2/orders/
+
+## Provider-side correlation and reconciliation lookup
+Every future live submission must carry one Nivedge-generated provider-side correlation identity derived from the exact execution-intent ID, submission-attempt ID, broker-connection ID, provider code and durable idempotency reference.
+
+The canonical format is 20 alphanumeric characters (`NV` plus 18 uppercase hexadecimal characters). The compact size intentionally fits the strictest reviewed provider tag limit while remaining deterministic and collision-resistant for Nivedge's use.
+
+Provider mapping reviewed on 2026-09-30:
+- Upstox: correlation is carried in the placement `tag`; when provider order ID is missing, reconciliation may query order history by that tag and must exact-match the returned tag.
+- Zerodha Kite: correlation is carried in the placement `tag`; because the reviewed API exposes daily orderbook/order-history retrieval rather than a tag-specific lookup endpoint, missing-order-ID recovery retrieves the daily orderbook and exact-filters the Nivedge tag locally.
+- DhanHQ: correlation is carried in `correlationId`; missing-order-ID recovery uses the documented direct correlation-ID lookup endpoint.
+
+A known provider order ID always takes precedence for direct lookup. None of these plans permits automatic resubmission. A missing or ambiguous match remains `unknown_reconciling` or becomes explicit conflict evidence rather than guessing from instrument, quantity, price or nearby timestamps.

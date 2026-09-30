@@ -58,7 +58,7 @@ The durable submission attempt carries:
 
 Persistence must eventually enforce uniqueness/atomicity for the logical submission reference when the dedicated Nivedge database is available. Until issue #16 is resolved, the domain contract and CI tests define this invariant without applying database DDL.
 
-Provider adapters may map the local idempotency reference to broker-supported client-order/tag/idempotency fields where available. If a provider lacks true idempotency, Nivedge relies on durable local state plus reconciliation; it never treats a timeout as permission to create a new logical submission.
+Provider adapters map the logical submission identity into a deterministic Nivedge provider-correlation reference where the reviewed broker contract supports a tag/correlation field. The current canonical identity is a 20-character `NV` + 18 uppercase-hex value derived from the exact intent/attempt/connection/provider/idempotency tuple. It is stamped into Upstox/Zerodha `tag` and Dhan `correlationId`. This correlation improves recovery evidence but is not interpreted as provider-side idempotency; Nivedge still never treats a timeout as permission to create a new logical submission.
 
 ## Submission algorithm
 1. Re-auth/authorize trader and connection ownership.
@@ -71,7 +71,7 @@ Provider adapters may map the local idempotency reference to broker-supported cl
 8. Derive the broker command only from that dispatched attempt/order snapshot/idempotency/safety evidence, including the exact durable broker connection. The execution adapter receives that bound command rather than a separate connection argument. A pure provider encoder creates the reviewed provider request shape; a second pure transport planner binds the reviewed provider origin/auth shape plus an opaque exact-connection credential reference. Neither layer performs HTTP.
 9. Normalize the raw provider placement observation through the provider-specific pure normalizer and store only `broker_acknowledged`, authoritative `rejected`, or `unknown_reconciling`.
 10. If the process crashes after durable dispatch but before an outcome is stored, recovery treats the dispatch as uncertain and reconciles it; it does not resend.
-11. Reconcile from provider order/fill APIs/postbacks using the original local submission attempt. A provider order ID is used when available, but its absence must not make reconciliation impossible.
+11. Reconcile from provider order/fill APIs/postbacks using the original local submission attempt. A provider order ID is used when available; otherwise the provider-bound correlation identity drives the reviewed fallback path (Upstox tag history, Dhan correlation lookup, or Zerodha daily orderbook with exact tag filtering). Absence of a provider order ID never authorizes a resend.
 
 ## Broker connection identity binding
 The broker account selected by the user is a resource identity, not an ambient transport parameter.
@@ -127,7 +127,7 @@ Provider placement responses are not trusted as domain state directly.
 - `unknown_reconciling` is non-retry-safe and must enter the original reconciliation path.
 
 ## Reconciliation
-Reconciliation is periodic/event-driven and also triggered after uncertain responses. It compares provider order/fill truth with the durable local submission attempt, including intent ID, attempt ID, exact broker connection ID, idempotency reference, canonical order snapshot and submission time. Provider order/request IDs are optional lookup evidence rather than mandatory prerequisites.
+Reconciliation is periodic/event-driven and also triggered after uncertain responses. It compares provider order/fill truth with the durable local submission attempt, including intent ID, attempt ID, exact broker connection ID, provider code, deterministic provider-correlation reference, idempotency reference, canonical order snapshot and submission time. Provider order/request IDs are optional lookup evidence rather than mandatory prerequisites.
 
 A reconciliation result is applied through one of three explicit outcomes:
 - `still_unknown`: the intent and attempt remain `unknown_reconciling`; the reconciliation check timestamp advances monotonically and automatic resubmission remains prohibited.
@@ -135,6 +135,8 @@ A reconciliation result is applied through one of three explicit outcomes:
 - `matched`: a provider order ID is mandatory and must not conflict with any provider order/request identity already recorded on the attempt. The provider result must normalize to `broker_acknowledged`, `partially_filled`, `filled`, `cancelled` or `rejected`; matched rejection also requires an authoritative rejection reason.
 
 A matched result establishes provider-order association but does not turn acknowledgement into fill evidence. The execution intent advances only to the normalized provider state supported by reconciliation evidence, while the durable attempt retains the provider association/reconciliation timestamp.
+
+The reconciliation transport planner is pure and performs no HTTP: known provider order IDs use direct provider lookup; lost-order-ID recovery uses exact provider-correlation evidence. It never matches solely from similar price, quantity, instrument or timestamp evidence.
 
 Duplicate provider events are deduplicated by provider/event/order/fill identifiers plus connection context. `still_unknown` and `conflict` remain non-retry-safe states: they require further reconciliation/manual review rather than automatic resubmission.
 
