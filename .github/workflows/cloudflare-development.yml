@@ -62,6 +62,19 @@ jobs:
       - name: Build Cloudflare Worker bundle
         run: npm run cloudflare:build:prepared
 
+      - name: Enable stable workers.dev development target
+        shell: bash
+        run: |
+          set -euo pipefail
+          result="$(curl --silent --show-error \
+            --request PATCH \
+            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            --header "Content-Type: application/json" \
+            --data '{"subdomain":{"enabled":true,"previews_enabled":true}}' \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/workers/nivedge")"
+
+          printf '%s' "$result" | jq -e '.success == true and .result.subdomain.enabled == true' >/dev/null
+
       - id: deploy
         name: Deploy Nivedge development Worker
         shell: bash
