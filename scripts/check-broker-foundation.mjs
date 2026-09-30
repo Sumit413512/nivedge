@@ -83,7 +83,7 @@ assert(submissionTransportPlan.includes("credentialBundleReference"), "Provider 
 assert(!/fetch\s*\(|axios|XMLHttpRequest/.test(submissionTransportPlan), "Provider submission transport planner must not perform HTTP calls.");
 for (const forbidden of ["client_secret", "access_token:", "api_secret", "partner_secret", "Authorization:"]) assert(!submissionTransportPlan.includes(forbidden), `Provider submission transport planner must not embed credential field/value ${forbidden}.`);
 assert(reconciliationTransportPlan.includes("createProviderReconciliationTransportPlan"), "Provider reconciliation transport planning must remain explicit and pure.");
-for (const path of ['"/v2/order/history"', '"/v2/order/details"', '"/orders"', '"/v2/orders/external/']) assert(reconciliationTransportPlan.includes(path), `Provider reconciliation plan missing reviewed lookup route ${path}.`);
+for (const path of ["/v2/order/history", "/v2/order/details", "/orders", "/v2/orders/external/"]) assert(reconciliationTransportPlan.includes(path), `Provider reconciliation plan missing reviewed lookup route ${path}.`);
 assert(reconciliationTransportPlan.includes('"daily_orderbook_exact_tag_scan"'), "Zerodha lost-order-id reconciliation must retain exact-tag daily-orderbook filtering.");
 assert(reconciliationTransportPlan.includes('automaticResubmissionAllowed: false'), "Reconciliation plans must never authorize blind resubmission.");
 assert(reconciliationTransportPlan.includes('retryDisposition: "reconcile_before_resubmit"'), "Reconciliation plans must preserve reconcile-before-resubmit policy.");
