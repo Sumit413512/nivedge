@@ -59,44 +59,50 @@ export interface ProviderSubmissionTransportPlan {
   readonly retryDisposition: "reconcile_before_resubmit";
 }
 
-export const providerSubmissionTransportPolicies: Readonly<
+const providerSubmissionTransportPolicies: Readonly<
   Record<BrokerProviderCode, ProviderSubmissionTransportPolicy>
-> = {
-  upstox: {
+> = Object.freeze({
+  upstox: Object.freeze({
     providerCode: "upstox",
     policyReference: "broker-submission-transport:upstox:2026-09-30",
     origin: "https://api-hft.upstox.com",
     expectedPath: "/v3/order/place",
     expectedContentType: "application/json",
     authKind: "upstox_bearer_session",
-    nonSecretHeaders: {
+    nonSecretHeaders: Object.freeze({
       Accept: "application/json"
-    },
+    }),
     sourceReviewedAt: "2026-09-30"
-  },
-  zerodha_kite: {
+  }),
+  zerodha_kite: Object.freeze({
     providerCode: "zerodha_kite",
     policyReference: "broker-submission-transport:zerodha_kite:2026-09-30",
     origin: "https://api.kite.trade",
     expectedPath: "/orders/regular",
     expectedContentType: "application/x-www-form-urlencoded",
     authKind: "zerodha_kite_session",
-    nonSecretHeaders: {
+    nonSecretHeaders: Object.freeze({
       "X-Kite-Version": "3"
-    },
+    }),
     sourceReviewedAt: "2026-09-30"
-  },
-  dhanhq_partner: {
+  }),
+  dhanhq_partner: Object.freeze({
     providerCode: "dhanhq_partner",
     policyReference: "broker-submission-transport:dhanhq_partner:2026-09-30",
     origin: "https://api.dhan.co",
     expectedPath: "/v2/orders",
     expectedContentType: "application/json",
     authKind: "dhan_session",
-    nonSecretHeaders: {},
+    nonSecretHeaders: Object.freeze({}),
     sourceReviewedAt: "2026-09-30"
-  }
-};
+  })
+});
+
+export function getProviderSubmissionTransportPolicy(
+  providerCode: BrokerProviderCode
+): ProviderSubmissionTransportPolicy {
+  return providerSubmissionTransportPolicies[providerCode];
+}
 
 function requireBrokerProviderCode(value: string): BrokerProviderCode {
   if (
