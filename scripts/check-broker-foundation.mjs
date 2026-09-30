@@ -7,6 +7,7 @@ const policy = read("src/modules/brokers/provider-policy.ts");
 const adapter = read("src/modules/brokers/adapter.ts");
 const orderEncoder = read("src/modules/brokers/order-encoder.ts");
 const submissionNormalizer = read("src/modules/brokers/submission-normalizer.ts");
+const submissionTransportPlan = read("src/modules/brokers/submission-transport-plan.ts");
 const brokerIndex = read("src/modules/brokers/index.ts");
 const submission = read("src/domain/execution-submission.ts");
 
@@ -64,6 +65,15 @@ assert(!/fetch\s*\(|axios|https:\/\//.test(submissionNormalizer), "Provider subm
 for (const forbidden of ["client_secret", "access_token", "api_secret", "partner_secret", "Authorization"]) assert(!submissionNormalizer.includes(forbidden), `Provider submission normalizer must not expose credential field ${forbidden}.`);
 assert(brokerIndex.includes('export * from "./order-encoder";'), "Broker module surface must export the pure order encoder.");
 assert(brokerIndex.includes('export * from "./submission-normalizer";'), "Broker module surface must export the pure submission normalizer.");
+assert(brokerIndex.includes('export * from "./submission-transport-plan";'), "Broker module surface must export the pure submission transport plan.");
+assert(submissionTransportPlan.includes("createProviderSubmissionTransportPlan"), "Provider submission transport planning must remain explicit and pure.");
+for (const origin of ["https://api-hft.upstox.com", "https://api.kite.trade", "https://api.dhan.co"]) assert(submissionTransportPlan.includes(origin), `Provider submission transport plan missing reviewed origin ${origin}.`);
+for (const authKind of ["upstox_bearer_session", "zerodha_kite_session", "dhan_session"]) assert(submissionTransportPlan.includes(`"${authKind}"`), `Provider submission transport plan missing auth descriptor ${authKind}.`);
+assert(submissionTransportPlan.includes('automaticRetryAllowed: false'), "Provider submission transport plans must prohibit automatic retry.");
+assert(submissionTransportPlan.includes('retryDisposition: "reconcile_before_resubmit"'), "Provider submission transport plans must require reconciliation before any resubmission.");
+assert(submissionTransportPlan.includes("credentialBundleReference"), "Provider submission transport plan must use an opaque server-side credential reference.");
+assert(!/fetch\s*\(|axios|XMLHttpRequest/.test(submissionTransportPlan), "Provider submission transport planner must not perform HTTP calls.");
+for (const forbidden of ["client_secret", "access_token:", "api_secret", "partner_secret", "Authorization:"]) assert(!submissionTransportPlan.includes(forbidden), `Provider submission transport planner must not embed credential field/value ${forbidden}.`);
 for (const forbidden of ["client_secret", "access_token", "password", "api_secret", "partner_secret"]) assert(!adapter.includes(forbidden), `Broker UI/domain adapter contract must not expose secret field ${forbidden}.`);
 
-console.log("Broker foundation checks passed: provider constraints, server-only credential boundary, exact connection-bound execution, request encoding, submission normalization, evidence/execution separation and reconciliation safety are intact.");
+console.log("Broker foundation checks passed: provider constraints, server-only credential boundary, exact connection-bound execution, request encoding, non-executable transport planning, submission normalization, evidence/execution separation and reconciliation safety are intact.");
