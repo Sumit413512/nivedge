@@ -1,6 +1,6 @@
 # Broker Adapter Foundation v0.1
 
-Date: 2026-09-04
+Date: 2026-09-30
 Gate: 4 — Development Foundation
 
 ## Purpose
@@ -28,9 +28,10 @@ Encode current provider constraints and a server-side adapter contract without a
 - Broker credentials are entered on broker-owned authentication surfaces.
 - Provider/API secrets and user access tokens remain server-side and are not represented in UI projection types.
 - Read evidence and live execution are distinct adapter interfaces.
+- Live execution commands and reconciliation requests carry the exact durable broker connection identity; the execution adapter must not accept a second ambient connection argument.
 - A submission acknowledgment is not a fill.
 - Ambiguous order submission becomes `unknown_reconciling`; blind retry is prohibited.
-- Reconciliation accepts the original local submission identity/order snapshot and does not require a provider order ID, because the ID itself may be missing after a transport timeout.
+- Reconciliation accepts the original local submission identity/order snapshot plus exact broker connection identity and does not require a provider order ID, because the ID itself may be missing after a transport timeout.
 - Reconciliation resolves explicitly to `matched`, `still_unknown` or `conflict`; only a matched result establishes provider-order association.
 - Provider capabilities are explicit and must not be inferred from provider name alone.
 - Static-IP/order/algo requirements are pre-trade deployment constraints, not UI decorations.
