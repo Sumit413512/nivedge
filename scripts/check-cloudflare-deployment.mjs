@@ -110,6 +110,9 @@ assert(
 );
 
 assert(
-  workflow.includes('wrangler preview delete --worker-name "nivedge" --name "pr-' + '$' + '{{ github.event.pull_request.number }}" --skip-confirmation'),
+  workflow.includes('wrangler preview delete --worker-name "nivedge" --name "pr-' + '
+  "Cloudflare preview cleanup must target the nivedge Worker explicitly."
+);
+ + '{{ github.event.pull_request.number }}" --force'),
   "Cloudflare preview cleanup must target the nivedge Worker explicitly."
 );
