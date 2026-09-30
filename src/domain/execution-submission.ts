@@ -9,6 +9,10 @@ import type { LiveExecutionControlPermit } from "./execution-controls";
 import type { PreTradeSafetyPermit } from "./execution-pretrade";
 import type { ProviderExecutionReadinessPermit } from "./provider-execution-readiness";
 import {
+  createProviderOrderCompatibilityReference,
+  type ProviderOrderCompatibilityPermit
+} from "./provider-order-compatibility";
+import {
   iso8601TimestampMs,
   requireIso8601Timestamp,
   requireNonEmptyText
@@ -59,6 +63,19 @@ export interface ExecutionSubmissionAttempt {
   readonly providerReadinessStaticIpEvidenceReference?: string;
   readonly providerReadinessOutboundStaticIp?: string;
   readonly providerReadinessMatchedRegisteredStaticIp?: string;
+  readonly providerCompatibilityEvaluatedAt?: string;
+  readonly providerCompatibilityPolicyReference?: string;
+  readonly providerCompatibilityReference?: string;
+  readonly providerInstrumentReference?: string;
+  readonly providerMarketCode?: string;
+  readonly providerOrderTypeCode?: string;
+  readonly providerProductCode?: string;
+  readonly providerValidityCode?: string;
+  readonly providerInstrumentEvidenceReference?: string;
+  readonly providerInstrumentEvidenceObservedAt?: string;
+  readonly providerInstrumentEvidenceValidUntil?: string;
+  readonly providerQuantityStep?: number;
+  readonly providerTickSize?: number;
   readonly lastReconciledAt?: string;
   readonly lastConflictReason?: string;
   readonly lastConflictCandidateProviderOrderIds?: readonly string[];
@@ -106,6 +123,18 @@ export interface ExecutionSubmissionCommand {
   readonly providerReadinessStaticIpEvidenceReference?: string;
   readonly providerReadinessOutboundStaticIp?: string;
   readonly providerReadinessMatchedRegisteredStaticIp?: string;
+  readonly providerCompatibilityPolicyReference: string;
+  readonly providerCompatibilityReference: string;
+  readonly providerInstrumentReference: string;
+  readonly providerMarketCode?: string;
+  readonly providerOrderTypeCode: string;
+  readonly providerProductCode: string;
+  readonly providerValidityCode: string;
+  readonly providerInstrumentEvidenceReference: string;
+  readonly providerInstrumentEvidenceObservedAt: string;
+  readonly providerInstrumentEvidenceValidUntil: string;
+  readonly providerQuantityStep: number;
+  readonly providerTickSize?: number;
   readonly referencePrice: number;
   readonly estimatedNotional: number;
   readonly order: CanonicalOrderDraft;
@@ -188,6 +217,30 @@ function requireNonNegativeSafeInteger(
     throw new TypeError(`${name} must be a non-negative safe integer.`);
   }
   return value;
+}
+
+function requirePositiveSafeInteger(value: number, name: string): number {
+  if (!Number.isSafeInteger(value) || value <= 0) {
+    throw new TypeError(`${name} must be a positive safe integer.`);
+  }
+  return value;
+}
+
+function requireOptionalPositiveFinite(
+  value: number | undefined,
+  name: string
+): number | undefined {
+  if (value === undefined) return undefined;
+  if (!Number.isFinite(value) || value <= 0) {
+    throw new TypeError(`${name} must be a finite number greater than zero.`);
+  }
+  return value;
+}
+
+function isPriceAlignedToTick(price: number, tickSize: number): boolean {
+  const ratio = price / tickSize;
+  const nearest = Math.round(ratio);
+  return Math.abs(ratio - nearest) <= 1e-9 * Math.max(1, Math.abs(ratio));
 }
 
 function requireOptionalText(
@@ -373,7 +426,8 @@ export function markExecutionSubmissionAttemptDispatched(
   dispatchedAt: string,
   controlPermit: LiveExecutionControlPermit,
   preTradePermit: PreTradeSafetyPermit,
-  providerReadinessPermit: ProviderExecutionReadinessPermit
+  providerReadinessPermit: ProviderExecutionReadinessPermit,
+  providerCompatibilityPermit: ProviderOrderCompatibilityPermit
 ): ExecutionSubmissionAttempt {
   if (intent.status !== "submitting") {
     throw new TypeError(
@@ -419,6 +473,15 @@ export function markExecutionSubmissionAttemptDispatched(
   }
 
   if (
+    !providerCompatibilityPermit ||
+    providerCompatibilityPermit.allowed !== true
+  ) {
+    throw new TypeError(
+      "A valid provider order compatibility permit is required before dispatch."
+    );
+  }
+
+  if (
     controlPermit.executionIntentId !== intent.id ||
     controlPermit.brokerConnectionId !== intent.brokerConnectionId ||
     controlPermit.opportunityVersionId !== intent.opportunityVersionId
@@ -441,11 +504,27 @@ export function markExecutionSubmissionAttemptDispatched(
   }
 
   if (
-    controlPermit.providerCode !== preTradePermit.providerCode ||
-    controlPermit.providerCode !== providerReadinessPermit.providerCode
+    providerCompatibilityPermit.executionIntentId !== intent.id ||
+    providerCompatibilityPermit.userId !== intent.userId ||
+    providerCompatibilityPermit.brokerConnectionId !==
+      intent.brokerConnectionId ||
+    providerCompatibilityPermit.opportunityVersionId !==
+      intent.opportunityVersionId ||
+    providerCompatibilityPermit.orderDraftVersion !==
+      intent.orderDraftVersion
   ) {
     throw new TypeError(
-      "Live execution control, pre-trade and provider-readiness permits must target the same provider."
+      "Provider order compatibility permit does not match the exact intent/user/broker/opportunity/order-draft version."
+    );
+  }
+
+  if (
+    controlPermit.providerCode !== preTradePermit.providerCode ||
+    controlPermit.providerCode !== providerReadinessPermit.providerCode ||
+    controlPermit.providerCode !== providerCompatibilityPermit.providerCode
+  ) {
+    throw new TypeError(
+      "Live execution control, pre-trade, provider-readiness and provider-compatibility permits must target the same provider."
     );
   }
 
@@ -483,6 +562,17 @@ export function markExecutionSubmissionAttemptDispatched(
   ) {
     throw new TypeError(
       "Provider execution readiness permit must be evaluated at the dispatch timestamp."
+    );
+  }
+
+  if (
+    iso8601TimestampMs(
+      providerCompatibilityPermit.evaluatedAt,
+      "providerCompatibilityPermit.evaluatedAt"
+    ) !== dispatchedAtMs
+  ) {
+    throw new TypeError(
+      "Provider order compatibility permit must be evaluated at the dispatch timestamp."
     );
   }
 
@@ -585,6 +675,154 @@ export function markExecutionSubmissionAttemptDispatched(
     );
   }
 
+  const providerCompatibilityPolicyReference = requireNonEmptyText(
+    providerCompatibilityPermit.policyReference,
+    "providerCompatibilityPermit.policyReference"
+  );
+  const providerCompatibilityReference = requireNonEmptyText(
+    providerCompatibilityPermit.compatibilityReference,
+    "providerCompatibilityPermit.compatibilityReference"
+  );
+  const providerInstrumentReference = requireNonEmptyText(
+    providerCompatibilityPermit.providerInstrumentReference,
+    "providerCompatibilityPermit.providerInstrumentReference"
+  );
+  const providerMarketCode = requireOptionalText(
+    providerCompatibilityPermit.providerMarketCode,
+    "providerCompatibilityPermit.providerMarketCode"
+  );
+  const providerOrderTypeCode = requireNonEmptyText(
+    providerCompatibilityPermit.providerOrderTypeCode,
+    "providerCompatibilityPermit.providerOrderTypeCode"
+  );
+  const providerProductCode = requireNonEmptyText(
+    providerCompatibilityPermit.providerProductCode,
+    "providerCompatibilityPermit.providerProductCode"
+  );
+  const providerValidityCode = requireNonEmptyText(
+    providerCompatibilityPermit.providerValidityCode,
+    "providerCompatibilityPermit.providerValidityCode"
+  );
+  const providerInstrumentEvidenceReference = requireNonEmptyText(
+    providerCompatibilityPermit.instrumentEvidenceReference,
+    "providerCompatibilityPermit.instrumentEvidenceReference"
+  );
+  const providerInstrumentEvidenceObservedAt = requireIso8601Timestamp(
+    providerCompatibilityPermit.instrumentEvidenceObservedAt,
+    "providerCompatibilityPermit.instrumentEvidenceObservedAt"
+  );
+  const providerInstrumentEvidenceValidUntil = requireIso8601Timestamp(
+    providerCompatibilityPermit.instrumentEvidenceValidUntil,
+    "providerCompatibilityPermit.instrumentEvidenceValidUntil"
+  );
+  const providerQuantityStep = requirePositiveSafeInteger(
+    providerCompatibilityPermit.quantityStep,
+    "providerCompatibilityPermit.quantityStep"
+  );
+  const providerTickSize = requireOptionalPositiveFinite(
+    providerCompatibilityPermit.tickSize,
+    "providerCompatibilityPermit.tickSize"
+  );
+
+  const evidenceObservedAtMs = iso8601TimestampMs(
+    providerInstrumentEvidenceObservedAt,
+    "providerCompatibilityPermit.instrumentEvidenceObservedAt"
+  );
+  const evidenceValidUntilMs = iso8601TimestampMs(
+    providerInstrumentEvidenceValidUntil,
+    "providerCompatibilityPermit.instrumentEvidenceValidUntil"
+  );
+
+  if (evidenceValidUntilMs <= evidenceObservedAtMs) {
+    throw new TypeError(
+      "Provider instrument evidence validUntil must be later than observedAt."
+    );
+  }
+  if (evidenceObservedAtMs > dispatchedAtMs) {
+    throw new TypeError(
+      "Provider instrument evidence observedAt cannot be later than dispatchedAt."
+    );
+  }
+  if (dispatchedAtMs >= evidenceValidUntilMs) {
+    throw new TypeError(
+      "Provider instrument evidence must still be valid at dispatchedAt."
+    );
+  }
+  if (attempt.orderSnapshot.quantity % providerQuantityStep !== 0) {
+    throw new TypeError(
+      "Provider compatibility quantity step does not match the durable order quantity."
+    );
+  }
+
+  const hasExplicitProviderPrice =
+    attempt.orderSnapshot.limitPrice !== undefined ||
+    attempt.orderSnapshot.triggerPrice !== undefined;
+
+  if (hasExplicitProviderPrice && providerTickSize === undefined) {
+    throw new TypeError(
+      "Price-bearing provider-compatible order must retain tick-size evidence."
+    );
+  }
+  if (
+    providerTickSize !== undefined &&
+    attempt.orderSnapshot.limitPrice !== undefined &&
+    !isPriceAlignedToTick(attempt.orderSnapshot.limitPrice, providerTickSize)
+  ) {
+    throw new TypeError(
+      "Provider compatibility tick size does not align with durable limitPrice."
+    );
+  }
+  if (
+    providerTickSize !== undefined &&
+    attempt.orderSnapshot.triggerPrice !== undefined &&
+    !isPriceAlignedToTick(attempt.orderSnapshot.triggerPrice, providerTickSize)
+  ) {
+    throw new TypeError(
+      "Provider compatibility tick size does not align with durable triggerPrice."
+    );
+  }
+
+  const orderProviderInstrumentReference =
+    attempt.orderSnapshot.instrument.brokerInstrumentId;
+  if (
+    orderProviderInstrumentReference === undefined ||
+    requireNonEmptyText(
+      orderProviderInstrumentReference,
+      "attempt.orderSnapshot.instrument.brokerInstrumentId"
+    ) !== providerInstrumentReference
+  ) {
+    throw new TypeError(
+      "Provider order compatibility instrument reference must match the durable canonical order snapshot."
+    );
+  }
+
+  const expectedProviderCompatibilityReference =
+    createProviderOrderCompatibilityReference({
+      executionIntentId: intent.id,
+      orderDraftVersion: intent.orderDraftVersion,
+      providerCode: providerCompatibilityPermit.providerCode,
+      policyReference: providerCompatibilityPolicyReference,
+      providerInstrumentReference,
+      ...(providerMarketCode === undefined ? {} : { providerMarketCode }),
+      providerOrderTypeCode,
+      providerProductCode,
+      providerValidityCode,
+      instrumentEvidenceReference: providerInstrumentEvidenceReference,
+      instrumentEvidenceObservedAt: providerInstrumentEvidenceObservedAt,
+      instrumentEvidenceValidUntil: providerInstrumentEvidenceValidUntil,
+      quantityStep: providerQuantityStep,
+      ...(providerTickSize === undefined ? {} : { tickSize: providerTickSize })
+    });
+
+  if (
+    providerCompatibilityReference !==
+    expectedProviderCompatibilityReference
+  ) {
+    throw new TypeError(
+      "Provider order compatibility reference does not match its exact durable encoding evidence."
+    );
+  }
+
   const preTradeReferencePrice = preTradePermit.referencePrice;
   const preTradeEstimatedNotional = preTradePermit.estimatedNotional;
   const preTradeMaxObservedOrderPriceDeviationBps =
@@ -669,13 +907,29 @@ export function markExecutionSubmissionAttemptDispatched(
       : { providerReadinessOutboundStaticIp }),
     ...(providerReadinessMatchedRegisteredStaticIp === undefined
       ? {}
-      : { providerReadinessMatchedRegisteredStaticIp })
+      : { providerReadinessMatchedRegisteredStaticIp }),
+    providerCompatibilityEvaluatedAt: requireIso8601Timestamp(
+      providerCompatibilityPermit.evaluatedAt,
+      "providerCompatibilityPermit.evaluatedAt"
+    ),
+    providerCompatibilityPolicyReference,
+    providerCompatibilityReference,
+    providerInstrumentReference,
+    ...(providerMarketCode === undefined ? {} : { providerMarketCode }),
+    providerOrderTypeCode,
+    providerProductCode,
+    providerValidityCode,
+    providerInstrumentEvidenceReference,
+    providerInstrumentEvidenceObservedAt,
+    providerInstrumentEvidenceValidUntil,
+    providerQuantityStep,
+    ...(providerTickSize === undefined ? {} : { providerTickSize })
   };
 }
 
 /**
  * Builds the exact broker command only from a durable dispatched attempt that
- * already contains both kill-control and pre-trade safety evidence.
+ * already contains kill-control, pre-trade, provider-readiness and provider-order compatibility evidence.
  */
 export function createExecutionSubmissionCommand(
   intent: ExecutionIntent,
@@ -714,6 +968,10 @@ export function createExecutionSubmissionCommand(
     attempt.providerReadinessEvaluatedAt ?? "",
     "attempt.providerReadinessEvaluatedAt"
   );
+  const providerCompatibilityEvaluatedAt = requireIso8601Timestamp(
+    attempt.providerCompatibilityEvaluatedAt ?? "",
+    "attempt.providerCompatibilityEvaluatedAt"
+  );
   const normalizedDispatchedAt = requireWithinIntentWindow(
     intent,
     attempt.dispatchedAt,
@@ -736,6 +994,10 @@ export function createExecutionSubmissionCommand(
     iso8601TimestampMs(
       providerReadinessEvaluatedAt,
       "attempt.providerReadinessEvaluatedAt"
+    ) !== dispatchedAtMs ||
+    iso8601TimestampMs(
+      providerCompatibilityEvaluatedAt,
+      "attempt.providerCompatibilityEvaluatedAt"
     ) !== dispatchedAtMs
   ) {
     throw new TypeError(
@@ -855,6 +1117,152 @@ export function createExecutionSubmissionCommand(
     );
   }
 
+  const providerCompatibilityPolicyReference = requireNonEmptyText(
+    attempt.providerCompatibilityPolicyReference ?? "",
+    "attempt.providerCompatibilityPolicyReference"
+  );
+  const providerCompatibilityReference = requireNonEmptyText(
+    attempt.providerCompatibilityReference ?? "",
+    "attempt.providerCompatibilityReference"
+  );
+  const providerInstrumentReference = requireNonEmptyText(
+    attempt.providerInstrumentReference ?? "",
+    "attempt.providerInstrumentReference"
+  );
+  const providerMarketCode = requireOptionalText(
+    attempt.providerMarketCode,
+    "attempt.providerMarketCode"
+  );
+  const providerOrderTypeCode = requireNonEmptyText(
+    attempt.providerOrderTypeCode ?? "",
+    "attempt.providerOrderTypeCode"
+  );
+  const providerProductCode = requireNonEmptyText(
+    attempt.providerProductCode ?? "",
+    "attempt.providerProductCode"
+  );
+  const providerValidityCode = requireNonEmptyText(
+    attempt.providerValidityCode ?? "",
+    "attempt.providerValidityCode"
+  );
+  const providerInstrumentEvidenceReference = requireNonEmptyText(
+    attempt.providerInstrumentEvidenceReference ?? "",
+    "attempt.providerInstrumentEvidenceReference"
+  );
+  const providerInstrumentEvidenceObservedAt = requireIso8601Timestamp(
+    attempt.providerInstrumentEvidenceObservedAt ?? "",
+    "attempt.providerInstrumentEvidenceObservedAt"
+  );
+  const providerInstrumentEvidenceValidUntil = requireIso8601Timestamp(
+    attempt.providerInstrumentEvidenceValidUntil ?? "",
+    "attempt.providerInstrumentEvidenceValidUntil"
+  );
+  const providerQuantityStep = requirePositiveSafeInteger(
+    attempt.providerQuantityStep ?? Number.NaN,
+    "attempt.providerQuantityStep"
+  );
+  const providerTickSize = requireOptionalPositiveFinite(
+    attempt.providerTickSize,
+    "attempt.providerTickSize"
+  );
+
+  const providerEvidenceObservedAtMs = iso8601TimestampMs(
+    providerInstrumentEvidenceObservedAt,
+    "attempt.providerInstrumentEvidenceObservedAt"
+  );
+  const providerEvidenceValidUntilMs = iso8601TimestampMs(
+    providerInstrumentEvidenceValidUntil,
+    "attempt.providerInstrumentEvidenceValidUntil"
+  );
+  if (providerEvidenceValidUntilMs <= providerEvidenceObservedAtMs) {
+    throw new TypeError(
+      "Dispatched attempt provider instrument evidence validUntil must be later than observedAt."
+    );
+  }
+  if (providerEvidenceObservedAtMs > dispatchedAtMs) {
+    throw new TypeError(
+      "Dispatched attempt provider instrument evidence observedAt cannot be later than dispatchedAt."
+    );
+  }
+  if (dispatchedAtMs >= providerEvidenceValidUntilMs) {
+    throw new TypeError(
+      "Dispatched attempt provider instrument evidence is expired at dispatch."
+    );
+  }
+  if (attempt.orderSnapshot.quantity % providerQuantityStep !== 0) {
+    throw new TypeError(
+      "Dispatched attempt provider quantity step does not align with order quantity."
+    );
+  }
+
+  const hasProviderPrice =
+    attempt.orderSnapshot.limitPrice !== undefined ||
+    attempt.orderSnapshot.triggerPrice !== undefined;
+  if (hasProviderPrice && providerTickSize === undefined) {
+    throw new TypeError(
+      "Dispatched price-bearing order must retain provider tick-size evidence."
+    );
+  }
+  if (
+    providerTickSize !== undefined &&
+    attempt.orderSnapshot.limitPrice !== undefined &&
+    !isPriceAlignedToTick(attempt.orderSnapshot.limitPrice, providerTickSize)
+  ) {
+    throw new TypeError(
+      "Dispatched attempt provider tick size does not align with limitPrice."
+    );
+  }
+  if (
+    providerTickSize !== undefined &&
+    attempt.orderSnapshot.triggerPrice !== undefined &&
+    !isPriceAlignedToTick(attempt.orderSnapshot.triggerPrice, providerTickSize)
+  ) {
+    throw new TypeError(
+      "Dispatched attempt provider tick size does not align with triggerPrice."
+    );
+  }
+
+  const durableProviderInstrumentReference =
+    attempt.orderSnapshot.instrument.brokerInstrumentId;
+  if (
+    durableProviderInstrumentReference === undefined ||
+    requireNonEmptyText(
+      durableProviderInstrumentReference,
+      "attempt.orderSnapshot.instrument.brokerInstrumentId"
+    ) !== providerInstrumentReference
+  ) {
+    throw new TypeError(
+      "Dispatched attempt provider instrument reference must match the durable canonical order snapshot."
+    );
+  }
+
+  const expectedProviderCompatibilityReference =
+    createProviderOrderCompatibilityReference({
+      executionIntentId: attempt.executionIntentId,
+      orderDraftVersion: attempt.orderDraftVersion,
+      providerCode,
+      policyReference: providerCompatibilityPolicyReference,
+      providerInstrumentReference,
+      ...(providerMarketCode === undefined ? {} : { providerMarketCode }),
+      providerOrderTypeCode,
+      providerProductCode,
+      providerValidityCode,
+      instrumentEvidenceReference: providerInstrumentEvidenceReference,
+      instrumentEvidenceObservedAt: providerInstrumentEvidenceObservedAt,
+      instrumentEvidenceValidUntil: providerInstrumentEvidenceValidUntil,
+      quantityStep: providerQuantityStep,
+      ...(providerTickSize === undefined ? {} : { tickSize: providerTickSize })
+    });
+
+  if (
+    providerCompatibilityReference !==
+    expectedProviderCompatibilityReference
+  ) {
+    throw new TypeError(
+      "Dispatched attempt provider compatibility reference does not match its durable encoding evidence."
+    );
+  }
+
   const referencePrice = attempt.preTradeReferencePrice;
   const estimatedNotional = attempt.preTradeEstimatedNotional;
 
@@ -912,6 +1320,18 @@ export function createExecutionSubmissionCommand(
     ...(providerReadinessMatchedRegisteredStaticIp === undefined
       ? {}
       : { providerReadinessMatchedRegisteredStaticIp }),
+    providerCompatibilityPolicyReference,
+    providerCompatibilityReference,
+    providerInstrumentReference,
+    ...(providerMarketCode === undefined ? {} : { providerMarketCode }),
+    providerOrderTypeCode,
+    providerProductCode,
+    providerValidityCode,
+    providerInstrumentEvidenceReference,
+    providerInstrumentEvidenceObservedAt,
+    providerInstrumentEvidenceValidUntil,
+    providerQuantityStep,
+    ...(providerTickSize === undefined ? {} : { providerTickSize }),
     referencePrice,
     estimatedNotional,
     order: createCanonicalOrderDraft(attempt.orderSnapshot)

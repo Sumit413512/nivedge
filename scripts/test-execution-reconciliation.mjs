@@ -37,6 +37,7 @@ try {
       "src/domain/execution-controls.ts",
       "src/domain/execution-pretrade.ts",
       "src/domain/provider-execution-readiness.ts",
+      "src/domain/provider-order-compatibility.ts",
       "src/domain/execution-submission.ts",
       "--target",
       "ES2022",
@@ -68,17 +69,23 @@ try {
   const providerReadiness = require(
     join(tempDir, "provider-execution-readiness.js")
   );
+  const providerCompatibility = require(
+    join(tempDir, "provider-order-compatibility.js")
+  );
 
   const order = {
     instrument: {
       market: "NSE",
       symbol: "INFY",
-      instrumentId: "NSE_EQ|INE009A01021"
+      instrumentId: "NSE_EQ|INE009A01021",
+      brokerInstrumentId: "NSE_EQ|INE009A01021"
     },
     side: "buy",
     quantity: 10,
-    orderType: "market",
-    productType: "delivery"
+    orderType: "limit",
+    productType: "delivery",
+    validity: "day",
+    limitPrice: 1500
   };
 
   function safetyPermits(intent) {
@@ -182,7 +189,7 @@ try {
       providerReadiness.requireProviderExecutionReadinessForLiveSubmission({
         requirements: {
           providerCode: "upstox",
-          policyReference: "broker-provider-policy:upstox:2026-09-28",
+          policyReference: "broker-provider-policy:upstox:2026-09-30",
           serverCredentialRequired: true,
           staticIpRequiredForOrderMutation: true
         },
@@ -199,10 +206,52 @@ try {
         evaluatedAt
       });
 
+    const providerCompatibilityPermit =
+      providerCompatibility.requireProviderOrderCompatibilityForLiveSubmission({
+        intent,
+        providerCode: "upstox",
+        policy: {
+          providerCode: "upstox",
+          policyReference: "broker-order-compatibility:upstox:2026-09-30",
+          providerInstrumentReferenceRequired: true,
+          providerMarketCodeRequired: false,
+          marketCodes: {},
+          orderTypeCodes: {
+            market: "MARKET",
+            limit: "LIMIT",
+            stop_market: "SL-M",
+            stop_limit: "SL"
+          },
+          validityCodes: {
+            day: "DAY",
+            ioc: "IOC"
+          },
+          productCodesByMarket: {
+            delivery: { NSE: "D" },
+            intraday: { NSE: "I" }
+          },
+          liveEnabledOrderTypes: ["limit", "stop_limit"]
+        },
+        instrumentEvidence: {
+          providerCode: "upstox",
+          canonicalInstrumentId: order.instrument.instrumentId,
+          providerInstrumentReference: order.instrument.brokerInstrumentId,
+          observedAt: "2026-09-28T10:03:50+05:30",
+          validUntil: "2026-09-28T15:30:00+05:30",
+          sourceReference: "provider-instrument-master:upstox:2026-09-30",
+          quantityStep: 1,
+          tickSize: 0.05,
+          allowedProviderOrderTypeCodes: ["LIMIT", "SL"],
+          allowedProviderProductCodes: ["D", "I"]
+        },
+        evaluatedAt
+      });
+
     return {
       controlPermit,
       preTradePermit,
       providerReadinessPermit,
+      providerCompatibilityPermit,
       evaluatedAt
     };
   }
@@ -245,7 +294,8 @@ try {
       permits.evaluatedAt,
       permits.controlPermit,
       permits.preTradePermit,
-      permits.providerReadinessPermit
+      permits.providerReadinessPermit,
+      permits.providerCompatibilityPermit
     );
     return submission.applyExecutionSubmissionOutcome(
       consumed.intent,
@@ -283,7 +333,13 @@ try {
     stillUnknown.attempt.preTradePolicyReference === "pretrade-policy:v1" &&
       stillUnknown.attempt.liveControlReferences?.length === 4 &&
       stillUnknown.attempt.providerReadinessPolicyReference ===
-        "broker-provider-policy:upstox:2026-09-28",
+        "broker-provider-policy:upstox:2026-09-30" &&
+      stillUnknown.attempt.providerCompatibilityPolicyReference ===
+        "broker-order-compatibility:upstox:2026-09-30" &&
+      stillUnknown.attempt.providerInstrumentEvidenceReference ===
+        "provider-instrument-master:upstox:2026-09-30" &&
+      stillUnknown.attempt.providerQuantityStep === 1 &&
+      stillUnknown.attempt.providerTickSize === 0.05,
     "Reconciliation must preserve the original durable safety proof."
   );
 

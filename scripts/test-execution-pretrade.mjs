@@ -79,7 +79,8 @@ try {
       side: "buy",
       quantity: 10,
       orderType: "market",
-      productType: "delivery"
+      productType: "delivery",
+    validity: "day"
     },
     orderDraftVersion: 1,
     createdAt: "2026-09-28T10:00:00+05:30",

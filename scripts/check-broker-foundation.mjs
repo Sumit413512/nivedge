@@ -14,12 +14,15 @@ for (const provider of ["upstox", "zerodha_kite", "dhanhq_partner"]) {
   assert(/brokerHostsCredentialEntry:\s*true/.test(block), `Nivedge must not collect broker login credentials for ${provider}.`);
   assert(/serverSecretRequired:\s*true/.test(block), `Provider application secret for ${provider} must remain server-side.`);
   assert(/staticIpRequiredForOrderMutation:\s*true/.test(block), `${provider} must retain the current static-IP order-mutation constraint.`);
-  assert(/sourceReviewedAt:\s*"2026-09-28"/.test(block), `${provider} provider policy review date must reflect the latest verified broker documentation.`);
+  assert(/sourceReviewedAt:\s*"2026-09-30"/.test(block), `${provider} provider policy review date must reflect the latest verified broker documentation.`);
 }
 assert(/upstox:[\s\S]*?authorizationModel:\s*"oauth2_authorization_code"[\s\S]*?sandboxOrderLifecycle:\s*true/.test(policy), "Upstox policy must retain OAuth and sandbox order-lifecycle evidence.");
 assert(/zerodha_kite:[\s\S]*?authorizationModel:\s*"broker_hosted_request_token_exchange"[\s\S]*?verifiedWebhookChecksum:\s*true/.test(policy), "Zerodha policy must retain request-token and postback-checksum constraints.");
 assert(/dhanhq_partner:[\s\S]*?authorizationModel:\s*"partner_consent_redirect"[\s\S]*?correlationOrderLookup:\s*true/.test(policy), "Dhan partner policy must retain consent flow and correlation lookup.");
 assert(policy.includes("getProviderExecutionRequirements"), "Provider policy must expose domain execution requirements without enabling HTTP execution.");
+assert(policy.includes("getProviderOrderCompatibilityPolicy"), "Provider policy must expose reviewed provider-order mappings.");
+assert(policy.includes('liveEnabledPricedOrderTypes = ["limit", "stop_limit"]'), "Market and stop-market orders must remain disabled until provider market-protection semantics are modeled.");
+assert(/dhanhq_partner:[\s\S]*?marketCodes:[\s\S]*?NSE:\s*"NSE_EQ"[\s\S]*?NFO:\s*"NSE_FNO"[\s\S]*?BFO:\s*"BSE_FNO"[\s\S]*?MCX:\s*"MCX_COMM"/.test(policy), "Dhan provider mapping must retain reviewed explicit segments without guessing CDS.");
 
 assert(adapter.includes("BrokerEvidenceAdapter") && adapter.includes("BrokerExecutionAdapter"), "Broker read evidence and execution interfaces must remain separate.");
 assert(adapter.includes("BrokerSubmissionReceipt = ExecutionSubmissionOutcome"), "Broker submission receipts must use the domain-owned normalized submission outcome.");

@@ -14,7 +14,8 @@ const order: CanonicalOrderDraft = {
   side: "buy",
   quantity: 1,
   orderType: "market",
-  productType: "delivery"
+  productType: "delivery",
+    validity: "day"
 };
 
 const acknowledged: BrokerSubmissionReceipt = {
