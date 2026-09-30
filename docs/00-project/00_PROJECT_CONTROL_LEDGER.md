@@ -6,14 +6,14 @@ Last updated: 2026-09-30 (Asia/Kolkata)
 |---|---|
 | Project | Nivedge |
 | Current Phase | Gate 4 — Development Foundation |
-| Current Iteration | Non-executable provider submission transport planning |
+| Current Iteration | Provider correlation + non-executable reconciliation transport planning |
 | Gate 0 | PASS |
 | Gate 1 | CONDITIONAL PASS |
 | Gate 2 | PASS |
 | Gate 3 | CONDITIONAL PASS — external legal/broker conditions carried |
 | Gate 4 | IN PROGRESS |
 | Repository | Private `Sumit413512/nivedge`, `main` |
-| Latest verified implementation checkpoint | `fa8d384b01845c0f37ae7a5ca8b6e45fe3771ad8` — main CI #219 PASS; Cloudflare Development #12 PASS |
+| Latest verified implementation checkpoint | `6f383487c28f0d9b960017d3346a2622bc800a22` — main CI #229 PASS; Cloudflare Development #14 PASS |
 | Vercel | Secondary/legacy deployment signal; Vercel-specific connector inspection remains scope-dependent |
 | Supabase | Previously recorded ref `cnpsvfpcxbrygynihlxs` contains PlaceAI artifacts; Nivedge DB writes are hard-blocked pending dedicated project resolution (issue #16) |
 | Gmail | Human/business operations only; transactional provider TBD |
@@ -33,6 +33,7 @@ Last updated: 2026-09-30 (Asia/Kolkata)
 - PlaceAI and Nivedge remain completely separate products, repositories, data models, databases and deployment decisions.
 
 ## Gate 4 completed foundation
+- deterministic provider-side correlation and provider-bound reconciliation transport planning now prevent ambiguous-response recovery from relying on price/quantity/time guesses; all fallback plans remain non-executable and reconcile-before-resubmit;
 - verified-claims SSR auth/session boundary, provider-neutral primary-auth gate, TOTP factor lifecycle and scoped session revocation;
 - reusable provider-neutral Account Security manager with transient TOTP enrollment state, explicit factor-removal/session-revocation confirmation and no production route mounting until the dedicated Nivedge Auth environment is verified;
 - deny-by-default resource capability authorization;
