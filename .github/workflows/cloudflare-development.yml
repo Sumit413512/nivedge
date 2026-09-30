@@ -44,10 +44,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          result="$(curl --silent --show-error \
+
+          user_result="$(curl --silent --show-error \
             --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-            "https://api.cloudflare.com/client/v4/user/tokens/verify")"
-          printf '%s' "$result" | jq -e '.success == true and .result.status == "active"' >/dev/null
+            "https://api.cloudflare.com/client/v4/user/tokens/verify" || true)"
+
+          if printf '%s' "$user_result" | jq -e '.success == true and .result.status == "active"' >/dev/null; then
+            exit 0
+          fi
+
+          account_result="$(curl --silent --show-error \
+            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/verify" || true)"
+
+          printf '%s' "$account_result" | jq -e '.success == true and .result.status == "active"' >/dev/null
 
       - name: Build Cloudflare Worker bundle
         run: npm run cloudflare:build:prepared
