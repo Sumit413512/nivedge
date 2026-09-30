@@ -29,6 +29,11 @@ assert(/dhanhq_partner:[\s\S]*?marketCodes:[\s\S]*?NSE:\s*"NSE_EQ"[\s\S]*?NFO:\s
 
 assert(adapter.includes("BrokerEvidenceAdapter") && adapter.includes("BrokerExecutionAdapter"), "Broker read evidence and execution interfaces must remain separate.");
 assert(adapter.includes("BrokerSubmissionReceipt = ExecutionSubmissionOutcome"), "Broker submission receipts must use the domain-owned normalized submission outcome.");
+assert(submission.includes("readonly brokerConnectionId: string;"), "Submission command/reconciliation contracts must retain exact broker connection identity.");
+assert(/submitOrder\(\s*command:\s*BrokerSubmissionCommand\s*\)/m.test(adapter), "Execution adapter submission must derive connection identity from the bound command, not an ambient argument.");
+assert(/reconcileSubmission\(\s*request:\s*BrokerReconciliationRequest\s*\)/m.test(adapter), "Execution adapter reconciliation must derive connection identity from the bound request, not an ambient argument.");
+assert(!/submitOrder\(\s*connectionId:/m.test(adapter), "Ambient connectionId must not be reintroduced into submitOrder.");
+assert(!/reconcileSubmission\(\s*connectionId:/m.test(adapter), "Ambient connectionId must not be reintroduced into reconcileSubmission.");
 assert(submission.includes('"broker_acknowledged"') && submission.includes("providerOrderId: string;") && submission.includes("acknowledgedAt: string;"), "Acknowledged submission outcomes must carry authoritative provider order identity and acknowledgement time.");
 assert(submission.includes('"rejected"') && submission.includes("rejectionReason: string;") && submission.includes("rejectedAt: string;"), "Authoritative broker rejection must remain a first-class terminal submission outcome.");
 assert(submission.includes('"unknown_reconciling"') && submission.includes("providerOrderId?: string;") && submission.includes("observedAt: string;"), "Ambiguous submission outcomes must remain representable without a provider order ID.");
@@ -61,4 +66,4 @@ assert(brokerIndex.includes('export * from "./order-encoder";'), "Broker module 
 assert(brokerIndex.includes('export * from "./submission-normalizer";'), "Broker module surface must export the pure submission normalizer.");
 for (const forbidden of ["client_secret", "access_token", "password", "api_secret", "partner_secret"]) assert(!adapter.includes(forbidden), `Broker UI/domain adapter contract must not expose secret field ${forbidden}.`);
 
-console.log("Broker foundation checks passed: provider constraints, server-only credential boundary, request encoding, submission normalization, evidence/execution separation and reconciliation safety are intact.");
+console.log("Broker foundation checks passed: provider constraints, server-only credential boundary, exact connection-bound execution, request encoding, submission normalization, evidence/execution separation and reconciliation safety are intact.");

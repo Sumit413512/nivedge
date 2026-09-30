@@ -110,6 +110,7 @@ export interface ExecutionSubmissionOutcomeResult {
 export interface ExecutionSubmissionCommand {
   readonly executionIntentId: string;
   readonly submissionAttemptId: string;
+  readonly brokerConnectionId: string;
   readonly idempotencyReference: string;
   readonly providerCode: string;
   readonly controlReferences: readonly string[];
@@ -143,6 +144,7 @@ export interface ExecutionSubmissionCommand {
 export interface ExecutionSubmissionReconciliationContext {
   readonly executionIntentId: string;
   readonly submissionAttemptId: string;
+  readonly brokerConnectionId: string;
   readonly idempotencyReference: string;
   readonly order: CanonicalOrderDraft;
   readonly submittedAt: string;
@@ -1295,6 +1297,10 @@ export function createExecutionSubmissionCommand(
       attempt.id,
       "submissionAttemptId"
     ),
+    brokerConnectionId: requireNonEmptyText(
+      attempt.brokerConnectionId,
+      "brokerConnectionId"
+    ),
     idempotencyReference: requireNonEmptyText(
       attempt.idempotencyReference,
       "idempotencyReference"
@@ -1489,6 +1495,10 @@ export function createExecutionSubmissionReconciliationContext(
     submissionAttemptId: requireNonEmptyText(
       attempt.id,
       "submissionAttemptId"
+    ),
+    brokerConnectionId: requireNonEmptyText(
+      attempt.brokerConnectionId,
+      "brokerConnectionId"
     ),
     idempotencyReference: requireNonEmptyText(
       attempt.idempotencyReference,
