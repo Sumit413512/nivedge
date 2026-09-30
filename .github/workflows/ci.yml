@@ -34,6 +34,7 @@ jobs:
       - run: npm run test:provider-execution-readiness
       - run: npm run test:provider-order-compatibility
       - run: npm run test:provider-order-encoder
+      - run: npm run test:provider-submission-normalizer
       - run: npm run check:documentation-set
       - run: npm run check:auth-foundation
       - run: npm run test:step-up-policy
