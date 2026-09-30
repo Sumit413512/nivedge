@@ -1145,6 +1145,82 @@ export function createExecutionSubmissionCommand(
     attempt.providerValidityCode ?? "",
     "attempt.providerValidityCode"
   );
+  const providerInstrumentEvidenceReference = requireNonEmptyText(
+    attempt.providerInstrumentEvidenceReference ?? "",
+    "attempt.providerInstrumentEvidenceReference"
+  );
+  const providerInstrumentEvidenceObservedAt = requireIso8601Timestamp(
+    attempt.providerInstrumentEvidenceObservedAt ?? "",
+    "attempt.providerInstrumentEvidenceObservedAt"
+  );
+  const providerInstrumentEvidenceValidUntil = requireIso8601Timestamp(
+    attempt.providerInstrumentEvidenceValidUntil ?? "",
+    "attempt.providerInstrumentEvidenceValidUntil"
+  );
+  const providerQuantityStep = requirePositiveSafeInteger(
+    attempt.providerQuantityStep ?? Number.NaN,
+    "attempt.providerQuantityStep"
+  );
+  const providerTickSize = requireOptionalPositiveFinite(
+    attempt.providerTickSize,
+    "attempt.providerTickSize"
+  );
+
+  const providerEvidenceObservedAtMs = iso8601TimestampMs(
+    providerInstrumentEvidenceObservedAt,
+    "attempt.providerInstrumentEvidenceObservedAt"
+  );
+  const providerEvidenceValidUntilMs = iso8601TimestampMs(
+    providerInstrumentEvidenceValidUntil,
+    "attempt.providerInstrumentEvidenceValidUntil"
+  );
+  if (providerEvidenceValidUntilMs <= providerEvidenceObservedAtMs) {
+    throw new TypeError(
+      "Dispatched attempt provider instrument evidence validUntil must be later than observedAt."
+    );
+  }
+  if (providerEvidenceObservedAtMs > dispatchedAtMs) {
+    throw new TypeError(
+      "Dispatched attempt provider instrument evidence observedAt cannot be later than dispatchedAt."
+    );
+  }
+  if (dispatchedAtMs >= providerEvidenceValidUntilMs) {
+    throw new TypeError(
+      "Dispatched attempt provider instrument evidence is expired at dispatch."
+    );
+  }
+  if (attempt.orderSnapshot.quantity % providerQuantityStep !== 0) {
+    throw new TypeError(
+      "Dispatched attempt provider quantity step does not align with order quantity."
+    );
+  }
+
+  const hasProviderPrice =
+    attempt.orderSnapshot.limitPrice !== undefined ||
+    attempt.orderSnapshot.triggerPrice !== undefined;
+  if (hasProviderPrice && providerTickSize === undefined) {
+    throw new TypeError(
+      "Dispatched price-bearing order must retain provider tick-size evidence."
+    );
+  }
+  if (
+    providerTickSize !== undefined &&
+    attempt.orderSnapshot.limitPrice !== undefined &&
+    !isPriceAlignedToTick(attempt.orderSnapshot.limitPrice, providerTickSize)
+  ) {
+    throw new TypeError(
+      "Dispatched attempt provider tick size does not align with limitPrice."
+    );
+  }
+  if (
+    providerTickSize !== undefined &&
+    attempt.orderSnapshot.triggerPrice !== undefined &&
+    !isPriceAlignedToTick(attempt.orderSnapshot.triggerPrice, providerTickSize)
+  ) {
+    throw new TypeError(
+      "Dispatched attempt provider tick size does not align with triggerPrice."
+    );
+  }
 
   const durableProviderInstrumentReference =
     attempt.orderSnapshot.instrument.brokerInstrumentId;
@@ -1170,7 +1246,12 @@ export function createExecutionSubmissionCommand(
       ...(providerMarketCode === undefined ? {} : { providerMarketCode }),
       providerOrderTypeCode,
       providerProductCode,
-      providerValidityCode
+      providerValidityCode,
+      instrumentEvidenceReference: providerInstrumentEvidenceReference,
+      instrumentEvidenceObservedAt: providerInstrumentEvidenceObservedAt,
+      instrumentEvidenceValidUntil: providerInstrumentEvidenceValidUntil,
+      quantityStep: providerQuantityStep,
+      ...(providerTickSize === undefined ? {} : { tickSize: providerTickSize })
     });
 
   if (
@@ -1246,6 +1327,11 @@ export function createExecutionSubmissionCommand(
     providerOrderTypeCode,
     providerProductCode,
     providerValidityCode,
+    providerInstrumentEvidenceReference,
+    providerInstrumentEvidenceObservedAt,
+    providerInstrumentEvidenceValidUntil,
+    providerQuantityStep,
+    ...(providerTickSize === undefined ? {} : { providerTickSize }),
     referencePrice,
     estimatedNotional,
     order: createCanonicalOrderDraft(attempt.orderSnapshot)
