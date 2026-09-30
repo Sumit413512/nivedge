@@ -80,11 +80,9 @@ export interface BrokerEvidenceAdapter {
 export interface BrokerExecutionAdapter {
   readonly providerCode: BrokerProviderCode;
   submitOrder(
-    connectionId: string,
     command: BrokerSubmissionCommand
   ): Promise<BrokerSubmissionReceipt>;
   reconcileSubmission(
-    connectionId: string,
     request: BrokerReconciliationRequest
   ): Promise<BrokerReconciliationResult>;
 }
