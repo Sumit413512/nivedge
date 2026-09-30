@@ -54,6 +54,7 @@ Provider sandbox/mocks:
 - `prepared -> dispatched` requires kill-control, pre-trade, provider-readiness and provider-order-compatibility permits at one dispatch timestamp and persists all four proof sets;
 - provider-order encoder tests assert exact reviewed Upstox V3, Zerodha regular and DhanHQ V2 request shapes, explicit Dhan client/correlation context, provider mismatch/tamper rejection and absence of HTTP/credential behavior;
 - provider submission-normalizer tests cover trustworthy Upstox/Zerodha acknowledgements, Upstox unexpected multi-order ambiguity, Dhan acknowledgement/terminal rejection mappings, malformed/future provider states, all-provider non-2xx fail-closed behavior and transport uncertainty;
+- provider submission transport-plan tests assert exact reviewed Upstox/Zerodha/Dhan origins, paths, content types, non-secret headers and auth descriptors; exact broker-connection credential binding; runtime-frozen policies; internally regenerated encoded requests; absence of secret headers/network calls; deterministic plan identity; and mandatory reconcile-before-resubmit semantics;
 - placement acknowledgement never produces fill evidence; ambiguous observations always remain non-retry-safe until reconciliation;
 - broker command reconstructs only from the durable safety-authorized attempt;
 - missing MFA/recent-auth blocks live execution;
