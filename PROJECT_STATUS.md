@@ -1,7 +1,7 @@
 # Nivedge Project Status
 
-Version: 1.0.15 — Gate 4 provider-execution readiness checkpoint
-Date: 2026-09-28
+Version: 1.0.16 — Gate 4 provider-order compatibility + Cloudflare preview checkpoint
+Date: 2026-09-30
 
 ## Gates
 - Gate 0 Discovery: PASS.
@@ -38,20 +38,23 @@ Date: 2026-09-28
 - Reconciliation outcomes now apply through the domain: `still_unknown` and `conflict` remain non-retry-safe, reconciliation timestamps are monotonic, conflicts retain candidate provider-order evidence, matched outcomes require consistent provider identity plus a normalized broker state, and matched rejection requires a reason.
 - Live-execution kill controls are executable and resource-bound: global/provider/account/opportunity controls must all be enabled and bind the exact intent/provider/connection/opportunity.
 - Provider-neutral pre-trade safety is now executable: final dispatch checks exact published/live/unexpired opportunity state, active broker/order-place capability, current market-state/reference evidence, configured quantity/notional/price-deviation limits, exact risk acknowledgement, and policy-driven margin evidence without inventing broker-specific lot/tick/price-band rules.
-- The durable `prepared -> dispatched` transition now requires three permits at the same dispatch timestamp — kill-control, provider-neutral pre-trade safety, and provider-execution readiness — and persists their evidence before a broker command can exist.
+- The durable `prepared -> dispatched` transition now requires four permits at the same dispatch timestamp — kill-control, provider-neutral pre-trade safety, provider-execution readiness, and provider-order compatibility — and persists their evidence before a broker command can exist.
 - Execution intent validity now remains enforced through the final outbound boundary: pre-trade returns `execution_intent_expired` at the exact expiry cutoff, durable dispatch requires `createdAt <= dispatchedAt < expiresAt`, and broker-command reconstruction rejects persisted post-expiry dispatch evidence.
 - Broker connection freshness is now policy-enforced: active status alone is insufficient; missing/stale/future-dated successful-sync evidence fails closed, the allowed permit carries the sync timestamp + maximum permitted age, and durable dispatch/broker-command reconstruction independently revalidate that freshness proof.
-- Provider execution readiness is now a third independent dispatch permit: live provider access must be explicitly approved, required server-side credentials must be configured, and provider static-IP requirements must be proven from dispatch-time environment evidence. The durable attempt retains policy/environment/static-IP proof and broker-command reconstruction revalidates it.
+- Provider execution readiness is an independent dispatch permit: live provider access must be explicitly approved, required server-side credentials must be configured, and provider static-IP requirements must be proven from dispatch-time environment evidence. The durable attempt retains policy/environment/static-IP proof and broker-command reconstruction revalidates it.
+- Provider-order compatibility is now the fourth fail-closed dispatch permit. It binds the exact canonical intent/version/provider/instrument to reviewed provider order/product/validity/market mappings plus current provider-instrument evidence, including provenance/validity window, quantity step/lot, allowed product/order codes and tick size for price-bearing orders. Missing/expired/ambiguous evidence or quantity/tick mismatch blocks dispatch.
+- Canonical order validity is explicit (`day`/`ioc`) so the reviewed order never silently defaults provider validity. MARKET and STOP_MARKET remain deliberately disabled for live compatibility until provider market-protection semantics are explicitly modeled.
+- Cloudflare Workers preview deployment is operational through OpenNext 1.20.6 + Wrangler 4.142.0. Pull requests build the real Worker bundle, create a `workers.dev` preview, probe `/healthz`, comment the URL and clean up the named preview after close; no production/custom-domain route is implied by preview success.
 - Dependency coherence is CI-enforced: exact pins, manifest/lock parity, React/ReactDOM pairing, React type-line compatibility and Supabase SSR peer compatibility.
 - Current pinned runtime stack includes Next.js 16.3.6, `@supabase/ssr` 0.12.7 and `@supabase/supabase-js` 2.117.1.
 - Production runtime smoke verifies the complete approved header baseline, including `Permissions-Policy`, HSTS and suppression of `X-Powered-By`.
 
 ## Latest verified implementation checkpoint
-- Commit `c178615593c76c600bc23ad022ffe8bc2431fa2a` — provider-execution readiness enforcement with live-access, server-credential and registered-static-IP proof required before durable dispatch.
-- Main CI #154: PASS across deterministic install, dependency coherence, architecture/security/domain guards, canonical-order behavior, execution-confirmation lifecycle behavior, submission idempotency/recovery behavior, reconciliation application behavior, execution kill-control behavior, pre-trade safety/intent-expiry/broker-freshness behavior, provider-execution readiness behavior, executable step-up behavior, broker checks, Paper Follow regression behavior, environment/project isolation, ERD tests, TypeScript, production build and runtime smoke.
-- Vercel did not create a deployment for this commit because the project hit its build-rate limit (`Deployment rate limited — retry in 24 hours`); this is recorded separately from the successful source/build/runtime CI verdict.
-- Preceding checkpoints: live-execution kill controls `15d02b9763ecf642e84d1a75c86554962aedec9b` (CI #137); pre-trade safety `219d89fe4a5abe32adaf1c80c11e6a862f218aa2` (CI #141); execution-intent expiry `bf14f567ee3e260d66f4767f46c5eab75c7f99b7` (CI #145); broker-connection freshness `52a4c7b971d6dd42a1499934b66bedd1facaddb2` (CI #150).
-- Direct Vercel live browser/screenshot verification remains connector-scope blocked. The latest implementation commit additionally has no fresh Vercel deployment because of the platform build-rate limit.
+- Commit `841bcf6b28279feb9c79fb6e78b94f003e4376d0` — provider-order compatibility enforcement with current instrument provenance/validity/quantity-step/tick evidence required before durable dispatch.
+- Main CI #190: PASS across deterministic install, dependency coherence, Cloudflare deployment invariants, architecture/security/domain guards, canonical-order validity behavior, execution-confirmation lifecycle, submission/reconciliation, execution kill controls, pre-trade safety/intent-expiry/broker-freshness behavior, provider-execution readiness, provider-order compatibility, executable step-up behavior, broker checks, Paper Follow regression behavior, environment/project isolation, ERD tests, TypeScript, production build and runtime smoke.
+- Cloudflare PR preview for implementation PR #55 passed Worker build plus `/healthz` at `https://pr-55-nivedge.jagtapsumit192005.workers.dev`; PR previews are development/acceptance surfaces, not production releases or custom-domain activation.
+- Preceding checkpoints: pre-trade safety `219d89fe4a5abe32adaf1c80c11e6a862f218aa2` (CI #141); execution-intent expiry `bf14f567ee3e260d66f4767f46c5eab75c7f99b7` (CI #145); broker-connection freshness `52a4c7b971d6dd42a1499934b66bedd1facaddb2` (CI #150); provider-execution readiness `c178615593c76c600bc23ad022ffe8bc2431fa2a` (CI #154); Cloudflare preview foundation `8565d89456f1d98339cc385c5df4ac9ac1bf100f` with main CI #183.
+- Cloudflare PR previews are now the primary development deployment surface. Direct production browser/screenshot acceptance and a production/custom-domain release remain separate later gates.
 
 ## Database state and isolation boundary
 The Supabase project ref previously recorded for Nivedge, `cnpsvfpcxbrygynihlxs`, is no longer a clean Nivedge baseline. A live re-audit on 2026-09-26 found PlaceAI schema/data/migration artifacts in that project.
