@@ -71,6 +71,11 @@ export interface ExecutionSubmissionAttempt {
   readonly providerOrderTypeCode?: string;
   readonly providerProductCode?: string;
   readonly providerValidityCode?: string;
+  readonly providerInstrumentEvidenceReference?: string;
+  readonly providerInstrumentEvidenceObservedAt?: string;
+  readonly providerInstrumentEvidenceValidUntil?: string;
+  readonly providerQuantityStep?: number;
+  readonly providerTickSize?: number;
   readonly lastReconciledAt?: string;
   readonly lastConflictReason?: string;
   readonly lastConflictCandidateProviderOrderIds?: readonly string[];
@@ -125,6 +130,11 @@ export interface ExecutionSubmissionCommand {
   readonly providerOrderTypeCode: string;
   readonly providerProductCode: string;
   readonly providerValidityCode: string;
+  readonly providerInstrumentEvidenceReference: string;
+  readonly providerInstrumentEvidenceObservedAt: string;
+  readonly providerInstrumentEvidenceValidUntil: string;
+  readonly providerQuantityStep: number;
+  readonly providerTickSize?: number;
   readonly referencePrice: number;
   readonly estimatedNotional: number;
   readonly order: CanonicalOrderDraft;
@@ -207,6 +217,30 @@ function requireNonNegativeSafeInteger(
     throw new TypeError(`${name} must be a non-negative safe integer.`);
   }
   return value;
+}
+
+function requirePositiveSafeInteger(value: number, name: string): number {
+  if (!Number.isSafeInteger(value) || value <= 0) {
+    throw new TypeError(`${name} must be a positive safe integer.`);
+  }
+  return value;
+}
+
+function requireOptionalPositiveFinite(
+  value: number | undefined,
+  name: string
+): number | undefined {
+  if (value === undefined) return undefined;
+  if (!Number.isFinite(value) || value <= 0) {
+    throw new TypeError(`${name} must be a finite number greater than zero.`);
+  }
+  return value;
+}
+
+function isPriceAlignedToTick(price: number, tickSize: number): boolean {
+  const ratio = price / tickSize;
+  const nearest = Math.round(ratio);
+  return Math.abs(ratio - nearest) <= 1e-9 * Math.max(1, Math.abs(ratio));
 }
 
 function requireOptionalText(
