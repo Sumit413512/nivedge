@@ -6,6 +6,8 @@ function assert(condition, message) { if (!condition) { console.error(message); 
 const policy = read("src/modules/brokers/provider-policy.ts");
 const adapter = read("src/modules/brokers/adapter.ts");
 const orderEncoder = read("src/modules/brokers/order-encoder.ts");
+const submissionNormalizer = read("src/modules/brokers/submission-normalizer.ts");
+const brokerIndex = read("src/modules/brokers/index.ts");
 const submission = read("src/domain/execution-submission.ts");
 
 for (const provider of ["upstox", "zerodha_kite", "dhanhq_partner"]) {
@@ -48,6 +50,15 @@ assert(orderEncoder.includes("encodeProviderOrderRequest"), "Provider order enco
 for (const path of ['"/v3/order/place"', '"/orders/regular"', '"/v2/orders"']) assert(orderEncoder.includes(path), `Provider order encoder missing reviewed route ${path}.`);
 assert(!/fetch\s*\(|axios|https:\/\//.test(orderEncoder), "Provider order encoder must not perform HTTP calls.");
 for (const forbidden of ["client_secret", "access_token", "api_secret", "partner_secret", "Authorization"]) assert(!orderEncoder.includes(forbidden), `Provider order encoder must not expose credential field ${forbidden}.`);
+assert(submissionNormalizer.includes("normalizeProviderSubmissionObservation"), "Provider submission normalizer must remain explicit.");
+for (const provider of ["upstox", "zerodha_kite", "dhanhq_partner"]) assert(submissionNormalizer.includes(`case "${provider}"`), `Provider submission normalizer missing ${provider} behavior.`);
+for (const status of ['"broker_acknowledged"', '"rejected"', '"unknown_reconciling"']) assert(submissionNormalizer.includes(status), `Provider submission normalizer missing domain outcome ${status}.`);
+assert(submissionNormalizer.includes("data.order_ids.length !== 1"), "Upstox multi-order placement responses must remain ambiguous instead of collapsing to one order.");
+assert(submissionNormalizer.includes('status === "REJECTED" || status === "EXPIRED"'), "Dhan terminal placement rejection/expiry must remain explicit.");
+assert(!/fetch\s*\(|axios|https:\/\//.test(submissionNormalizer), "Provider submission normalizer must not perform HTTP calls.");
+for (const forbidden of ["client_secret", "access_token", "api_secret", "partner_secret", "Authorization"]) assert(!submissionNormalizer.includes(forbidden), `Provider submission normalizer must not expose credential field ${forbidden}.`);
+assert(brokerIndex.includes('export * from "./order-encoder";'), "Broker module surface must export the pure order encoder.");
+assert(brokerIndex.includes('export * from "./submission-normalizer";'), "Broker module surface must export the pure submission normalizer.");
 for (const forbidden of ["client_secret", "access_token", "password", "api_secret", "partner_secret"]) assert(!adapter.includes(forbidden), `Broker UI/domain adapter contract must not expose secret field ${forbidden}.`);
 
-console.log("Broker foundation checks passed: provider constraints, server-only credential boundary, evidence/execution separation and reconciliation safety are intact.");
+console.log("Broker foundation checks passed: provider constraints, server-only credential boundary, request encoding, submission normalization, evidence/execution separation and reconciliation safety are intact.");
