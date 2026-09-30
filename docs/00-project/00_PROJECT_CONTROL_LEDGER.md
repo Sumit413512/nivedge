@@ -1,23 +1,23 @@
 # Nivedge Project Control Ledger
 
-Last updated: 2026-09-28 (Asia/Kolkata)
+Last updated: 2026-09-30 (Asia/Kolkata)
 
 | Field | Current state |
 |---|---|
 | Project | Nivedge |
 | Current Phase | Gate 4 — Development Foundation |
-| Current Iteration | Provider-execution readiness enforcement before durable dispatch |
+| Current Iteration | Provider-order compatibility + Cloudflare preview deployment |
 | Gate 0 | PASS |
 | Gate 1 | CONDITIONAL PASS |
 | Gate 2 | PASS |
 | Gate 3 | CONDITIONAL PASS — external legal/broker conditions carried |
 | Gate 4 | IN PROGRESS |
 | Repository | Private `Sumit413512/nivedge`, `main` |
-| Latest verified implementation checkpoint | `c178615593c76c600bc23ad022ffe8bc2431fa2a` — main CI #154 PASS; Vercel deployment rate-limited by platform plan |
-| Vercel | Previous canonical deployment remains; latest implementation deployment was rate-limited (`retry in 24 hours`); direct live browser/screenshot inspection also remains connector-scope blocked |
+| Latest verified implementation checkpoint | `841bcf6b28279feb9c79fb6e78b94f003e4376d0` — main CI #190 PASS; provider compatibility + instrument evidence enforcement |
+| Vercel | Legacy/secondary deployment integration; not the primary development preview surface |
 | Supabase | Previously recorded ref `cnpsvfpcxbrygynihlxs` contains PlaceAI artifacts; Nivedge DB writes are hard-blocked pending dedicated project resolution (issue #16) |
 | Gmail | Human/business operations only; transactional provider TBD |
-| Cloudflare | Excluded by project decision |
+| Cloudflare | Workers/OpenNext PR preview pipeline ACTIVE; Worker build + `/healthz` verified; production/custom-domain deployment not activated |
 | Logo | Official asset pending; semantic design slots preserved |
 
 ## Frozen architecture invariants
@@ -49,10 +49,12 @@ Last updated: 2026-09-28 (Asia/Kolkata)
 - reconciliation application preserves `unknown_reconciling` for `still_unknown` and `conflict`, records monotonic check/conflict evidence, rejects provider identity drift, and resolves matched evidence only to explicit normalized acknowledged/partial/filled/cancelled/rejected states;
 - resource-bound global/provider/account/opportunity kill controls produce a typed live-execution permit only when all controls are enabled;
 - provider-neutral pre-trade policy validates exact opportunity/broker/instrument binding, live/published/unexpired state, order-place capability, market-state/reference freshness, configured quantity/notional/price tolerance, risk acknowledgement and policy-driven margin evidence;
-- the `prepared -> dispatched` transition requires kill-control, pre-trade and provider-readiness permits at one dispatch timestamp and durably records all three proof sets before broker-command reconstruction;
+- the `prepared -> dispatched` transition requires kill-control, pre-trade, provider-readiness and provider-order-compatibility permits at one dispatch timestamp and durably records all four proof sets before broker-command reconstruction;
 - the execution-intent time window is revalidated at final pre-trade, durable dispatch and broker-command reconstruction; the exact `expiresAt` instant is non-dispatchable and persisted post-expiry dispatch evidence fails closed;
 - broker-connection successful-sync freshness is policy-driven and fail-closed: missing/stale evidence blocks pre-trade, future-dated evidence is malformed, and the sync timestamp + maximum age are persisted/revalidated at dispatch and command reconstruction;
 - provider-execution readiness is a separate fail-closed permit requiring explicit live-access approval, server-side credential configuration when required, and exact registered static-IP evidence when provider policy requires order-mutation whitelisting; the proof is durably retained through dispatch/reconciliation;
+- provider-order compatibility is a fourth fail-closed permit that requires reviewed provider encoding plus current instrument evidence for identity, provenance/validity, quantity-step/lot, allowed provider product/order codes and tick-size alignment; ambiguous canonical/provider mappings remain blocked rather than guessed;
+- Cloudflare Workers/OpenNext PR previews build the real Next.js Worker, health-probe `/healthz`, publish a `workers.dev` development URL and clean up closed-PR previews without changing DNS or production routes;
 - Paper Follow domain foundation with explicit non-live provenance requirements, finite positive price/quantity validation, strict timezone-aware ISO 8601 calendar/clock validation and CI-enforced runtime behavior tests;
 - Execution Reality Delta `erd-0.1.0` computation foundation with CI-verified behavior tests;
 - runtime config blocks the known PlaceAI Supabase project before Nivedge browser/server/proxy clients can use it;
@@ -62,7 +64,7 @@ Last updated: 2026-09-28 (Asia/Kolkata)
 - broker submission/reconciliation contracts preserve `unknown_reconciling` even when no provider order ID was received and prohibit provider-ID-only reconciliation;
 - dependency integrity is CI-enforced for exact pins, manifest/lock parity, React pairing and Supabase peer compatibility;
 - production runtime smoke asserts the full approved response-header baseline and framework-header suppression;
-- CI verifies foundation, secrets, dependency coherence, product gate, migration control, M001 scope/RLS plan, domain/auth/read-model/design/broker/paper-follow invariants, canonical-order runtime behavior, execution-confirmation lifecycle behavior, submission idempotency/recovery behavior, reconciliation application behavior, live-execution kill-control behavior, pre-trade safety/intent-expiry/broker-freshness behavior, provider-execution readiness behavior, executable step-up behavior, Paper Follow runtime behavior, project/environment isolation, ERD behavior, TypeScript, production build and runtime smoke.
+- CI verifies foundation, secrets, dependency coherence, product gate, migration control, M001 scope/RLS plan, domain/auth/read-model/design/broker/paper-follow invariants, canonical-order runtime behavior, execution-confirmation lifecycle behavior, submission idempotency/recovery behavior, reconciliation application behavior, live-execution kill-control behavior, pre-trade safety/intent-expiry/broker-freshness behavior, provider-execution readiness behavior, provider-order compatibility behavior, Cloudflare deployment invariants, executable step-up behavior, Paper Follow runtime behavior, project/environment isolation, ERD behavior, TypeScript, production build and runtime smoke.
 
 ## Gate 4 next work
 1. Resolve issue #16: designate or create a dedicated Nivedge Supabase project without touching PlaceAI data.
@@ -71,8 +73,9 @@ Last updated: 2026-09-28 (Asia/Kolkata)
 4. Execute all 39 RLS cases, advisors and reset/reapply proof; repair before any M001 promotion.
 5. Replace preview in-memory repositories with durable Supabase adapters only after persistent schema gates pass.
 6. Freeze and verify actual primary Supabase Auth provider configuration before exposing sign-in UX.
-7. Implement provider-specific broker clients only after approval/credential/deployment/static-IP requirements are met; live execution remains disabled until later gates.
-8. Restore direct Vercel live browser/screenshot acceptance once connector scope is authorized.
+7. Add provider instrument-master/resolver adapters only after authoritative source/access rules are approved; the domain already fails closed when current lot/tick/product/order evidence is absent.
+8. Implement provider-specific broker HTTP clients only after approval/credential/deployment/static-IP/legal requirements are met; live execution remains disabled until later gates.
+9. Promote Cloudflare from PR-preview-only to a production/custom-domain deployment only through an explicit production-release decision and post-deploy acceptance.
 
 ## External production blockers
 Issues #2, #6, #7, #8 and #16 remain active. Branch/ruleset enforcement on this private repo remains unavailable under the current GitHub plan/tooling state. Issue #16 is a hard blocker for all Nivedge database changes.
