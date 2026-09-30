@@ -6,6 +6,8 @@ const required = [
   "branches: [main]",
   "CLOUDFLARE_API_TOKEN",
   "CLOUDFLARE_ACCOUNT_ID",
+  "user/tokens/verify",
+  "accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/verify",
   "npm run cloudflare:prepare",
   "npm run cloudflare:build:prepared",
   "npx --no-install wrangler deploy --name nivedge",
