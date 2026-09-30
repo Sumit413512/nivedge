@@ -44,6 +44,7 @@ try {
       "src/domain/execution-pretrade.ts",
       "src/domain/provider-execution-readiness.ts",
       "src/domain/provider-order-compatibility.ts",
+      "src/domain/provider-correlation.ts",
       "src/domain/execution-submission.ts",
       "src/domain/validation.ts",
       "src/modules/brokers/provider-policy.ts",
@@ -164,7 +165,8 @@ try {
       upstox.body.validity === "DAY" &&
       upstox.body.price === 1500 &&
       upstox.body.trigger_price === 0 &&
-      upstox.body.disclosed_quantity === 0,
+      upstox.body.disclosed_quantity === 0 &&
+      /^NV[A-F0-9]{18}$/.test(upstox.body.tag),
     "Upstox limit order must encode exact reviewed V3 fields."
   );
 
@@ -201,7 +203,8 @@ try {
       zerodha.body.order_type === "LIMIT" &&
       zerodha.body.validity === "DAY" &&
       zerodha.body.price === 1500 &&
-      zerodha.body.trigger_price === undefined,
+      zerodha.body.trigger_price === undefined &&
+      /^NV[A-F0-9]{18}$/.test(zerodha.body.tag),
     "Zerodha regular limit order must encode exact documented fields."
   );
 
@@ -229,15 +232,14 @@ try {
     command("dhanhq_partner"),
     {
       providerCode: "dhanhq_partner",
-      dhanClientId: "1000000003",
-      correlationId: "nivedge_attempt_001"
+      dhanClientId: "1000000003"
     }
   );
   assert(
     dhan.path === "/v2/orders" &&
       dhan.contentType === "application/json" &&
       dhan.body.dhanClientId === "1000000003" &&
-      dhan.body.correlationId === "nivedge_attempt_001" &&
+      /^NV[A-F0-9]{18}$/.test(dhan.body.correlationId) &&
       dhan.body.exchangeSegment === "NSE_EQ" &&
       dhan.body.securityId === "11536" &&
       dhan.body.transactionType === "BUY" &&
@@ -281,30 +283,22 @@ try {
     /context\.dhanClientId is required/
   );
 
-  assertTypeError(
-    () =>
-      encoder.encodeProviderOrderRequest(
-        command("dhanhq_partner"),
-        {
-          providerCode: "dhanhq_partner",
-          dhanClientId: "1000000003",
-          correlationId: "this-correlation-id-is-longer-than-thirty"
-        }
-      ),
-    /at most 30 characters/
+  const upstoxAgain = encoder.encodeProviderOrderRequest(
+    command("upstox"),
+    { providerCode: "upstox" }
+  );
+  assert(
+    upstoxAgain.body.tag === upstox.body.tag,
+    "Equivalent logical submissions must produce the same provider correlation tag."
   );
 
-  assertTypeError(
-    () =>
-      encoder.encodeProviderOrderRequest(
-        command("dhanhq_partner"),
-        {
-          providerCode: "dhanhq_partner",
-          dhanClientId: "1000000003",
-          correlationId: "bad correlation!"
-        }
-      ),
-    /only letters, numbers, underscore or hyphen/
+  const upstoxDifferentAttempt = encoder.encodeProviderOrderRequest(
+    command("upstox", { submissionAttemptId: "attempt-002" }),
+    { providerCode: "upstox" }
+  );
+  assert(
+    upstoxDifferentAttempt.body.tag !== upstox.body.tag,
+    "Different submission identity must produce a different provider correlation tag."
   );
 
   assertTypeError(
@@ -346,7 +340,7 @@ try {
   );
 
   console.log(
-    "Provider order encoder tests passed: Upstox V3, Zerodha regular and Dhan V2 payloads, explicit server context, tamper rejection and market-order fail-closed behavior verified."
+    "Provider order encoder tests passed: Upstox/Zerodha tags and Dhan correlation IDs are deterministic, provider payloads remain reviewed, and tamper/market-order fail-closed behavior is intact."
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });
