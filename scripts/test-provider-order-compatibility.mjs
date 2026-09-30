@@ -346,15 +346,23 @@ try {
     "Market orders remain blocked until provider market-protection semantics are modeled."
   );
 
-  const missingInstrument = evaluate("upstox", {
-    orderDraft: {
-      instrument: {
-        market: "NSE",
-        symbol: "INFY",
-        instrumentId: "NSE_EQ|INE009A01021"
+  const missingInstrument = evaluate(
+    "upstox",
+    {
+      orderDraft: {
+        instrument: {
+          market: "NSE",
+          symbol: "INFY",
+          instrumentId: "NSE_EQ|INE009A01021"
+        }
+      }
+    },
+    {
+      instrumentEvidence: {
+        providerInstrumentReference: "NSE_EQ|INE009A01021"
       }
     }
-  });
+  );
   assert(
     blockerCodes(missingInstrument).includes(
       "provider_instrument_reference_missing"
