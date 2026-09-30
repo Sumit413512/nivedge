@@ -672,8 +672,9 @@ try {
 
   assert(
     command.executionIntentId === "intent-001" &&
-      command.submissionAttemptId === "attempt-001",
-    "Broker command must derive identity from the durable dispatched attempt."
+      command.submissionAttemptId === "attempt-001" &&
+      command.brokerConnectionId === "broker-001",
+    "Broker command must derive intent, attempt and exact broker-connection identity from the durable dispatched attempt."
   );
   assert(
     command.idempotencyReference === attempt.idempotencyReference,
@@ -919,8 +920,9 @@ try {
     );
   assert(
     reconciliation.submissionAttemptId === "attempt-001" &&
+      reconciliation.brokerConnectionId === "broker-001" &&
       reconciliation.idempotencyReference === attempt.idempotencyReference,
-    "Reconciliation must retain durable local submission identity."
+    "Reconciliation must retain durable local submission and exact broker-connection identity."
   );
   assert(
     reconciliation.providerOrderId === undefined,
@@ -956,7 +958,7 @@ try {
   );
 
   console.log(
-    "Execution submission tests passed: stable idempotency, unexpired dispatch, durable kill/pre-trade/provider-readiness/provider-compatibility evidence, broker-command reconstruction and unknown reconciliation verified."
+    "Execution submission tests passed: stable idempotency, exact broker-connection binding, unexpired dispatch, durable safety evidence, broker-command reconstruction and unknown reconciliation verified."
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });
