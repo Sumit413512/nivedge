@@ -1303,10 +1303,6 @@ export function createExecutionSubmissionCommand(
     attempt.brokerConnectionId,
     "brokerConnectionId"
   );
-  const providerCode = requireNonEmptyText(
-    attempt.providerCode ?? "",
-    "attempt.providerCode"
-  );
   const idempotencyReference = requireNonEmptyText(
     attempt.idempotencyReference,
     "idempotencyReference"
@@ -1316,14 +1312,6 @@ export function createExecutionSubmissionCommand(
     executionIntentId,
     submissionAttemptId,
     brokerConnectionId,
-    providerCode,
-    providerCorrelationReference: createProviderCorrelationReference({
-      executionIntentId,
-      submissionAttemptId,
-      brokerConnectionId,
-      providerCode,
-      idempotencyReference
-    }),
     idempotencyReference,
     providerCode,
     controlReferences,
