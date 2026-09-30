@@ -1,7 +1,7 @@
 # Nivedge Project Status
 
-Version: 1.0.15 — Gate 4 provider-execution readiness checkpoint
-Date: 2026-09-28
+Version: 1.0.16 — Gate 4 provider-order encoding + Cloudflare development checkpoint
+Date: 2026-09-30
 
 ## Gates
 - Gate 0 Discovery: PASS.
@@ -38,20 +38,25 @@ Date: 2026-09-28
 - Reconciliation outcomes now apply through the domain: `still_unknown` and `conflict` remain non-retry-safe, reconciliation timestamps are monotonic, conflicts retain candidate provider-order evidence, matched outcomes require consistent provider identity plus a normalized broker state, and matched rejection requires a reason.
 - Live-execution kill controls are executable and resource-bound: global/provider/account/opportunity controls must all be enabled and bind the exact intent/provider/connection/opportunity.
 - Provider-neutral pre-trade safety is now executable: final dispatch checks exact published/live/unexpired opportunity state, active broker/order-place capability, current market-state/reference evidence, configured quantity/notional/price-deviation limits, exact risk acknowledgement, and policy-driven margin evidence without inventing broker-specific lot/tick/price-band rules.
-- The durable `prepared -> dispatched` transition now requires three permits at the same dispatch timestamp — kill-control, provider-neutral pre-trade safety, and provider-execution readiness — and persists their evidence before a broker command can exist.
+- The durable `prepared -> dispatched` transition now requires four permits at the same dispatch timestamp — kill-control, provider-neutral pre-trade safety, provider-execution readiness and provider-order compatibility — and persists their evidence before a broker command can exist.
 - Execution intent validity now remains enforced through the final outbound boundary: pre-trade returns `execution_intent_expired` at the exact expiry cutoff, durable dispatch requires `createdAt <= dispatchedAt < expiresAt`, and broker-command reconstruction rejects persisted post-expiry dispatch evidence.
 - Broker connection freshness is now policy-enforced: active status alone is insufficient; missing/stale/future-dated successful-sync evidence fails closed, the allowed permit carries the sync timestamp + maximum permitted age, and durable dispatch/broker-command reconstruction independently revalidate that freshness proof.
-- Provider execution readiness is now a third independent dispatch permit: live provider access must be explicitly approved, required server-side credentials must be configured, and provider static-IP requirements must be proven from dispatch-time environment evidence. The durable attempt retains policy/environment/static-IP proof and broker-command reconstruction revalidates it.
+- Provider execution readiness is an independent dispatch permit: live provider access must be explicitly approved, required server-side credentials must be configured, and provider static-IP requirements must be proven from dispatch-time environment evidence. The durable attempt retains policy/environment/static-IP proof and broker-command reconstruction revalidates it.
+- Provider-order compatibility is the fourth dispatch permit: current provider instrument evidence binds exact provider instrument identity/segment, quantity-step or lot, tick size, allowed provider product/order codes and validity mappings; missing, expired, ambiguous or misaligned evidence fails closed. MARKET and STOP_MARKET remain non-live until provider market-protection semantics are explicitly modeled.
+- A pure provider-order encoder now converts an already safety-authorized broker command into reviewed Upstox V3, Zerodha regular-order or DhanHQ V2 request shapes. It performs no HTTP calls, reads no credentials and keeps Dhan client/correlation context explicit rather than inferred.
+- Cloudflare Workers deployment is verified for development: PR previews build through Next.js 16.3.6 + Webpack + OpenNext 1.20.6, and the stable `nivedge` workers.dev development target is deployed from `main`, script-route enabled, API-resolved and exact-JSON health-probed.
 - Dependency coherence is CI-enforced: exact pins, manifest/lock parity, React/ReactDOM pairing, React type-line compatibility and Supabase SSR peer compatibility.
 - Current pinned runtime stack includes Next.js 16.3.6, `@supabase/ssr` 0.12.7 and `@supabase/supabase-js` 2.117.1.
 - Production runtime smoke verifies the complete approved header baseline, including `Permissions-Policy`, HSTS and suppression of `X-Powered-By`.
 
 ## Latest verified implementation checkpoint
-- Commit `c178615593c76c600bc23ad022ffe8bc2431fa2a` — provider-execution readiness enforcement with live-access, server-credential and registered-static-IP proof required before durable dispatch.
-- Main CI #154: PASS across deterministic install, dependency coherence, architecture/security/domain guards, canonical-order behavior, execution-confirmation lifecycle behavior, submission idempotency/recovery behavior, reconciliation application behavior, execution kill-control behavior, pre-trade safety/intent-expiry/broker-freshness behavior, provider-execution readiness behavior, executable step-up behavior, broker checks, Paper Follow regression behavior, environment/project isolation, ERD tests, TypeScript, production build and runtime smoke.
-- Vercel did not create a deployment for this commit because the project hit its build-rate limit (`Deployment rate limited — retry in 24 hours`); this is recorded separately from the successful source/build/runtime CI verdict.
-- Preceding checkpoints: live-execution kill controls `15d02b9763ecf642e84d1a75c86554962aedec9b` (CI #137); pre-trade safety `219d89fe4a5abe32adaf1c80c11e6a862f218aa2` (CI #141); execution-intent expiry `bf14f567ee3e260d66f4767f46c5eab75c7f99b7` (CI #145); broker-connection freshness `52a4c7b971d6dd42a1499934b66bedd1facaddb2` (CI #150).
-- Direct Vercel live browser/screenshot verification remains connector-scope blocked. The latest implementation commit additionally has no fresh Vercel deployment because of the platform build-rate limit.
+- Commit `fa72ae3eb695ca1b729bbc8fa61450a6acf0eaab` — provider-order encoder plus verified stable Cloudflare workers.dev route/deployment hardening.
+- Main CI #204: PASS across deterministic install, dependency coherence, Cloudflare deployment guards, architecture/security/domain guards, canonical-order behavior, execution-confirmation lifecycle behavior, submission idempotency/recovery behavior, reconciliation application behavior, execution kill-control behavior, pre-trade safety/intent-expiry/broker-freshness behavior, provider-execution readiness, provider-order compatibility, provider-order encoding, executable step-up behavior, broker checks, Paper Follow regression behavior, environment/project isolation, ERD tests, TypeScript, production build and runtime smoke.
+- Cloudflare Development #6: PASS for pinned tooling, token verification, OpenNext Worker build, `nivedge` deployment, stable script-route enablement, API-derived workers.dev URL and exact `/healthz` verification.
+- Persistent development URL independently verified: `https://nivedge.jagtapsumit192005.workers.dev`; `/healthz` returns `{"status":"ok","service":"nivedge-web"}`.
+- Cloudflare is now the verified development deployment path. Vercel remains a secondary/legacy deployment signal; Vercel-specific connector inspection limitations no longer block Nivedge development preview verification.
+- Preceding checkpoints: provider-execution readiness `c178615593c76c600bc23ad022ffe8bc2431fa2a` (CI #154); provider-order compatibility `841bcf6b28279feb9c79fb6e78b94f003e4376d0` (CI #190); provider-order encoder `99c0d7f106c5958784f9e853986047cbcee278b6` (CI #200).
+- Direct Vercel-specific connector inspection remains scope-dependent, but Cloudflare workers.dev development rendering and health are independently verified and no longer depend on Vercel inspection.
 
 ## Database state and isolation boundary
 The Supabase project ref previously recorded for Nivedge, `cnpsvfpcxbrygynihlxs`, is no longer a clean Nivedge baseline. A live re-audit on 2026-09-26 found PlaceAI schema/data/migration artifacts in that project.
@@ -69,5 +74,5 @@ Therefore:
 - Primary sign-in provider UX until actual enabled Supabase Auth methods are verified/frozen on the correct Nivedge project.
 - Real broker credentials, provider HTTP clients and live-order activation until partnership/legal/deployment controls are satisfied.
 - Final expert-publication/fee legal structure, market-data redistribution rights, official logo/final legal copy.
-- Direct production browser/console/network/screenshot acceptance until Vercel connector scope is authorized.
+- Final production-domain browser/console/network/screenshot acceptance remains deferred; the Cloudflare workers.dev target is a verified development endpoint, not a production-domain approval.
 - `main` remains unprotected on the current private-repository plan; issue #8 tracks this limitation.
