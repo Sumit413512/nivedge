@@ -796,7 +796,7 @@ try {
     /provider quantity step does not align with order quantity/
   );
 
-  const forgedTickSize = 0.03;
+  const forgedTickSize = 0.07;
   const forgedTickCompatibilityReference =
     providerCompatibility.createProviderOrderCompatibilityReference({
       executionIntentId: dispatched.executionIntentId,
