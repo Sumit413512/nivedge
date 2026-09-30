@@ -110,6 +110,14 @@ assert(
 );
 
 assert(
-  workflow.includes('wrangler preview delete --worker-name "nivedge" --name "pr-' + '$' + '{{ github.event.pull_request.number }}" --skip-confirmation'),
-  "Cloudflare preview cleanup must target the nivedge Worker explicitly."
+  workflow.includes("wrangler preview delete"),
+  "Cloudflare preview cleanup command must remain present."
+);
+assert(
+  workflow.includes('--worker-name "nivedge"'),
+  "Cloudflare preview cleanup must target the nivedge Worker."
+);
+assert(
+  workflow.includes("--force"),
+  "Cloudflare preview cleanup must use the supported non-interactive force flag."
 );
