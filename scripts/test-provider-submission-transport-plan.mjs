@@ -44,6 +44,7 @@ try {
       "src/domain/execution-pretrade.ts",
       "src/domain/provider-execution-readiness.ts",
       "src/domain/provider-order-compatibility.ts",
+      "src/domain/provider-correlation.ts",
       "src/domain/execution-submission.ts",
       "src/domain/validation.ts",
       "src/modules/brokers/provider-policy.ts",
@@ -205,8 +206,7 @@ try {
     command: command("dhanhq_partner"),
     encodingContext: {
       providerCode: "dhanhq_partner",
-      dhanClientId: "1000000003",
-      correlationId: "nivedge_attempt_001"
+      dhanClientId: "1000000003"
     },
     credentialBinding: credentialBinding("dhanhq_partner")
   });
@@ -217,8 +217,8 @@ try {
       dhan.contentType === "application/json" &&
       Object.keys(dhan.nonSecretHeaders).length === 0 &&
       dhan.authBinding.kind === "dhan_session" &&
-      dhan.request.body.correlationId === "nivedge_attempt_001",
-    "Dhan transport plan must bind the reviewed V2 origin/auth shape and explicit correlation context."
+      /^NV[A-F0-9]{18}$/.test(dhan.request.body.correlationId),
+    "Dhan transport plan must bind the reviewed V2 origin/auth shape and deterministic Nivedge correlation identity."
   );
 
   for (const plan of [upstox, zerodha, dhan]) {
