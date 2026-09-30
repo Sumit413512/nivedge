@@ -83,3 +83,5 @@ Last updated: 2026-09-30
 - No messages were archived, deleted, forwarded, drafted or sent by the build process.
 
 - Broker-connection-bound execution checkpoint `ff61d0cd00ca231828efb6a3011644a5196bb58f` passed main CI #215 and Cloudflare Development #10. Submission commands and reconciliation requests now embed the exact durable `brokerConnectionId`; the execution adapter no longer accepts a separate connection argument, removing a resource-confusion path while preserving all live-order external blockers.
+
+- Provider submission transport-plan checkpoint `fa8d384b01845c0f37ae7a5ca8b6e45fe3771ad8` passed main CI #219 and Cloudflare Development #12. Reviewed Upstox/Zerodha/Dhan transport destinations and auth shapes are now represented without secret values or HTTP execution; credential references remain exact-connection-bound and automatic retry remains prohibited.
