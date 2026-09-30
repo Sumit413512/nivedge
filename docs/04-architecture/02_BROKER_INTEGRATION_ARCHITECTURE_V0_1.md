@@ -92,7 +92,7 @@ Final live dispatch uses current evidence and an explicit policy reference. The 
 
 Policy thresholds are configuration/evidence, not invented constants in the shared code. Provider/exchange-specific lot sizes, tick sizes, price bands, auction/after-market behavior, margin formulas and entitlement rules remain adapter/provider responsibilities.
 
-A review-screen preflight is informative only. The authoritative kill-control, pre-trade and provider-readiness decisions are evaluated again at the intended dispatch timestamp.
+A review-screen preflight is informative only. The authoritative kill-control, pre-trade, provider-readiness and provider-order-compatibility decisions are evaluated again at the intended dispatch timestamp.
 
 ## Provider-execution readiness boundary
 Provider-neutral order safety is not enough to prove that Nivedge's deployment is operationally permitted to call a broker's live order endpoint. A separate provider-readiness policy therefore checks deployment/configuration evidence at the exact dispatch timestamp.
@@ -106,7 +106,28 @@ The readiness layer:
 - retains provider policy, environment and static-IP evidence references on the durable dispatched attempt;
 - is revalidated during broker-command reconstruction so persisted/tampered IP proof cannot silently authorize submission.
 
-As of the 2026-09-28 documentation review, current Upstox, Zerodha Kite Connect and DhanHQ order-mutation policies all require registered/whitelisted static-IP handling. The shared readiness contract records that requirement without enabling broker HTTP execution.
+As of the 2026-09-30 documentation review, current Upstox, Zerodha Kite Connect and DhanHQ order-mutation policies all require registered/whitelisted static-IP handling. The shared readiness contract records that requirement without enabling broker HTTP execution.
+
+
+## Provider-order compatibility boundary
+Provider readiness proves that Nivedge is operationally allowed/configured to call a broker; it does not prove that a particular canonical order is valid for that provider/instrument. A separate fourth permit therefore:
+- binds the exact intent/user/broker/opportunity/order-draft version and provider;
+- requires current provider instrument/contract evidence for the exact canonical instrument;
+- maps only reviewed provider market/segment, product, order-type and DAY/IOC validity codes;
+- retains provider instrument evidence provenance plus explicit validity timestamps;
+- checks quantity against provider quantity-step/lot evidence and price-bearing orders against provider tick-size evidence;
+- rejects missing/expired evidence, ambiguous mappings and product/order combinations not authorized by current instrument evidence;
+- keeps MARKET and STOP_MARKET live execution disabled until provider market-protection semantics are explicitly modeled.
+
+Lot size, tick size and provider instrument identity are evidence inputs, not constants guessed from memory.
+
+## Provider-order encoding boundary
+After the four dispatch permits succeed and the durable broker command is reconstructed, a pure module may encode that approved command into the reviewed provider request shape:
+- Upstox V3: POST `/v3/order/place`, JSON body;
+- Zerodha Kite Connect: POST `/orders/regular`, form-encoded body;
+- DhanHQ V2: POST `/v2/orders`, JSON body with explicit server-supplied `dhanClientId`.
+
+The encoder performs no HTTP calls and reads no provider credentials. It rejects provider/context drift, missing provider mapping evidence, quantity-step tampering and order types outside the currently live-enabled priced-order subset. Encoding a payload is not broker submission and creates no live order.
 
 ## Live execution flow
 1. User opens an eligible opportunity and Nivedge creates an execution intent bound to the immutable opportunity version.
@@ -114,12 +135,13 @@ As of the 2026-09-28 documentation review, current Upstox, Zerodha Kite Connect 
 3. UI displays the complete order ticket, current quote/reference context, risk disclosures and available margin/cost evidence without claiming submission.
 4. User explicitly confirms after required fresh TOTP/AAL2 step-up; confirmation binds the exact user/intent/order-draft version.
 5. Server consumes confirmation once and creates the durable logical submission attempt in `prepared`.
-6. At one intended dispatch timestamp, server evaluates all resource-bound kill controls, the final provider-neutral pre-trade policy, and provider-execution readiness from current deployment evidence.
-7. Only if all three permits succeed, persist `prepared -> dispatched` together with control references, pre-trade policy/evidence references, provider-readiness policy/environment/static-IP proof, reference price and estimated notional.
-8. Derive the broker command only from that safety-authorized durable dispatched attempt and submit once with the stable idempotency/correlation reference.
-9. Persist normalized provider outcome immediately as acknowledged, authoritative rejection or `unknown_reconciling`.
-10. Webhook/polling reconciliation records provider order/fill truth; ambiguous outcomes never trigger blind resubmission.
-11. Journal computes execution reality delta from reconciled evidence.
+6. At one intended dispatch timestamp, server evaluates resource-bound kill controls, final provider-neutral pre-trade safety, provider-execution readiness and provider-order compatibility from current evidence.
+7. Only if all four permits succeed, persist `prepared -> dispatched` together with all four proof sets, reference price and estimated notional.
+8. Reconstruct the broker command only from that safety-authorized durable attempt, then encode the reviewed provider-specific request shape from the command plus explicit server context where required.
+9. A later approved provider HTTP client may submit that encoded request exactly once with the stable idempotency/correlation evidence; Gate 4 does not activate that network step.
+10. Persist normalized provider outcome immediately as acknowledged, authoritative rejection or `unknown_reconciling`.
+11. Webhook/polling reconciliation records provider order/fill truth; ambiguous outcomes never trigger blind resubmission.
+12. Journal computes execution reality delta from reconciled evidence.
 
 ## Forbidden MVP behavior
 - expert clicking “execute for subscriber”;
@@ -131,6 +153,7 @@ As of the 2026-09-28 documentation review, current Upstox, Zerodha Kite Connect 
 Official source references:
 - https://upstox.com/developer/api-documentation/authentication/
 - https://upstox.com/developer/api-documentation
+- https://upstox.com/developer/api-documentation/v3/place-order/
 - https://upstox.com/developer/api-documentation/announcements/static-ip-apis/
 - https://kite.trade/docs/connect/v3/
 - https://kite.trade/docs/connect/v3/orders/
