@@ -68,7 +68,7 @@ Provider adapters may map the local idempotency reference to broker-supported cl
 5. Choose the intended dispatch timestamp and evaluate resource-bound kill controls, provider-neutral pre-trade safety, provider-execution readiness and provider-order compatibility at that same logical instant.
 6. If any policy blocks, leave the attempt non-dispatched; no broker command exists.
 7. If all four permits succeed, persist the one-way `prepared -> dispatched` transition together with durable kill-control, pre-trade, provider-readiness and provider-compatibility proof.
-8. Derive the broker command only from that dispatched attempt/order snapshot/idempotency/safety evidence, including the exact durable broker connection. The execution adapter receives that bound command rather than a separate connection argument. A pure provider encoder may then create the reviewed provider request shape; this is still not an HTTP submission.
+8. Derive the broker command only from that dispatched attempt/order snapshot/idempotency/safety evidence, including the exact durable broker connection. The execution adapter receives that bound command rather than a separate connection argument. A pure provider encoder creates the reviewed provider request shape; a second pure transport planner binds the reviewed provider origin/auth shape plus an opaque exact-connection credential reference. Neither layer performs HTTP.
 9. Normalize the raw provider placement observation through the provider-specific pure normalizer and store only `broker_acknowledged`, authoritative `rejected`, or `unknown_reconciling`.
 10. If the process crashes after durable dispatch but before an outcome is stored, recovery treats the dispatch as uncertain and reconciles it; it does not resend.
 11. Reconcile from provider order/fill APIs/postbacks using the original local submission attempt. A provider order ID is used when available, but its absence must not make reconciliation impossible.
@@ -106,6 +106,16 @@ Before a live broker command can exist, Nivedge must prove that the provider int
 - broker-command reconstruction rejects missing or inconsistent persisted readiness proof.
 
 This layer still does not perform provider HTTP calls, validate exchange-specific lot/tick/price-band rules, or substitute for legal/partnership approval. It only prevents Nivedge from constructing a broker command when required provider/deployment prerequisites are unproven.
+
+## Provider submission transport planning
+A transport plan is a server-side description of a future allowed send operation, not the send operation itself.
+- provider origin, path, content type and non-secret headers come from a reviewed runtime-frozen allowlist;
+- the encoded request is regenerated from the connection-bound command and explicit encoding context;
+- credential material is represented only by an opaque server-side credential-bundle reference bound to the same provider and broker connection;
+- the plan contains no credential-bearing HTTP header and no provider secret/token value;
+- the planner has no network primitive;
+- the plan always forbids automatic retry and requires reconciliation before any potential resubmission after dispatch ambiguity;
+- the deterministic transport-plan reference identifies the same logical submission policy binding but does not convert local idempotency into provider-side replay safety.
 
 ## Submission response normalization
 Provider placement responses are not trusted as domain state directly.
