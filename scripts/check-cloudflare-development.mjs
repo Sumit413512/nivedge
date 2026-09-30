@@ -14,8 +14,11 @@ const required = [
   '"enabled":true',
   "/workers/workers/nivedge",
   "npx --no-install wrangler deploy --name nivedge",
+  "Resolve stable workers.dev development URL",
+  "/workers/subdomain",
+  "https://nivedge.$account_subdomain.workers.dev",
   "/healthz",
-  "deployment_url"
+  "development_url"
 ];
 
 for (const marker of required) {
@@ -40,10 +43,28 @@ for (const marker of forbidden) {
 
 const buildIndex = workflow.indexOf("npm run cloudflare:build:prepared");
 const deployIndex = workflow.indexOf("npx --no-install wrangler deploy --name nivedge");
+const resolveUrlIndex = workflow.indexOf("Resolve stable workers.dev development URL");
+const subdomainApiIndex = workflow.indexOf("/workers/subdomain");
 const healthIndex = workflow.indexOf("/healthz");
 
-if (!(buildIndex >= 0 && deployIndex > buildIndex && healthIndex > deployIndex)) {
-  throw new Error("Cloudflare development must build, deploy, then health-probe in that order.");
+if (
+  !(
+    buildIndex >= 0 &&
+    deployIndex > buildIndex &&
+    resolveUrlIndex > deployIndex &&
+    subdomainApiIndex > deployIndex &&
+    healthIndex > resolveUrlIndex
+  )
+) {
+  throw new Error(
+    "Cloudflare development must build, deploy, resolve workers.dev URL from API state, then health-probe in that order."
+  );
+}
+
+if (/grep[^\n]*workers\.dev/i.test(workflow)) {
+  throw new Error(
+    "Cloudflare development must not scrape a workers.dev URL from CLI output."
+  );
 }
 
 console.log("Cloudflare development deployment invariants passed.");
