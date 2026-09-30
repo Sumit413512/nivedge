@@ -24,11 +24,18 @@ Encode current provider constraints and a server-side adapter contract without a
 - Static IP is required for order placement/modification/cancellation; read order/trade access does not carry the same requirement in current docs.
 - Orders can be looked up by external correlation ID.
 
+### Submission transport evidence
+- Upstox V3 placement uses `https://api-hft.upstox.com/v3/order/place`, JSON and bearer-session authentication.
+- Zerodha regular-order placement uses `https://api.kite.trade/orders/regular`, Kite session authentication and `X-Kite-Version: 3`.
+- DhanHQ V2 placement uses `https://api.dhan.co/v2/orders`, JSON and its session-token header shape.
+- These are policy facts only; Nivedge still has no provider HTTP executor or production credential activation.
+
 ## Nivedge invariants
 - Broker credentials are entered on broker-owned authentication surfaces.
 - Provider/API secrets and user access tokens remain server-side and are not represented in UI projection types.
 - Read evidence and live execution are distinct adapter interfaces.
 - Live execution commands and reconciliation requests carry the exact durable broker connection identity; the execution adapter must not accept a second ambient connection argument.
+- Provider transport planning is pure and non-executable: reviewed provider origins/auth shapes are bound to the exact command and an opaque server credential-bundle reference, while secret-bearing headers/tokens and HTTP execution remain outside the Gate 4 surface.
 - A submission acknowledgment is not a fill.
 - Ambiguous order submission becomes `unknown_reconciling`; blind retry is prohibited.
 - Reconciliation accepts the original local submission identity/order snapshot plus exact broker connection identity and does not require a provider order ID, because the ID itself may be missing after a transport timeout.
