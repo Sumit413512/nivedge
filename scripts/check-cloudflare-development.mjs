@@ -10,13 +10,15 @@ const required = [
   "accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/verify",
   "npm run cloudflare:prepare",
   "npm run cloudflare:build:prepared",
-  "Enable stable workers.dev development target",
+  "Enable stable workers.dev script route",
   '"enabled":true',
-  "/workers/workers/nivedge",
+  "/workers/scripts/nivedge/subdomain",
   "npx --no-install wrangler deploy --name nivedge",
   "Resolve stable workers.dev development URL",
   "/workers/subdomain",
   "https://nivedge.$account_subdomain.workers.dev",
+  "for attempt in {1..12}",
+  "sleep 5",
   "/healthz",
   "development_url"
 ];
@@ -43,6 +45,8 @@ for (const marker of forbidden) {
 
 const buildIndex = workflow.indexOf("npm run cloudflare:build:prepared");
 const deployIndex = workflow.indexOf("npx --no-install wrangler deploy --name nivedge");
+const routeEnableIndex = workflow.indexOf("Enable stable workers.dev script route");
+const scriptSubdomainApiIndex = workflow.indexOf("/workers/scripts/nivedge/subdomain");
 const resolveUrlIndex = workflow.indexOf("Resolve stable workers.dev development URL");
 const subdomainApiIndex = workflow.indexOf("/workers/subdomain");
 const healthIndex = workflow.indexOf("/healthz");
@@ -51,13 +55,15 @@ if (
   !(
     buildIndex >= 0 &&
     deployIndex > buildIndex &&
-    resolveUrlIndex > deployIndex &&
-    subdomainApiIndex > deployIndex &&
+    routeEnableIndex > deployIndex &&
+    scriptSubdomainApiIndex > deployIndex &&
+    resolveUrlIndex > routeEnableIndex &&
+    subdomainApiIndex > routeEnableIndex &&
     healthIndex > resolveUrlIndex
   )
 ) {
   throw new Error(
-    "Cloudflare development must build, deploy, resolve workers.dev URL from API state, then health-probe in that order."
+    "Cloudflare development must build, deploy, enable the stable script route, resolve workers.dev URL from API state, then health-probe in that order."
   );
 }
 

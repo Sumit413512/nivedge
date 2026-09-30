@@ -62,21 +62,25 @@ jobs:
       - name: Build Cloudflare Worker bundle
         run: npm run cloudflare:build:prepared
 
-      - name: Enable stable workers.dev development target
+      - name: Deploy Nivedge development Worker
+        run: npx --no-install wrangler deploy --name nivedge
+
+      - name: Enable stable workers.dev script route
         shell: bash
         run: |
           set -euo pipefail
-          result="$(curl --silent --show-error \
-            --request PATCH \
+
+          route_result="$(curl --silent --show-error \
+            --request POST \
             --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
             --header "Content-Type: application/json" \
-            --data '{"subdomain":{"enabled":true,"previews_enabled":true}}' \
-            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/workers/nivedge")"
+            --data '{"enabled":true,"previews_enabled":true}' \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/nivedge/subdomain")"
 
-          printf '%s' "$result" | jq -e '.success == true and .result.subdomain.enabled == true' >/dev/null
-
-      - name: Deploy Nivedge development Worker
-        run: npx --no-install wrangler deploy --name nivedge
+          if ! printf '%s' "$route_result" | jq -e '.success == true and .result.enabled == true' >/dev/null; then
+            echo "::error::Cloudflare failed to enable the nivedge workers.dev script route."
+            exit 1
+          fi
 
       - id: development_url
         name: Resolve stable workers.dev development URL
@@ -98,7 +102,26 @@ jobs:
           echo "deployment_url=$deployment_url" >> "$GITHUB_OUTPUT"
 
       - name: Probe Cloudflare development health
-        run: curl --fail --show-error --silent "${{ steps.development_url.outputs.deployment_url }}/healthz"
+        shell: bash
+        run: |
+          set -euo pipefail
+          health_url="${{ steps.development_url.outputs.deployment_url }}/healthz"
+
+          for attempt in {1..12}; do
+            if body="$(curl --fail --show-error --silent "$health_url" 2>/dev/null)"; then
+              if printf '%s' "$body" | jq -e '.status == "ok" and .service == "nivedge-web"' >/dev/null; then
+                printf '%s\n' "$body"
+                exit 0
+              fi
+            fi
+
+            if [[ "$attempt" -lt 12 ]]; then
+              sleep 5
+            fi
+          done
+
+          echo "::error::Cloudflare development health did not become ready after route enablement."
+          exit 1
 
       - name: Publish deployment summary
         run: |
