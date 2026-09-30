@@ -78,7 +78,7 @@ try {
     join(tempDir, "modules", "brokers", "provider-policy.js")
   );
 
-  const evaluatedAt = "2026-09-29T10:05:00+05:30";
+  const evaluatedAt = "2026-09-30T10:05:00+05:30";
 
   function intent(overrides = {}) {
     return {
@@ -103,23 +103,74 @@ try {
         ...overrides.orderDraft
       },
       orderDraftVersion: 3,
-      createdAt: "2026-09-29T10:00:00+05:30",
-      expiresAt: "2026-09-29T10:15:00+05:30",
+      createdAt: "2026-09-30T10:00:00+05:30",
+      expiresAt: "2026-09-30T10:15:00+05:30",
       ...Object.fromEntries(
         Object.entries(overrides).filter(([key]) => key !== "orderDraft")
       )
     };
   }
 
-  function evaluate(providerCode, intentOverrides = {}, policyOverride) {
+  function defaultEvidence(providerCode, currentIntent) {
+    const order = currentIntent.orderDraft;
+    const marketCode =
+      providerCode === "zerodha_kite"
+        ? order.instrument.market
+        : providerCode === "dhanhq_partner"
+          ? ({
+              NSE: "NSE_EQ",
+              BSE: "BSE_EQ",
+              NFO: "NSE_FNO",
+              BFO: "BSE_FNO",
+              MCX: "MCX_COMM"
+            })[order.instrument.market]
+          : undefined;
+
+    const policy = providerPolicy.getProviderOrderCompatibilityPolicy(providerCode);
+    const orderTypeCode = policy.orderTypeCodes[order.orderType];
+    const productCode =
+      policy.productCodesByMarket[order.productType]?.[order.instrument.market];
+
+    return {
+      providerCode,
+      canonicalInstrumentId: order.instrument.instrumentId,
+      providerInstrumentReference: order.instrument.brokerInstrumentId,
+      ...(marketCode === undefined ? {} : { providerMarketCode: marketCode }),
+      observedAt: "2026-09-30T10:04:30+05:30",
+      validUntil: "2026-09-30T15:30:00+05:30",
+      sourceReference: `provider-instrument-master:${providerCode}:2026-09-30`,
+      quantityStep: 1,
+      tickSize: 0.05,
+      allowedProviderOrderTypeCodes:
+        orderTypeCode === undefined ? [] : [orderTypeCode],
+      allowedProviderProductCodes:
+        productCode === undefined ? [] : [productCode]
+    };
+  }
+
+  function evaluate(
+    providerCode,
+    intentOverrides = {},
+    options = {}
+  ) {
+    const currentIntent = intent(intentOverrides);
     const policy =
-      policyOverride ??
+      options.policy ??
       providerPolicy.getProviderOrderCompatibilityPolicy(providerCode);
+    const instrumentEvidence =
+      options.instrumentEvidence === null
+        ? undefined
+        : {
+            ...defaultEvidence(providerCode, currentIntent),
+            ...(options.instrumentEvidence ?? {})
+          };
+
     return compatibility.evaluateProviderOrderCompatibility({
-      intent: intent(intentOverrides),
+      intent: currentIntent,
       providerCode,
       policy,
-      evaluatedAt
+      instrumentEvidence,
+      evaluatedAt: options.evaluatedAt ?? evaluatedAt
     });
   }
 
@@ -130,15 +181,147 @@ try {
       upstox.providerProductCode === "D" &&
       upstox.providerValidityCode === "DAY" &&
       upstox.providerInstrumentReference === "NSE_EQ|INE009A01021" &&
-      upstox.providerMarketCode === undefined,
-    "Upstox encoding must retain instrument, LIMIT, delivery and DAY semantics."
+      upstox.providerMarketCode === undefined &&
+      upstox.instrumentEvidenceReference ===
+        "provider-instrument-master:upstox:2026-09-30" &&
+      upstox.quantityStep === 1 &&
+      upstox.tickSize === 0.05,
+    "Upstox permit must retain exact mapping and provider-instrument evidence."
   );
 
   const upstoxAgain = evaluate("upstox");
   assert(
     upstoxAgain.allowed === true &&
       upstoxAgain.compatibilityReference === upstox.compatibilityReference,
-    "Provider compatibility reference must be deterministic for the same reviewed order."
+    "Provider compatibility reference must be deterministic for identical evidence."
+  );
+
+  const changedEvidence = evaluate("upstox", {}, {
+    instrumentEvidence: {
+      sourceReference: "provider-instrument-master:upstox:2026-09-30:refresh-2"
+    }
+  });
+  assert(
+    changedEvidence.allowed === true &&
+      changedEvidence.compatibilityReference !== upstox.compatibilityReference,
+    "Compatibility reference must bind instrument evidence provenance."
+  );
+
+  const missingEvidence = evaluate("upstox", {}, { instrumentEvidence: null });
+  assert(
+    blockerCodes(missingEvidence).includes("provider_instrument_evidence_missing"),
+    "Missing provider instrument evidence must block."
+  );
+
+  const expiredEvidence = evaluate("upstox", {}, {
+    instrumentEvidence: { validUntil: evaluatedAt }
+  });
+  assert(
+    blockerCodes(expiredEvidence).includes("provider_instrument_evidence_expired"),
+    "Provider instrument evidence expires exactly at validUntil."
+  );
+
+  assertTypeError(
+    () =>
+      evaluate("upstox", {}, {
+        instrumentEvidence: {
+          observedAt: "2026-09-30T10:05:01+05:30"
+        }
+      }),
+    /instrumentEvidence\.observedAt cannot be later than evaluatedAt/
+  );
+
+  assertTypeError(
+    () =>
+      evaluate("upstox", {}, {
+        instrumentEvidence: {
+          canonicalInstrumentId: "wrong-canonical-id"
+        }
+      }),
+    /does not match the canonical instrumentId/
+  );
+
+  assertTypeError(
+    () =>
+      evaluate("upstox", {}, {
+        instrumentEvidence: {
+          providerInstrumentReference: "wrong-provider-id"
+        }
+      }),
+    /does not match order\.instrument\.brokerInstrumentId/
+  );
+
+  const quantityMismatch = evaluate(
+    "upstox",
+    { orderDraft: { quantity: 10 } },
+    { instrumentEvidence: { quantityStep: 3 } }
+  );
+  assert(
+    blockerCodes(quantityMismatch).includes("provider_quantity_step_mismatch"),
+    "Quantity not divisible by provider quantity step/lot must block."
+  );
+
+  const missingTick = evaluate("upstox", {}, {
+    instrumentEvidence: { tickSize: undefined }
+  });
+  assert(
+    blockerCodes(missingTick).includes("provider_tick_size_missing"),
+    "Price-bearing orders require tick-size evidence."
+  );
+
+  const limitTickMismatch = evaluate(
+    "upstox",
+    { orderDraft: { limitPrice: 1500.03 } },
+    { instrumentEvidence: { tickSize: 0.05 } }
+  );
+  assert(
+    blockerCodes(limitTickMismatch).includes(
+      "provider_limit_price_tick_mismatch"
+    ),
+    "Limit price must align to provider tick size."
+  );
+
+  const stopTickMismatch = evaluate(
+    "upstox",
+    {
+      orderDraft: {
+        orderType: "stop_limit",
+        limitPrice: 1499.95,
+        triggerPrice: 1499.93
+      }
+    },
+    {
+      instrumentEvidence: {
+        tickSize: 0.05,
+        allowedProviderOrderTypeCodes: ["SL"]
+      }
+    }
+  );
+  assert(
+    blockerCodes(stopTickMismatch).includes(
+      "provider_trigger_price_tick_mismatch"
+    ),
+    "Trigger price must align to provider tick size."
+  );
+
+  const disallowedProduct = evaluate("upstox", {}, {
+    instrumentEvidence: { allowedProviderProductCodes: ["I"] }
+  });
+  assert(
+    blockerCodes(disallowedProduct).includes(
+      "provider_product_not_allowed_for_instrument"
+    ),
+    "Instrument evidence must authorize the exact provider product."
+  );
+
+  const disallowedOrderType = evaluate("upstox", {}, {
+    instrumentEvidence: { allowedProviderOrderTypeCodes: ["SL"] }
+  });
+  assert(
+    blockerCodes(disallowedOrderType).includes(
+      "provider_order_type_not_allowed_for_instrument"
+    ),
+    "Instrument evidence must authorize the exact provider order type."
   );
 
   const upstoxIoc = evaluate("upstox", {
@@ -160,7 +343,7 @@ try {
     blockerCodes(upstoxMarket).includes(
       "provider_order_type_not_live_enabled"
     ),
-    "Market-like live execution must remain blocked until protection semantics are reviewed."
+    "Market orders remain blocked until provider market-protection semantics are modeled."
   );
 
   const missingInstrument = evaluate("upstox", {
@@ -176,7 +359,7 @@ try {
     blockerCodes(missingInstrument).includes(
       "provider_instrument_reference_missing"
     ),
-    "Missing provider instrument mapping must block live compatibility."
+    "Missing provider instrument reference must block live compatibility."
   );
 
   for (const productType of ["margin", "other"]) {
@@ -207,6 +390,25 @@ try {
       zerodha.providerProductCode === "CNC" &&
       zerodha.providerOrderTypeCode === "LIMIT",
     "Zerodha equity delivery limit order should encode as NSE/CNC/LIMIT."
+  );
+
+  assertTypeError(
+    () =>
+      evaluate(
+        "zerodha_kite",
+        {
+          orderDraft: {
+            instrument: {
+              market: "NSE",
+              symbol: "INFY",
+              instrumentId: "canonical-INFY",
+              brokerInstrumentId: "INFY"
+            }
+          }
+        },
+        { instrumentEvidence: { providerMarketCode: "BSE" } }
+      ),
+    /market code does not match reviewed provider mapping/
   );
 
   const zerodhaDerivativeDelivery = evaluate("zerodha_kite", {
@@ -240,7 +442,7 @@ try {
   });
   assert(
     blockerCodes(zerodhaBfo).includes("provider_market_mapping_missing"),
-    "Undocumented Zerodha BFO mapping must fail closed."
+    "Unverified Zerodha BFO mapping must fail closed."
   );
 
   const dhan = evaluate("dhanhq_partner", {
@@ -275,22 +477,30 @@ try {
   });
   assert(
     blockerCodes(dhanCurrency).includes("provider_market_mapping_missing"),
-    "Dhan currency mapping must remain blocked because canonical CDS does not distinguish NSE/BSE currency."
+    "Dhan CDS must remain blocked because canonical CDS does not distinguish NSE/BSE currency."
   );
 
-  const dhanStopLimit = evaluate("dhanhq_partner", {
-    orderDraft: {
-      instrument: {
-        market: "NSE",
-        symbol: "INFY",
-        instrumentId: "canonical-INFY",
-        brokerInstrumentId: "11536"
-      },
-      orderType: "stop_limit",
-      limitPrice: 1498,
-      triggerPrice: 1499
+  const dhanStopLimit = evaluate(
+    "dhanhq_partner",
+    {
+      orderDraft: {
+        instrument: {
+          market: "NSE",
+          symbol: "INFY",
+          instrumentId: "canonical-INFY",
+          brokerInstrumentId: "11536"
+        },
+        orderType: "stop_limit",
+        limitPrice: 1498,
+        triggerPrice: 1499
+      }
+    },
+    {
+      instrumentEvidence: {
+        allowedProviderOrderTypeCodes: ["STOP_LOSS"]
+      }
     }
-  });
+  );
   assert(
     dhanStopLimit.allowed === true &&
       dhanStopLimit.providerOrderTypeCode === "STOP_LOSS",
@@ -305,6 +515,7 @@ try {
         policy: providerPolicy.getProviderOrderCompatibilityPolicy(
           "zerodha_kite"
         ),
+        instrumentEvidence: defaultEvidence("upstox", intent()),
         evaluatedAt
       }),
     /policy does not match providerCode/
@@ -323,6 +534,7 @@ try {
             limit: "   "
           }
         },
+        instrumentEvidence: defaultEvidence("upstox", intent()),
         evaluatedAt
       }),
     /policy\.orderTypeCodes\.limit is required/
@@ -334,7 +546,8 @@ try {
         intent: intent(),
         providerCode: "upstox",
         policy: providerPolicy.getProviderOrderCompatibilityPolicy("upstox"),
-        evaluatedAt: "2026-09-29T10:15:00+05:30"
+        instrumentEvidence: defaultEvidence("upstox", intent()),
+        evaluatedAt: "2026-09-30T10:15:00+05:30"
       }),
     /evaluatedAt must be earlier than intent\.expiresAt/
   );
@@ -345,6 +558,10 @@ try {
         intent: intent({ status: "confirmed" }),
         providerCode: "upstox",
         policy: providerPolicy.getProviderOrderCompatibilityPolicy("upstox"),
+        instrumentEvidence: defaultEvidence(
+          "upstox",
+          intent({ status: "confirmed" })
+        ),
         evaluatedAt
       }),
     /requires intent status=submitting/
@@ -352,14 +569,12 @@ try {
 
   let blockedError = null;
   try {
+    const currentIntent = intent({ orderDraft: { productType: "margin" } });
     compatibility.requireProviderOrderCompatibilityForLiveSubmission({
-      intent: intent({
-        orderDraft: {
-          productType: "margin"
-        }
-      }),
+      intent: currentIntent,
       providerCode: "upstox",
       policy: providerPolicy.getProviderOrderCompatibilityPolicy("upstox"),
+      instrumentEvidence: defaultEvidence("upstox", currentIntent),
       evaluatedAt
     });
   } catch (error) {
@@ -375,7 +590,7 @@ try {
   );
 
   console.log(
-    "Provider order compatibility tests passed: validity, instrument identity, reviewed product/market mappings, priced-order live enablement and deterministic encoding references verified."
+    "Provider order compatibility tests passed: reviewed provider mappings, instrument provenance/freshness, product/order eligibility, quantity-step and tick-size safety verified."
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });
