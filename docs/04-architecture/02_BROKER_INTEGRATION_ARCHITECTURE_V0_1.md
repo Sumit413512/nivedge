@@ -139,8 +139,18 @@ The encoder performs no HTTP calls and reads no provider credentials. It rejects
 7. Only if all four permits succeed, persist `prepared -> dispatched` together with all four proof sets, reference price and estimated notional.
 8. Reconstruct the broker command only from that safety-authorized durable attempt, then encode the reviewed provider-specific request shape from the command plus explicit server context where required.
 9. A later approved provider HTTP client may submit that encoded request exactly once with the stable idempotency/correlation evidence; Gate 4 does not activate that network step.
-10. Persist normalized provider outcome immediately as acknowledged, authoritative rejection or `unknown_reconciling`.
+10. Normalize the raw provider observation through the pure provider submission normalizer, then persist only the domain-owned outcome: acknowledged, authoritative rejection or `unknown_reconciling`.
 11. Webhook/polling reconciliation records provider order/fill truth; ambiguous outcomes never trigger blind resubmission.
+
+## Provider submission-response normalization
+Raw broker placement responses are treated as untrusted external input and never flow directly into execution state.
+- Upstox V3 requires one trustworthy `data.order_ids` entry for acknowledgement; zero/malformed/unexpected multiple IDs remain `unknown_reconciling`.
+- Zerodha requires one trustworthy `data.order_id` for acknowledgement; placement success never means exchange execution.
+- Dhan requires a trustworthy `orderId` and known `orderStatus`; `REJECTED`/`EXPIRED` normalize to terminal rejection while `TRANSIT`, `PENDING`, `CANCELLED`, `PART_TRADED` and `TRADED` establish only broker acknowledgement at the placement-response boundary.
+- non-2xx HTTP responses and transport uncertainty remain `unknown_reconciling`; Nivedge does not infer whether an external side effect occurred and does not blindly retry.
+- malformed provider payloads fail closed to ambiguity rather than being repaired by assumptions.
+- caller-contract errors such as invalid timestamps or impossible HTTP status values remain programming errors and are rejected explicitly.
+- this layer is pure: it performs no HTTP, reads no credentials and never creates fill evidence.
 12. Journal computes execution reality delta from reconciled evidence.
 
 ## Forbidden MVP behavior
