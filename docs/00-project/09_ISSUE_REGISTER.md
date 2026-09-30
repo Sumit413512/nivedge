@@ -81,3 +81,5 @@ Last updated: 2026-09-30
 ## Gmail operations evidence
 - `Nivedge` Gmail label exists and contains the matching project notification found during audit.
 - No messages were archived, deleted, forwarded, drafted or sent by the build process.
+
+- Broker-connection-bound execution checkpoint `ff61d0cd00ca231828efb6a3011644a5196bb58f` passed main CI #215 and Cloudflare Development #10. Submission commands and reconciliation requests now embed the exact durable `brokerConnectionId`; the execution adapter no longer accepts a separate connection argument, removing a resource-confusion path while preserving all live-order external blockers.
