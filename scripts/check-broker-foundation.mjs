@@ -5,6 +5,7 @@ function assert(condition, message) { if (!condition) { console.error(message); 
 
 const policy = read("src/modules/brokers/provider-policy.ts");
 const adapter = read("src/modules/brokers/adapter.ts");
+const orderEncoder = read("src/modules/brokers/order-encoder.ts");
 const submission = read("src/domain/execution-submission.ts");
 
 for (const provider of ["upstox", "zerodha_kite", "dhanhq_partner"]) {
@@ -43,6 +44,10 @@ for (const resolution of ['"matched"', '"still_unknown"', '"conflict"']) {
   );
 }
 assert(!/fetch\s*\(|axios|https:\/\//.test(adapter), "Gate-4 broker adapter contract must not perform provider HTTP calls yet.");
+assert(orderEncoder.includes("encodeProviderOrderRequest"), "Provider order encoder must remain explicit and pure.");
+for (const path of ['"/v3/order/place"', '"/orders/regular"', '"/v2/orders"']) assert(orderEncoder.includes(path), `Provider order encoder missing reviewed route ${path}.`);
+assert(!/fetch\s*\(|axios|https:\/\//.test(orderEncoder), "Provider order encoder must not perform HTTP calls.");
+for (const forbidden of ["client_secret", "access_token", "api_secret", "partner_secret", "Authorization"]) assert(!orderEncoder.includes(forbidden), `Provider order encoder must not expose credential field ${forbidden}.`);
 for (const forbidden of ["client_secret", "access_token", "password", "api_secret", "partner_secret"]) assert(!adapter.includes(forbidden), `Broker UI/domain adapter contract must not expose secret field ${forbidden}.`);
 
 console.log("Broker foundation checks passed: provider constraints, server-only credential boundary, evidence/execution separation and reconciliation safety are intact.");
