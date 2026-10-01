@@ -1,6 +1,6 @@
 # Nivedge Project Status
 
-Version: 1.0.21 — Gate 4 provider reconciliation-normalization checkpoint
+Version: 1.0.22 — Gate 4 provider callback reconciliation-trigger checkpoint
 Date: 2026-10-01
 
 ## Gates
@@ -49,6 +49,7 @@ Date: 2026-10-01
 - Provider submission transport planning is now explicit but non-executable: reviewed Upstox/Zerodha/Dhan origins, paths, content types, non-secret headers and auth-shape descriptors are bound to the already authorized command plus an opaque server-side credential-bundle reference. Policies are runtime-frozen, the encoded request is generated internally from the command, no HTTP function exists, and automatic resubmission remains forbidden in favor of reconciliation.
 - Provider-side correlation and reconciliation planning is now explicit: a deterministic 20-character Nivedge correlation identity binds the exact intent/attempt/broker-connection/provider/idempotency tuple and is stamped into Upstox/Zerodha `tag` and Dhan `correlationId`. Reconciliation is provider-bound; known provider order IDs use direct lookup, while lost-order-ID recovery uses Upstox tag history, Dhan direct correlation lookup, or Zerodha daily-orderbook retrieval with mandatory exact-tag filtering. The planner is pure, credential-free and never authorizes blind resubmission.
 - Provider reconciliation responses now pass through a separate pure fail-closed normalizer: exact provider order/tag/correlation identity and original order quantity are re-bound before state can advance; coherent fill quantities distinguish acknowledgement, partial fill and full fill; authoritative zero-fill cancellation/rejection is retained; duplicate correlation matches, identity drift and fill/terminal contradictions become explicit conflicts; malformed, non-2xx, transport-unknown and unsupported future states remain `still_unknown`. No provider HTTP, credentials, database mutation or automatic resubmission is enabled by this layer.
+- Provider callbacks/postbacks now normalize only into reconciliation wake-up triggers: exact provider order identity and canonical Nivedge correlation are extracted when available, raw provider status remains an opaque hint, a deterministic SHA-256 payload fingerprint supports best-effort duplicate suppression, and every accepted callback still requires local durable submission/connection binding plus authoritative provider reconciliation. Callback claims never become direct execution/fill truth and never authorize resubmission; Zerodha checksum presence is explicitly verification-required rather than treated as verified.
 - Cloudflare Workers deployment is verified for development: PR previews build through Next.js 16.3.6 + Webpack + OpenNext 1.20.6, and the stable `nivedge` workers.dev development target is deployed from `main`, script-route enabled, API-resolved and exact-JSON health-probed.
 - Cloudflare PR preview setup now preserves the already-deployed stable `nivedge` workers.dev script route while enabling Preview URLs; CI rejects preview workflow logic that disables the stable route or mutates the beta Worker subdomain endpoint instead of using the documented Worker script subdomain API.
 - Dependency coherence is CI-enforced: exact pins, manifest/lock parity, React/ReactDOM pairing, React type-line compatibility and Supabase SSR peer compatibility.
@@ -56,12 +57,12 @@ Date: 2026-10-01
 - Production runtime smoke verifies the complete approved header baseline, including `Permissions-Policy`, HSTS and suppression of `X-Powered-By`.
 
 ## Latest verified implementation checkpoint
-- Commit `69d60d299ac13c6ba3676100b2bea706e655f7a4` — merged provider reconciliation-response normalization with exact provider/correlation/order binding, original-quantity and fill-aware state evidence, explicit conflict handling and fail-closed unknown behavior.
-- PR CI #232: PASS across the new reconciliation-normalizer behavior suite plus the complete existing Nivedge verification chain, TypeScript, production build and runtime smoke.
-- Cloudflare Preview #76: PASS for pinned tooling, Worker build, preview publication and `/healthz` probe.
-- Post-merge stable development endpoint independently re-verified: `https://nivedge.jagtapsumit192005.workers.dev/healthz` returns `{"status":"ok","service":"nivedge-web"}`.
-- The reconciliation-normalizer checkpoint keeps provider HTTP execution, credentials, automatic resubmission, Supabase/database mutation and PlaceAI changes disabled.
-- Preceding checkpoint: provider-correlation/reconciliation planning `6f383487c28f0d9b960017d3346a2622bc800a22` (main CI #229 / Cloudflare Development #14).
+- Commit `25582b28741e45b14bc23372685c1f700c9710ad` — merged provider callback/postback reconciliation-only trigger normalization for Upstox, Zerodha Kite and DhanHQ.
+- PR CI #242: PASS across callback-trigger behavior tests, broker-foundation guards, Paper Follow/project-isolation regressions, TypeScript, production build and runtime smoke.
+- Cloudflare Preview #86: PASS for route-preserving preview setup, Worker build, preview publication and `/healthz` probe.
+- Stable development and PR-preview `/healthz` were externally verified healthy simultaneously before merge; stable workers.dev remained healthy after merge.
+- Callback normalization performs no provider HTTP, reads no broker credential/secret, performs no database/Supabase mutation and cannot directly transition execution state or authorize automatic resubmission.
+- Preceding infrastructure hardening: `99a55100f2f3a8d7da623dfadb1e42a89d0f06e0` preserves the stable workers.dev route during PR previews via the documented Worker script subdomain API.
 
 ## Database state and isolation boundary
 The Supabase project ref previously recorded for Nivedge, `cnpsvfpcxbrygynihlxs`, is no longer a clean Nivedge baseline. A live re-audit on 2026-09-26 found PlaceAI schema/data/migration artifacts in that project.
