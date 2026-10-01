@@ -138,6 +138,8 @@ A matched result establishes provider-order association but does not turn acknow
 
 The reconciliation transport planner is pure and performs no HTTP: known provider order IDs use direct provider lookup; lost-order-ID recovery uses exact provider-correlation evidence. It never matches solely from similar price, quantity, instrument or timestamp evidence.
 
+Raw provider reconciliation responses pass through a separate pure fail-closed normalizer before they can become domain reconciliation outcomes. The normalizer requires exact provider/order/correlation identity, binds returned quantity to the original Nivedge order, uses provider-reported filled quantity to distinguish acknowledgement/partial/full execution, treats multiple orders for one Nivedge correlation as conflict evidence, and refuses to collapse partial-fill-plus-cancel/reject evidence into a fill-blind terminal state. Malformed, non-2xx, transport-unknown and future/unsupported provider states remain `still_unknown`; the normalizer performs no HTTP and reads no credentials.
+
 Duplicate provider events are deduplicated by provider/event/order/fill identifiers plus connection context. `still_unknown` and `conflict` remain non-retry-safe states: they require further reconciliation/manual review rather than automatic resubmission.
 
 ## Compensation prohibition
