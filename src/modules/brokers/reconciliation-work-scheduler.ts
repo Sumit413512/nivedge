@@ -125,6 +125,7 @@ export type ProviderReconciliationScheduleDecision =
       readonly disposition: "deduplicated";
       readonly reason:
         | "exact_callback_duplicate"
+        | "exact_request_duplicate"
         | "reconciliation_in_flight"
         | "recent_reconciliation_completed";
       readonly duplicateOfWorkReference: string;
@@ -258,6 +259,19 @@ function normalizeRequest(input: {
         requestedAt,
         callbackTrigger: trigger
       };
+    }
+
+    const receivedAt = requireIso8601Timestamp(
+      trigger.receivedAt,
+      "callbackTrigger.receivedAt"
+    );
+    if (
+      iso8601TimestampMs(requestedAt, "request.requestedAt") <
+      iso8601TimestampMs(receivedAt, "callbackTrigger.receivedAt")
+    ) {
+      throw new TypeError(
+        "request.requestedAt cannot be earlier than callbackTrigger.receivedAt."
+      );
     }
 
     return {
@@ -677,6 +691,25 @@ export function scheduleProviderReconciliationWork(input: {
     request: input.request,
     durableReconciliation
   });
+
+  const durableSchedulingLowerBound =
+    input.attempt.lastReconciledAt ??
+    input.attempt.outcomeObservedAt ??
+    input.attempt.dispatchedAt;
+
+  if (
+    durableSchedulingLowerBound !== undefined &&
+    iso8601TimestampMs(request.requestedAt, "request.requestedAt") <
+      iso8601TimestampMs(
+        durableSchedulingLowerBound,
+        "durableSchedulingLowerBound"
+      )
+  ) {
+    throw new TypeError(
+      "request.requestedAt cannot be earlier than current durable reconciliation timing evidence."
+    );
+  }
+
   const policyReference = requireNonEmptyText(
     input.policy.policyReference,
     "policy.policyReference"
@@ -724,6 +757,35 @@ export function scheduleProviderReconciliationWork(input: {
   }
 
   const existingWorkItems = input.existingWorkItems.map(validateWorkItem);
+
+  if (request.requestReason !== "provider_callback") {
+    const exactRequestDuplicate = existingWorkItems.find(
+      (item) =>
+        item.identityReference === identityReference &&
+        item.requestReference === request.requestReference
+    );
+
+    if (exactRequestDuplicate !== undefined) {
+      return {
+        disposition: "deduplicated",
+        reason: "exact_request_duplicate",
+        duplicateOfWorkReference: exactRequestDuplicate.workReference,
+        audit: createAuditEnvelope({
+          eventType: "reconciliation_work_deduplicated",
+          occurredAt: request.requestedAt,
+          reconciliation: durableReconciliation,
+          requestReference: request.requestReference,
+          requestReason: request.requestReason,
+          policyReference,
+          identityReference,
+          deduplicationKey,
+          cycle: preparation.cycle,
+          duplicateOfWorkReference: exactRequestDuplicate.workReference,
+          decisionReason: "exact_request_duplicate"
+        })
+      };
+    }
+  }
 
   if (request.requestReason === "provider_callback") {
     const exactCallbackDuplicate = existingWorkItems.find(
