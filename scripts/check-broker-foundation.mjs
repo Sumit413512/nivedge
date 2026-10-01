@@ -10,6 +10,7 @@ const submissionNormalizer = read("src/modules/brokers/submission-normalizer.ts"
 const submissionTransportPlan = read("src/modules/brokers/submission-transport-plan.ts");
 const reconciliationTransportPlan = read("src/modules/brokers/reconciliation-transport-plan.ts");
 const reconciliationNormalizer = read("src/modules/brokers/reconciliation-normalizer.ts");
+const reconciliationTriggerNormalizer = read("src/modules/brokers/reconciliation-trigger-normalizer.ts");
 const providerCorrelation = read("src/domain/provider-correlation.ts");
 const brokerIndex = read("src/modules/brokers/index.ts");
 const submission = read("src/domain/execution-submission.ts");
@@ -71,6 +72,7 @@ assert(brokerIndex.includes('export * from "./submission-normalizer";'), "Broker
 assert(brokerIndex.includes('export * from "./submission-transport-plan";'), "Broker module surface must export the pure submission transport plan.");
 assert(brokerIndex.includes('export * from "./reconciliation-transport-plan";'), "Broker module surface must export the pure reconciliation transport plan.");
 assert(brokerIndex.includes('export * from "./reconciliation-normalizer";'), "Broker module surface must export the pure reconciliation normalizer.");
+assert(brokerIndex.includes('export * from "./reconciliation-trigger-normalizer";'), "Broker module surface must export the callback reconciliation trigger normalizer.");
 assert(orderEncoder.includes("createProviderCorrelationReference"), "Provider order encoder must stamp the Nivedge correlation identity.");
 assert(orderEncoder.includes("tag: correlationReference"), "Upstox/Zerodha provider payloads must retain the Nivedge correlation tag.");
 assert(orderEncoder.includes("correlationId: correlationReference"), "Dhan provider payload must retain the Nivedge correlation identity.");
@@ -99,6 +101,14 @@ assert(reconciliationNormalizer.includes("candidateProviderOrderIds"), "Provider
 assert(reconciliationNormalizer.includes("filledQuantity") && reconciliationNormalizer.includes("expectedQuantity"), "Provider reconciliation normalizer must bind fill evidence to the original order quantity.");
 assert(!/fetch\s*\(|axios|XMLHttpRequest/.test(reconciliationNormalizer), "Provider reconciliation normalizer must not perform HTTP calls.");
 for (const forbidden of ["client_secret", "access_token", "api_secret", "partner_secret", "Authorization"]) assert(!reconciliationNormalizer.includes(forbidden), `Provider reconciliation normalizer must not expose credential field ${forbidden}.`);
+assert(reconciliationTriggerNormalizer.includes("normalizeProviderCallbackToReconciliationTrigger"), "Provider callback reconciliation-trigger normalizer must remain explicit.");
+for (const provider of ["upstox", "zerodha_kite", "dhanhq_partner"]) assert(reconciliationTriggerNormalizer.includes(`case "${provider}"`), `Provider callback reconciliation-trigger normalizer missing ${provider} behavior.`);
+for (const invariant of ["requiresLocalSubmissionBinding: true", "requiresAuthoritativeReconciliation: true", "authoritativeExecutionEvidence: false", "automaticResubmissionAllowed: false"]) assert(reconciliationTriggerNormalizer.includes(invariant), `Provider callback reconciliation trigger missing safety invariant ${invariant}.`);
+assert(reconciliationTriggerNormalizer.includes("checksum_claim_present_verification_required"), "Zerodha callback checksum presence must remain verification-required rather than trusted.");
+assert(reconciliationTriggerNormalizer.includes('createHash("sha256")'), "Provider callback payload deduplication key must remain deterministic SHA-256 derived.");
+assert(!reconciliationTriggerNormalizer.includes("normalizedStatus"), "Provider callbacks must not directly construct normalized execution state.");
+assert(!/fetch\s*\(|axios|XMLHttpRequest/.test(reconciliationTriggerNormalizer), "Provider callback reconciliation-trigger normalizer must not perform HTTP calls.");
+for (const forbidden of ["client_secret", "access_token", "api_secret", "partner_secret", "Authorization"]) assert(!reconciliationTriggerNormalizer.includes(forbidden), `Provider callback reconciliation-trigger normalizer must not expose credential field ${forbidden}.`);
 for (const forbidden of ["client_secret", "access_token", "password", "api_secret", "partner_secret"]) assert(!adapter.includes(forbidden), `Broker UI/domain adapter contract must not expose secret field ${forbidden}.`);
 
 console.log("Broker foundation checks passed: provider constraints, deterministic provider correlation, exact connection-bound execution, submission/reconciliation transport planning, submission/reconciliation response normalization, evidence/execution separation and reconcile-before-resubmit safety are intact.");

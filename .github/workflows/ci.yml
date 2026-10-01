@@ -39,6 +39,7 @@ jobs:
       - run: npm run test:provider-submission-transport-plan
       - run: npm run test:provider-reconciliation-transport-plan
       - run: npm run test:provider-reconciliation-normalizer
+      - run: npm run test:provider-callback-reconciliation-trigger
       - run: npm run check:documentation-set
       - run: npm run check:auth-foundation
       - run: npm run test:step-up-policy
