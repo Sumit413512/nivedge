@@ -628,10 +628,11 @@ export function createProviderReconciliationSchedulePersistenceCommand(input: {
   });
 
   if (input.decision.disposition === "deduplicated") {
+    const duplicateOfWorkReference =
+      input.decision.duplicateOfWorkReference;
     const duplicate = observedWorkItems.find(
       (workItem) =>
-        workItem.workReference ===
-        input.decision.duplicateOfWorkReference
+        workItem.workReference === duplicateOfWorkReference
     );
     if (duplicate === undefined) {
       throw new TypeError(
