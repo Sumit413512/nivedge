@@ -468,6 +468,17 @@ function createAuditEnvelope(input: {
   };
 }
 
+function requireLeasePolicyBinding(
+  lease: ProviderReconciliationWorkLease,
+  policy: ProviderReconciliationLeasePolicy
+): void {
+  if (lease.policyReference !== policy.policyReference) {
+    throw new TypeError(
+      "Lease policy does not match the policy that created the active lease."
+    );
+  }
+}
+
 function leaseMatchesActive(
   leaseState: ProviderReconciliationLeaseState,
   lease: ProviderReconciliationWorkLease
@@ -593,6 +604,19 @@ export function claimProviderReconciliationWork(input: {
 
   requireClaimChronology(workItem, claimedAt);
 
+  if (
+    leaseState.lastReleasedAt !== undefined &&
+    iso8601TimestampMs(claimedAt, "claimedAt") <
+      iso8601TimestampMs(
+        leaseState.lastReleasedAt,
+        "leaseState.lastReleasedAt"
+      )
+  ) {
+    throw new TypeError(
+      "claimedAt cannot be earlier than leaseState.lastReleasedAt."
+    );
+  }
+
   if (workItem.status === "completed") {
     return {
       disposition: "not_claimable",
@@ -699,6 +723,7 @@ export function renewProviderReconciliationWorkLease(input: {
   const policy = validatePolicy(input.policy);
   const leaseState = validateLeaseState(workItem, input.leaseState);
   const suppliedLease = validateLease(input.lease);
+  requireLeasePolicyBinding(suppliedLease, policy);
   const renewedAt = requireIso8601Timestamp(
     input.renewedAt,
     "renewedAt"
@@ -827,6 +852,7 @@ export function releaseProviderReconciliationWorkLease(input: {
   const policy = validatePolicy(input.policy);
   const leaseState = validateLeaseState(workItem, input.leaseState);
   const suppliedLease = validateLease(input.lease);
+  requireLeasePolicyBinding(suppliedLease, policy);
   const releasedAt = requireIso8601Timestamp(
     input.releasedAt,
     "releasedAt"
@@ -918,6 +944,7 @@ export function completeClaimedProviderReconciliationWork(input: {
   const policy = validatePolicy(input.policy);
   const leaseState = validateLeaseState(workItem, input.leaseState);
   const suppliedLease = validateLease(input.lease);
+  requireLeasePolicyBinding(suppliedLease, policy);
   const checkedAt = requireIso8601Timestamp(
     input.observation.checkedAt,
     "observation.checkedAt"
