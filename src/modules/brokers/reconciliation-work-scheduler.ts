@@ -481,7 +481,7 @@ function createAuditEnvelope(input: {
   };
 }
 
-function validateWorkItem(
+export function validateProviderReconciliationWorkItem(
   workItem: ProviderReconciliationWorkItem
 ): ProviderReconciliationWorkItem {
   const status = requireSupportedWorkStatus(workItem.status);
@@ -756,7 +756,7 @@ export function scheduleProviderReconciliationWork(input: {
     };
   }
 
-  const existingWorkItems = input.existingWorkItems.map(validateWorkItem);
+  const existingWorkItems = input.existingWorkItems.map(validateProviderReconciliationWorkItem);
 
   if (request.requestReason !== "provider_callback") {
     const exactRequestDuplicate = existingWorkItems.find(
@@ -935,7 +935,7 @@ export function markProviderReconciliationWorkStarted(input: {
   readonly workItem: ProviderReconciliationWorkItem;
   readonly startedAt: string;
 }): StartedProviderReconciliationWork {
-  const workItem = validateWorkItem(input.workItem);
+  const workItem = validateProviderReconciliationWorkItem(input.workItem);
   if (workItem.status !== "scheduled") {
     throw new TypeError(
       `markProviderReconciliationWorkStarted is not allowed while work status=${workItem.status}.`
@@ -992,7 +992,7 @@ export function completeProviderReconciliationWork(input: {
   readonly workItem: ProviderReconciliationWorkItem;
   readonly observation: ProviderReconciliationObservation;
 }): CompletedProviderReconciliationWork {
-  const workItem = validateWorkItem(input.workItem);
+  const workItem = validateProviderReconciliationWorkItem(input.workItem);
   if (workItem.status !== "running" || workItem.startedAt === undefined) {
     throw new TypeError(
       `completeProviderReconciliationWork is not allowed while work status=${workItem.status}.`
