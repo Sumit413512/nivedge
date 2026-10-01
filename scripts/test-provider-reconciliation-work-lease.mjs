@@ -484,7 +484,7 @@ try {
 
   assert(
     claimAfterRelease.disposition === "claimed" &&
-      claimAfterRelease.mode === "initial_claim" &&
+      claimAfterRelease.mode === "released_reclaim" &&
       claimAfterRelease.lease.generation === 2,
     "A cooperative release must allow immediate re-claim at the release timestamp using the next fencing generation."
   );
