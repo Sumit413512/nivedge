@@ -163,17 +163,23 @@ try {
 
   function callbackTrigger(state, bodyOverrides = {}) {
     const reconciliation = durableContext(state);
+    const body = {
+      update_type: "order",
+      order_id: "provider-order-001",
+      tag: reconciliation.providerCorrelationReference,
+      status: "complete",
+      ...bodyOverrides
+    };
+
+    for (const [key, value] of Object.entries(body)) {
+      if (value === undefined) delete body[key];
+    }
+
     const normalized =
       triggerNormalizer.normalizeProviderCallbackToReconciliationTrigger({
         providerCode: "upstox",
         receivedAt: "2026-10-01T10:05:30+05:30",
-        body: {
-          update_type: "order",
-          order_id: "provider-order-001",
-          tag: reconciliation.providerCorrelationReference,
-          status: "complete",
-          ...bodyOverrides
-        }
+        body
       });
 
     assert(
