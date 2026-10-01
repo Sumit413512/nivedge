@@ -415,6 +415,24 @@ try {
     () =>
       cycle.applyProviderReconciliationCycleObservation({
         ...baseState,
+        credentialBinding: credentialBinding({
+          credentialBundleReference:
+            "credential-bundle:upstox:broker-001:rotated"
+        }),
+        cycle: serverPreparation.cycle,
+        observation: {
+          providerCode: "upstox",
+          checkedAt: "2026-10-01T10:06:00+05:30",
+          transportState: "transport_unknown"
+        }
+      }),
+    /does not match the current durable reconciliation state/
+  );
+
+  assertTypeError(
+    () =>
+      cycle.applyProviderReconciliationCycleObservation({
+        ...baseState,
         credentialBinding: credentialBinding(),
         cycle: serverPreparation.cycle,
         observation: {
