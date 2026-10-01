@@ -250,7 +250,10 @@ function requireWorkAudit(
     readonly intent: ExecutionIntent;
     readonly attempt: ExecutionSubmissionAttempt;
     readonly identityReference: string;
-    readonly workReference?: string;
+    readonly expectedEventType: ProviderReconciliationAuditEnvelope["eventType"];
+    readonly expectedWorkReference: string | undefined;
+    readonly expectedRequestReference?: string;
+    readonly expectedRequestReason?: ProviderReconciliationAuditEnvelope["requestReason"];
   }
 ): ProviderReconciliationAuditEnvelope {
   if (
@@ -263,14 +266,20 @@ function requireWorkAudit(
   }
 
   if (
+    audit.eventType !== input.expectedEventType ||
     audit.executionIntentId !== input.intent.id ||
     audit.submissionAttemptId !== input.attempt.id ||
+    audit.brokerConnectionId !== input.intent.brokerConnectionId ||
+    audit.providerCode !== input.attempt.providerCode ||
     audit.identityReference !== input.identityReference ||
-    (input.workReference !== undefined &&
-      audit.workReference !== input.workReference)
+    audit.workReference !== input.expectedWorkReference ||
+    (input.expectedRequestReference !== undefined &&
+      audit.requestReference !== input.expectedRequestReference) ||
+    (input.expectedRequestReason !== undefined &&
+      audit.requestReason !== input.expectedRequestReason)
   ) {
     throw new TypeError(
-      "Work audit does not match the persistence command execution/work identity."
+      "Work audit does not match the persistence command event/execution/work/request identity."
     );
   }
 
@@ -285,6 +294,7 @@ function requireLeaseAudit(
     readonly intent: ExecutionIntent;
     readonly attempt: ExecutionSubmissionAttempt;
     readonly workItem: ProviderReconciliationWorkItem;
+    readonly expectedEventType: ProviderReconciliationLeaseAuditEnvelope["eventType"];
   }
 ): ProviderReconciliationLeaseAuditEnvelope {
   if (
@@ -296,14 +306,22 @@ function requireLeaseAudit(
     );
   }
 
+  const reconciliation = input.workItem.cycle.reconciliation;
+
   if (
+    audit.eventType !== input.expectedEventType ||
     audit.executionIntentId !== input.intent.id ||
     audit.submissionAttemptId !== input.attempt.id ||
+    audit.brokerConnectionId !== input.intent.brokerConnectionId ||
+    audit.providerCode !== input.attempt.providerCode ||
     audit.workReference !== input.workItem.workReference ||
-    audit.identityReference !== input.workItem.identityReference
+    audit.identityReference !== input.workItem.identityReference ||
+    audit.requestReference !== input.workItem.requestReference ||
+    audit.requestReason !== input.workItem.requestReason ||
+    audit.providerCode !== reconciliation.providerCode
   ) {
     throw new TypeError(
-      "Lease audit does not match the persistence command execution/work identity."
+      "Lease audit does not match the persistence command event/execution/work/request identity."
     );
   }
 
