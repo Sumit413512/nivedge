@@ -194,16 +194,15 @@ function extractUpstox(
   const providerOrderId = nonEmptyExternalString(body.order_id);
   if (providerOrderId === undefined) return "malformed_payload";
 
+  const providerCorrelationReference = optionalCanonicalCorrelation(body.tag);
+  const providerStatus = nonEmptyExternalString(body.status);
+
   return {
     providerOrderId,
-    ...(optionalCanonicalCorrelation(body.tag) === undefined
+    ...(providerCorrelationReference === undefined
       ? {}
-      : {
-          providerCorrelationReference: optionalCanonicalCorrelation(body.tag)
-        }),
-    ...(nonEmptyExternalString(body.status) === undefined
-      ? {}
-      : { providerStatus: nonEmptyExternalString(body.status) }),
+      : { providerCorrelationReference }),
+    ...(providerStatus === undefined ? {} : { providerStatus }),
     authenticityDisposition: "unverified_reconciliation_hint"
   };
 }
