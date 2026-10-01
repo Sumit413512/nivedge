@@ -251,4 +251,4 @@ jobs:
 
       - name: Delete closed pull-request Preview
         if: steps.cloudflare_auth.outputs.configured == 'true'
-        run: npx --yes --package=wrangler@4.142.0 wrangler preview delete --worker-name "nivedge" --name "pr-${{ github.event.pull_request.number }}" --force
+        run: npx --yes --package=wrangler@4.142.0 wrangler preview delete --worker-name "nivedge" --name "pr-${{ github.event.pull_request.number }}" --skip-confirmation
