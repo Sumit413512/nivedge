@@ -83,7 +83,7 @@ export interface ProviderReconciliationLeaseAuditEnvelope {
 export type ProviderReconciliationLeaseClaimDecision =
   | {
       readonly disposition: "claimed";
-      readonly mode: "initial_claim" | "expired_reclaim";
+      readonly mode: "initial_claim" | "expired_reclaim" | "released_reclaim";
       readonly workItem: ProviderReconciliationWorkItem;
       readonly leaseState: ProviderReconciliationLeaseState;
       readonly lease: ProviderReconciliationWorkLease;
@@ -685,7 +685,11 @@ export function claimProviderReconciliationWork(input: {
   };
 
   const mode =
-    previousLease === undefined ? "initial_claim" : "expired_reclaim";
+    previousLease !== undefined
+      ? "expired_reclaim"
+      : leaseState.latestGeneration === 0
+        ? "initial_claim"
+        : "released_reclaim";
 
   return {
     disposition: "claimed",
@@ -704,9 +708,11 @@ export function claimProviderReconciliationWork(input: {
       claimantReference,
       lease,
       ...(previousLease === undefined ? {} : { previousLease }),
-      ...(previousLease === undefined
-        ? {}
-        : { decisionReason: "previous_lease_expired" })
+      ...(mode === "expired_reclaim"
+        ? { decisionReason: "previous_lease_expired" }
+        : mode === "released_reclaim"
+          ? { decisionReason: "previous_lease_released" }
+          : {})
     })
   };
 }
