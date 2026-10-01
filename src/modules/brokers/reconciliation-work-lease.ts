@@ -13,6 +13,7 @@ import {
   markProviderReconciliationWorkStarted,
   validateProviderReconciliationWorkItem,
   type CompletedProviderReconciliationWork,
+  type ProviderReconciliationAuditEnvelope,
   type ProviderReconciliationWorkItem
 } from "./reconciliation-work-scheduler";
 import type { ProviderCredentialBinding } from "./submission-transport-plan";
@@ -87,6 +88,7 @@ export type ProviderReconciliationLeaseClaimDecision =
       readonly workItem: ProviderReconciliationWorkItem;
       readonly leaseState: ProviderReconciliationLeaseState;
       readonly lease: ProviderReconciliationWorkLease;
+      readonly workStartedAudit?: ProviderReconciliationAuditEnvelope;
       readonly audit: ProviderReconciliationLeaseAuditEnvelope;
     }
   | {
@@ -659,13 +661,14 @@ export function claimProviderReconciliationWork(input: {
   const generation = leaseState.latestGeneration + 1;
   requirePositiveSafeInteger(generation, "nextGeneration");
 
-  const runningWorkItem =
+  const startResult =
     workItem.status === "scheduled"
       ? markProviderReconciliationWorkStarted({
           workItem,
           startedAt: claimedAt
-        }).workItem
-      : workItem;
+        })
+      : undefined;
+  const runningWorkItem = startResult?.workItem ?? workItem;
 
   const lease = buildLease({
     workItem: runningWorkItem,
@@ -697,6 +700,9 @@ export function claimProviderReconciliationWork(input: {
     workItem: runningWorkItem,
     leaseState: nextLeaseState,
     lease,
+    ...(startResult === undefined
+      ? {}
+      : { workStartedAudit: startResult.audit }),
     audit: createAuditEnvelope({
       eventType:
         mode === "initial_claim"
