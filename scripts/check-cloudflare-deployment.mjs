@@ -65,6 +65,7 @@ for (const required of [
   "nivedge-sumit413512",
   "\"enabled\":true",
   "\"previews_enabled\":true",
+  "/workers/scripts/nivedge/subdomain",
   "/workers/workers?per_page=100",
   "\"name\":\"nivedge\"",
   "npm run cloudflare:build:prepared",
@@ -79,6 +80,7 @@ for (const required of [
 }
 
 assert(!workflow.includes('"enabled":false'), "Cloudflare Preview workflow must never disable the stable workers.dev route.");
+assert(!workflow.includes("/workers/workers/nivedge"), "Cloudflare Preview workflow must use the canonical Worker script subdomain API instead of mutating beta Worker subdomain state.");
 assert(!workflow.includes("client_secret"), "Cloudflare workflow must never contain application client secrets.");
 assert(!workflow.includes("access_token:"), "Cloudflare workflow must never commit access tokens.");
 assert(gitignore.includes(".open-next/"), "OpenNext build output must stay ignored.");
