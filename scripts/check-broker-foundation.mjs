@@ -107,7 +107,7 @@ for (const invariant of ["requiresLocalSubmissionBinding: true", "requiresAuthor
 assert(reconciliationTriggerNormalizer.includes("checksum_claim_present_verification_required"), "Zerodha callback checksum presence must remain verification-required rather than trusted.");
 assert(reconciliationTriggerNormalizer.includes('createHash("sha256")'), "Provider callback payload deduplication key must remain deterministic SHA-256 derived.");
 assert(!reconciliationTriggerNormalizer.includes("normalizedStatus"), "Provider callbacks must not directly construct normalized execution state.");
-assert(!/fetch\\s*\\(|axios|XMLHttpRequest/.test(reconciliationTriggerNormalizer), "Provider callback reconciliation-trigger normalizer must not perform HTTP calls.");
+assert(!/fetch\s*\(|axios|XMLHttpRequest/.test(reconciliationTriggerNormalizer), "Provider callback reconciliation-trigger normalizer must not perform HTTP calls.");
 for (const forbidden of ["client_secret", "access_token", "api_secret", "partner_secret", "Authorization"]) assert(!reconciliationTriggerNormalizer.includes(forbidden), `Provider callback reconciliation-trigger normalizer must not expose credential field ${forbidden}.`);
 for (const forbidden of ["client_secret", "access_token", "password", "api_secret", "partner_secret"]) assert(!adapter.includes(forbidden), `Broker UI/domain adapter contract must not expose secret field ${forbidden}.`);
 
