@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import type { ExecutionIntent } from "../../domain/execution";
 import type { ExecutionSubmissionAttempt } from "../../domain/execution-submission";
-import { requireNonEmptyText } from "../../domain/validation";
+import { requireIso8601Timestamp, requireNonEmptyText } from "../../domain/validation";
 import {
   validateProviderReconciliationWorkItem,
   type ProviderReconciliationAuditEnvelope,
@@ -275,7 +275,7 @@ function requireWorkAudit(
   }
 
   requireNonEmptyText(audit.auditReference, "audit.auditReference");
-  requireNonEmptyText(audit.occurredAt, "audit.occurredAt");
+  requireIso8601Timestamp(audit.occurredAt, "audit.occurredAt");
   return audit;
 }
 
@@ -308,7 +308,7 @@ function requireLeaseAudit(
   }
 
   requireNonEmptyText(audit.auditReference, "audit.auditReference");
-  requireNonEmptyText(audit.occurredAt, "audit.occurredAt");
+  requireIso8601Timestamp(audit.occurredAt, "audit.occurredAt");
   return audit;
 }
 
@@ -486,7 +486,7 @@ function finalizeCommand(input: {
     input.subjectReference,
     "subjectReference"
   );
-  const occurredAt = requireNonEmptyText(input.occurredAt, "occurredAt");
+  const occurredAt = requireIso8601Timestamp(input.occurredAt, "occurredAt");
 
   const commandReference =
     `nivedge-reconciliation-persistence-command-v1:${hashCanonical(
@@ -1077,7 +1077,19 @@ export function createProviderReconciliationCompletionPersistenceCommand(input: 
   const nextIntent = input.decision.completion.application.result.intent;
   const nextAttempt = input.decision.completion.application.result.attempt;
 
+  requireExecutionBinding({
+    intent: nextIntent,
+    attempt: nextAttempt,
+    workItem: completedWorkItem
+  });
+
   if (
+    nextIntent.userId !== input.intent.userId ||
+    nextIntent.brokerConnectionId !== input.intent.brokerConnectionId ||
+    nextIntent.orderDraftVersion !== input.intent.orderDraftVersion ||
+    nextAttempt.userId !== input.attempt.userId ||
+    nextAttempt.brokerConnectionId !== input.attempt.brokerConnectionId ||
+    nextAttempt.orderDraftVersion !== input.attempt.orderDraftVersion ||
     completedWorkItem.workReference !==
       observedWorkItem.workReference ||
     completedWorkItem.status !== "completed" ||
