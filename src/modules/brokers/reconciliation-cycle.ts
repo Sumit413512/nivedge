@@ -190,7 +190,10 @@ function assertPreparedCycleMatchesExpected(
     supplied.cycleReference !== expected.cycleReference ||
     supplied.source !== expected.source ||
     supplied.plan.reconciliationPlanReference !==
-      expected.plan.reconciliationPlanReference
+      expected.plan.reconciliationPlanReference ||
+    supplied.plan.authBinding.kind !== expected.plan.authBinding.kind ||
+    supplied.plan.authBinding.credentialBundleReference !==
+      expected.plan.authBinding.credentialBundleReference
   ) {
     throw new TypeError(
       "Prepared reconciliation cycle does not match the current durable reconciliation state."
