@@ -600,7 +600,10 @@ export function createProviderReconciliationSchedulePersistenceCommand(input: {
       intent: input.intent,
       attempt: input.attempt,
       identityReference,
-      workReference: workItem.workReference
+      expectedEventType: "reconciliation_work_scheduled",
+      expectedWorkReference: workItem.workReference,
+      expectedRequestReference: workItem.requestReference,
+      expectedRequestReason: workItem.requestReason
     });
 
     if (
@@ -642,7 +645,12 @@ export function createProviderReconciliationSchedulePersistenceCommand(input: {
   const workAudit = requireWorkAudit(audit, {
     intent: input.intent,
     attempt: input.attempt,
-    identityReference
+    identityReference,
+    expectedEventType:
+      input.decision.disposition === "deduplicated"
+        ? "reconciliation_work_deduplicated"
+        : "reconciliation_work_deferred",
+    expectedWorkReference: undefined
   });
 
   if (input.decision.disposition === "deduplicated") {
@@ -699,7 +707,15 @@ export function createProviderReconciliationClaimPersistenceCommand(input: {
   const leaseAudit = requireLeaseAudit(input.decision.audit, {
     intent: input.intent,
     attempt: input.attempt,
-    workItem: observedWorkItem
+    workItem: observedWorkItem,
+    expectedEventType:
+      input.decision.disposition === "claimed"
+        ? input.decision.mode === "initial_claim"
+          ? "reconciliation_lease_claimed"
+          : "reconciliation_lease_reclaimed"
+        : input.decision.disposition === "busy"
+          ? "reconciliation_lease_busy"
+          : "reconciliation_lease_not_claimable"
   });
 
   const commonPreconditions: ProviderReconciliationPersistencePrecondition[] = [
@@ -782,7 +798,10 @@ export function createProviderReconciliationClaimPersistenceCommand(input: {
         intent: input.intent,
         attempt: input.attempt,
         identityReference: observedWorkItem.identityReference,
-        workReference: observedWorkItem.workReference
+        expectedEventType: "reconciliation_work_started",
+        expectedWorkReference: observedWorkItem.workReference,
+        expectedRequestReference: observedWorkItem.requestReference,
+        expectedRequestReason: observedWorkItem.requestReason
       })
     );
   }
@@ -846,7 +865,11 @@ export function createProviderReconciliationRenewalPersistenceCommand(input: {
   const leaseAudit = requireLeaseAudit(input.decision.audit, {
     intent: input.intent,
     attempt: input.attempt,
-    workItem
+    workItem,
+    expectedEventType:
+      input.decision.disposition === "renewed"
+        ? "reconciliation_lease_renewed"
+        : "reconciliation_lease_renewal_rejected"
   });
 
   const commonPreconditions: ProviderReconciliationPersistencePrecondition[] = [
@@ -948,7 +971,11 @@ export function createProviderReconciliationReleasePersistenceCommand(input: {
   const leaseAudit = requireLeaseAudit(input.decision.audit, {
     intent: input.intent,
     attempt: input.attempt,
-    workItem
+    workItem,
+    expectedEventType:
+      input.decision.disposition === "released"
+        ? "reconciliation_lease_released"
+        : "reconciliation_lease_release_rejected"
   });
 
   const commonPreconditions: ProviderReconciliationPersistencePrecondition[] = [
@@ -1043,7 +1070,11 @@ export function createProviderReconciliationCompletionPersistenceCommand(input: 
   const leaseAudit = requireLeaseAudit(input.decision.audit, {
     intent: input.intent,
     attempt: input.attempt,
-    workItem: observedWorkItem
+    workItem: observedWorkItem,
+    expectedEventType:
+      input.decision.disposition === "completed"
+        ? "reconciliation_lease_completed"
+        : "reconciliation_lease_completion_rejected"
   });
 
   const commonPreconditions: ProviderReconciliationPersistencePrecondition[] = [
@@ -1090,7 +1121,10 @@ export function createProviderReconciliationCompletionPersistenceCommand(input: 
       intent: input.intent,
       attempt: input.attempt,
       identityReference: observedWorkItem.identityReference,
-      workReference: observedWorkItem.workReference
+      expectedEventType: "reconciliation_work_completed",
+      expectedWorkReference: observedWorkItem.workReference,
+      expectedRequestReference: observedWorkItem.requestReference,
+      expectedRequestReason: observedWorkItem.requestReason
     }
   );
   const nextIntent = input.decision.completion.application.result.intent;
