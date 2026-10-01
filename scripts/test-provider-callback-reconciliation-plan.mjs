@@ -123,17 +123,22 @@ try {
       submittedAt: "2026-10-01T13:00:00+05:30"
     };
 
-    return {
+    const merged = {
       ...base,
-      providerCorrelationReference:
-        correlation.createProviderCorrelationReference({
-          executionIntentId: base.executionIntentId,
-          submissionAttemptId: base.submissionAttemptId,
-          brokerConnectionId: base.brokerConnectionId,
-          providerCode,
-          idempotencyReference: base.idempotencyReference
-        }),
       ...overrides
+    };
+
+    return {
+      ...merged,
+      providerCorrelationReference:
+        overrides.providerCorrelationReference ??
+        correlation.createProviderCorrelationReference({
+          executionIntentId: merged.executionIntentId,
+          submissionAttemptId: merged.submissionAttemptId,
+          brokerConnectionId: merged.brokerConnectionId,
+          providerCode,
+          idempotencyReference: merged.idempotencyReference
+        })
     };
   }
 
