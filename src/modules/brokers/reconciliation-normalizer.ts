@@ -120,6 +120,8 @@ function inspectQuantityEvidence(input: {
   readonly expectedQuantity: number;
 }): QuantityEvidenceResult {
   if (
+    typeof input.quantity !== "number" ||
+    typeof input.filledQuantity !== "number" ||
     !Number.isSafeInteger(input.quantity) ||
     !Number.isSafeInteger(input.filledQuantity)
   ) {
