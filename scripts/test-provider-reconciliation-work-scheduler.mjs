@@ -333,6 +333,26 @@ try {
     "A server request exactly at the minimum-repeat cutoff must be eligible to schedule."
   );
 
+  const exactServerRequestDuplicate =
+    scheduler.scheduleProviderReconciliationWork({
+      intent: stateAfterUnknown.intent,
+      attempt: stateAfterUnknown.attempt,
+      credentialBinding: credentialBinding(),
+      request: {
+        reason: "ambiguous_submission_recovery",
+        requestReference: "reconcile-request-001",
+        requestedAt: "2026-10-01T10:07:00+05:30"
+      },
+      policy,
+      existingWorkItems: [completedUnknown.workItem]
+    });
+
+  assert(
+    exactServerRequestDuplicate.disposition === "deduplicated" &&
+      exactServerRequestDuplicate.reason === "exact_request_duplicate",
+    "The same non-callback request reference must remain idempotent even after the repeat interval expires."
+  );
+
   const callback = callbackTrigger(
     stateAfterUnknown,
     {},
@@ -350,6 +370,23 @@ try {
     policy,
     existingWorkItems: [completedUnknown.workItem]
   });
+
+  assertTypeError(
+    () =>
+      scheduler.scheduleProviderReconciliationWork({
+        intent: stateAfterUnknown.intent,
+        attempt: stateAfterUnknown.attempt,
+        credentialBinding: credentialBinding(),
+        request: {
+          reason: "provider_callback",
+          requestedAt: "2026-10-01T10:06:09+05:30",
+          callbackTrigger: callback
+        },
+        policy,
+        existingWorkItems: [completedUnknown.workItem]
+      }),
+    /cannot be earlier than callbackTrigger\.receivedAt/
+  );
 
   assert(
     callbackScheduled.disposition === "scheduled" &&
@@ -470,7 +507,7 @@ try {
         policy,
         existingWorkItems: [completedUnknown.workItem]
       }),
-    /cannot be earlier than existing reconciliation completion evidence/
+    /cannot be earlier than current durable reconciliation timing evidence/
   );
 
   assertTypeError(
