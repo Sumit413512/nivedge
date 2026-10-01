@@ -1,6 +1,6 @@
 # Nivedge Project Status
 
-Version: 1.0.25 — Gate 4 reconciliation work lease/fencing checkpoint
+Version: 1.0.26 — Gate 4 atomic reconciliation persistence-command checkpoint
 Date: 2026-10-01
 
 ## Gates
@@ -54,6 +54,7 @@ Date: 2026-10-01
 - Provider reconciliation now has a pure two-phase cycle orchestrator: preparation composes current durable reconciliation state with either server-requested or callback-triggered lookup planning; observation application re-derives the expected cycle from current intent/attempt state plus the opaque credential binding before normalizing provider evidence and applying only the domain-owned reconciliation outcome. Forged cycle references, stale credential-bundle bindings, provider/connection drift and callback identity conflicts fail closed; callback status remains non-authoritative and checkedAt monotonicity remains domain-enforced.
 - Reconciliation work now has a pure scheduler/audit contract: stable non-callback request references and exact callback payload fingerprints are idempotent; all scheduled/running work for the same durable reconciliation identity coalesces; policy-controlled recent-completion coalescing applies only to server/manual/periodic requests while a new callback fingerprint may wake fresh authoritative reconciliation; request/schedule/start/completion timestamps are explicit and monotonic; lifecycle decisions emit deterministic audit envelopes that exclude raw provider bodies, credential-bundle references and secret-bearing headers. No timer, queue service, database write or provider HTTP execution is enabled by this layer.
 - Reconciliation work concurrency now has a pure claim/lease/fencing contract: first claim starts work at fencing generation 1, active leases are half-open and block competing workers, expiry or cooperative release permits only the next generation to reclaim, renewals issue fresh lease evidence without changing the generation, and stale/expired lease holders are rejected before provider observations can reach domain completion. Lease policy, chronology and secret-free lease audit evidence are validated fail-closed. A future persistence layer must atomically compare-and-set work reference + latest generation + active lease reference; this checkpoint still performs no database, queue, timer or provider HTTP side effects.
+- Reconciliation persistence now has a pure atomic command contract: schedule/claim/renew/release/completion decisions are converted into deterministic all-or-nothing commands with canonical execution/work/lease/work-set snapshot preconditions, unique audit predicates and deterministic command receipts. Concurrent schedulers/workers may calculate candidates from the same old snapshot, but only one future compare-and-set transaction may commit; stale commands require reload/recompute, while an existing matching receipt is an idempotent already-applied result. Completion binds old execution + running work + current fenced lease and atomically writes resulting execution state, completed work, cleared lease ownership, both audits and the receipt. Initial lease claims now preserve the scheduler work-start audit so lifecycle and lease ownership evidence cannot split across transactions. No persistence adapter, SQL/RPC, database mutation, queue runtime, provider HTTP or automatic resubmission is enabled by this layer.
 - Cloudflare Workers deployment is verified for development: PR previews build through Next.js 16.3.6 + Webpack + OpenNext 1.20.6, and the stable `nivedge` workers.dev development target is deployed from `main`, script-route enabled, API-resolved and exact-JSON health-probed.
 - Cloudflare PR preview setup now preserves the already-deployed stable `nivedge` workers.dev script route while enabling Preview URLs; CI rejects preview workflow logic that disables the stable route or mutates the beta Worker subdomain endpoint instead of using the documented Worker script subdomain API.
 - Dependency coherence is CI-enforced: exact pins, manifest/lock parity, React/ReactDOM pairing, React type-line compatibility and Supabase SSR peer compatibility.
@@ -61,14 +62,14 @@ Date: 2026-10-01
 - Production runtime smoke verifies the complete approved header baseline, including `Permissions-Policy`, HSTS and suppression of `X-Powered-By`.
 
 ## Latest verified implementation checkpoint
-- Commit `edee303bab0636d21dabf0e61c4be80482662ddf` — merged pure reconciliation-work claim/lease/fencing semantics with half-open expiry, monotonic fencing generations, renewal, cooperative release, stale-worker rejection, ownership-gated completion and secret-free lease audit evidence.
-- PR CI #263: PASS across the new lease/fencing behavior suite plus the complete existing Nivedge verification chain, project isolation, TypeScript, production build and runtime smoke.
-- PR #81 Cloudflare Preview #107: PASS for pinned tooling, Worker build, preview publication and `/healthz` probe at `https://pr-81-nivedge.jagtapsumit192005.workers.dev`.
-- Main CI #264: PASS for the merged lease/fencing checkpoint, including the new behavior suite, TypeScript, production build and runtime smoke.
-- Cloudflare Development #25: PASS for the merged commit, stable Worker deployment, workers.dev route enablement and development `/healthz` probe.
-- The lease/fencing checkpoint remains non-executable: no provider HTTP client, broker secret material, automatic retry/resubmission, queue/cron/background worker, Supabase/database mutation or PlaceAI change was enabled.
-- Future persistence must atomically compare-and-set `workReference`, `latestGeneration` and `activeLeaseReference`; the pure layer intentionally does not claim cross-process atomicity by itself.
-- Preceding checkpoint: reconciliation work scheduling/audit `d89563e0a320b59ce6321fe8e3032f048621f4f8`.
+- Commit `68e24545fb20e4bcc3a6644aa1f5eeabedfe3082` — merged the pure atomic reconciliation persistence-command contract, including canonical snapshot CAS preconditions, deterministic command receipts, runtime audit-event binding, atomic completion write sets and preservation of the work-start audit during initial lease claim.
+- PR CI #271: PASS across the new persistence-command behavior suite plus the complete existing Nivedge verification chain, project isolation, TypeScript, production build and runtime smoke.
+- PR #83 Cloudflare Preview #115: PASS for pinned tooling, Worker build, preview publication and `/healthz` probe at `https://pr-83-nivedge.jagtapsumit192005.workers.dev`.
+- Main CI #272: PASS for the merged persistence-command checkpoint, including the new behavior suite, TypeScript, production build and runtime smoke.
+- Cloudflare Development #27: PASS for the merged commit, stable Worker deployment, workers.dev route enablement and development `/healthz` probe.
+- Future persistence must apply each command as one atomic transaction: either fully applied, receipt-idempotent already-applied, or compare-and-set conflict requiring reload/recompute. Partial work/lease/execution/audit writes are forbidden.
+- The persistence-command checkpoint remains non-executable: no Supabase/database adapter, SQL/RPC, queue/cron/background worker, provider HTTP client, broker secret material, live-order activation, automatic retry/resubmission or PlaceAI change was enabled.
+- Preceding checkpoint: reconciliation work lease/fencing `edee303bab0636d21dabf0e61c4be80482662ddf`.
 
 ## Database state and isolation boundary
 The Supabase project ref previously recorded for Nivedge, `cnpsvfpcxbrygynihlxs`, is no longer a clean Nivedge baseline. A live re-audit on 2026-09-26 found PlaceAI schema/data/migration artifacts in that project.
