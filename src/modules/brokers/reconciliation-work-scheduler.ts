@@ -756,7 +756,7 @@ export function scheduleProviderReconciliationWork(input: {
     };
   }
 
-  const existingWorkItems = input.existingWorkItems.map(validateWorkItem);
+  const existingWorkItems = input.existingWorkItems.map(validateProviderReconciliationWorkItem);
 
   if (request.requestReason !== "provider_callback") {
     const exactRequestDuplicate = existingWorkItems.find(
