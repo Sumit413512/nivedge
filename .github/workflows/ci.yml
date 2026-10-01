@@ -44,6 +44,7 @@ jobs:
       - run: npm run test:provider-reconciliation-cycle
       - run: npm run test:provider-reconciliation-work-scheduler
       - run: npm run test:provider-reconciliation-work-lease
+      - run: npm run test:provider-reconciliation-persistence-command
       - run: npm run check:documentation-set
       - run: npm run check:auth-foundation
       - run: npm run test:step-up-policy
