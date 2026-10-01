@@ -1,6 +1,6 @@
 # Nivedge Project Status
 
-Version: 1.0.22 — Gate 4 provider callback reconciliation-orchestration checkpoint
+Version: 1.0.23 — Gate 4 provider reconciliation-cycle orchestration checkpoint
 Date: 2026-10-01
 
 ## Gates
@@ -51,6 +51,7 @@ Date: 2026-10-01
 - Provider reconciliation responses now pass through a separate pure fail-closed normalizer: exact provider order/tag/correlation identity and original order quantity are re-bound before state can advance; coherent fill quantities distinguish acknowledgement, partial fill and full fill; authoritative zero-fill cancellation/rejection is retained; duplicate correlation matches, identity drift and fill/terminal contradictions become explicit conflicts; malformed, non-2xx, transport-unknown and unsupported future states remain `still_unknown`. No provider HTTP, credentials, database mutation or automatic resubmission is enabled by this layer.
 - Provider order callbacks are normalized into reconciliation-only wake-up hints: callback payloads never become acknowledgement/fill/cancel/reject truth, provider timestamps are chronology-neutral, deterministic payload fingerprints support best-effort deduplication, and automatic resubmission remains forbidden.
 - Callback-to-reconciliation orchestration now fails closed against durable local identity: provider/order/correlation mismatches defer; a callback order ID can narrow reconciliation only when exact canonical Nivedge correlation binds it to the durable submission; the resulting ID remains a reconciliation candidate and only a reviewed non-executable provider lookup plan is produced.
+- Provider reconciliation now has a pure two-phase cycle orchestrator: preparation composes current durable reconciliation state with either server-requested or callback-triggered lookup planning; observation application re-derives the expected cycle from current intent/attempt state plus the opaque credential binding before normalizing provider evidence and applying only the domain-owned reconciliation outcome. Forged cycle references, stale credential-bundle bindings, provider/connection drift and callback identity conflicts fail closed; callback status remains non-authoritative and checkedAt monotonicity remains domain-enforced.
 - Cloudflare Workers deployment is verified for development: PR previews build through Next.js 16.3.6 + Webpack + OpenNext 1.20.6, and the stable `nivedge` workers.dev development target is deployed from `main`, script-route enabled, API-resolved and exact-JSON health-probed.
 - Cloudflare PR preview setup now preserves the already-deployed stable `nivedge` workers.dev script route while enabling Preview URLs; CI rejects preview workflow logic that disables the stable route or mutates the beta Worker subdomain endpoint instead of using the documented Worker script subdomain API.
 - Dependency coherence is CI-enforced: exact pins, manifest/lock parity, React/ReactDOM pairing, React type-line compatibility and Supabase SSR peer compatibility.
@@ -58,12 +59,13 @@ Date: 2026-10-01
 - Production runtime smoke verifies the complete approved header baseline, including `Permissions-Policy`, HSTS and suppression of `X-Powered-By`.
 
 ## Latest verified implementation checkpoint
-- Commit `23710df3f10ac4547b4b0ce503d86171b8adbc68` — merged fail-closed provider callback reconciliation orchestration with durable-identity precedence, exact canonical-correlation binding for lost provider order IDs, deterministic defer dispositions and non-executable reconciliation transport planning.
-- Main CI #247: PASS across the new callback reconciliation-plan behavior suite plus the complete existing Nivedge verification chain, TypeScript, production build and runtime smoke.
-- PR #75 Cloudflare Preview: PASS for pinned tooling, Worker build, preview publication and `/healthz` probe at `https://pr-75-nivedge.jagtapsumit192005.workers.dev`.
-- Cloudflare Development #19: PASS for the merged commit, stable Worker deployment and development `/healthz` probe.
-- The callback orchestration checkpoint keeps provider HTTP execution, credentials, automatic retry/resubmission, Supabase/database mutation and PlaceAI changes disabled.
-- Preceding checkpoint: provider callback reconciliation-trigger normalization `25582b28741e45b14bc23372685c1f700c9710ad`.
+- Commit `4b6fd87c8f05abc6a108d72c84b52f594d2fe69e` — merged pure provider reconciliation-cycle orchestration with server/callback preparation, current-durable-state revalidation, stale credential-binding rejection, provider observation normalization and domain-only outcome application.
+- PR CI #254: PASS across the new reconciliation-cycle behavior suite plus the complete Nivedge verification chain, project isolation, TypeScript, production build and runtime smoke.
+- PR #77 Cloudflare Preview #98: PASS for pinned tooling, Worker build, preview publication and `/healthz` probe at `https://pr-77-nivedge.jagtapsumit192005.workers.dev`.
+- Main CI #255: PASS for the merged reconciliation-cycle checkpoint, including the new behavior suite, TypeScript, production build and runtime smoke.
+- Cloudflare Development #21: PASS for the merged commit, stable Worker deployment, workers.dev route enablement and development `/healthz` probe.
+- The reconciliation-cycle checkpoint remains non-executable: no provider HTTP client, provider secret material, automatic retry/resubmission, Supabase/database mutation or PlaceAI change was enabled.
+- Preceding checkpoint: provider callback reconciliation orchestration `23710df3f10ac4547b4b0ce503d86171b8adbc68`.
 
 ## Database state and isolation boundary
 The Supabase project ref previously recorded for Nivedge, `cnpsvfpcxbrygynihlxs`, is no longer a clean Nivedge baseline. A live re-audit on 2026-09-26 found PlaceAI schema/data/migration artifacts in that project.
