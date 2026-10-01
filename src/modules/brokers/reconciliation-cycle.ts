@@ -89,10 +89,18 @@ function reconciliationFromCallbackPlan(
     callbackPlan.providerOrderIdSource ===
     "correlation_bound_callback_candidate"
   ) {
+    const candidateProviderOrderId = callbackPlan.plan.providerOrderId;
+
+    if (candidateProviderOrderId === undefined) {
+      throw new TypeError(
+        "Correlation-bound callback reconciliation plan must retain its candidate provider order ID."
+      );
+    }
+
     return {
       ...durableReconciliation,
       providerOrderId: requireNonEmptyText(
-        callbackPlan.plan.providerOrderId,
+        candidateProviderOrderId,
         "callbackPlan.plan.providerOrderId"
       )
     };
