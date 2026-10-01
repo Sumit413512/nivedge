@@ -250,6 +250,22 @@ try {
     "Persistence commands must not become execution evidence or retry authority."
   );
 
+  assertTypeError(
+    () =>
+      persistence.createProviderReconciliationSchedulePersistenceCommand({
+        ...state,
+        decision: {
+          ...scheduleDecision,
+          audit: {
+            ...scheduleDecision.audit,
+            eventType: "reconciliation_work_deduplicated"
+          }
+        },
+        observedIdentityWorkItems: []
+      }),
+    /event\/execution\/work\/request identity/
+  );
+
   const scheduleCommandRetry =
     persistence.createProviderReconciliationSchedulePersistenceCommand({
       ...state,
@@ -334,6 +350,38 @@ try {
     claimA.workStartedAudit !== undefined &&
       claimB.workStartedAudit !== undefined,
     "Initial claims must expose the scheduler work-start audit for atomic persistence."
+  );
+
+  assertTypeError(
+    () =>
+      persistence.createProviderReconciliationClaimPersistenceCommand({
+        ...state,
+        observedWorkItem: scheduleDecision.workItem,
+        decision: {
+          ...claimA,
+          audit: {
+            ...claimA.audit,
+            eventType: "reconciliation_lease_busy"
+          }
+        }
+      }),
+    /event\/execution\/work\/request identity/
+  );
+
+  assertTypeError(
+    () =>
+      persistence.createProviderReconciliationClaimPersistenceCommand({
+        ...state,
+        observedWorkItem: scheduleDecision.workItem,
+        decision: {
+          ...claimA,
+          workStartedAudit: {
+            ...claimA.workStartedAudit,
+            eventType: "reconciliation_work_completed"
+          }
+        }
+      }),
+    /event\/execution\/work\/request identity/
   );
 
   const claimCommandA =
