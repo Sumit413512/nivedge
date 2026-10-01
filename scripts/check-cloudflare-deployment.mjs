@@ -22,7 +22,7 @@ assert(config.name === "nivedge", "Cloudflare Worker name must remain nivedge.")
 assert(config.main === ".open-next/worker.js", "Cloudflare Worker entry must remain the OpenNext worker.");
 assert(config.compatibility_date === "2026-09-28", "Cloudflare compatibility date must remain explicit and reviewed.");
 assert(Array.isArray(config.compatibility_flags) && config.compatibility_flags.includes("nodejs_compat"), "Cloudflare deployment must retain nodejs_compat.");
-assert(config.workers_dev === false, "Cloudflare production workers.dev route must remain disabled for preview-only foundation.");
+assert(config.workers_dev === false, "Wrangler config must not implicitly manage the stable workers.dev route; workflows own development and preview routing.");
 assert(config.preview_urls === true, "Cloudflare Preview URLs must remain explicitly enabled.");
 assert(config.assets?.directory === ".open-next/assets", "Cloudflare assets directory must remain .open-next/assets.");
 assert(config.assets?.binding === "ASSETS", "Cloudflare assets binding must remain ASSETS.");
@@ -60,11 +60,12 @@ for (const required of [
   "user/tokens/verify",
   "accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/verify",
   "Ensure undeployed Cloudflare Worker identity exists",
-  "Ensure preview-only workers.dev host exists",
+  "Ensure workers.dev preview hosting preserves stable route",
   "/workers/subdomain",
   "nivedge-sumit413512",
-  "\"enabled\":false",
+  "\"enabled\":true",
   "\"previews_enabled\":true",
+  "/workers/scripts/nivedge/subdomain",
   "/workers/workers?per_page=100",
   "\"name\":\"nivedge\"",
   "npm run cloudflare:build:prepared",
@@ -78,12 +79,14 @@ for (const required of [
   assert(workflow.includes(required), `Cloudflare Preview workflow missing: ${required}`);
 }
 
+assert(!workflow.includes('"enabled":false'), "Cloudflare Preview workflow must never disable the stable workers.dev route.");
+assert(!workflow.includes("/workers/workers/nivedge"), "Cloudflare Preview workflow must use the canonical Worker script subdomain API instead of mutating beta Worker subdomain state.");
 assert(!workflow.includes("client_secret"), "Cloudflare workflow must never contain application client secrets.");
 assert(!workflow.includes("access_token:"), "Cloudflare workflow must never commit access tokens.");
 assert(gitignore.includes(".open-next/"), "OpenNext build output must stay ignored.");
 assert(gitignore.includes(".wrangler/"), "Wrangler local state must stay ignored.");
 
-console.log("Cloudflare deployment checks passed: pinned OpenNext/Wrangler preview build, explicit Worker runtime settings, same-repo secret boundary and health probe are intact.");
+console.log("Cloudflare deployment checks passed: pinned OpenNext/Wrangler preview build, stable workers.dev route preservation, explicit Worker runtime settings, same-repo secret boundary and health probe are intact.");
 
 const credentialCheckIndex = workflow.indexOf("id: cloudflare_auth");
 const authValidationIndex = workflow.indexOf("Validate Cloudflare API token");
@@ -102,11 +105,11 @@ assert(
   "Cloudflare Worker identity bootstrap must run after token validation and before the Worker build."
 );
 
-const previewHostIndex = workflow.indexOf("Ensure preview-only workers.dev host exists");
+const previewHostIndex = workflow.indexOf("Ensure workers.dev preview hosting preserves stable route");
 assert(
   previewHostIndex > workerBootstrapIndex &&
     workerBuildIndex > previewHostIndex,
-  "Preview-only workers.dev host setup must run after Worker bootstrap and before the Worker build."
+  "Route-preserving workers.dev preview setup must run after Worker bootstrap and before the Worker build."
 );
 
 assert(

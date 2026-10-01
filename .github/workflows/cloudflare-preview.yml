@@ -100,7 +100,7 @@ jobs:
             exit 1
           fi
 
-      - name: Ensure preview-only workers.dev host exists
+      - name: Ensure workers.dev preview hosting preserves stable route
         if: steps.cloudflare_auth.outputs.configured == 'true'
         shell: bash
         run: |
@@ -127,20 +127,19 @@ jobs:
             fi
           fi
 
-          worker_host_json="$(curl --silent --show-error \
-            --request PATCH \
+          route_result="$(curl --silent --show-error \
+            --request POST \
             --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
             --header "Content-Type: application/json" \
-            --data '{"subdomain":{"enabled":false,"previews_enabled":true}}' \
-            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/workers/nivedge")"
+            --data '{"enabled":true,"previews_enabled":true}' \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/nivedge/subdomain")"
 
-          if ! printf '%s' "$worker_host_json" | jq -e '.success == true and .result.subdomain.enabled == false and .result.subdomain.previews_enabled == true and ((.result.subdomain.preview_url_suffix // "") | length > 0)' >/dev/null; then
-            echo "::error::Cloudflare could not enable preview-only workers.dev hosting for nivedge."
+          if ! printf '%s' "$route_result" | jq -e '.success == true and .result.enabled == true and .result.previews_enabled == true' >/dev/null; then
+            echo "::error::Cloudflare could not enable preview hosting while preserving the stable nivedge workers.dev script route."
             exit 1
           fi
 
-          preview_suffix="$(printf '%s' "$worker_host_json" | jq -r '.result.subdomain.preview_url_suffix')"
-          echo "Cloudflare preview host ready: <preview>-$preview_suffix"
+          echo "Cloudflare preview hosting enabled without disabling stable route: nivedge.$account_subdomain.workers.dev"
 
       - name: Build Cloudflare Worker bundle
         run: npm run cloudflare:build:prepared

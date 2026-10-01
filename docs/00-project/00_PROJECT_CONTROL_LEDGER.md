@@ -1,19 +1,19 @@
 # Nivedge Project Control Ledger
 
-Last updated: 2026-09-30 (Asia/Kolkata)
+Last updated: 2026-10-01 (Asia/Kolkata)
 
 | Field | Current state |
 |---|---|
 | Project | Nivedge |
 | Current Phase | Gate 4 — Development Foundation |
-| Current Iteration | Provider correlation + non-executable reconciliation transport planning |
+| Current Iteration | Fail-closed provider reconciliation response normalization |
 | Gate 0 | PASS |
 | Gate 1 | CONDITIONAL PASS |
 | Gate 2 | PASS |
 | Gate 3 | CONDITIONAL PASS — external legal/broker conditions carried |
 | Gate 4 | IN PROGRESS |
 | Repository | Private `Sumit413512/nivedge`, `main` |
-| Latest verified implementation checkpoint | `6f383487c28f0d9b960017d3346a2622bc800a22` — main CI #229 PASS; Cloudflare Development #14 PASS |
+| Latest verified implementation checkpoint | `69d60d299ac13c6ba3676100b2bea706e655f7a4` — PR CI #232 PASS; Cloudflare Preview #76 PASS; post-merge stable workers.dev health independently PASS |
 | Vercel | Secondary/legacy deployment signal; Vercel-specific connector inspection remains scope-dependent |
 | Supabase | Previously recorded ref `cnpsvfpcxbrygynihlxs` contains PlaceAI artifacts; Nivedge DB writes are hard-blocked pending dedicated project resolution (issue #16) |
 | Gmail | Human/business operations only; transactional provider TBD |
@@ -33,6 +33,7 @@ Last updated: 2026-09-30 (Asia/Kolkata)
 - PlaceAI and Nivedge remain completely separate products, repositories, data models, databases and deployment decisions.
 
 ## Gate 4 completed foundation
+- provider reconciliation response normalization is pure and fail-closed: exact provider/order/correlation identity and original quantity are re-bound, coherent fill evidence distinguishes acknowledged/partial/filled state, zero-fill terminal cancellation/rejection is preserved, duplicate correlation matches/identity drift/fill-terminal contradictions become explicit conflicts, and malformed/non-2xx/transport-unknown/future states remain `still_unknown` without enabling HTTP, credentials or automatic resubmission;
 - deterministic provider-side correlation and provider-bound reconciliation transport planning now prevent ambiguous-response recovery from relying on price/quantity/time guesses; all fallback plans remain non-executable and reconcile-before-resubmit;
 - verified-claims SSR auth/session boundary, provider-neutral primary-auth gate, TOTP factor lifecycle and scoped session revocation;
 - reusable provider-neutral Account Security manager with transient TOTP enrollment state, explicit factor-removal/session-revocation confirmation and no production route mounting until the dedicated Nivedge Auth environment is verified;
@@ -59,7 +60,7 @@ Last updated: 2026-09-30 (Asia/Kolkata)
 - provider submission-response normalization is pure and fail-closed: only trustworthy single-order acknowledgements become `broker_acknowledged`, Dhan `REJECTED`/`EXPIRED` become authoritative rejection, and malformed/non-2xx/transport-ambiguous/unexpected multi-order observations remain `unknown_reconciling`; acknowledgement never implies fill;
 - broker execution commands and reconciliation requests now carry the exact durable `brokerConnectionId`; execution adapter methods no longer accept a separate ambient connection ID that could drift from the confirmed intent;
 - provider submission transport planning binds reviewed provider origin/path/content-type/non-secret-header/auth-shape policy to the exact connection-bound command and an opaque server-side credential-bundle reference; policies are runtime-frozen, the planner performs no HTTP and automatic retry is explicitly forbidden in favor of reconciliation;
-- Cloudflare PR previews and the stable workers.dev development target use pinned OpenNext/Wrangler tooling, structured API-derived routing state and health verification; no custom domain/DNS route is attached;
+- Cloudflare PR previews and the stable workers.dev development target use pinned OpenNext/Wrangler tooling, structured API-derived routing state and health verification; preview setup uses the documented Worker script subdomain API with both the stable route and Preview URLs enabled, and CI forbids preview logic from disabling the stable route; no custom domain/DNS route is attached;
 - Paper Follow domain foundation with explicit non-live provenance requirements, finite positive price/quantity validation, strict timezone-aware ISO 8601 calendar/clock validation and CI-enforced runtime behavior tests;
 - Execution Reality Delta `erd-0.1.0` computation foundation with CI-verified behavior tests;
 - runtime config blocks the known PlaceAI Supabase project before Nivedge browser/server/proxy clients can use it;

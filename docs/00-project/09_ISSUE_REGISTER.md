@@ -1,6 +1,6 @@
 # Nivedge Issue Register
 
-Last updated: 2026-09-30
+Last updated: 2026-10-01
 
 | ID | GitHub issue | Severity | State | Summary |
 |---|---:|---:|---|---|
@@ -87,3 +87,5 @@ Last updated: 2026-09-30
 - Provider submission transport-plan checkpoint `fa8d384b01845c0f37ae7a5ca8b6e45fe3771ad8` passed main CI #219 and Cloudflare Development #12. Reviewed Upstox/Zerodha/Dhan transport destinations and auth shapes are now represented without secret values or HTTP execution; credential references remain exact-connection-bound and automatic retry remains prohibited.
 
 - Provider-correlation/reconciliation checkpoint `6f383487c28f0d9b960017d3346a2622bc800a22` passed main CI #229 and Cloudflare Development #14. The exact logical submission now derives one compact provider-side correlation identity; Upstox/Zerodha tags and Dhan correlation IDs use it, and ambiguous-response recovery plans are provider-bound with direct order-ID or exact correlation/tag lookup. No provider HTTP execution, credentials, automatic resubmission, database/Supabase mutation or PlaceAI change was enabled.
+
+- Provider reconciliation-normalization checkpoint `69d60d299ac13c6ba3676100b2bea706e655f7a4` passed PR CI #232 and Cloudflare Preview #76 before merge. The exact merged tree adds fail-closed Upstox/Zerodha/Dhan reconciliation response normalization with provider/order/correlation binding, original-quantity and fill-aware state evidence, duplicate/identity/conflict detection, and still-unknown handling for malformed/non-2xx/transport/future states. After merge, the stable Cloudflare development `/healthz` endpoint was independently re-verified healthy. No provider HTTP execution, credentials, automatic resubmission, Supabase/database mutation or PlaceAI change was enabled.
