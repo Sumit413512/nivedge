@@ -55,6 +55,46 @@ assert(
 );
 
 assert(
+  projection.includes("legalName") &&
+    projection.includes("publicationPermission") &&
+    projection.includes("registrationLastVerifiedAt") &&
+    projection.includes("registrationValidFrom") &&
+    projection.includes("registrationValidUntil"),
+  "Trader projection must expose only available public expert provenance needed by the decision workspace."
+);
+
+assert(
+  workspace.includes("Expert provenance") &&
+    workspace.includes("Registration identifier") &&
+    workspace.includes("Publication permission") &&
+    workspace.includes("Evidence passport") &&
+    workspace.includes(
+      "Regulatory identity and publication"
+    ) &&
+    workspace.includes(
+      "not performance evidence, a guarantee, or a"
+    ) &&
+    workspace.includes(
+      'href={`/experts/${selected.expert.publicSlug}`}'
+    ),
+  "Selected setups must expose transparent expert provenance without converting identity metadata into a performance claim."
+);
+
+assert(
+  !workspace.toLowerCase().includes("verified expert") &&
+    !workspace.toLowerCase().includes("trusted expert"),
+  "Trader provenance must not collapse regulatory metadata into generic trust or performance badges."
+);
+
+assert(
+  workspace.includes("expertSearchFields") &&
+    workspace.includes("opportunity.expert.legalName") &&
+    workspace.includes("opportunity.expert.registrationNumber") &&
+    workspace.includes("opportunity.expert.sourceLabel ??"),
+  "Trader search must support public expert provenance without adding a second disconnected search model."
+);
+
+assert(
   workspace.includes(
     "PAPER / SIMULATED — NO BROKER EXECUTION"
   ),
@@ -188,6 +228,14 @@ assert(
     traderStyles.includes(".paperDraftBoundary") &&
     traderStyles.includes(".paperDraftFacts"),
   "Paper draft review must have dedicated responsive trader styling."
+);
+
+assert(
+  traderStyles.includes(".provenancePanel") &&
+    traderStyles.includes(".provenanceFacts") &&
+    traderStyles.includes(".provenanceBoundary") &&
+    traderStyles.includes(".provenanceLink"),
+  "Expert provenance must have dedicated, responsive decision-workspace styling."
 );
 
 assert(

@@ -178,6 +178,12 @@ function sourceLabel(
     opportunity.expert.displayName;
 }
 
+function humanizeToken(value: string): string {
+  return value
+    .replaceAll("_", " ")
+    .replace(/\b\w/g, (character) => character.toUpperCase());
+}
+
 export function TraderWorkspace({
   opportunities
 }: TraderWorkspaceProps) {
@@ -210,16 +216,21 @@ export function TraderWorkspace({
     const normalizedQuery = query.trim().toLowerCase();
 
     return opportunities.filter((opportunity) => {
+      const expertSearchFields = [
+        opportunity.expert.displayName,
+        opportunity.expert.organizationName,
+        opportunity.expert.legalName,
+        opportunity.expert.registrationNumber,
+        opportunity.expert.sourceLabel ?? ""
+      ];
+
       const matchesQuery =
         normalizedQuery.length === 0 ||
         opportunity.symbol.toLowerCase().includes(normalizedQuery) ||
         opportunity.market.toLowerCase().includes(normalizedQuery) ||
-        opportunity.expert.displayName
-          .toLowerCase()
-          .includes(normalizedQuery) ||
-        opportunity.expert.organizationName
-          .toLowerCase()
-          .includes(normalizedQuery);
+        expertSearchFields.some((value) =>
+          value.toLowerCase().includes(normalizedQuery)
+        );
 
       const matchesFilter =
         filter === "all" ||
@@ -455,7 +466,7 @@ export function TraderWorkspace({
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="INFY, NSE, expert…"
+            placeholder="INFY, expert, registration ID…"
             type="search"
             autoComplete="off"
           />
@@ -714,6 +725,104 @@ export function TraderWorkspace({
                   <strong>{selected.executionMode}</strong>
                 </div>
               </div>
+
+              <section
+                className={styles.provenancePanel}
+                aria-labelledby="expert-provenance-title"
+              >
+                <div className={styles.provenanceHead}>
+                  <div>
+                    <p className={styles.eyebrow}>
+                      Expert provenance
+                    </p>
+                    <h3 id="expert-provenance-title">
+                      {selected.expert.displayName}
+                    </h3>
+                    <p>
+                      {selected.expert.organizationName}
+                    </p>
+                  </div>
+                  <Link
+                    className={styles.provenanceLink}
+                    href={`/experts/${selected.expert.publicSlug}`}
+                  >
+                    Evidence passport
+                  </Link>
+                </div>
+
+                <dl className={styles.provenanceFacts}>
+                  <div>
+                    <dt>Registered / legal name</dt>
+                    <dd>{selected.expert.legalName}</dd>
+                  </div>
+                  <div>
+                    <dt>Registration type</dt>
+                    <dd>
+                      {humanizeToken(
+                        selected.expert.registrationType
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Registration identifier</dt>
+                    <dd>
+                      {selected.expert.registrationNumber}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Registration status</dt>
+                    <dd>
+                      {humanizeToken(
+                        selected.expert.registrationStatus
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Publication permission</dt>
+                    <dd>
+                      {humanizeToken(
+                        selected.expert.publicationPermission
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Last verified</dt>
+                    <dd>
+                      {formatTimestamp(
+                        selected.expert
+                          .registrationLastVerifiedAt
+                      )}
+                    </dd>
+                  </div>
+                  {selected.expert.registrationValidFrom ? (
+                    <div>
+                      <dt>Registration valid from</dt>
+                      <dd>
+                        {selected.expert.registrationValidFrom}
+                      </dd>
+                    </div>
+                  ) : null}
+                  {selected.expert.registrationValidUntil ? (
+                    <div>
+                      <dt>Registration valid until</dt>
+                      <dd>
+                        {selected.expert.registrationValidUntil}
+                      </dd>
+                    </div>
+                  ) : null}
+                  <div className={styles.provenanceSource}>
+                    <dt>Source label</dt>
+                    <dd>{sourceLabel(selected)}</dd>
+                  </div>
+                </dl>
+
+                <p className={styles.provenanceBoundary}>
+                  Regulatory identity and publication
+                  permission are provenance context. They are
+                  not performance evidence, a guarantee, or a
+                  NIVEDGE endorsement of the trade outcome.
+                </p>
+              </section>
 
               <div className={styles.decisionNotice}>
                 <span>Decision boundary</span>

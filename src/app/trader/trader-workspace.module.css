@@ -510,6 +510,101 @@
   line-height: 1.35;
 }
 
+.provenancePanel {
+  margin-top: 18px;
+  overflow: hidden;
+  border: 1px solid var(--trader-line);
+  border-radius: 10px;
+  background: var(--trader-bg);
+}
+
+.provenanceHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 14px;
+  border-bottom: 1px solid var(--trader-line);
+}
+
+.provenanceHead h3 {
+  margin: 6px 0 0;
+  font-size: 1rem;
+  letter-spacing: -.02em;
+}
+
+.provenanceHead > div > p:last-child {
+  margin: 4px 0 0;
+  color: var(--trader-soft);
+  font-size: .7rem;
+  line-height: 1.4;
+}
+
+.provenanceLink {
+  min-height: 36px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  padding: 0 10px;
+  border: 1px solid var(--trader-line-strong);
+  border-radius: 8px;
+  color: var(--trader-ink);
+  font-size: .67rem;
+  font-weight: 720;
+  text-decoration: none;
+}
+
+.provenanceLink:hover {
+  border-color: var(--trader-accent);
+}
+
+.provenanceFacts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  background: var(--trader-line);
+  gap: 1px;
+}
+
+.provenanceFacts > div {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  padding: 11px 12px;
+  background: var(--trader-panel);
+}
+
+.provenanceFacts dt {
+  color: var(--trader-muted);
+  font-size: .61rem;
+  font-weight: 700;
+}
+
+.provenanceFacts dd {
+  overflow-wrap: anywhere;
+  margin: 0;
+  color: var(--trader-ink);
+  font-size: .72rem;
+  font-weight: 680;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.provenanceSource {
+  grid-column: 1 / -1;
+}
+
+.provenanceBoundary {
+  margin: 0;
+  padding: 12px 14px;
+  border-top: 1px solid var(--trader-line);
+  background: var(--trader-panel-muted);
+  color: var(--trader-soft);
+  font-size: .7rem;
+  line-height: 1.5;
+}
+
 .decisionNotice {
   margin-top: 18px;
   padding: 14px;
@@ -1420,8 +1515,18 @@
   .evidenceMatrix,
   .formFields,
   .decisionFacts,
-  .decisionActions {
+  .decisionActions,
+  .provenanceFacts {
     grid-template-columns: 1fr;
+  }
+
+  .provenanceHead {
+    flex-direction: column;
+  }
+
+  .provenanceLink {
+    width: 100%;
+    min-height: 44px;
   }
 
   .marketTile {
