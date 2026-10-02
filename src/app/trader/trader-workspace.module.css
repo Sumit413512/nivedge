@@ -905,6 +905,80 @@
   font-size: .82rem;
 }
 
+.reliabilityState {
+  max-width: 860px;
+  min-height: 520px;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  padding: clamp(34px, 7vw, 76px);
+  border: 1px solid var(--trader-line);
+  border-radius: 18px;
+  background: var(--trader-panel);
+  box-shadow: var(--trader-shadow);
+}
+
+.reliabilityState h1 {
+  max-width: 15ch;
+  margin: 14px 0 0;
+  font-size: clamp(2rem, 5vw, 4.6rem);
+  line-height: .98;
+  letter-spacing: -.055em;
+  font-weight: 620;
+}
+
+.reliabilityState > p:not(.eyebrow) {
+  max-width: 64ch;
+  margin: 20px 0 0;
+  color: var(--trader-soft);
+  line-height: 1.65;
+}
+
+.loadingGrid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1.2fr .9fr .7fr;
+  gap: 10px;
+  margin-top: 30px;
+}
+
+.loadingGrid span {
+  min-height: 74px;
+  border: 1px solid var(--trader-line);
+  border-radius: 10px;
+  background: var(--trader-panel-muted);
+  animation: traderPulse 1.5s ease-in-out infinite alternate;
+}
+
+.loadingGrid span:nth-child(2) {
+  animation-delay: .15s;
+}
+
+.loadingGrid span:nth-child(3) {
+  animation-delay: .3s;
+}
+
+.retryButton {
+  min-height: 44px;
+  margin-top: 24px;
+  padding: 0 16px;
+  border: 1px solid var(--trader-accent);
+  border-radius: 9px;
+  background: var(--trader-accent);
+  color: white;
+  font-weight: 760;
+  cursor: pointer;
+}
+
+.retryButton:hover {
+  filter: brightness(.94);
+}
+
+@keyframes traderPulse {
+  from { opacity: .52; }
+  to { opacity: 1; }
+}
+
 .traderFooter {
   display: flex;
   justify-content: space-between;
@@ -1123,5 +1197,6 @@
 @media (prefers-reduced-motion: reduce) {
   .workspace * {
     scroll-behavior: auto !important;
+    animation: none !important;
   }
 }
