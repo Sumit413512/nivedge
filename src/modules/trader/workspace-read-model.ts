@@ -105,8 +105,8 @@ export async function readTraderWorkspaceOpportunities(): Promise<
         organizationName: expert.organizationName,
         registrationType:
           expert.regulatoryIdentity.registrationType,
-        registrationNumberMasked:
-          expert.regulatoryIdentity.registrationNumberMasked,
+        registrationNumber:
+          expert.regulatoryIdentity.registrationNumber,
         registrationStatus:
           expert.regulatoryIdentity.status,
         sourceLabel: expert.sourceLabel
