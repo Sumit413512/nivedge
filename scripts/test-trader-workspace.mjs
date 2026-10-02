@@ -210,6 +210,14 @@ assert(
 );
 
 assert(
+  traderStyles.includes("@media (max-width: 720px)") &&
+    traderStyles.includes("grid-template-columns: repeat(2, minmax(0, 1fr))") &&
+    traderStyles.includes(".marketTabs a,") &&
+    traderStyles.includes("min-width: 0"),
+  "Mobile market switcher must show all staged markets in a two-column grid without forcing horizontal-only discovery."
+);
+
+assert(
   workspace.includes("SessionPaperDraft") &&
     workspace.includes("paperDrafts") &&
     workspace.includes(
