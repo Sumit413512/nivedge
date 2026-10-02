@@ -175,11 +175,26 @@ The UI calculates only from those user-entered values:
 
 No market price, slippage, charges, fill or broker state is inferred.
 
-Submitting the form prepares only a session-local draft.
+Submitting the form prepares only a page-session draft.
+
+The trader workspace now retains one structured session draft per immutable opportunity version while the page remains mounted. A saved draft records only:
+
+- the selected opportunity version and expert/source label;
+- the user's quantity, intended entry, stop/invalidation and optional target;
+- the user's optional paper thesis/journal note;
+- deterministic notional, approximate risk/reward calculations derived only from those entered values;
+- the local draft-preparation timestamp.
+
+Draft preparation fails closed for non-whole-number quantity, zero-risk entry/stop pairs, neutral setups and directionally inconsistent stop/target values. Switching opportunities clears unrelated form values unless that exact opportunity version already has a saved session draft.
+
+The draft review surface is explicitly labelled:
+
+`PLAN ONLY — NO SIMULATED FILL / NO BROKER EXECUTION`
 
 It does not:
 
 - persist a paper position;
+- survive a page reload as durable account data;
 - call a broker;
 - reserve funds;
 - create an execution intent;
@@ -189,6 +204,8 @@ It does not:
 ## Paper positions
 
 The action bar includes a paper-positions destination, but the current state deliberately reports no persisted paper positions.
+
+Session paper drafts are reviewable above the paper-position state, but they remain plans only and are never promoted to positions by the presentation layer.
 
 A real paper position may exist only after a future paper engine creates simulation evidence with:
 
@@ -210,15 +227,18 @@ No database write or account synchronization occurs.
 
 ## Evidence timeline
 
-The timeline is built only from timestamps already present in the controlled projection:
+The timeline is built from timestamps already present in the controlled projection plus an explicit local UI event when the user saves a session paper draft:
 
 - published timestamp;
 - evidence passport calculated timestamp;
+- session paper-draft preparation timestamp;
 - validity boundary.
+
+The paper-draft event is labelled as a page-session planning event and explicitly states that no market price, simulated fill, broker order or position was created.
 
 It does not infer detection time, execution time or exit time.
 
-Missing timestamps stay missing.
+Missing source timestamps stay missing.
 
 ## Reliability states
 
