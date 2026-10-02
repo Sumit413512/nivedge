@@ -34,6 +34,8 @@ The command must retain:
 
 Malformed commands fail before a concrete adapter is invoked.
 
+The command boundary also recomputes the canonical command reference from the semantic preconditions and writes. A caller cannot alter a reviewed work item, lease state, execution state, audit payload, subject, or write set while retaining the old command identity. The deterministic receipt write must be the final write and must exactly bind the canonical command.
+
 ## Required adapter outcomes
 
 A concrete adapter may return only four logical observations.
@@ -69,6 +71,8 @@ Any already-applied observation that reports or implies write replay is invalid.
 ### conflict_reload_required
 
 The transaction was not applied by this attempt because one or more ordinary command preconditions no longer match durable state.
+
+The adapter must explicitly attest `receiptState: absent`. If the deterministic receipt is present and matches, the result is `already_applied`, not conflict.
 
 The adapter must return one or more deterministic failed-precondition references and explicitly confirm `receiptState: absent`.
 
