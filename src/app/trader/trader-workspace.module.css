@@ -863,6 +863,38 @@
   background: var(--trader-warning-soft);
 }
 
+.paperPositionsState {
+  scroll-margin-top: 94px;
+  display: grid;
+  grid-template-columns: minmax(180px, .4fr) minmax(0, 1.6fr);
+  gap: 30px;
+  padding: 20px 22px;
+  border-top: 1px solid var(--trader-line);
+  background: var(--trader-panel-muted);
+}
+
+.paperPositionsState h3 {
+  margin: 7px 0 0;
+  font-size: 1.05rem;
+  letter-spacing: -.025em;
+}
+
+.paperPositionsState > div:last-child {
+  align-self: center;
+}
+
+.paperPositionsState strong {
+  font-size: .84rem;
+}
+
+.paperPositionsState p {
+  max-width: 78ch;
+  margin: 6px 0 0;
+  color: var(--trader-soft);
+  font-size: .75rem;
+  line-height: 1.5;
+}
+
 .timelineSection {
   padding-bottom: 14px;
 }
@@ -1125,6 +1157,11 @@
   .paperBanner {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .paperPositionsState {
+    grid-template-columns: 1fr;
+    gap: 12px;
   }
 
   .paperBanner > strong {
