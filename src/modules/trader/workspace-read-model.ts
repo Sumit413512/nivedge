@@ -36,9 +36,14 @@ export interface TraderWorkspaceOpportunityProjection {
     readonly publicSlug: string;
     readonly displayName: string;
     readonly organizationName: string;
+    readonly legalName: string;
     readonly registrationType: PublicExpertSummary["regulatoryIdentity"]["registrationType"];
     readonly registrationNumber: string;
     readonly registrationStatus: PublicExpertSummary["regulatoryIdentity"]["status"];
+    readonly registrationValidFrom?: string;
+    readonly registrationValidUntil?: string;
+    readonly registrationLastVerifiedAt?: string;
+    readonly publicationPermission: PublicExpertSummary["publicationPermission"];
     readonly sourceLabel?: string;
   };
   readonly evidence: TraderWorkspaceEvidenceProjection | null;
@@ -103,12 +108,21 @@ export async function readTraderWorkspaceOpportunities(): Promise<
         publicSlug: expert.publicSlug,
         displayName: expert.displayName,
         organizationName: expert.organizationName,
+        legalName: expert.regulatoryIdentity.legalName,
         registrationType:
           expert.regulatoryIdentity.registrationType,
         registrationNumber:
           expert.regulatoryIdentity.registrationNumber,
         registrationStatus:
           expert.regulatoryIdentity.status,
+        registrationValidFrom:
+          expert.regulatoryIdentity.validFrom,
+        registrationValidUntil:
+          expert.regulatoryIdentity.validUntil,
+        registrationLastVerifiedAt:
+          expert.regulatoryIdentity.lastVerifiedAt,
+        publicationPermission:
+          expert.publicationPermission,
         sourceLabel: expert.sourceLabel
       },
       evidence: projectEvidence(evidence)
