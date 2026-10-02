@@ -457,6 +457,32 @@ export function TraderWorkspace({
         </div>
       </section>
 
+      <section className={styles.marketDock} aria-label="Market workspace switcher">
+        <div className={styles.marketTabs}>
+          <Link className={styles.marketTabActive} href="/options">
+            <span>Options</span>
+            <small>Primary</small>
+          </Link>
+          <button type="button" disabled>
+            <span>Equity swing</span>
+            <small>Next</small>
+          </button>
+          <button type="button" disabled>
+            <span>Crypto</span>
+            <small>Next</small>
+          </button>
+          <button type="button" disabled>
+            <span>Forex</span>
+            <small>Next</small>
+          </button>
+        </div>
+        <div className={styles.connectionShortcut}>
+          <span>Broker</span>
+          <strong>Not connected</strong>
+          <Link href="/brokers">Manage →</Link>
+        </div>
+      </section>
+
       <section
         className={styles.actionBar}
         aria-label="Trader action bar"
@@ -522,6 +548,52 @@ export function TraderWorkspace({
           <span>Watchlist</span>
           <strong>{watchlist.size}</strong>
           <small>session only</small>
+        </div>
+      </section>
+
+      <section className={styles.chartPanel} aria-labelledby="chart-title">
+        <div className={styles.chartHead}>
+          <div>
+            <p className={styles.eyebrow}>Chart</p>
+            <h2 id="chart-title">
+              {selected ? selected.symbol : "No instrument selected"}
+            </h2>
+          </div>
+          <div className={styles.chartMeta}>
+            <span>Price feed</span>
+            <strong>Unavailable</strong>
+          </div>
+        </div>
+        <div className={styles.chartBody}>
+          <div className={styles.chartEmpty} role="status">
+            <span aria-hidden="true">↗</span>
+            <div>
+              <strong>Chart data is not connected yet.</strong>
+              <p>
+                NIVEDGE will render price candles, volume and option context here
+                only after an approved market-data source is connected. No sample
+                chart is shown on production routes.
+              </p>
+            </div>
+          </div>
+          <aside className={styles.chartSide} aria-label="Instrument context">
+            <div>
+              <span>Instrument</span>
+              <strong>{selected?.symbol ?? "—"}</strong>
+            </div>
+            <div>
+              <span>Market</span>
+              <strong>{selected?.market ?? "—"}</strong>
+            </div>
+            <div>
+              <span>Direction</span>
+              <strong>{selected?.direction ?? "—"}</strong>
+            </div>
+            <div>
+              <span>Mode</span>
+              <strong>Paper</strong>
+            </div>
+          </aside>
         </div>
       </section>
 

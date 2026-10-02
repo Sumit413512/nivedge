@@ -184,6 +184,40 @@ assert(
 );
 
 assert(
+  workspace.includes('href="/options"') &&
+    workspace.includes("Equity swing") &&
+    workspace.includes("Crypto") &&
+    workspace.includes("Forex") &&
+    workspace.includes('href="/brokers"'),
+  "Trader workspace must expose the staged market switcher and broker-management shortcut."
+);
+
+assert(
+  workspace.includes("Chart data is not connected yet.") &&
+    workspace.includes("No sample") &&
+    workspace.includes('aria-labelledby="chart-title"') &&
+    traderStyles.includes(".chartPanel") &&
+    traderStyles.includes(".chartEmpty") &&
+    traderStyles.includes(".chartSide"),
+  "Chart contract must fail closed without fabricated candles and retain dedicated responsive styling."
+);
+
+assert(
+  traderStyles.includes(".marketDock") &&
+    traderStyles.includes(".marketTabs") &&
+    traderStyles.includes(".connectionShortcut"),
+  "Stage-2 market navigation must use dedicated trader-workspace styling."
+);
+
+assert(
+  traderStyles.includes("@media (max-width: 720px)") &&
+    traderStyles.includes("grid-template-columns: repeat(2, minmax(0, 1fr))") &&
+    traderStyles.includes(".marketTabs a,") &&
+    traderStyles.includes("min-width: 0"),
+  "Mobile market switcher must show all staged markets in a two-column grid without forcing horizontal-only discovery."
+);
+
+assert(
   workspace.includes("SessionPaperDraft") &&
     workspace.includes("paperDrafts") &&
     workspace.includes(
@@ -252,5 +286,5 @@ assert(
 );
 
 console.log(
-  "Trader workspace tests passed: evidence-first hierarchy, simulation-only paper controls, controlled read model reuse, fail-closed market data, trader/admin boundary and deliberate reliability states verified."
+  "Trader workspace tests passed: setup-first hierarchy, market switcher, fail-closed chart contract, simulation-only paper controls, controlled read model reuse and trader/admin boundaries verified."
 );
