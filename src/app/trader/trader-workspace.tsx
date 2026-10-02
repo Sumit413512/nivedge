@@ -5,7 +5,8 @@ import {
   useMemo,
   useRef,
   useState,
-  type FormEvent
+  type FormEvent,
+  type RefObject
 } from "react";
 
 import type {
@@ -221,7 +222,7 @@ export function TraderWorkspace({
   }
 
   function scrollTo(
-    ref: React.RefObject<HTMLElement | null>
+    ref: RefObject<HTMLElement | null>
   ) {
     ref.current?.scrollIntoView({
       behavior: "smooth",
