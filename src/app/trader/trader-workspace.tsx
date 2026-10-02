@@ -178,6 +178,12 @@ function sourceLabel(
     opportunity.expert.displayName;
 }
 
+function humanizeToken(value: string): string {
+  return value
+    .replaceAll("_", " ")
+    .replace(/\b\w/g, (character) => character.toUpperCase());
+}
+
 export function TraderWorkspace({
   opportunities
 }: TraderWorkspaceProps) {
@@ -714,6 +720,104 @@ export function TraderWorkspace({
                   <strong>{selected.executionMode}</strong>
                 </div>
               </div>
+
+              <section
+                className={styles.provenancePanel}
+                aria-labelledby="expert-provenance-title"
+              >
+                <div className={styles.provenanceHead}>
+                  <div>
+                    <p className={styles.eyebrow}>
+                      Expert provenance
+                    </p>
+                    <h3 id="expert-provenance-title">
+                      {selected.expert.displayName}
+                    </h3>
+                    <p>
+                      {selected.expert.organizationName}
+                    </p>
+                  </div>
+                  <Link
+                    className={styles.provenanceLink}
+                    href={`/experts/${selected.expert.publicSlug}`}
+                  >
+                    Evidence passport
+                  </Link>
+                </div>
+
+                <dl className={styles.provenanceFacts}>
+                  <div>
+                    <dt>Registered / legal name</dt>
+                    <dd>{selected.expert.legalName}</dd>
+                  </div>
+                  <div>
+                    <dt>Registration type</dt>
+                    <dd>
+                      {humanizeToken(
+                        selected.expert.registrationType
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Registration identifier</dt>
+                    <dd>
+                      {selected.expert.registrationNumber}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Registration status</dt>
+                    <dd>
+                      {humanizeToken(
+                        selected.expert.registrationStatus
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Publication permission</dt>
+                    <dd>
+                      {humanizeToken(
+                        selected.expert.publicationPermission
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Last verified</dt>
+                    <dd>
+                      {formatTimestamp(
+                        selected.expert
+                          .registrationLastVerifiedAt
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Registration valid from</dt>
+                    <dd>
+                      {formatTimestamp(
+                        selected.expert.registrationValidFrom
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Registration valid until</dt>
+                    <dd>
+                      {formatTimestamp(
+                        selected.expert.registrationValidUntil
+                      )}
+                    </dd>
+                  </div>
+                  <div className={styles.provenanceSource}>
+                    <dt>Source label</dt>
+                    <dd>{sourceLabel(selected)}</dd>
+                  </div>
+                </dl>
+
+                <p className={styles.provenanceBoundary}>
+                  Regulatory identity and publication
+                  permission are provenance context. They are
+                  not performance evidence, a guarantee, or a
+                  NIVEDGE endorsement of the trade outcome.
+                </p>
+              </section>
 
               <div className={styles.decisionNotice}>
                 <span>Decision boundary</span>
