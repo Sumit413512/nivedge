@@ -619,7 +619,7 @@ export function TraderWorkspace({
                       </span>
 
                       <span className={styles.rowDatum}>
-                        <small>Evidence</small>
+                        <small>Coverage</small>
                         <strong>
                           {evidenceCoverageLabel(opportunity)}
                         </strong>
@@ -682,7 +682,7 @@ export function TraderWorkspace({
 
         <aside
           className={styles.decisionPane}
-          aria-label="Selected setup decision workspace"
+          aria-label="Selected setup workspace"
         >
           {selected ? (
             <>
@@ -867,11 +867,11 @@ export function TraderWorkspace({
           ) : (
             <div className={styles.noSelection}>
               <p className={styles.eyebrow}>
-                Decision workspace
+                Setup workspace
               </p>
               <h2>Select a published setup.</h2>
               <p>
-                Evidence, source identity and paper controls
+                Source details and paper controls
                 appear here only after a real eligible
                 opportunity exists.
               </p>
@@ -1292,7 +1292,7 @@ export function TraderWorkspace({
                         scrollTo(evidenceRef);
                       }}
                     >
-                      Review evidence
+                      Review setup
                     </button>
                     <button
                       type="button"
@@ -1382,7 +1382,7 @@ export function TraderWorkspace({
               Trade timeline
             </p>
             <h2 id="timeline-title">
-              Make the decision path auditable.
+              Keep the trade history clear.
             </h2>
           </div>
         </div>
