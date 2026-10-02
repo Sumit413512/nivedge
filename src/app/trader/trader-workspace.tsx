@@ -1204,6 +1204,12 @@ export function TraderWorkspace({
                               draft.opportunityVersionId
                           )
                         );
+                        if (
+                          selectedVersionId ===
+                          draft.opportunityVersionId
+                        ) {
+                          loadPaperDraftInputs(null);
+                        }
                         setPaperStatus(
                           `Removed the ${draft.symbol} session paper draft. No broker or paper-engine state changed.`
                         );
