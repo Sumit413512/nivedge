@@ -14,7 +14,7 @@ import type {
 } from "@/modules/trader/workspace-read-model";
 import styles from "./trader-workspace.module.css";
 
-type WorkspaceFilter = "all" | "evidence" | "expert" | "paper";
+type WorkspaceFilter = "all" | "evidence" | "expert" | "paper" | "watchlist";
 
 interface TraderWorkspaceProps {
   readonly opportunities: readonly TraderWorkspaceOpportunityProjection[];
@@ -125,6 +125,7 @@ export function TraderWorkspace({
   const opportunitiesRef = useRef<HTMLElement>(null);
   const evidenceRef = useRef<HTMLElement>(null);
   const paperRef = useRef<HTMLElement>(null);
+  const positionsRef = useRef<HTMLElement>(null);
   const timelineRef = useRef<HTMLElement>(null);
 
   const visibleOpportunities = useMemo(() => {
@@ -149,11 +150,13 @@ export function TraderWorkspace({
         (filter === "expert" &&
           opportunity.expert.registrationStatus === "active") ||
         (filter === "paper" &&
-          opportunity.executionMode === "paper");
+          opportunity.executionMode === "paper") ||
+        (filter === "watchlist" &&
+          watchlist.has(opportunity.versionId));
 
       return matchesQuery && matchesFilter;
     });
-  }, [filter, opportunities, query]);
+  }, [filter, opportunities, query, watchlist]);
 
   const selected =
     opportunities.find(
@@ -297,9 +300,21 @@ export function TraderWorkspace({
         <div className={styles.quickActions}>
           <button
             type="button"
-            onClick={() => scrollTo(opportunitiesRef)}
+            onClick={() => {
+              setFilter("all");
+              scrollTo(opportunitiesRef);
+            }}
           >
             Opportunities
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setFilter("watchlist");
+              scrollTo(opportunitiesRef);
+            }}
+          >
+            Watchlist
           </button>
           <button
             type="button"
@@ -313,6 +328,12 @@ export function TraderWorkspace({
             onClick={() => scrollTo(paperRef)}
           >
             Paper Trade
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollTo(positionsRef)}
+          >
+            Paper positions
           </button>
           <button
             type="button"
@@ -358,7 +379,8 @@ export function TraderWorkspace({
                 ["all", "All"],
                 ["evidence", "Evidence present"],
                 ["expert", "Active expert"],
-                ["paper", "Paper mode"]
+                ["paper", "Paper mode"],
+                ["watchlist", "Watchlist"]
               ] as const
             ).map(([value, label]) => (
               <button
@@ -877,6 +899,25 @@ export function TraderWorkspace({
             </div>
           </aside>
         </div>
+        <section
+          className={styles.paperPositionsState}
+          ref={positionsRef}
+          aria-labelledby="paper-positions-title"
+        >
+          <div>
+            <p className={styles.eyebrow}>Open positions</p>
+            <h3 id="paper-positions-title">Paper positions</h3>
+          </div>
+          <div>
+            <strong>No persisted paper positions in this preview.</strong>
+            <p>
+              Paper drafts created above remain session-local and are not
+              treated as fills or open positions. A position can exist only
+              after a future paper engine records simulated execution evidence
+              with market-data provenance.
+            </p>
+          </div>
+        </section>
       </section>
 
       <section
