@@ -16,14 +16,14 @@ try {
   const home = await fetch(`${baseUrl}/`, { cache: "no-store" });
   assert(home.status === 200, `Homepage returned ${home.status}`);
   const html = await home.text();
-  assert(html.includes("Nivedge"), "Homepage does not contain the Nivedge wordmark.");
+  assert(html.includes("NIVEDGE"), "Homepage does not contain the NIVEDGE wordmark.");
   assert(
-    html.includes("Inspect the evidence, risk and execution context behind each opportunity."),
-    "Homepage does not contain the approved Nivedge product statement."
+    html.includes("Options first. Everything else where you expect it."),
+    "Homepage does not contain the approved NIVEDGE options-first product statement."
   );
   assert(!html.includes("Evidence before execution"), "Homepage reintroduced a prohibited cross-project signature phrase.");
 
-  for (const path of ["/verification", "/methodology", "/security", "/experts", "/opportunities"]) {
+  for (const path of ["/trader", "/options", "/brokers", "/verification", "/methodology", "/security", "/experts", "/opportunities"]) {
     const response = await fetch(`${baseUrl}${path}`, { cache: "no-store" });
     assert(response.status === 200, `${path} returned ${response.status}`);
   }
