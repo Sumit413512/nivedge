@@ -34,8 +34,8 @@ const globalStyles = readFileSync(
 );
 
 assert(
-  header.includes('["Trader", "/trader"]'),
-  "Primary navigation must expose the trader workspace."
+  header.includes('["Workspace", "/trader"]'),
+  "Primary navigation must expose the trader workspace using trader-familiar language."
 );
 
 assert(
@@ -108,11 +108,11 @@ assert(
 );
 
 assert(
-  workspace.includes("Evidence before action.") &&
+  workspace.includes("A cleaner way to track your next trade.") &&
     workspace.includes("Why this setup?") &&
     workspace.includes("What would invalidate this?") &&
-    workspace.includes("Trader evidence timeline"),
-  "Trader workspace must retain the evidence-first decision hierarchy."
+    workspace.includes("Trade timeline"),
+  "Trader workspace must retain the setup-first trading hierarchy without removing source/risk detail."
 );
 
 assert(
