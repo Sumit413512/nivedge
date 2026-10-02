@@ -41,8 +41,8 @@ assert(
   options.includes("Option-chain prices are unavailable.") &&
     options.includes("market-data source") &&
     options.includes("NIFTY") &&
-    options.includes("BANK NIFTY") &&
-    options.includes("Greeks") &&
+    options.includes("BANKNIFTY") &&
+    options.includes("Delta") &&
     options.includes("OI"),
   "Options entry must be India-first and must fail closed without live market data."
 );
