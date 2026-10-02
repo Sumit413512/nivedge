@@ -1,0 +1,241 @@
+# Provider Reconciliation Persistence Adapter Contract v0.1
+
+Date: 2026-10-02
+Gate: 4 — Development Foundation
+
+## Purpose
+
+Nivedge now defines the execution-result contract between reviewed reconciliation persistence commands and a future concrete persistence adapter.
+
+This checkpoint does not connect to Supabase, PostgreSQL, an RPC, a queue or any broker provider.
+
+The adapter boundary exists to prevent a future repository implementation from weakening the atomic persistence-command semantics already defined by the domain layer.
+
+## Adapter input
+
+A concrete adapter receives exactly one validated:
+
+`ProviderReconciliationPersistenceCommand`
+
+The command must retain:
+
+- version `nivedge-reconciliation-persistence-command-v1`;
+- deterministic command reference;
+- supported operation;
+- timezone-aware occurrence time;
+- `atomicity: all_or_nothing`;
+- `retrySemantics: receipt_idempotent`;
+- `conflictSemantics: reload_and_recompute`;
+- exactly one matching command-receipt absence precondition;
+- exactly one matching command-receipt write;
+- `authoritativeExecutionEvidence: false`;
+- `automaticResubmissionAllowed: false`.
+
+Malformed commands fail before a concrete adapter is invoked.
+
+## Required adapter outcomes
+
+A concrete adapter may return only four logical observations.
+
+### applied
+
+The complete command transaction committed successfully.
+
+The adapter must return the exact deterministic command receipt produced by the command.
+
+The boundary validates:
+
+- receipt version;
+- command reference;
+- operation;
+- subject reference;
+- occurrence time.
+
+A mismatched receipt is not success.
+
+### already_applied
+
+The deterministic command receipt already exists and exactly matches the command.
+
+This is idempotent success.
+
+The command effect is known to be applied, but not by the current invocation.
+
+The adapter must not repeat the write set.
+
+### conflict_reload_required
+
+The transaction was not applied by this attempt because one or more ordinary command preconditions no longer match durable state.
+
+The adapter must return one or more deterministic failed-precondition references.
+
+Every failed reference must:
+
+- belong to the current command;
+- be unique;
+- correspond to an actual command precondition;
+- not be the command-receipt absence precondition.
+
+A matching command receipt is resolved as `already_applied`, never as a generic conflict.
+
+Conflict result semantics are:
+
+- command effect: not applied by this attempt;
+- reload required: yes;
+- automatic retry allowed: no.
+
+The caller must reload durable state and recompute the scheduler/lease/domain decision.
+
+### adapter_error
+
+The persistence adapter could not provide trustworthy atomic success/conflict evidence.
+
+Supported adapter error codes are:
+
+- `adapter_unavailable`;
+- `transaction_failed`;
+- `outcome_unknown`;
+- `receipt_mismatch`.
+
+Adapter errors never imply state transition success.
+
+The normalized result always requires durable reload before any retry.
+
+## Adapter exceptions
+
+A thrown adapter exception is normalized to:
+
+`adapter_error / adapter_exception`.
+
+It intentionally uses:
+
+`commandEffect: unknown`.
+
+This is important because a remote database transaction may commit immediately before a connection or process failure prevents the result from reaching the caller.
+
+Therefore a thrown exception must never be interpreted as "definitely not applied" or "safe to retry."
+
+The caller must reload:
+
+- deterministic command receipt;
+- durable execution/work/lease state as relevant.
+
+Only then may it decide whether to continue.
+
+Exception messages are not copied into normalized results, preventing accidental secret or connection-string leakage.
+
+## Malformed adapter results
+
+The execution wrapper treats malformed responses as:
+
+`adapter_error / invalid_adapter_result`.
+
+Examples include:
+
+- forged receipt;
+- mismatched subject/operation;
+- unknown conflict precondition reference;
+- duplicate failed-precondition references;
+- empty conflict failure set;
+- a generic conflict for command-receipt existence;
+- unsupported disposition such as `partial_commit`.
+
+A malformed success can never advance caller state.
+
+## Partial commit semantics are forbidden
+
+The adapter contract has no `partial` or `partially_applied` success type.
+
+A concrete implementation must execute the persistence command as one atomic transaction.
+
+If a future adapter returns any partial-commit representation, the wrapper rejects it as an invalid adapter result.
+
+The persistence layer must never expose a state such as:
+
+- work updated but lease not updated;
+- lease updated but execution state not updated;
+- state updated but audit absent;
+- audit written but command receipt absent.
+
+The command transaction is all-or-nothing.
+
+## Deterministic failed-precondition references
+
+Every command precondition receives a deterministic reference:
+
+`nivedge-reconciliation-persistence-precondition-v1:<commandReference>:<index>:<kind>`
+
+These references are safe operational identifiers.
+
+They allow a concrete database adapter to report exactly which compare-and-set predicate failed without copying sensitive old-state payloads into the execution result.
+
+## Concrete adapter interface
+
+A future implementation conforms to:
+
+`executeAtomically(command)`
+
+It returns a persistence adapter observation.
+
+The reviewed wrapper:
+
+`executeProviderReconciliationPersistenceCommand(...)`
+
+then validates and normalizes the result.
+
+The concrete adapter must not:
+
+- mutate the command;
+- split command writes across independent transactions;
+- infer success from affected-row heuristics without receipt/state validation;
+- hide CAS conflict as success;
+- retry automatically after unknown transaction outcome.
+
+## Retry rules
+
+### applied
+
+No retry.
+
+### already_applied
+
+No retry; treat the command as successful idempotent completion.
+
+### conflict_reload_required
+
+Reload durable state and recompute a new command.
+
+Do not replay the stale command automatically.
+
+### adapter_error
+
+Reload durable state/receipt first.
+
+Do not assume whether the command committed.
+
+Do not blindly retry.
+
+## Security boundary
+
+The adapter result contract contains no broker credentials, provider response body, API key, authorization header or database connection detail.
+
+Adapter exceptions/messages are not propagated into the normalized result.
+
+The adapter contract itself does not authorize provider submission or resubmission.
+
+## Runtime boundary
+
+This checkpoint remains persistence-provider-neutral and side-effect free except when a future caller supplies a concrete adapter implementation.
+
+No concrete adapter exists in this checkpoint.
+
+Because issue #16 remains unresolved:
+
+- no Nivedge Supabase project is changed;
+- no SQL/RPC is created;
+- no database tables are mutated;
+- no migration is applied;
+- no queue/cron/background worker is enabled;
+- no provider HTTP is enabled;
+- no automatic broker retry/resubmission is enabled;
+- PlaceAI remains untouched.
