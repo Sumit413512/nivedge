@@ -162,7 +162,19 @@ button, input, textarea, select { font: inherit; }
 
 @media (max-width: 640px) {
   .page-frame, .site-header-inner, .site-footer-inner, .shell { width: min(calc(100% - 30px), var(--max)); }
-  .primary-nav { overflow-x: auto; justify-content: flex-start; padding-bottom: 2px; }
+  .primary-nav {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px 12px;
+    overflow: visible;
+    padding-bottom: 2px;
+  }
+  .primary-nav a {
+    min-width: 0;
+    padding: 5px 0;
+    white-space: normal;
+  }
   .build-mark { font-size: .58rem; }
   .home-hero { padding-block: 58px 72px; gap: 50px; }
   .home-hero h1 { font-size: clamp(3.5rem, 18vw, 5.4rem); }
