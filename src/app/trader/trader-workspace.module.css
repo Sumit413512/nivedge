@@ -774,6 +774,16 @@
   outline-offset: 1px;
 }
 
+.paperValidation {
+  margin: 10px 0 0;
+  padding: 10px 11px;
+  border-left: 3px solid var(--trader-warning);
+  background: var(--trader-warning-soft);
+  color: var(--trader-warning);
+  font-size: .74rem;
+  line-height: 1.45;
+}
+
 .noteField {
   margin-top: 14px;
 }
