@@ -26,11 +26,16 @@ assert(
 
 for (const underlying of ["NIFTY", "BANKNIFTY", "FINNIFTY"]) {
   assert(
-    readModel.includes(`"${underlying}"`) &&
-      workspace.includes(underlying),
-    `Options workspace is missing supported underlying ${underlying}.`
+    readModel.includes(`"${underlying}"`),
+    `Options read model is missing supported underlying ${underlying}.`
   );
 }
+
+assert(
+  workspace.includes("model.supportedUnderlyings.map") &&
+    workspace.includes("setUnderlying(item)"),
+  "Options client must render underlyings from the server-supplied contract instead of duplicating a separate client list."
+);
 
 for (const field of [
   "underlyingPrice",
