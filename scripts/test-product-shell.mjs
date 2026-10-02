@@ -6,7 +6,9 @@ function assert(condition, message) {
 
 const home = readFileSync("src/app/page.tsx", "utf8");
 const header = readFileSync("src/components/site-header.tsx", "utf8");
-const options = readFileSync("src/app/options/page.tsx", "utf8");
+const optionsPage = readFileSync("src/app/options/page.tsx", "utf8");
+const optionsWorkspace = readFileSync("src/app/options/options-workspace.tsx", "utf8");
+const options = `${optionsPage}\n${optionsWorkspace}`;
 const brokers = readFileSync("src/app/brokers/page.tsx", "utf8");
 const roadmap = readFileSync(
   "docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md",
