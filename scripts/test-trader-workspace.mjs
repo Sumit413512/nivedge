@@ -24,6 +24,14 @@ const errorRoute = readFileSync(
   "src/app/trader/error.tsx",
   "utf8"
 );
+const traderStyles = readFileSync(
+  "src/app/trader/trader-workspace.module.css",
+  "utf8"
+);
+const globalStyles = readFileSync(
+  "src/app/globals.css",
+  "utf8"
+);
 
 assert(
   header.includes('["Trader", "/trader"]'),
@@ -132,6 +140,19 @@ assert(
   workspace.includes("session-only") ||
     workspace.includes("session only"),
   "Non-persistent watchlist/paper state must be labelled as session-local."
+);
+
+assert(
+  traderStyles.includes("@media (max-width: 620px)") &&
+    traderStyles.includes("grid-template-columns: repeat(2, minmax(0, 1fr))") &&
+    traderStyles.includes("flex-wrap: wrap"),
+  "Mobile trader controls must remain discoverable without horizontal-only action/filter rows."
+);
+
+assert(
+  globalStyles.includes("grid-template-columns: repeat(3, minmax(0, 1fr))") &&
+    globalStyles.includes("overflow: visible"),
+  "Mobile primary navigation must expose all destinations without horizontal-only scrolling."
 );
 
 console.log(
