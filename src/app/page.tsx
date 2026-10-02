@@ -17,7 +17,8 @@ export default function HomePage() {
           <h1 id="page-title">Inspect the evidence, risk and execution context behind each opportunity.</h1>
           <p className="hero-lede">Nivedge connects research, broker execution evidence and stress testing so traders can judge an opportunity before they choose to act through their own broker account.</p>
           <div className="hero-actions">
-            <Link className="primary-link" href="/verification">See the verification model <span aria-hidden="true">↗</span></Link>
+            <Link className="primary-link" href="/trader">Open trader workspace <span aria-hidden="true">→</span></Link>
+            <Link className="text-link" href="/verification">See the verification model</Link>
             <Link className="text-link" href="/methodology">Read methodology</Link>
           </div>
           <p className="hero-guardrail">No custody. No discretionary auto-follow in MVP. Live orders require explicit user confirmation.</p>
