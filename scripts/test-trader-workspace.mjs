@@ -138,8 +138,56 @@ assert(
 
 assert(
   workspace.includes("session-only") ||
-    workspace.includes("session only"),
+    workspace.includes("session only") ||
+    workspace.includes("page-session"),
   "Non-persistent watchlist/paper state must be labelled as session-local."
+);
+
+assert(
+  workspace.includes("SessionPaperDraft") &&
+    workspace.includes("paperDrafts") &&
+    workspace.includes(
+      "PLAN ONLY — NO SIMULATED FILL / NO BROKER EXECUTION"
+    ) &&
+    workspace.includes("No simulated fill or broker order was created."),
+  "Paper planning must retain structured session-local drafts without representing them as fills or broker orders."
+);
+
+assert(
+  workspace.includes("positiveIntegerFromInput") &&
+    workspace.includes("paperPlanValidationIssue") &&
+    workspace.includes("hasPaperPlanInput") &&
+    workspace.includes("styles.paperValidation") &&
+    workspace.includes(
+      "For a long paper plan, stop/invalidation must be below"
+    ) &&
+    workspace.includes(
+      "For a short paper plan, stop/invalidation must be above"
+    ),
+  "Paper draft validation must require whole-number quantity, direction-consistent stop semantics and visible validation feedback."
+);
+
+assert(
+  workspace.includes("Session paper draft prepared") &&
+    workspace.includes(
+      "No market price, simulated fill, broker order or position"
+    ),
+  "Trader evidence timeline must distinguish session paper planning from execution evidence."
+);
+
+assert(
+  workspace.includes(
+    "selectedVersionId ===\n                          draft.opportunityVersionId"
+  ) &&
+    workspace.includes("loadPaperDraftInputs(null)"),
+  "Removing the selected paper draft must clear its visible form inputs so deleted state is not misleading."
+);
+
+assert(
+  traderStyles.includes(".paperDraftReview") &&
+    traderStyles.includes(".paperDraftBoundary") &&
+    traderStyles.includes(".paperDraftFacts"),
+  "Paper draft review must have dedicated responsive trader styling."
 );
 
 assert(

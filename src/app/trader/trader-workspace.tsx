@@ -20,6 +20,25 @@ interface TraderWorkspaceProps {
   readonly opportunities: readonly TraderWorkspaceOpportunityProjection[];
 }
 
+interface SessionPaperDraft {
+  readonly opportunityVersionId: string;
+  readonly opportunityVersionNumber: number;
+  readonly symbol: string;
+  readonly market: string;
+  readonly direction: TraderWorkspaceOpportunityProjection["direction"];
+  readonly source: string;
+  readonly quantity: number;
+  readonly intendedEntry: number;
+  readonly stop: number;
+  readonly target: number | null;
+  readonly note: string;
+  readonly notional: number;
+  readonly riskAmount: number;
+  readonly rewardAmount: number | null;
+  readonly riskReward: number | null;
+  readonly preparedAt: string;
+}
+
 const evidenceCategories = [
   "Price Action",
   "Volume / Participation",
@@ -68,6 +87,63 @@ function numberFromInput(value: string): number | null {
   if (value.trim() === "") return null;
   const parsed = Number(value);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}
+
+function positiveIntegerFromInput(value: string): number | null {
+  const parsed = numberFromInput(value);
+  return parsed !== null && Number.isSafeInteger(parsed)
+    ? parsed
+    : null;
+}
+
+function paperPlanValidationIssue(
+  opportunity: TraderWorkspaceOpportunityProjection | null,
+  quantity: number | null,
+  entry: number | null,
+  stop: number | null,
+  target: number | null
+): string | null {
+  if (!opportunity) {
+    return "Select a published setup before preparing a paper draft.";
+  }
+
+  if (quantity === null || entry === null || stop === null) {
+    return "Enter a positive whole-number quantity, intended entry and stop/invalidation.";
+  }
+
+  if (opportunity.direction === "neutral") {
+    return "This setup has no directional trade plan. Select a long or short setup before preparing a paper draft.";
+  }
+
+  if (entry === stop) {
+    return "Entry and stop/invalidation must be different so simulated risk is greater than zero.";
+  }
+
+  if (opportunity.direction === "long" && stop >= entry) {
+    return "For a long paper plan, stop/invalidation must be below the intended entry.";
+  }
+
+  if (
+    opportunity.direction === "long" &&
+    target !== null &&
+    target <= entry
+  ) {
+    return "For a long paper plan, an optional target must be above the intended entry.";
+  }
+
+  if (opportunity.direction === "short" && stop <= entry) {
+    return "For a short paper plan, stop/invalidation must be above the intended entry.";
+  }
+
+  if (
+    opportunity.direction === "short" &&
+    target !== null &&
+    target >= entry
+  ) {
+    return "For a short paper plan, an optional target must be below the intended entry.";
+  }
+
+  return null;
 }
 
 function evidenceCoverageLabel(
@@ -121,6 +197,8 @@ export function TraderWorkspace({
   const [paperNote, setPaperNote] = useState("");
   const [paperStatus, setPaperStatus] =
     useState<string | null>(null);
+  const [paperDrafts, setPaperDrafts] =
+    useState<readonly SessionPaperDraft[]>([]);
 
   const opportunitiesRef = useRef<HTMLElement>(null);
   const evidenceRef = useRef<HTMLElement>(null);
@@ -164,7 +242,7 @@ export function TraderWorkspace({
         opportunity.versionId === selectedVersionId
     ) ?? null;
 
-  const quantity = numberFromInput(paperQuantity);
+  const quantity = positiveIntegerFromInput(paperQuantity);
   const entry = numberFromInput(paperEntry);
   const stop = numberFromInput(paperStop);
   const target = numberFromInput(paperTarget);
@@ -192,11 +270,52 @@ export function TraderWorkspace({
       ? rewardAmount / riskAmount
       : null;
 
-  const canPreparePaperDraft =
-    selected !== null &&
-    quantity !== null &&
-    entry !== null &&
-    stop !== null;
+  const paperPlanIssue = paperPlanValidationIssue(
+    selected,
+    quantity,
+    entry,
+    stop,
+    target
+  );
+  const hasPaperPlanInput =
+    paperQuantity.trim().length > 0 ||
+    paperEntry.trim().length > 0 ||
+    paperStop.trim().length > 0 ||
+    paperTarget.trim().length > 0;
+  const canPreparePaperDraft = paperPlanIssue === null;
+  const selectedPaperDraft =
+    selected === null
+      ? null
+      : paperDrafts.find(
+          (draft) =>
+            draft.opportunityVersionId === selected.versionId
+        ) ?? null;
+
+  function loadPaperDraftInputs(
+    draft: SessionPaperDraft | null
+  ) {
+    setPaperQuantity(draft ? String(draft.quantity) : "");
+    setPaperEntry(draft ? String(draft.intendedEntry) : "");
+    setPaperStop(draft ? String(draft.stop) : "");
+    setPaperTarget(
+      draft?.target !== null && draft?.target !== undefined
+        ? String(draft.target)
+        : ""
+    );
+    setPaperNote(draft?.note ?? "");
+  }
+
+  function selectOpportunity(versionId: string) {
+    const existingDraft =
+      paperDrafts.find(
+        (draft) =>
+          draft.opportunityVersionId === versionId
+      ) ?? null;
+
+    setSelectedVersionId(versionId);
+    loadPaperDraftInputs(existingDraft);
+    setPaperStatus(null);
+  }
 
   function toggleWatchlist(versionId: string) {
     setWatchlist((current) => {
@@ -212,15 +331,60 @@ export function TraderWorkspace({
 
   function handlePaperDraft(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canPreparePaperDraft || !selected) {
+
+    if (
+      !selected ||
+      quantity === null ||
+      entry === null ||
+      stop === null ||
+      paperPlanIssue !== null
+    ) {
       setPaperStatus(
-        "Select a published setup and enter valid quantity, intended entry and stop values."
+        paperPlanIssue ??
+          "Enter a valid simulated paper plan before saving the draft."
       );
       return;
     }
 
+    const nextRewardAmount =
+      target !== null
+        ? Math.abs(target - entry) * quantity
+        : null;
+    const nextRiskAmount =
+      Math.abs(entry - stop) * quantity;
+    const nextRiskReward =
+      nextRewardAmount !== null && nextRiskAmount > 0
+        ? nextRewardAmount / nextRiskAmount
+        : null;
+
+    const nextDraft: SessionPaperDraft = {
+      opportunityVersionId: selected.versionId,
+      opportunityVersionNumber: selected.versionNumber,
+      symbol: selected.symbol,
+      market: selected.market,
+      direction: selected.direction,
+      source: sourceLabel(selected),
+      quantity,
+      intendedEntry: entry,
+      stop,
+      target,
+      note: paperNote.trim(),
+      notional: quantity * entry,
+      riskAmount: nextRiskAmount,
+      rewardAmount: nextRewardAmount,
+      riskReward: nextRiskReward,
+      preparedAt: new Date().toISOString()
+    };
+
+    setPaperDrafts((current) => [
+      ...current.filter(
+        (draft) =>
+          draft.opportunityVersionId !== selected.versionId
+      ),
+      nextDraft
+    ]);
     setPaperStatus(
-      `Paper draft prepared for ${selected.symbol}. This is session-only and has not been sent to any broker.`
+      `Paper draft saved for ${selected.symbol} in this page session. No simulated fill or broker order was created.`
     );
   }
 
@@ -418,12 +582,9 @@ export function TraderWorkspace({
                           : styles.opportunityButton
                       }
                       type="button"
-                      onClick={() => {
-                        setSelectedVersionId(
-                          opportunity.versionId
-                        );
-                        setPaperStatus(null);
-                      }}
+                      onClick={() =>
+                        selectOpportunity(opportunity.versionId)
+                      }
                     >
                       <span className={styles.symbolBlock}>
                         <strong>{opportunity.symbol}</strong>
@@ -825,6 +986,18 @@ export function TraderWorkspace({
               </label>
             </div>
 
+            {selected &&
+            hasPaperPlanInput &&
+            paperPlanIssue ? (
+              <p
+                className={styles.paperValidation}
+                role="status"
+                aria-live="polite"
+              >
+                {paperPlanIssue}
+              </p>
+            ) : null}
+
             <label className={styles.noteField}>
               <span>Paper thesis / journal note</span>
               <textarea
@@ -843,8 +1016,9 @@ export function TraderWorkspace({
               <span aria-hidden="true">✓</span>
               <p>
                 This form prepares only a simulated,
-                session-local plan. It does not call a broker,
-                reserve funds or create a live order.
+                page-session plan. It does not call a broker,
+                reserve funds, create a simulated fill or
+                create a live order.
               </p>
             </div>
 
@@ -899,6 +1073,170 @@ export function TraderWorkspace({
             </div>
           </aside>
         </div>
+
+        <section
+          className={styles.paperDraftReview}
+          aria-labelledby="paper-drafts-title"
+        >
+          <div className={styles.paperDraftHeader}>
+            <div>
+              <p className={styles.eyebrow}>Session review</p>
+              <h3 id="paper-drafts-title">Paper drafts</h3>
+            </div>
+            <span className={styles.countBadge}>
+              {paperDrafts.length} saved
+            </span>
+          </div>
+
+          <div className={styles.paperDraftBoundary}>
+            <strong>
+              PLAN ONLY — NO SIMULATED FILL / NO BROKER EXECUTION
+            </strong>
+            <p>
+              These drafts exist only in the current page session. They use
+              your entered values and remain separate from market evidence,
+              paper-engine fills and broker-confirmed execution.
+            </p>
+          </div>
+
+          {paperDrafts.length > 0 ? (
+            <ol className={styles.paperDraftList}>
+              {paperDrafts.map((draft) => (
+                <li
+                  className={styles.paperDraftCard}
+                  key={draft.opportunityVersionId}
+                >
+                  <div className={styles.paperDraftTopline}>
+                    <div>
+                      <strong>{draft.symbol}</strong>
+                      <span>
+                        {draft.market} · v
+                        {draft.opportunityVersionNumber} ·{" "}
+                        {draft.direction}
+                      </span>
+                    </div>
+                    <span className={styles.paperDraftBadge}>
+                      Draft only
+                    </span>
+                  </div>
+
+                  <dl className={styles.paperDraftFacts}>
+                    <div>
+                      <dt>Quantity</dt>
+                      <dd>{draft.quantity}</dd>
+                    </div>
+                    <div>
+                      <dt>Intended entry</dt>
+                      <dd>{formatInr(draft.intendedEntry)}</dd>
+                    </div>
+                    <div>
+                      <dt>Stop / invalidation</dt>
+                      <dd>{formatInr(draft.stop)}</dd>
+                    </div>
+                    <div>
+                      <dt>Target</dt>
+                      <dd>{formatInr(draft.target)}</dd>
+                    </div>
+                    <div>
+                      <dt>Approx. risk</dt>
+                      <dd>{formatInr(draft.riskAmount)}</dd>
+                    </div>
+                    <div>
+                      <dt>Risk / reward</dt>
+                      <dd>
+                        {draft.riskReward !== null
+                          ? `1 : ${draft.riskReward.toFixed(2)}`
+                          : "—"}
+                      </dd>
+                    </div>
+                  </dl>
+
+                  <div className={styles.paperDraftMeta}>
+                    <span>Source: {draft.source}</span>
+                    <span>
+                      Prepared: {formatTimestamp(draft.preparedAt)}
+                    </span>
+                    <span>
+                      Notional: {formatInr(draft.notional)}
+                    </span>
+                  </div>
+
+                  {draft.note ? (
+                    <p className={styles.paperDraftNote}>
+                      {draft.note}
+                    </p>
+                  ) : (
+                    <p className={styles.paperDraftNoteMuted}>
+                      No journal note added.
+                    </p>
+                  )}
+
+                  <div className={styles.paperDraftActions}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        selectOpportunity(
+                          draft.opportunityVersionId
+                        );
+                        scrollTo(evidenceRef);
+                      }}
+                    >
+                      Review evidence
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        selectOpportunity(
+                          draft.opportunityVersionId
+                        );
+                        scrollTo(paperRef);
+                      }}
+                    >
+                      Edit plan
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPaperDrafts((current) =>
+                          current.filter(
+                            (candidate) =>
+                              candidate.opportunityVersionId !==
+                              draft.opportunityVersionId
+                          )
+                        );
+                        if (
+                          selectedVersionId ===
+                          draft.opportunityVersionId
+                        ) {
+                          loadPaperDraftInputs(null);
+                        }
+                        setPaperStatus(
+                          `Removed the ${draft.symbol} session paper draft. No broker or paper-engine state changed.`
+                        );
+                      }}
+                    >
+                      Remove draft
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <div
+              className={styles.paperDraftEmpty}
+              role="status"
+              aria-live="polite"
+            >
+              <strong>No session paper drafts yet.</strong>
+              <p>
+                Prepare a valid long/short paper plan above to review it here.
+                NIVEDGE will not create a position until a future paper engine
+                records simulation evidence with market-data provenance.
+              </p>
+            </div>
+          )}
+        </section>
+
         <section
           className={styles.paperPositionsState}
           ref={positionsRef}
@@ -969,6 +1307,22 @@ export function TraderWorkspace({
                     Coverage recorded as{" "}
                     {evidenceCoverageLabel(selected)}. This
                     event does not imply a fill or live order.
+                  </p>
+                </div>
+              </li>
+            ) : null}
+
+            {selectedPaperDraft ? (
+              <li>
+                <time dateTime={selectedPaperDraft.preparedAt}>
+                  {formatTimestamp(selectedPaperDraft.preparedAt)}
+                </time>
+                <div>
+                  <strong>Session paper draft prepared</strong>
+                  <p>
+                    Your simulated plan was saved for this page session only.
+                    No market price, simulated fill, broker order or position
+                    was created by this event.
                   </p>
                 </div>
               </li>

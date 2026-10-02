@@ -774,6 +774,16 @@
   outline-offset: 1px;
 }
 
+.paperValidation {
+  margin: 10px 0 0;
+  padding: 10px 11px;
+  border-left: 3px solid var(--trader-warning);
+  background: var(--trader-warning-soft);
+  color: var(--trader-warning);
+  font-size: .74rem;
+  line-height: 1.45;
+}
+
 .noteField {
   margin-top: 14px;
 }
@@ -861,6 +871,205 @@
   padding: 12px;
   border-radius: 9px;
   background: var(--trader-warning-soft);
+}
+
+.paperDraftReview {
+  padding: 22px;
+  border-top: 1px solid var(--trader-line);
+  background: var(--trader-panel);
+}
+
+.paperDraftHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  align-items: flex-end;
+}
+
+.paperDraftHeader h3 {
+  margin: 7px 0 0;
+  font-size: 1.1rem;
+  letter-spacing: -.025em;
+}
+
+.paperDraftBoundary {
+  display: grid;
+  grid-template-columns: minmax(230px, .55fr) minmax(0, 1.45fr);
+  gap: 20px;
+  align-items: start;
+  margin-top: 16px;
+  padding: 13px 14px;
+  border: 1px solid color-mix(in srgb, var(--trader-info) 30%, var(--trader-line));
+  border-radius: 10px;
+  background: var(--trader-info-soft);
+}
+
+.paperDraftBoundary strong {
+  color: var(--trader-info);
+  font: 780 .64rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: .025em;
+}
+
+.paperDraftBoundary p {
+  margin: 0;
+  color: var(--trader-soft);
+  font-size: .75rem;
+  line-height: 1.5;
+}
+
+.paperDraftList {
+  list-style: none;
+  display: grid;
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 0;
+}
+
+.paperDraftCard {
+  padding: 16px;
+  border: 1px solid var(--trader-line);
+  border-radius: 11px;
+  background: var(--trader-bg);
+}
+
+.paperDraftTopline {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.paperDraftTopline > div {
+  display: grid;
+  gap: 4px;
+}
+
+.paperDraftTopline > div > strong {
+  font-size: 1rem;
+  letter-spacing: -.02em;
+}
+
+.paperDraftTopline > div > span {
+  color: var(--trader-muted);
+  font-size: .68rem;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+.paperDraftBadge {
+  padding: 5px 7px;
+  border: 1px solid color-mix(in srgb, var(--trader-warning) 32%, var(--trader-line));
+  border-radius: 999px;
+  background: var(--trader-warning-soft);
+  color: var(--trader-warning);
+  font-size: .6rem;
+  font-weight: 780;
+  text-transform: uppercase;
+  letter-spacing: .035em;
+}
+
+.paperDraftFacts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 14px 0 0;
+  border: 1px solid var(--trader-line);
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--trader-line);
+  gap: 1px;
+}
+
+.paperDraftFacts > div {
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+  padding: 10px 11px;
+  background: var(--trader-panel);
+}
+
+.paperDraftFacts dt {
+  color: var(--trader-muted);
+  font-size: .62rem;
+  font-weight: 700;
+}
+
+.paperDraftFacts dd {
+  margin: 0;
+  font-size: .8rem;
+  font-weight: 720;
+  font-variant-numeric: tabular-nums;
+}
+
+.paperDraftMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 12px;
+  color: var(--trader-muted);
+  font-size: .66rem;
+}
+
+.paperDraftNote,
+.paperDraftNoteMuted {
+  margin: 12px 0 0;
+  padding: 10px 11px;
+  border-left: 3px solid var(--trader-line-strong);
+  background: var(--trader-panel-muted);
+  color: var(--trader-soft);
+  font-size: .74rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.paperDraftNoteMuted {
+  color: var(--trader-muted);
+}
+
+.paperDraftActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.paperDraftActions button {
+  min-height: 38px;
+  padding: 0 11px;
+  border: 1px solid var(--trader-line-strong);
+  border-radius: 8px;
+  background: var(--trader-panel);
+  color: var(--trader-ink);
+  font-size: .7rem;
+  font-weight: 720;
+  cursor: pointer;
+}
+
+.paperDraftActions button:hover {
+  border-color: var(--trader-accent);
+}
+
+.paperDraftActions button:last-child {
+  color: var(--trader-negative);
+}
+
+.paperDraftEmpty {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px dashed var(--trader-line-strong);
+  border-radius: 10px;
+  background: var(--trader-panel-muted);
+}
+
+.paperDraftEmpty strong {
+  font-size: .82rem;
+}
+
+.paperDraftEmpty p {
+  max-width: 78ch;
+  margin: 6px 0 0;
+  color: var(--trader-soft);
+  font-size: .74rem;
+  line-height: 1.5;
 }
 
 .paperPositionsState {
@@ -1159,6 +1368,15 @@
     flex-direction: column;
   }
 
+  .paperDraftBoundary {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .paperDraftFacts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .paperPositionsState {
     grid-template-columns: 1fr;
     gap: 12px;
@@ -1210,9 +1428,24 @@
     min-height: 96px;
   }
 
-  .sectionHeading {
+  .sectionHeading,
+  .paperDraftHeader {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .paperDraftFacts {
+    grid-template-columns: 1fr;
+  }
+
+  .paperDraftActions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .paperDraftActions button {
+    width: 100%;
+    min-height: 44px;
   }
 
   .opportunityButton,
