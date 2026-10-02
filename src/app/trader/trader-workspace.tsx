@@ -277,6 +277,11 @@ export function TraderWorkspace({
     stop,
     target
   );
+  const hasPaperPlanInput =
+    paperQuantity.trim().length > 0 ||
+    paperEntry.trim().length > 0 ||
+    paperStop.trim().length > 0 ||
+    paperTarget.trim().length > 0;
   const canPreparePaperDraft = paperPlanIssue === null;
   const selectedPaperDraft =
     selected === null
@@ -980,6 +985,18 @@ export function TraderWorkspace({
                 />
               </label>
             </div>
+
+            {selected &&
+            hasPaperPlanInput &&
+            paperPlanIssue ? (
+              <p
+                className={styles.paperValidation}
+                role="status"
+                aria-live="polite"
+              >
+                {paperPlanIssue}
+              </p>
+            ) : null}
 
             <label className={styles.noteField}>
               <span>Paper thesis / journal note</span>
