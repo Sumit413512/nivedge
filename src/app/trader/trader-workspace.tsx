@@ -798,9 +798,7 @@ export function TraderWorkspace({
                     <div>
                       <dt>Registration valid from</dt>
                       <dd>
-                        {formatTimestamp(
-                          selected.expert.registrationValidFrom
-                        )}
+                        {selected.expert.registrationValidFrom}
                       </dd>
                     </div>
                   ) : null}
@@ -808,9 +806,7 @@ export function TraderWorkspace({
                     <div>
                       <dt>Registration valid until</dt>
                       <dd>
-                        {formatTimestamp(
-                          selected.expert.registrationValidUntil
-                        )}
+                        {selected.expert.registrationValidUntil}
                       </dd>
                     </div>
                   ) : null}
