@@ -216,16 +216,21 @@ export function TraderWorkspace({
     const normalizedQuery = query.trim().toLowerCase();
 
     return opportunities.filter((opportunity) => {
+      const expertSearchFields = [
+        opportunity.expert.displayName,
+        opportunity.expert.organizationName,
+        opportunity.expert.legalName,
+        opportunity.expert.registrationNumber,
+        opportunity.expert.sourceLabel ?? ""
+      ];
+
       const matchesQuery =
         normalizedQuery.length === 0 ||
         opportunity.symbol.toLowerCase().includes(normalizedQuery) ||
         opportunity.market.toLowerCase().includes(normalizedQuery) ||
-        opportunity.expert.displayName
-          .toLowerCase()
-          .includes(normalizedQuery) ||
-        opportunity.expert.organizationName
-          .toLowerCase()
-          .includes(normalizedQuery);
+        expertSearchFields.some((value) =>
+          value.toLowerCase().includes(normalizedQuery)
+        );
 
       const matchesFilter =
         filter === "all" ||
