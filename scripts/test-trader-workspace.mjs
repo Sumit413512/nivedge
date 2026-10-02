@@ -176,6 +176,14 @@ assert(
 );
 
 assert(
+  workspace.includes(
+    "selectedVersionId ===\n                          draft.opportunityVersionId"
+  ) &&
+    workspace.includes("loadPaperDraftInputs(null)"),
+  "Removing the selected paper draft must clear its visible form inputs so deleted state is not misleading."
+);
+
+assert(
   traderStyles.includes(".paperDraftReview") &&
     traderStyles.includes(".paperDraftBoundary") &&
     traderStyles.includes(".paperDraftFacts"),
