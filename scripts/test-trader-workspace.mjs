@@ -87,6 +87,14 @@ assert(
 );
 
 assert(
+  workspace.includes("expertSearchFields") &&
+    workspace.includes("opportunity.expert.legalName") &&
+    workspace.includes("opportunity.expert.registrationNumber") &&
+    workspace.includes("opportunity.expert.sourceLabel ??"),
+  "Trader search must support public expert provenance without adding a second disconnected search model."
+);
+
+assert(
   workspace.includes(
     "PAPER / SIMULATED — NO BROKER EXECUTION"
   ),
