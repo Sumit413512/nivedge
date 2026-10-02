@@ -492,6 +492,39 @@ function auditAbsentPreconditions(
   });
 }
 
+const SUPPORTED_PERSISTENCE_OPERATIONS = new Set<string>([
+  "schedule_work",
+  "record_schedule_decision",
+  "claim_work",
+  "record_claim_decision",
+  "renew_lease",
+  "record_renewal_decision",
+  "release_lease",
+  "record_release_decision",
+  "complete_work",
+  "record_completion_decision"
+]);
+
+const SUPPORTED_PERSISTENCE_PRECONDITION_KINDS = new Set<string>([
+  "command_receipt_absent",
+  "execution_state_matches",
+  "identity_workset_matches",
+  "work_reference_absent",
+  "work_snapshot_matches",
+  "lease_state_matches",
+  "audit_reference_absent"
+]);
+
+const SUPPORTED_PERSISTENCE_WRITE_KINDS = new Set<string>([
+  "insert_work",
+  "replace_work",
+  "put_lease_state",
+  "replace_execution_state",
+  "append_work_audit",
+  "append_lease_audit",
+  "record_command_receipt"
+]);
+
 function finalizeCommand(input: {
   readonly operation: ProviderReconciliationPersistenceOperation;
   readonly subjectReference: string;
@@ -552,6 +585,160 @@ function finalizeCommand(input: {
     authoritativeExecutionEvidence: false,
     automaticResubmissionAllowed: false
   };
+}
+
+export function validateProviderReconciliationPersistenceCommandIntegrity(
+  command: ProviderReconciliationPersistenceCommand
+): ProviderReconciliationPersistenceCommand {
+  if (
+    command.commandVersion !==
+      "nivedge-reconciliation-persistence-command-v1"
+  ) {
+    throw new TypeError(
+      "Persistence command version is not supported."
+    );
+  }
+
+  const commandReference = requireNonEmptyText(
+    command.commandReference,
+    "command.commandReference"
+  );
+  const operation = requireNonEmptyText(
+    command.operation,
+    "command.operation"
+  );
+  if (!SUPPORTED_PERSISTENCE_OPERATIONS.has(operation)) {
+    throw new TypeError(
+      "Persistence command operation is not supported."
+    );
+  }
+
+  const subjectReference = requireNonEmptyText(
+    command.subjectReference,
+    "command.subjectReference"
+  );
+  const occurredAt = requireIso8601Timestamp(
+    command.occurredAt,
+    "command.occurredAt"
+  );
+
+  if (
+    command.atomicity !== "all_or_nothing" ||
+    command.retrySemantics !== "receipt_idempotent" ||
+    command.conflictSemantics !== "reload_and_recompute" ||
+    command.authoritativeExecutionEvidence !== false ||
+    command.automaticResubmissionAllowed !== false
+  ) {
+    throw new TypeError(
+      "Persistence command does not preserve atomic/idempotent/reload-only safety semantics."
+    );
+  }
+
+  if (
+    !Array.isArray(command.preconditions) ||
+    command.preconditions.length < 2
+  ) {
+    throw new TypeError(
+      "Persistence command must retain receipt and compare-and-set preconditions."
+    );
+  }
+
+  if (!Array.isArray(command.writes) || command.writes.length < 2) {
+    throw new TypeError(
+      "Persistence command must retain semantic writes plus its command receipt."
+    );
+  }
+
+  for (const precondition of command.preconditions) {
+    if (
+      typeof precondition !== "object" ||
+      precondition === null ||
+      !SUPPORTED_PERSISTENCE_PRECONDITION_KINDS.has(
+        String((precondition as { readonly kind?: unknown }).kind)
+      )
+    ) {
+      throw new TypeError(
+        "Persistence command contains an unsupported precondition kind."
+      );
+    }
+  }
+
+  for (const write of command.writes) {
+    if (
+      typeof write !== "object" ||
+      write === null ||
+      !SUPPORTED_PERSISTENCE_WRITE_KINDS.has(
+        String((write as { readonly kind?: unknown }).kind)
+      )
+    ) {
+      throw new TypeError(
+        "Persistence command contains an unsupported write kind."
+      );
+    }
+  }
+
+  const receiptPreconditions = command.preconditions.filter(
+    (precondition) => precondition.kind === "command_receipt_absent"
+  );
+  if (
+    receiptPreconditions.length !== 1 ||
+    command.preconditions[0].kind !== "command_receipt_absent" ||
+    receiptPreconditions[0].commandReference !== commandReference
+  ) {
+    throw new TypeError(
+      "Persistence command must begin with exactly one matching command-receipt absence precondition."
+    );
+  }
+
+  const receiptWrites = command.writes.filter(
+    (write) => write.kind === "record_command_receipt"
+  );
+  const finalWrite = command.writes[command.writes.length - 1];
+
+  if (
+    receiptWrites.length !== 1 ||
+    finalWrite.kind !== "record_command_receipt"
+  ) {
+    throw new TypeError(
+      "Persistence command must end with exactly one command-receipt write."
+    );
+  }
+
+  const semanticPreconditions = command.preconditions.slice(1);
+  const semanticWrites = command.writes.slice(0, -1);
+  const expectedCommandReference =
+    `nivedge-reconciliation-persistence-command-v1:${hashCanonical(
+      "nivedge-reconciliation-persistence-command-v1",
+      {
+        operation,
+        subjectReference,
+        occurredAt,
+        preconditions: semanticPreconditions,
+        writes: semanticWrites
+      }
+    )}`;
+
+  if (commandReference !== expectedCommandReference) {
+    throw new TypeError(
+      "Persistence command reference does not match its canonical semantic preconditions/writes."
+    );
+  }
+
+  const receipt = finalWrite.receipt;
+  if (
+    receipt.receiptVersion !==
+      "nivedge-reconciliation-persistence-receipt-v1" ||
+    receipt.commandReference !== commandReference ||
+    receipt.operation !== operation ||
+    receipt.subjectReference !== subjectReference ||
+    receipt.occurredAt !== occurredAt
+  ) {
+    throw new TypeError(
+      "Persistence command receipt write does not exactly bind the canonical command."
+    );
+  }
+
+  return command;
 }
 
 export function createProviderReconciliationSchedulePersistenceCommand(input: {
