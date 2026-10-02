@@ -422,7 +422,9 @@ export function TraderWorkspace({
             A cleaner way to track your next trade.
           </h1>
           <p>
-            Scan published setups, open the details you need, and\n            test your own plan in paper mode before any separate\n            live-broker flow.
+            Scan published setups, open the details you need, and
+            test your own plan in paper mode before any separate
+            live-broker flow.
           </p>
         </div>
 
@@ -525,7 +527,9 @@ export function TraderWorkspace({
 
       <div className={styles.workspaceGrid}>
         <section
-          className={styles.opportunityPane}\n          id="setups"\n          ref={opportunitiesRef}
+          className={styles.opportunityPane}
+          id="setups"
+          ref={opportunitiesRef}
           aria-labelledby="opportunities-title"
         >
           <div className={styles.sectionHeading}>
@@ -877,7 +881,9 @@ export function TraderWorkspace({
       </div>
 
       <section
-        className={styles.evidenceSection}\n        id="setup-details"\n        ref={evidenceRef}
+        className={styles.evidenceSection}
+        id="setup-details"
+        ref={evidenceRef}
         aria-labelledby="evidence-title"
       >
         <div className={styles.sectionHeading}>
@@ -995,8 +1001,9 @@ export function TraderWorkspace({
       </section>
 
       <section
-        className={styles.paperSection}\n        id="paper-trade"\n        ref={paperRef}
+        className={styles.paperSection}
         id="paper-trade"
+        ref={paperRef}
         aria-labelledby="paper-title"
       >
         <div className={styles.paperBanner}>
@@ -1343,6 +1350,7 @@ export function TraderWorkspace({
 
         <section
           className={styles.paperPositionsState}
+          id="paper-positions"
           ref={positionsRef}
           aria-labelledby="paper-positions-title"
         >
@@ -1363,7 +1371,9 @@ export function TraderWorkspace({
       </section>
 
       <section
-        className={styles.timelineSection}\n        id="journal"\n        ref={timelineRef}
+        className={styles.timelineSection}
+        id="journal"
+        ref={timelineRef}
         aria-labelledby="timeline-title"
       >
         <div className={styles.sectionHeading}>
