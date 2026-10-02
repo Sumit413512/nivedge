@@ -1810,6 +1810,18 @@
 
 @media (max-width: 720px) {
   .marketDock { display: grid; }
+
+  .marketTabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: visible;
+  }
+
+  .marketTabs a,
+  .marketTabs button {
+    min-width: 0;
+  }
+
   .connectionShortcut { min-width: 0; }
   .chartHead { align-items: flex-start; }
   .chartEmpty { grid-template-columns: 1fr; padding: 26px 20px; }
