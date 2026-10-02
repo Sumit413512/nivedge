@@ -419,12 +419,12 @@ export function TraderWorkspace({
             NIVEDGE · Trader workspace
           </p>
           <h1 id="trader-workspace-title">
-            Evidence before action.
+            A cleaner way to track your next trade.
           </h1>
           <p>
-            Inspect published setups, understand what is
-            actually evidenced, and test your own plan in
-            paper mode before any separate live-broker flow.
+            Scan published setups, open the details you need, and
+            test your own plan in paper mode before any separate
+            live-broker flow.
           </p>
         </div>
 
@@ -451,8 +451,8 @@ export function TraderWorkspace({
           </div>
           <div className={styles.marketTile}>
             <span>Mode</span>
-            <strong>Evidence preview</strong>
-            <small>Live execution remains separate</small>
+            <strong>Paper-first</strong>
+            <small>Broker execution remains separate</small>
           </div>
         </div>
       </section>
@@ -495,7 +495,7 @@ export function TraderWorkspace({
             type="button"
             onClick={() => scrollTo(evidenceRef)}
           >
-            Inspect Evidence
+            Setup details
           </button>
           <button
             className={styles.paperAction}
@@ -528,16 +528,17 @@ export function TraderWorkspace({
       <div className={styles.workspaceGrid}>
         <section
           className={styles.opportunityPane}
+          id="setups"
           ref={opportunitiesRef}
           aria-labelledby="opportunities-title"
         >
           <div className={styles.sectionHeading}>
             <div>
               <p className={styles.eyebrow}>
-                What deserves attention
+                Market shortlist
               </p>
               <h2 id="opportunities-title">
-                Published setups
+                Trade setups
               </h2>
             </div>
             <span className={styles.countBadge}>
@@ -552,8 +553,8 @@ export function TraderWorkspace({
             {(
               [
                 ["all", "All"],
-                ["evidence", "Evidence present"],
-                ["expert", "Active expert"],
+                ["evidence", "Details available"],
+                ["expert", "Expert source"],
                 ["paper", "Paper mode"],
                 ["watchlist", "Watchlist"]
               ] as const
@@ -618,7 +619,7 @@ export function TraderWorkspace({
                       </span>
 
                       <span className={styles.rowDatum}>
-                        <small>Evidence</small>
+                        <small>Coverage</small>
                         <strong>
                           {evidenceCoverageLabel(opportunity)}
                         </strong>
@@ -681,7 +682,7 @@ export function TraderWorkspace({
 
         <aside
           className={styles.decisionPane}
-          aria-label="Selected setup decision workspace"
+          aria-label="Selected setup workspace"
         >
           {selected ? (
             <>
@@ -825,7 +826,7 @@ export function TraderWorkspace({
               </section>
 
               <div className={styles.decisionNotice}>
-                <span>Decision boundary</span>
+                <span>Important</span>
                 <p>
                   This is a published research setup. It is
                   not an order and not a promise of outcome.
@@ -837,7 +838,7 @@ export function TraderWorkspace({
                   type="button"
                   onClick={() => scrollTo(evidenceRef)}
                 >
-                  Inspect evidence
+                  Setup details
                 </button>
                 <button
                   type="button"
@@ -866,11 +867,11 @@ export function TraderWorkspace({
           ) : (
             <div className={styles.noSelection}>
               <p className={styles.eyebrow}>
-                Decision workspace
+                Setup workspace
               </p>
               <h2>Select a published setup.</h2>
               <p>
-                Evidence, source identity and paper controls
+                Source details and paper controls
                 appear here only after a real eligible
                 opportunity exists.
               </p>
@@ -881,6 +882,7 @@ export function TraderWorkspace({
 
       <section
         className={styles.evidenceSection}
+        id="setup-details"
         ref={evidenceRef}
         aria-labelledby="evidence-title"
       >
@@ -890,7 +892,7 @@ export function TraderWorkspace({
               Why this setup?
             </p>
             <h2 id="evidence-title">
-              Evidence, not unexplained confidence.
+              What is actually available for this setup.
             </h2>
           </div>
           {selected ? (
@@ -1000,8 +1002,8 @@ export function TraderWorkspace({
 
       <section
         className={styles.paperSection}
-        ref={paperRef}
         id="paper-trade"
+        ref={paperRef}
         aria-labelledby="paper-title"
       >
         <div className={styles.paperBanner}>
@@ -1290,7 +1292,7 @@ export function TraderWorkspace({
                         scrollTo(evidenceRef);
                       }}
                     >
-                      Review evidence
+                      Review setup
                     </button>
                     <button
                       type="button"
@@ -1348,6 +1350,7 @@ export function TraderWorkspace({
 
         <section
           className={styles.paperPositionsState}
+          id="paper-positions"
           ref={positionsRef}
           aria-labelledby="paper-positions-title"
         >
@@ -1369,16 +1372,17 @@ export function TraderWorkspace({
 
       <section
         className={styles.timelineSection}
+        id="journal"
         ref={timelineRef}
         aria-labelledby="timeline-title"
       >
         <div className={styles.sectionHeading}>
           <div>
             <p className={styles.eyebrow}>
-              Trader evidence timeline
+              Trade timeline
             </p>
             <h2 id="timeline-title">
-              Make the decision path auditable.
+              Keep the trade history clear.
             </h2>
           </div>
         </div>

@@ -1,11 +1,18 @@
 import Link from "next/link";
 
-const flow = [
-  ["01", "Discover", "Start with regulated expert identity, research context and evidence state—not a screenshot leaderboard."],
-  ["02", "Verify", "Inspect what came from broker executions, what Nivedge calculated and what has separate regulatory verification."],
-  ["03", "Stress", "Change slippage, delay, costs, sizing and adverse-fill assumptions before following an opportunity."],
-  ["04", "Paper-follow", "Observe a documented simulated fill path without putting capital at risk."],
-  ["05", "Confirm", "If an opportunity remains eligible, review the exact broker order and explicitly confirm it through your own account."]
+const workflow = [
+  ["01", "Scan", "Start with your watchlist, market shortlist or option chain instead of digging through unrelated screens."],
+  ["02", "Open", "See the chart, contract details, source, key levels and risks in one place."],
+  ["03", "Plan", "Set your own entry, stop, target and quantity before doing anything with real money."],
+  ["04", "Paper trade", "Test the plan without sending an order to a broker."],
+  ["05", "Track", "Follow positions, alerts and journal notes from the same workspace."]
+] as const;
+
+const markets = [
+  ["Options", "Primary", "NIFTY, BANK NIFTY, stock options, expiries, strikes, Greeks, OI and strategy workflows."],
+  ["Equity swing", "India + global", "Watchlists, charts, alerts, setup tracking and a cleaner trade journal for longer holds."],
+  ["Crypto", "Next", "Spot and perpetual workflows with 24×7 market context and exchange-specific risk controls."],
+  ["Forex", "Next", "Pairs, sessions, pip-aware planning and broker-specific margin context."]
 ] as const;
 
 export default function HomePage() {
@@ -13,45 +20,112 @@ export default function HomePage() {
     <main id="main-content">
       <section className="home-hero page-frame" aria-labelledby="page-title">
         <div className="hero-copy">
-          <p className="kicker">Broker-connected trading intelligence</p>
-          <h1 id="page-title">Inspect the evidence, risk and execution context behind each opportunity.</h1>
-          <p className="hero-lede">Nivedge connects research, broker execution evidence and stress testing so traders can judge an opportunity before they choose to act through their own broker account.</p>
+          <p className="kicker">Trading workspace for active markets</p>
+          <h1 id="page-title">Options first. Everything else where you expect it.</h1>
+          <p className="hero-lede">
+            NIVEDGE is being built around the way traders actually work:
+            watchlists, option chains, charts, paper trades, positions,
+            alerts, journals and broker connections — without turning the
+            screen into a noisy terminal.
+          </p>
           <div className="hero-actions">
-            <Link className="primary-link" href="/trader">Open trader workspace <span aria-hidden="true">→</span></Link>
-            <Link className="text-link" href="/verification">See the verification model</Link>
-            <Link className="text-link" href="/methodology">Read methodology</Link>
+            <Link className="primary-link" href="/trader">
+              Open workspace <span aria-hidden="true">→</span>
+            </Link>
+            <Link className="text-link" href="/options">Options</Link>
+            <Link className="text-link" href="/brokers">Brokers</Link>
           </div>
-          <p className="hero-guardrail">No custody. No discretionary auto-follow in MVP. Live orders require explicit user confirmation.</p>
+          <p className="hero-guardrail">
+            Paper and live activity are always kept separate. Live orders
+            will require an explicit user confirmation through a supported
+            broker connection.
+          </p>
         </div>
 
-        <aside className="evidence-console" aria-label="Nivedge evidence chain preview">
-          <div className="console-topline"><span>Evidence chain</span><span>Designed trace</span></div>
-          <div className="console-title">One opportunity. Four distinct proof layers.</div>
+        <aside className="evidence-console" aria-label="NIVEDGE workspace overview">
+          <div className="console-topline">
+            <span>Workspace</span>
+            <span>India-first</span>
+          </div>
+          <div className="console-title">
+            Built around the screens traders already know.
+          </div>
           <ol className="console-steps">
-            <li><span className="step-index">A</span><div><strong>Research version</strong><small>Timestamped thesis, risk and disclosures</small></div><span className="state-tag">Source</span></li>
-            <li><span className="step-index">B</span><div><strong>Broker execution</strong><small>Orders, trades and fills reconciled</small></div><span className="state-tag">Evidence</span></li>
-            <li><span className="step-index">C</span><div><strong>Nivedge analytics</strong><small>Versioned calculations and coverage</small></div><span className="state-tag">Computed</span></li>
-            <li><span className="step-index">D</span><div><strong>Regulatory verification</strong><small>Separate external status where applicable</small></div><span className="state-tag">External</span></li>
+            <li>
+              <span className="step-index">A</span>
+              <div>
+                <strong>Option Chain</strong>
+                <small>Expiry, strikes, OI, IV and Greeks when market data is connected</small>
+              </div>
+              <span className="state-tag">Primary</span>
+            </li>
+            <li>
+              <span className="step-index">B</span>
+              <div>
+                <strong>Watchlist & Charts</strong>
+                <small>Keep the instruments you care about close to the chart and setup</small>
+              </div>
+              <span className="state-tag">Core</span>
+            </li>
+            <li>
+              <span className="step-index">C</span>
+              <div>
+                <strong>Paper Trades</strong>
+                <small>Plan and practise without sending a broker order</small>
+              </div>
+              <span className="state-tag">Safe</span>
+            </li>
+            <li>
+              <span className="step-index">D</span>
+              <div>
+                <strong>Broker Connections</strong>
+                <small>Zerodha, Upstox and Dhan are the first connection targets</small>
+              </div>
+              <span className="state-tag">Planned</span>
+            </li>
           </ol>
-          <div className="console-foot">Broker-derived evidence is never presented as regulatory performance verification.</div>
+          <div className="console-foot">
+            NIVEDGE does not show made-up live prices while a real market-data source is not connected.
+          </div>
         </aside>
       </section>
 
       <section className="principles-band">
         <div className="page-frame principles-grid">
-          <article><span className="mini-label">01 / Provenance</span><h2>Broker evidence, not screenshots.</h2><p>Track what actually reached a broker and what actually filled. Missing evidence stays missing rather than being silently inferred.</p></article>
-          <article><span className="mini-label">02 / Reality</span><h2>Stress before follow.</h2><p>See how timing, slippage, costs and sizing change an opportunity before moving from research to paper or live execution.</p></article>
-          <article><span className="mini-label">03 / Control</span><h2>Your broker. Your confirmation.</h2><p>Nivedge is designed as a decision and evidence layer. Trading funds and securities stay with the user&apos;s broker.</p></article>
+          <article>
+            <span className="mini-label">01 / Options first</span>
+            <h2>Made for the Indian trading day.</h2>
+            <p>
+              Expiry, strikes, lots, OI, IV, Greeks, NIFTY, BANK NIFTY and
+              India VIX belong near the trade — not buried behind generic dashboards.
+            </p>
+          </article>
+          <article>
+            <span className="mini-label">02 / One workspace</span>
+            <h2>Fewer page switches.</h2>
+            <p>
+              Search, chart, setup details, paper planning, positions and
+              journal context should stay close enough to scan quickly.
+            </p>
+          </article>
+          <article>
+            <span className="mini-label">03 / Plain language</span>
+            <h2>Trading terms, not product jargon.</h2>
+            <p>
+              Familiar labels such as Watchlist, Option Chain, Positions,
+              Orders, Alerts and Brokers are used wherever traders already know them.
+            </p>
+          </article>
         </div>
       </section>
 
       <section className="section-block page-frame" aria-labelledby="flow-title">
         <div className="section-heading">
-          <p className="kicker">The decision path</p>
-          <h2 id="flow-title">A trade should become more inspectable as it gets closer to execution.</h2>
+          <p className="kicker">How the workspace should feel</p>
+          <h2 id="flow-title">From finding a trade to tracking it, without losing your place.</h2>
         </div>
         <ol className="flow-list">
-          {flow.map(([number, title, description]) => (
+          {workflow.map(([number, title, description]) => (
             <li key={number}>
               <span className="flow-number">{number}</span>
               <h3>{title}</h3>
@@ -61,25 +135,39 @@ export default function HomePage() {
         </ol>
       </section>
 
-      <section className="verification-section page-frame" aria-labelledby="verification-title">
+      <section className="verification-section page-frame" aria-labelledby="markets-title">
         <div className="verification-intro">
-          <p className="kicker">Verification is not one badge</p>
-          <h2 id="verification-title">Every claim needs a provenance layer.</h2>
-          <p>Nivedge separates source evidence, broker reconciliation, platform analytics and external regulatory verification. Each answers a different question.</p>
-          <Link className="text-link" href="/verification">Understand every layer →</Link>
+          <p className="kicker">Markets</p>
+          <h2 id="markets-title">One familiar shell, adapted to each market.</h2>
+          <p>
+            Options come first. Equity swing, crypto and forex will use the
+            same account and workspace patterns without forcing Indian-market
+            assumptions onto every asset class.
+          </p>
+          <Link className="text-link" href="/trader">
+            Enter trader workspace →
+          </Link>
         </div>
-        <div className="layer-stack" role="list" aria-label="Verification layers">
-          <div role="listitem"><span>01</span><strong>Source provenance</strong><small>Where did the underlying record come from?</small></div>
-          <div role="listitem"><span>02</span><strong>Broker reconciled</strong><small>Does eligible order/trade/fill evidence match?</small></div>
-          <div role="listitem"><span>03</span><strong>Nivedge computed</strong><small>Which methodology and evidence set produced the metric?</small></div>
-          <div role="listitem"><span>04</span><strong>Regulatory verification</strong><small>Is a separate permitted external verification present?</small></div>
+        <div className="layer-stack" role="list" aria-label="NIVEDGE market priorities">
+          {markets.map(([name, status, description], index) => (
+            <div role="listitem" key={name}>
+              <span>{String(index + 1).padStart(2, "0")}</span>
+              <strong>{name} · {status}</strong>
+              <small>{description}</small>
+            </div>
+          ))}
         </div>
       </section>
 
       <section className="compliance-strip">
         <div className="page-frame compliance-inner">
-          <p className="kicker">India-first by architecture</p>
-          <p className="compliance-copy">Expert identity, research versioning, disclosure state, performance-claim eligibility and user-confirmed execution are treated as product primitives—not legal text added after the interface is built.</p>
+          <p className="kicker">Built in India, usable anywhere</p>
+          <p className="compliance-copy">
+            Indian traders are the first design priority, while the product
+            keeps symbols, timestamps, account connections and market-specific
+            rules structured so crypto, forex and global equities can fit
+            without making the interface unfamiliar.
+          </p>
         </div>
       </section>
     </main>

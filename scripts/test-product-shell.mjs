@@ -1,0 +1,96 @@
+import { readFileSync } from "node:fs";
+
+function assert(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
+const home = readFileSync("src/app/page.tsx", "utf8");
+const header = readFileSync("src/components/site-header.tsx", "utf8");
+const options = readFileSync("src/app/options/page.tsx", "utf8");
+const brokers = readFileSync("src/app/brokers/page.tsx", "utf8");
+const roadmap = readFileSync(
+  "docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md",
+  "utf8"
+);
+
+assert(
+  home.includes("Options first. Everything else where you expect it.") &&
+    home.includes("watchlists, option chains, charts, paper trades, positions") &&
+    home.includes("Equity swing") &&
+    home.includes("Crypto") &&
+    home.includes("Forex"),
+  "Homepage must clearly express the market priority and familiar trader workflow."
+);
+
+for (const [label, href] of [
+  ["Workspace", "/trader"],
+  ["Options", "/options"],
+  ["Brokers", "/brokers"],
+  ["Experts", "/experts"],
+  ["Learn", "/methodology"]
+]) {
+  assert(
+    header.includes(`["${label}", "${href}"]`),
+    `Primary navigation is missing ${label} -> ${href}`
+  );
+}
+
+assert(
+  options.includes("Option-chain prices are unavailable.") &&
+    options.includes("market-data source") &&
+    options.includes("NIFTY") &&
+    options.includes("BANK NIFTY") &&
+    options.includes("Greeks") &&
+    options.includes("OI"),
+  "Options entry must be India-first and must fail closed without live market data."
+);
+
+assert(
+  brokers.includes("Zerodha") &&
+    brokers.includes("Upstox") &&
+    brokers.includes("Dhan") &&
+    brokers.includes("credential") &&
+    brokers.includes("Live review stays separate"),
+  "Broker entry must show supported priorities and keep connection separate from live execution."
+);
+
+for (const forbidden of [
+  "guaranteed call",
+  "sure-shot",
+  "sure shot",
+  "100% accurate",
+  "instant profit"
+]) {
+  assert(
+    !home.toLowerCase().includes(forbidden) &&
+      !options.toLowerCase().includes(forbidden) &&
+      !brokers.toLowerCase().includes(forbidden),
+    `Product shell contains prohibited hype language: ${forbidden}`
+  );
+}
+
+for (const forbidden of [
+  "submitOrder(",
+  "fetch(",
+  "createClient(",
+  "supabase.",
+  "service_role"
+]) {
+  assert(
+    !options.includes(forbidden) && !brokers.includes(forbidden),
+    `Product shell must not activate broker/database behavior from presentation pages: ${forbidden}`
+  );
+}
+
+assert(
+  roadmap.includes("Stage 3 — Indian Options workspace") &&
+    roadmap.includes("Stage 5 — Broker connections") &&
+    roadmap.includes("Stage 9 — Crypto workspace") &&
+    roadmap.includes("Stage 10 — Forex workspace") &&
+    roadmap.includes("Permanent engineering boundaries"),
+  "Rebuild roadmap must cover the requested staged frontend/backend/product delivery."
+);
+
+console.log(
+  "Product shell tests passed: options-first positioning, familiar navigation, safe broker entry, no fabricated live data and staged rebuild roadmap verified."
+);

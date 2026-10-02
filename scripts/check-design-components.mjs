@@ -74,7 +74,7 @@ assert(opportunitiesPage.includes("capability authorization") && opportunitiesPa
 
 assert(!homePage.includes("Evidence before execution"), "Homepage must not reuse the prohibited cross-project signature phrase.");
 assert(!siteFooter.includes("Evidence before execution"), "Shared site footer must not reuse the prohibited cross-project signature phrase.");
-assert(homePage.includes("Inspect the evidence, risk and execution context behind each opportunity."), "Homepage must retain the current Nivedge-specific descriptive hero statement.");
+assert(homePage.includes("Options first. Everything else where you expect it."), "Homepage must retain the current NIVEDGE options-first descriptive hero statement.");
 
 const combined = [evidenceTag, metric, risk, orderStatus, opportunityHeader, brokerCard, executionTicket, consentGate, registration, coverage, stress, compliance, audit, expertsPage, opportunitiesPage, homePage, siteFooter].join("\n");
 for (const banned of [/guaranteed return/i, /risk[- ]?free/i, /sure[- ]?shot/i, /SEBI verified/i]) {

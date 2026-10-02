@@ -1,23 +1,26 @@
 import Link from "next/link";
 
 const navItems = [
-  ["Trader", "/trader"],
+  ["Workspace", "/trader"],
+  ["Options", "/options"],
+  ["Brokers", "/brokers"],
   ["Experts", "/experts"],
-  ["Opportunities", "/opportunities"],
-  ["Verification", "/verification"],
-  ["Methodology", "/methodology"],
-  ["Security", "/security"]
+  ["Learn", "/methodology"]
 ] as const;
 
 export function SiteHeader() {
   return (
     <header className="site-header">
       <div className="site-header-inner">
-        <Link className="wordmark" href="/" aria-label="Nivedge home">Nivedge</Link>
+        <Link className="wordmark" href="/" aria-label="NIVEDGE home">
+          NIVEDGE
+        </Link>
         <nav className="primary-nav" aria-label="Primary navigation">
-          {navItems.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
+          {navItems.map(([label, href]) => (
+            <Link key={href} href={href}>{label}</Link>
+          ))}
         </nav>
-        <span className="build-mark">India-first · Product preview</span>
+        <span className="build-mark">Paper mode · India-first</span>
       </div>
     </header>
   );
