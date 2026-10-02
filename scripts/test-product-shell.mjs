@@ -6,7 +6,10 @@ function assert(condition, message) {
 
 const home = readFileSync("src/app/page.tsx", "utf8");
 const header = readFileSync("src/components/site-header.tsx", "utf8");
-const options = readFileSync("src/app/options/page.tsx", "utf8");
+const optionsPage = readFileSync("src/app/options/page.tsx", "utf8");
+const optionsWorkspace = readFileSync("src/app/options/options-workspace.tsx", "utf8");
+const optionsReadModel = readFileSync("src/modules/options/option-chain-read-model.ts", "utf8");
+const options = `${optionsPage}\n${optionsWorkspace}\n${optionsReadModel}`;
 const brokers = readFileSync("src/app/brokers/page.tsx", "utf8");
 const roadmap = readFileSync(
   "docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md",
@@ -39,8 +42,8 @@ assert(
   options.includes("Option-chain prices are unavailable.") &&
     options.includes("market-data source") &&
     options.includes("NIFTY") &&
-    options.includes("BANK NIFTY") &&
-    options.includes("Greeks") &&
+    options.includes("BANKNIFTY") &&
+    options.includes("Delta") &&
     options.includes("OI"),
   "Options entry must be India-first and must fail closed without live market data."
 );
