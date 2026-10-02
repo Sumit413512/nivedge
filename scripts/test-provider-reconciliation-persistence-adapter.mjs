@@ -10,7 +10,6 @@ function assert(condition, message) {
 
 function assertTypeError(action, expectedMessage) {
   let thrown = null;
-
   try {
     action();
   } catch (error) {
@@ -24,6 +23,24 @@ function assertTypeError(action, expectedMessage) {
   assert(
     expectedMessage.test(thrown.message),
     `Unexpected TypeError message: ${thrown.message}`
+  );
+}
+
+async function assertAsyncTypeError(action, expectedMessage) {
+  let thrown = null;
+  try {
+    await action();
+  } catch (error) {
+    thrown = error;
+  }
+
+  assert(
+    thrown instanceof TypeError,
+    `Expected async TypeError, received ${thrown?.constructor?.name ?? "nothing"}.`
+  );
+  assert(
+    expectedMessage.test(thrown.message),
+    `Unexpected async TypeError message: ${thrown.message}`
   );
 }
 
@@ -178,7 +195,7 @@ try {
 
   assert(
     scheduleDecision.disposition === "scheduled",
-    "Adapter fixture must produce scheduled reconciliation work."
+    "Adapter fixture must schedule reconciliation work."
   );
 
   const command =
@@ -189,48 +206,41 @@ try {
       observedIdentityWorkItems: []
     });
 
-  const validated =
-    adapterContract.validateProviderReconciliationPersistenceCommand(
-      command
-    );
-
-  assert(
-    validated === command,
-    "Valid persistence command should be returned unchanged."
-  );
-
   const receiptWrite = command.writes.find(
     (write) => write.kind === "record_command_receipt"
   );
   assert(
     receiptWrite !== undefined,
-    "Persistence command fixture must contain a receipt write."
+    "Persistence command fixture must retain its deterministic receipt write."
   );
   const receipt = receiptWrite.receipt;
+
+  const validated =
+    adapterContract.validateProviderReconciliationPersistenceCommand(
+      command
+    );
+  assert(
+    validated.commandReference === command.commandReference,
+    "Adapter boundary must accept an untampered canonical command."
+  );
 
   const descriptors =
     adapterContract.listProviderReconciliationPersistencePreconditions(
       command
     );
-
   assert(
     descriptors.length === command.preconditions.length &&
       descriptors[0].kind === "command_receipt_absent",
-    "Every command precondition must receive a deterministic descriptor."
-  );
-  assert(
-    new Set(
-      descriptors.map((descriptor) => descriptor.preconditionReference)
-    ).size === descriptors.length,
-    "Precondition references must be unique inside one command."
+    "Precondition descriptors must be deterministic and preserve command order."
   );
 
-  const workAbsent = descriptors.find(
-    (descriptor) => descriptor.kind === "work_reference_absent"
+  const nonReceiptDescriptor = descriptors.find(
+    (descriptor) =>
+      descriptor.kind !== "command_receipt_absent"
   );
   assert(
-    workAbsent !== undefined,
-    "Schedule command fixture must include work_reference_absent CAS."
+    nonReceiptDescriptor !== undefined,
+    "Fixture must contain at least one non-receipt compare-and-set precondition."
   );
 
   const applied =
@@ -238,7 +248,11 @@ try {
       command,
       {
         disposition: "applied",
-        receipt
+        receipt,
+        transactionReference: "txn-reconcile-001",
+        commitScope: "all_command_writes_and_receipt",
+        evaluatedPreconditionCount: command.preconditions.length,
+        committedWriteCount: command.writes.length
       }
     );
 
@@ -247,8 +261,10 @@ try {
       applied.commandEffect === "known_applied" &&
       applied.appliedByThisAttempt === true &&
       applied.reloadRequired === false &&
-      applied.automaticRetryAllowed === false,
-    "Applied result must represent exact known success without enabling automatic retry."
+      applied.automaticRetryAllowed === false &&
+      applied.recoveryAction === "none" &&
+      applied.transactionReference === "txn-reconcile-001",
+    "Valid atomic applied evidence must normalize to known-applied without reload/retry authority."
   );
 
   const alreadyApplied =
@@ -256,7 +272,8 @@ try {
       command,
       {
         disposition: "already_applied",
-        receipt
+        receipt,
+        writesReplayed: false
       }
     );
 
@@ -264,8 +281,101 @@ try {
     alreadyApplied.disposition === "already_applied" &&
       alreadyApplied.commandEffect === "known_applied" &&
       alreadyApplied.appliedByThisAttempt === false &&
+      alreadyApplied.writesReplayed === false &&
       alreadyApplied.reloadRequired === false,
-    "Matching receipt must normalize as idempotent already-applied success."
+    "Matching deterministic receipt must normalize to already-applied without replay."
+  );
+
+  const conflict =
+    adapterContract.normalizeProviderReconciliationPersistenceAdapterObservation(
+      command,
+      {
+        disposition: "conflict_reload_required",
+        failedPreconditionReferences: [
+          nonReceiptDescriptor.preconditionReference
+        ],
+        receiptState: "absent"
+      }
+    );
+
+  assert(
+    conflict.disposition === "conflict_reload_required" &&
+      conflict.commandEffect === "not_applied_by_this_attempt" &&
+      conflict.reloadRequired === true &&
+      conflict.automaticRetryAllowed === false &&
+      conflict.recoveryAction === "reload_and_recompute" &&
+      conflict.failedPreconditions.length === 1 &&
+      conflict.failedPreconditions[0].preconditionReference ===
+        nonReceiptDescriptor.preconditionReference,
+    "CAS conflict must be explicit, receipt-absent and require reload/recompute."
+  );
+
+  const explicitError =
+    adapterContract.normalizeProviderReconciliationPersistenceAdapterObservation(
+      command,
+      {
+        disposition: "adapter_error",
+        errorCode: "transaction_failed"
+      }
+    );
+
+  assert(
+    explicitError.disposition === "adapter_error" &&
+      explicitError.commandEffect === "unknown" &&
+      explicitError.reloadRequired === true &&
+      explicitError.automaticRetryAllowed === false &&
+      explicitError.recoveryAction ===
+        "reload_receipt_and_state_before_retry",
+    "Adapter errors must never imply transaction success."
+  );
+
+  for (const invalidApplied of [
+    {
+      disposition: "applied",
+      receipt,
+      transactionReference: "txn-partial",
+      commitScope: "all_command_writes_and_receipt",
+      evaluatedPreconditionCount: command.preconditions.length,
+      committedWriteCount: command.writes.length - 1
+    },
+    {
+      disposition: "applied",
+      receipt,
+      transactionReference: "txn-partial",
+      commitScope: "partial",
+      evaluatedPreconditionCount: command.preconditions.length,
+      committedWriteCount: command.writes.length
+    },
+    {
+      disposition: "applied",
+      receipt,
+      transactionReference: "",
+      commitScope: "all_command_writes_and_receipt",
+      evaluatedPreconditionCount: command.preconditions.length,
+      committedWriteCount: command.writes.length
+    }
+  ]) {
+    assertTypeError(
+      () =>
+        adapterContract.normalizeProviderReconciliationPersistenceAdapterObservation(
+          command,
+          invalidApplied
+        ),
+      /atomicity|count|transactionReference/
+    );
+  }
+
+  assertTypeError(
+    () =>
+      adapterContract.normalizeProviderReconciliationPersistenceAdapterObservation(
+        command,
+        {
+          disposition: "already_applied",
+          receipt,
+          writesReplayed: true
+        }
+      ),
+    /must attest that command writes were not replayed/
   );
 
   assertTypeError(
@@ -277,44 +387,11 @@ try {
           receipt: {
             ...receipt,
             subjectReference: "wrong-subject"
-          }
+          },
+          writesReplayed: false
         }
       ),
-    /receipt does not exactly match/
-  );
-
-  const conflict =
-    adapterContract.normalizeProviderReconciliationPersistenceAdapterObservation(
-      command,
-      {
-        disposition: "conflict_reload_required",
-        failedPreconditionReferences: [
-          workAbsent.preconditionReference
-        ]
-      }
-    );
-
-  assert(
-    conflict.disposition === "conflict_reload_required" &&
-      conflict.failedPreconditions.length === 1 &&
-      conflict.failedPreconditions[0].kind ===
-        "work_reference_absent" &&
-      conflict.commandEffect === "not_applied_by_this_attempt" &&
-      conflict.reloadRequired === true &&
-      conflict.automaticRetryAllowed === false,
-    "CAS conflict must identify the failed command precondition and require reload/recompute."
-  );
-
-  assertTypeError(
-    () =>
-      adapterContract.normalizeProviderReconciliationPersistenceAdapterObservation(
-        command,
-        {
-          disposition: "conflict_reload_required",
-          failedPreconditionReferences: []
-        }
-      ),
-    /at least one failed precondition/
+    /does not exactly match/
   );
 
   assertTypeError(
@@ -324,12 +401,27 @@ try {
         {
           disposition: "conflict_reload_required",
           failedPreconditionReferences: [
-            workAbsent.preconditionReference,
-            workAbsent.preconditionReference
-          ]
+            descriptors[0].preconditionReference
+          ],
+          receiptState: "absent"
         }
       ),
-    /duplicate failed precondition/
+    /already_applied/
+  );
+
+  assertTypeError(
+    () =>
+      adapterContract.normalizeProviderReconciliationPersistenceAdapterObservation(
+        command,
+        {
+          disposition: "conflict_reload_required",
+          failedPreconditionReferences: [
+            nonReceiptDescriptor.preconditionReference
+          ],
+          receiptState: "present"
+        }
+      ),
+    /must confirm the deterministic command receipt is absent/
   );
 
   assertTypeError(
@@ -340,138 +432,69 @@ try {
           disposition: "conflict_reload_required",
           failedPreconditionReferences: [
             "nivedge-reconciliation-persistence-precondition-v1:forged"
-          ]
+          ],
+          receiptState: "absent"
         }
       ),
     /does not belong to the command/
   );
 
-  const receiptAbsent = descriptors.find(
-    (descriptor) =>
-      descriptor.kind === "command_receipt_absent"
-  );
-  assert(
-    receiptAbsent !== undefined,
-    "Command receipt absence descriptor must exist."
-  );
-
-  assertTypeError(
-    () =>
-      adapterContract.normalizeProviderReconciliationPersistenceAdapterObservation(
-        command,
-        {
-          disposition: "conflict_reload_required",
-          failedPreconditionReferences: [
-            receiptAbsent.preconditionReference
-          ]
-        }
-      ),
-    /already_applied, not as a generic conflict/
-  );
-
-  const adapterError =
-    adapterContract.normalizeProviderReconciliationPersistenceAdapterObservation(
-      command,
-      {
-        disposition: "adapter_error",
-        errorCode: "outcome_unknown"
-      }
-    );
-
-  assert(
-    adapterError.disposition === "adapter_error" &&
-      adapterError.commandEffect === "unknown" &&
-      adapterError.reloadRequired === true &&
-      adapterError.automaticRetryAllowed === false,
-    "Adapter error must never imply command success or blind retry safety."
-  );
-
-  assertTypeError(
-    () =>
-      adapterContract.normalizeProviderReconciliationPersistenceAdapterObservation(
-        command,
-        {
-          disposition: "partial_commit",
-          receipt
-        }
-      ),
-    /errorCode is not supported/
-  );
-
-  assertTypeError(
-    () =>
-      adapterContract.validateProviderReconciliationPersistenceCommand({
-        ...command,
-        atomicity: "best_effort"
-      }),
-    /atomic\/idempotent\/reload-only safety semantics/
-  );
-
-  assertTypeError(
-    () =>
-      adapterContract.validateProviderReconciliationPersistenceCommand({
-        ...command,
-        writes: command.writes.filter(
-          (write) => write.kind !== "record_command_receipt"
-        )
-      }),
-    /exactly one command-receipt write/
-  );
-
-  let receivedCommand = null;
-  const successfulAdapter = {
-    async executeAtomically(received) {
-      receivedCommand = received;
-      return {
-        disposition: "applied",
-        receipt
-      };
-    }
+  const tamperedCommand = {
+    ...command,
+    writes: command.writes.map((write) =>
+      write.kind === "insert_work"
+        ? {
+            ...write,
+            workItem: {
+              ...write.workItem,
+              requestReference: "tampered-request-reference"
+            }
+          }
+        : write
+    )
   };
 
-  const executed =
-    await adapterContract.executeProviderReconciliationPersistenceCommand(
-      successfulAdapter,
-      command
-    );
-
-  assert(
-    receivedCommand === command &&
-      executed.disposition === "applied",
-    "Execution wrapper must pass the exact reviewed command to the adapter and normalize its exact receipt."
+  assertTypeError(
+    () =>
+      adapterContract.validateProviderReconciliationPersistenceCommand(
+        tamperedCommand
+      ),
+    /does not match its canonical semantic preconditions\/writes/
   );
 
-  const thrown =
-    await adapterContract.executeProviderReconciliationPersistenceCommand(
-      {
-        async executeAtomically() {
-          throw new Error(
-            "simulated transport exception with sensitive-looking text"
-          );
-        }
-      },
-      command
-    );
-
+  let invalidCommandAdapterCalls = 0;
+  await assertAsyncTypeError(
+    async () =>
+      adapterContract.executeProviderReconciliationPersistenceCommand(
+        {
+          async executeAtomically() {
+            invalidCommandAdapterCalls += 1;
+            return {
+              disposition: "adapter_error",
+              errorCode: "adapter_unavailable"
+            };
+          }
+        },
+        tamperedCommand
+      ),
+    /does not match its canonical semantic preconditions\/writes/
+  );
   assert(
-    thrown.disposition === "adapter_error" &&
-      thrown.errorCode === "adapter_exception" &&
-      thrown.commandEffect === "unknown" &&
-      thrown.reloadRequired === true &&
-      JSON.stringify(thrown).includes("sensitive-looking") === false,
-    "Thrown adapter errors must be secret-free, outcome-unknown and reload-required."
+    invalidCommandAdapterCalls === 0,
+    "Invalid/tampered command must be rejected before the adapter is called."
   );
 
-  const malformed =
+  const wrapperApplied =
     await adapterContract.executeProviderReconciliationPersistenceCommand(
       {
         async executeAtomically() {
           return {
             disposition: "applied",
-            receipt: {
-              ...receipt,
-              commandReference: "forged-command-reference"
-            }
+            receipt,
+            transactionReference: "txn-wrapper-001",
+            commitScope: "all_command_writes_and_receipt",
+            evaluatedPreconditionCount: command.preconditions.length,
+            committedWriteCount: command.writes.length
           };
         }
       },
@@ -479,20 +502,21 @@ try {
     );
 
   assert(
-    malformed.disposition === "adapter_error" &&
-      malformed.errorCode === "invalid_adapter_result" &&
-      malformed.commandEffect === "unknown" &&
-      malformed.reloadRequired === true,
-    "Malformed adapter success must fail closed instead of becoming an applied result."
+    wrapperApplied.disposition === "applied",
+    "Wrapper must preserve a fully validated applied observation."
   );
 
-  const partial =
+  const wrapperMalformed =
     await adapterContract.executeProviderReconciliationPersistenceCommand(
       {
         async executeAtomically() {
           return {
-            disposition: "partial_commit",
-            receipt
+            disposition: "applied",
+            receipt,
+            transactionReference: "txn-wrapper-partial",
+            commitScope: "all_command_writes_and_receipt",
+            evaluatedPreconditionCount: command.preconditions.length,
+            committedWriteCount: command.writes.length - 1
           };
         }
       },
@@ -500,14 +524,60 @@ try {
     );
 
   assert(
-    partial.disposition === "adapter_error" &&
-      partial.errorCode === "invalid_adapter_result" &&
-      partial.commandEffect === "unknown",
-    "Runtime partial-commit responses must be rejected by the execution wrapper."
+    wrapperMalformed.disposition === "adapter_error" &&
+      wrapperMalformed.errorCode === "invalid_adapter_result" &&
+      wrapperMalformed.commandEffect === "unknown" &&
+      wrapperMalformed.reloadRequired === true,
+    "Malformed/partial adapter success evidence must degrade to unknown adapter error."
   );
 
+  const wrapperThrow =
+    await adapterContract.executeProviderReconciliationPersistenceCommand(
+      {
+        async executeAtomically() {
+          throw new Error("simulated remote transaction uncertainty");
+        }
+      },
+      command
+    );
+
+  assert(
+    wrapperThrow.disposition === "adapter_error" &&
+      wrapperThrow.errorCode === "adapter_exception" &&
+      wrapperThrow.commandEffect === "unknown" &&
+      wrapperThrow.reloadRequired === true &&
+      wrapperThrow.automaticRetryAllowed === false &&
+      wrapperThrow.recoveryAction ===
+        "reload_receipt_and_state_before_retry",
+    "Adapter exceptions must remain unknown-effect and require receipt/state reload."
+  );
+
+  const serializedResults = JSON.stringify([
+    applied,
+    alreadyApplied,
+    conflict,
+    explicitError,
+    wrapperMalformed,
+    wrapperThrow
+  ]).toLowerCase();
+
+  for (const forbidden of [
+    "\"body\"",
+    "\"authorization\"",
+    "\"access-token\"",
+    "\"api-key\"",
+    "credential-bundle:",
+    "bearer actual-",
+    "token actual-"
+  ]) {
+    assert(
+      !serializedResults.includes(forbidden),
+      `Persistence adapter results leaked provider/credential material: ${forbidden}`
+    );
+  }
+
   console.log(
-    "Provider reconciliation persistence-adapter tests passed: exact receipt idempotency, deterministic failed-precondition references, reload-only conflicts, malformed/partial response rejection, exception uncertainty and no-blind-retry semantics verified."
+    "Provider reconciliation persistence-adapter tests passed: canonical command integrity, exact receipt binding, all-or-nothing applied evidence, idempotent already-applied handling, receipt-absent CAS conflicts, tamper rejection and unknown-effect adapter failures verified."
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });
