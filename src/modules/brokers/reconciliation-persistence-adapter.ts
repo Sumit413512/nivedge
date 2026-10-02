@@ -1,26 +1,13 @@
 import {
+  validateProviderReconciliationPersistenceCommandIntegrity,
   type ProviderReconciliationPersistenceCommand,
   type ProviderReconciliationPersistenceCommandReceipt,
   type ProviderReconciliationPersistenceOperation,
   type ProviderReconciliationPersistencePrecondition
 } from "./reconciliation-persistence-command";
 import {
-  requireIso8601Timestamp,
   requireNonEmptyText
 } from "../../domain/validation";
-
-const SUPPORTED_OPERATIONS = new Set<ProviderReconciliationPersistenceOperation>([
-  "schedule_work",
-  "record_schedule_decision",
-  "claim_work",
-  "record_claim_decision",
-  "renew_lease",
-  "record_renewal_decision",
-  "release_lease",
-  "record_release_decision",
-  "complete_work",
-  "record_completion_decision"
-]);
 
 export interface ProviderReconciliationPersistencePreconditionDescriptor {
   readonly preconditionReference: string;
@@ -38,14 +25,20 @@ export type ProviderReconciliationPersistenceAdapterObservation =
   | {
       readonly disposition: "applied";
       readonly receipt: ProviderReconciliationPersistenceCommandReceipt;
+      readonly transactionReference: string;
+      readonly commitScope: "all_command_writes_and_receipt";
+      readonly evaluatedPreconditionCount: number;
+      readonly committedWriteCount: number;
     }
   | {
       readonly disposition: "already_applied";
       readonly receipt: ProviderReconciliationPersistenceCommandReceipt;
+      readonly writesReplayed: false;
     }
   | {
       readonly disposition: "conflict_reload_required";
       readonly failedPreconditionReferences: readonly string[];
+      readonly receiptState: "absent";
     }
   | {
       readonly disposition: "adapter_error";
@@ -59,10 +52,15 @@ export type ProviderReconciliationPersistenceExecutionResult =
       readonly operation: ProviderReconciliationPersistenceOperation;
       readonly subjectReference: string;
       readonly receipt: ProviderReconciliationPersistenceCommandReceipt;
+      readonly transactionReference: string;
+      readonly commitScope: "all_command_writes_and_receipt";
+      readonly evaluatedPreconditionCount: number;
+      readonly committedWriteCount: number;
       readonly commandEffect: "known_applied";
       readonly appliedByThisAttempt: true;
       readonly reloadRequired: false;
       readonly automaticRetryAllowed: false;
+      readonly recoveryAction: "none";
     }
   | {
       readonly disposition: "already_applied";
@@ -70,10 +68,12 @@ export type ProviderReconciliationPersistenceExecutionResult =
       readonly operation: ProviderReconciliationPersistenceOperation;
       readonly subjectReference: string;
       readonly receipt: ProviderReconciliationPersistenceCommandReceipt;
+      readonly writesReplayed: false;
       readonly commandEffect: "known_applied";
       readonly appliedByThisAttempt: false;
       readonly reloadRequired: false;
       readonly automaticRetryAllowed: false;
+      readonly recoveryAction: "none";
     }
   | {
       readonly disposition: "conflict_reload_required";
@@ -81,10 +81,12 @@ export type ProviderReconciliationPersistenceExecutionResult =
       readonly operation: ProviderReconciliationPersistenceOperation;
       readonly subjectReference: string;
       readonly failedPreconditions: readonly ProviderReconciliationPersistencePreconditionDescriptor[];
+      readonly receiptState: "absent";
       readonly commandEffect: "not_applied_by_this_attempt";
       readonly appliedByThisAttempt: false;
       readonly reloadRequired: true;
       readonly automaticRetryAllowed: false;
+      readonly recoveryAction: "reload_and_recompute";
     }
   | {
       readonly disposition: "adapter_error";
@@ -99,32 +101,52 @@ export type ProviderReconciliationPersistenceExecutionResult =
       readonly appliedByThisAttempt: false;
       readonly reloadRequired: true;
       readonly automaticRetryAllowed: false;
+      readonly recoveryAction: "reload_receipt_and_state_before_retry";
     };
 
 export interface ProviderReconciliationPersistenceAdapter {
   /**
-   * A concrete adapter must execute one command as exactly one atomic
-   * transaction. It must never expose or perform partial command writes.
+   * Concrete persistence is an explicit trust boundary. Implementations must
+   * execute one command as exactly one atomic transaction and return only
+   * evidence describing that transaction. The caller still validates every
+   * observation at runtime before treating it as success.
    */
   executeAtomically(
     command: ProviderReconciliationPersistenceCommand
-  ): Promise<ProviderReconciliationPersistenceAdapterObservation>;
+  ): Promise<unknown>;
 }
 
-function requireSupportedOperation(
-  value: string
-): ProviderReconciliationPersistenceOperation {
-  if (!SUPPORTED_OPERATIONS.has(value as ProviderReconciliationPersistenceOperation)) {
-    throw new TypeError("Persistence command operation is not supported.");
+function isRecord(
+  value: unknown
+): value is Readonly<Record<string, unknown>> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function requireSafeCount(
+  value: unknown,
+  expected: number,
+  name: string
+): number {
+  if (
+    typeof value !== "number" ||
+    !Number.isSafeInteger(value) ||
+    value < 0 ||
+    value !== expected
+  ) {
+    throw new TypeError(
+      `${name} must exactly equal the command contract count (${expected}).`
+    );
   }
 
-  return value as ProviderReconciliationPersistenceOperation;
+  return value;
 }
 
 function expectedReceipt(
   command: ProviderReconciliationPersistenceCommand
 ): ProviderReconciliationPersistenceCommandReceipt {
-  const receiptWrites = command.writes.filter(
+  const validated =
+    validateProviderReconciliationPersistenceCommandIntegrity(command);
+  const receiptWrites = validated.writes.filter(
     (write) => write.kind === "record_command_receipt"
   );
 
@@ -134,18 +156,30 @@ function expectedReceipt(
     );
   }
 
-  const receipt = receiptWrites[0].receipt;
+  return receiptWrites[0].receipt;
+}
+
+function requireReceiptShape(
+  value: unknown
+): ProviderReconciliationPersistenceCommandReceipt {
+  if (!isRecord(value)) {
+    throw new TypeError(
+      "Persistence adapter receipt must be an object."
+    );
+  }
+
+  const receipt = value as unknown as ProviderReconciliationPersistenceCommandReceipt;
 
   if (
     receipt.receiptVersion !==
       "nivedge-reconciliation-persistence-receipt-v1" ||
-    receipt.commandReference !== command.commandReference ||
-    receipt.operation !== command.operation ||
-    receipt.subjectReference !== command.subjectReference ||
-    receipt.occurredAt !== command.occurredAt
+    typeof receipt.commandReference !== "string" ||
+    typeof receipt.operation !== "string" ||
+    typeof receipt.subjectReference !== "string" ||
+    typeof receipt.occurredAt !== "string"
   ) {
     throw new TypeError(
-      "Persistence command receipt write does not exactly bind the command."
+      "Persistence adapter receipt shape is invalid."
     );
   }
 
@@ -154,8 +188,9 @@ function expectedReceipt(
 
 function requireExactReceipt(
   command: ProviderReconciliationPersistenceCommand,
-  receipt: ProviderReconciliationPersistenceCommandReceipt
+  value: unknown
 ): ProviderReconciliationPersistenceCommandReceipt {
+  const receipt = requireReceiptShape(value);
   const expected = expectedReceipt(command);
 
   if (
@@ -176,70 +211,9 @@ function requireExactReceipt(
 export function validateProviderReconciliationPersistenceCommand(
   command: ProviderReconciliationPersistenceCommand
 ): ProviderReconciliationPersistenceCommand {
-  if (
-    command.commandVersion !==
-      "nivedge-reconciliation-persistence-command-v1"
-  ) {
-    throw new TypeError(
-      "Persistence command version is not supported."
-    );
-  }
-
-  requireNonEmptyText(
-    command.commandReference,
-    "command.commandReference"
+  return validateProviderReconciliationPersistenceCommandIntegrity(
+    command
   );
-  if (
-    !command.commandReference.startsWith(
-      "nivedge-reconciliation-persistence-command-v1:"
-    )
-  ) {
-    throw new TypeError(
-      "Persistence command reference has an unsupported namespace."
-    );
-  }
-
-  requireSupportedOperation(command.operation);
-  requireNonEmptyText(
-    command.subjectReference,
-    "command.subjectReference"
-  );
-  requireIso8601Timestamp(command.occurredAt, "command.occurredAt");
-
-  if (
-    command.atomicity !== "all_or_nothing" ||
-    command.retrySemantics !== "receipt_idempotent" ||
-    command.conflictSemantics !== "reload_and_recompute" ||
-    command.authoritativeExecutionEvidence !== false ||
-    command.automaticResubmissionAllowed !== false
-  ) {
-    throw new TypeError(
-      "Persistence command does not preserve atomic/idempotent/reload-only safety semantics."
-    );
-  }
-
-  if (command.preconditions.length === 0) {
-    throw new TypeError(
-      "Persistence command must retain compare-and-set preconditions."
-    );
-  }
-
-  const receiptPreconditions = command.preconditions.filter(
-    (precondition) => precondition.kind === "command_receipt_absent"
-  );
-
-  if (
-    receiptPreconditions.length !== 1 ||
-    receiptPreconditions[0].commandReference !== command.commandReference
-  ) {
-    throw new TypeError(
-      "Persistence command must contain exactly one matching command-receipt absence precondition."
-    );
-  }
-
-  expectedReceipt(command);
-
-  return command;
 }
 
 export function listProviderReconciliationPersistencePreconditions(
@@ -310,7 +284,7 @@ function requireConflictDescriptors(input: {
 }
 
 function requireAdapterErrorCode(
-  value: string
+  value: unknown
 ): ProviderReconciliationPersistenceAdapterErrorCode {
   if (
     value !== "adapter_unavailable" &&
@@ -326,42 +300,120 @@ function requireAdapterErrorCode(
   return value;
 }
 
+function requireStringArray(
+  value: unknown,
+  name: string
+): readonly string[] {
+  if (!Array.isArray(value)) {
+    throw new TypeError(`${name} must be an array.`);
+  }
+
+  return value.map((entry, index) => {
+    if (typeof entry !== "string") {
+      throw new TypeError(
+        `${name}[${index}] must be a string.`
+      );
+    }
+    return entry;
+  });
+}
+
 export function normalizeProviderReconciliationPersistenceAdapterObservation(
   command: ProviderReconciliationPersistenceCommand,
-  observation: ProviderReconciliationPersistenceAdapterObservation
+  observation: unknown
 ): ProviderReconciliationPersistenceExecutionResult {
   const validated =
     validateProviderReconciliationPersistenceCommand(command);
 
+  if (!isRecord(observation)) {
+    throw new TypeError(
+      "Persistence adapter observation must be an object."
+    );
+  }
+
   if (observation.disposition === "applied") {
+    if (
+      observation.commitScope !==
+        "all_command_writes_and_receipt"
+    ) {
+      throw new TypeError(
+        "Applied persistence result must attest all-command-write atomicity."
+      );
+    }
+
+    const transactionReference = requireNonEmptyText(
+      typeof observation.transactionReference === "string"
+        ? observation.transactionReference
+        : "",
+      "observation.transactionReference"
+    );
+
     return {
       disposition: "applied",
       commandReference: validated.commandReference,
       operation: validated.operation,
       subjectReference: validated.subjectReference,
-      receipt: requireExactReceipt(validated, observation.receipt),
+      receipt: requireExactReceipt(
+        validated,
+        observation.receipt
+      ),
+      transactionReference,
+      commitScope: "all_command_writes_and_receipt",
+      evaluatedPreconditionCount: requireSafeCount(
+        observation.evaluatedPreconditionCount,
+        validated.preconditions.length,
+        "observation.evaluatedPreconditionCount"
+      ),
+      committedWriteCount: requireSafeCount(
+        observation.committedWriteCount,
+        validated.writes.length,
+        "observation.committedWriteCount"
+      ),
       commandEffect: "known_applied",
       appliedByThisAttempt: true,
       reloadRequired: false,
-      automaticRetryAllowed: false
+      automaticRetryAllowed: false,
+      recoveryAction: "none"
     };
   }
 
   if (observation.disposition === "already_applied") {
+    if (observation.writesReplayed !== false) {
+      throw new TypeError(
+        "Already-applied persistence result must attest that command writes were not replayed."
+      );
+    }
+
     return {
       disposition: "already_applied",
       commandReference: validated.commandReference,
       operation: validated.operation,
       subjectReference: validated.subjectReference,
-      receipt: requireExactReceipt(validated, observation.receipt),
+      receipt: requireExactReceipt(
+        validated,
+        observation.receipt
+      ),
+      writesReplayed: false,
       commandEffect: "known_applied",
       appliedByThisAttempt: false,
       reloadRequired: false,
-      automaticRetryAllowed: false
+      automaticRetryAllowed: false,
+      recoveryAction: "none"
     };
   }
 
   if (observation.disposition === "conflict_reload_required") {
+    if (observation.receiptState !== "absent") {
+      throw new TypeError(
+        "Persistence conflict must confirm the deterministic command receipt is absent."
+      );
+    }
+
+    const failedPreconditionReferences = requireStringArray(
+      observation.failedPreconditionReferences,
+      "observation.failedPreconditionReferences"
+    );
+
     return {
       disposition: "conflict_reload_required",
       commandReference: validated.commandReference,
@@ -369,27 +421,38 @@ export function normalizeProviderReconciliationPersistenceAdapterObservation(
       subjectReference: validated.subjectReference,
       failedPreconditions: requireConflictDescriptors({
         command: validated,
-        failedPreconditionReferences:
-          observation.failedPreconditionReferences
+        failedPreconditionReferences
       }),
+      receiptState: "absent",
       commandEffect: "not_applied_by_this_attempt",
       appliedByThisAttempt: false,
       reloadRequired: true,
-      automaticRetryAllowed: false
+      automaticRetryAllowed: false,
+      recoveryAction: "reload_and_recompute"
     };
   }
 
-  return {
-    disposition: "adapter_error",
-    commandReference: validated.commandReference,
-    operation: validated.operation,
-    subjectReference: validated.subjectReference,
-    errorCode: requireAdapterErrorCode(observation.errorCode),
-    commandEffect: "unknown",
-    appliedByThisAttempt: false,
-    reloadRequired: true,
-    automaticRetryAllowed: false
-  };
+  if (observation.disposition === "adapter_error") {
+    return {
+      disposition: "adapter_error",
+      commandReference: validated.commandReference,
+      operation: validated.operation,
+      subjectReference: validated.subjectReference,
+      errorCode: requireAdapterErrorCode(
+        observation.errorCode
+      ),
+      commandEffect: "unknown",
+      appliedByThisAttempt: false,
+      reloadRequired: true,
+      automaticRetryAllowed: false,
+      recoveryAction:
+        "reload_receipt_and_state_before_retry"
+    };
+  }
+
+  throw new TypeError(
+    "Persistence adapter disposition is not supported."
+  );
 }
 
 function adapterFailureResult(
@@ -408,7 +471,9 @@ function adapterFailureResult(
     commandEffect: "unknown",
     appliedByThisAttempt: false,
     reloadRequired: true,
-    automaticRetryAllowed: false
+    automaticRetryAllowed: false,
+    recoveryAction:
+      "reload_receipt_and_state_before_retry"
   };
 }
 
@@ -416,10 +481,10 @@ function adapterFailureResult(
  * Executes one already-reviewed persistence command through a concrete
  * adapter contract.
  *
- * This wrapper never interprets an exception or malformed adapter response as
- * success. Because an exception may occur after a remote commit, adapter
- * exceptions intentionally return commandEffect=unknown and require durable
- * state/receipt reload before any retry.
+ * Exceptions and malformed adapter responses never become success. Because an
+ * exception may occur after a remote commit, adapter failures intentionally
+ * return commandEffect=unknown and require durable receipt/state reload before
+ * any same-command retry or decision recomputation.
  */
 export async function executeProviderReconciliationPersistenceCommand(
   adapter: ProviderReconciliationPersistenceAdapter,
@@ -428,11 +493,14 @@ export async function executeProviderReconciliationPersistenceCommand(
   const validated =
     validateProviderReconciliationPersistenceCommand(command);
 
-  let observation: ProviderReconciliationPersistenceAdapterObservation;
+  let observation: unknown;
   try {
     observation = await adapter.executeAtomically(validated);
   } catch {
-    return adapterFailureResult(validated, "adapter_exception");
+    return adapterFailureResult(
+      validated,
+      "adapter_exception"
+    );
   }
 
   try {
