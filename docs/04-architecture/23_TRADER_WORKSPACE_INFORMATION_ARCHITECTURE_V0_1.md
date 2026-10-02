@@ -117,12 +117,20 @@ The stream intentionally does not synthesize risk/reward, targets, entry or stop
 
 Expert-originated setups remain labelled as such.
 
-The trader workspace retains:
+The controlled trader projection retains public provenance already available from the approved expert record:
 
-- expert identity;
-- organization/source label;
-- regulatory identity metadata in the projection;
+- expert display identity;
+- organization and source label;
+- registered/legal name;
+- registration type, identifier and current status;
+- registration validity timestamps when supplied;
+- last-verification timestamp when supplied;
+- current publication-permission state;
 - publication/version identity.
+
+When a setup is selected, the decision pane exposes this context in a dedicated Expert Provenance section and links to the expert Evidence Passport. Missing timestamps remain unavailable rather than being inferred.
+
+Regulatory identity and publication permission are identity/provenance facts only. The UI must not convert them into a generic “verified expert” or “trusted expert” badge, a performance score, a trade-quality claim, a guarantee or a NIVEDGE endorsement.
 
 An expert idea is not silently relabelled as a NIVEDGE recommendation.
 
