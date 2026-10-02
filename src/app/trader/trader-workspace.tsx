@@ -466,7 +466,7 @@ export function TraderWorkspace({
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="INFY, NSE, expert…"
+            placeholder="INFY, expert, registration ID…"
             type="search"
             autoComplete="off"
           />
@@ -794,22 +794,26 @@ export function TraderWorkspace({
                       )}
                     </dd>
                   </div>
-                  <div>
-                    <dt>Registration valid from</dt>
-                    <dd>
-                      {formatTimestamp(
-                        selected.expert.registrationValidFrom
-                      )}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Registration valid until</dt>
-                    <dd>
-                      {formatTimestamp(
-                        selected.expert.registrationValidUntil
-                      )}
-                    </dd>
-                  </div>
+                  {selected.expert.registrationValidFrom ? (
+                    <div>
+                      <dt>Registration valid from</dt>
+                      <dd>
+                        {formatTimestamp(
+                          selected.expert.registrationValidFrom
+                        )}
+                      </dd>
+                    </div>
+                  ) : null}
+                  {selected.expert.registrationValidUntil ? (
+                    <div>
+                      <dt>Registration valid until</dt>
+                      <dd>
+                        {formatTimestamp(
+                          selected.expert.registrationValidUntil
+                        )}
+                      </dd>
+                    </div>
+                  ) : null}
                   <div className={styles.provenanceSource}>
                     <dt>Source label</dt>
                     <dd>{sourceLabel(selected)}</dd>
