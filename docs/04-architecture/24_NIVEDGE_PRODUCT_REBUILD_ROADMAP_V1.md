@@ -1,0 +1,439 @@
+# NIVEDGE Product Rebuild Roadmap v1.0
+
+Date: 2026-10-02
+Status: Active staged rebuild
+Primary market: India
+Primary user: Indian options trader
+Secondary users: Crypto traders, forex traders, Indian/foreign equity swing traders
+
+## Product direction
+
+NIVEDGE should feel like a serious trading workspace, not an AI demo, a tip feed, a social platform, or a generic analytics dashboard.
+
+The product should use plain trading language. Words such as "AI", "intelligence", "evidence", "proof", "decision" and "confidence" are not product decoration and should appear only where they describe a real capability or state.
+
+The interaction model should feel familiar to users of modern Indian broker terminals:
+- quick symbol search;
+- watchlists;
+- option chain;
+- charts;
+- positions and orders;
+- alerts;
+- strategy/basket workflows;
+- journal/history;
+- broker connections;
+- clean mobile adaptation.
+
+NIVEDGE differentiates itself through transparent setup context, structured paper practice, source/provenance visibility, risk controls and later broker-connected execution—not through unfamiliar vocabulary.
+
+## Audience priority
+
+### 1. Indian options traders
+First-class workflows:
+- NIFTY, BANK NIFTY, FINNIFTY and eligible stock options;
+- expiry switching;
+- ATM centering;
+- strike ladder;
+- CE/PE side-by-side chain;
+- LTP, bid/ask, volume, OI, change in OI, IV and Greeks when approved feeds are available;
+- PCR, Max Pain, ATM IV and India VIX when sourced;
+- strategy/basket planning;
+- open-position markers;
+- risk preview;
+- paper trading;
+- broker connection and explicit live flow.
+
+### 2. Crypto traders
+Later first-class workflows:
+- spot/perpetual distinction;
+- 24x7 session handling;
+- funding rate and open interest where sourced;
+- leverage and liquidation-aware risk views;
+- exchange connection isolation;
+- crypto-specific paper/live labeling.
+
+### 3. Forex traders
+Later first-class workflows:
+- pairs;
+- pip/tick conventions;
+- session context;
+- spread-aware risk;
+- leverage/margin context;
+- provider/broker regional availability.
+
+### 4. Equity swing traders
+Workflows:
+- Indian and later international equities;
+- watchlists;
+- daily/weekly chart context;
+- alerts;
+- setup tracking;
+- event calendar context where sourced;
+- paper plan;
+- trade journal.
+
+## Design language
+
+### Familiarity
+Use market-standard labels where users already know them:
+Watchlist, Option Chain, Chart, Orders, Positions, Funds, Alerts, Basket, Strategy, Journal, Brokers.
+
+Avoid renaming familiar concepts only to sound proprietary.
+
+### Visual tone
+- professional, calm and dense enough for active traders;
+- compact header and persistent working navigation;
+- dark/light compatible;
+- restrained green/red only for market semantics;
+- high-quality numeric alignment;
+- no neon casino styling;
+- no giant empty cards;
+- no excessive gradients, glow or animated decoration;
+- no fake live data.
+
+### Accessibility
+- keyboard reachable actions;
+- visible focus;
+- semantic labels;
+- minimum useful mobile tap size;
+- readable contrast;
+- reduced-motion support;
+- no color-only meaning.
+
+## Staged delivery model
+
+Every implementation stage follows the same engineering cycle:
+
+1. PLAN
+   - define user workflow;
+   - inspect existing contracts;
+   - define explicit non-goals and safety boundaries;
+   - identify backend/data dependencies.
+
+2. BUILD
+   - create or reuse domain/read models;
+   - implement frontend components;
+   - implement backend/service boundary only when required;
+   - keep provider payloads outside presentation components.
+
+3. VERIFY
+   - typecheck;
+   - repository verification suite;
+   - targeted behavior tests;
+   - production build;
+   - deployment checks.
+
+4. VISUAL QA
+   - desktop browser snapshot;
+   - tablet/mobile snapshot;
+   - interaction check;
+   - empty/loading/error/partial-data check;
+   - console/error-overlay check.
+
+5. PREVIEW
+   - GitHub PR;
+   - Cloudflare PR preview;
+   - Vercel preview when connected;
+   - browser QA against deployed preview.
+
+6. RELEASE
+   - merge only after checks pass;
+   - verify main deployment and /healthz;
+   - record checkpoint;
+   - preserve rollback path.
+
+## Stage 1 — Product shell, language and navigation
+
+Goal: make the product immediately understandable to traders.
+
+Deliver:
+- trader-friendly homepage;
+- audience positioning: Options first, then Stocks, Crypto, Forex;
+- simplified navigation;
+- consistent product terminology;
+- compact market-style visual system;
+- remove overuse of abstract AI-style terms;
+- retain explicit safety labels only where materially required;
+- responsive shell.
+
+Backend change: none.
+Broker activation: none.
+
+Exit criteria:
+- build and tests pass;
+- homepage/trader load on preview;
+- no broken nav;
+- mobile has no horizontal page overflow.
+
+## Stage 2 — Core trader workspace
+
+Goal: make /trader the daily working surface.
+
+Deliver:
+- top market strip;
+- symbol/contract search;
+- segment switcher;
+- watchlist;
+- setup/opportunity list;
+- selected instrument panel;
+- chart region contract;
+- quick actions;
+- paper plan;
+- journal/timeline;
+- structured unavailable/stale/error states.
+
+Language:
+- use "Setup", "Why it is showing", "Risks", "Paper trade", "Source";
+- reserve "evidence" for actual source/evidence details, not every heading.
+
+Backend:
+- controlled trader read model;
+- no direct provider payload rendering.
+
+## Stage 3 — Indian Options workspace
+
+Goal: first-class Indian derivatives workflow.
+
+Deliver:
+- option-chain route/component;
+- underlying and expiry selector;
+- ATM centering;
+- strike ladder;
+- calls/puts columns;
+- chain settings;
+- Greeks toggle;
+- OI/volume/IV columns;
+- position marker contract;
+- basket/strategy draft;
+- option-specific paper planner;
+- market metric footer.
+
+Data rule:
+- if approved market feed is absent, show unavailable state;
+- do not generate sample live prices on production paths.
+
+Backend:
+- provider-neutral option-chain domain;
+- normalized quote/derivatives contracts;
+- caching/freshness model;
+- market-session timestamps in IST.
+
+## Stage 4 — Paper trading engine
+
+Goal: turn paper planning into auditable simulation.
+
+Deliver:
+- durable paper accounts;
+- simulated orders;
+- pending/open/closed paper positions;
+- fill methodology and version;
+- charges/slippage policy;
+- realized/unrealized simulated P&L;
+- exit reasons;
+- original setup snapshot;
+- journal linkage.
+
+Backend:
+- dedicated paper execution service;
+- persistence schema with RLS;
+- market-data provenance requirement;
+- deterministic simulation rules.
+
+Safety:
+- every screen says PAPER where confusion is possible;
+- never reuse broker/live order records as simulated orders.
+
+## Stage 5 — Broker connections
+
+Goal: let users connect supported Indian brokers safely.
+
+Priority:
+1. Zerodha
+2. Upstox
+3. Dhan
+4. additional brokers only after capability review.
+
+Deliver:
+- Brokers page;
+- provider cards;
+- connection status;
+- permissions/capabilities;
+- last successful sync;
+- reconnect/disconnect;
+- account selector when provider supports it;
+- connection-specific error recovery;
+- clear "paper only" fallback when live capability is unavailable.
+
+Backend:
+- OAuth/token exchange handled server-side;
+- encrypted secret storage;
+- capability-scoped connection records;
+- sync health;
+- token refresh/re-auth contracts;
+- no secrets in browser or logs.
+
+Live execution remains separate from connection.
+
+## Stage 6 — Live execution review flow
+
+Goal: explicit user-controlled execution only after all safety gates pass.
+
+Deliver:
+- order ticket;
+- quantity/lot validation;
+- price/order type;
+- margin preview where available;
+- risk acknowledgement;
+- final review screen;
+- fresh AAL2/TOTP requirement where policy requires;
+- provider acknowledgement state;
+- reconciliation state;
+- fills shown only from authoritative broker evidence.
+
+Non-goals:
+- no silent auto-follow;
+- no blind retry after ambiguous submission;
+- no presentation-layer broker calls.
+
+## Stage 7 — Strategy and basket workspace
+
+Goal: support multi-leg option workflows.
+
+Deliver:
+- leg builder;
+- common strategy templates as convenience only;
+- net premium/debit/credit;
+- max-risk/max-reward only when derivable from complete inputs;
+- payoff visualization;
+- Greeks aggregation where sourced;
+- basket paper execution;
+- later broker basket mapping per provider capability.
+
+## Stage 8 — Alerts and watchlists
+
+Goal: reduce manual monitoring.
+
+Deliver:
+- durable watchlists;
+- price alerts;
+- setup-state alerts;
+- expiry reminders;
+- paper stop/target alerts;
+- broker connection attention alerts;
+- notification preferences.
+
+Backend:
+- durable alert definitions;
+- scheduler/event ingestion;
+- deduplication;
+- delivery audit;
+- rate limits.
+
+## Stage 9 — Crypto workspace
+
+Goal: adapt the core shell without forcing Indian-market assumptions onto crypto.
+
+Deliver:
+- spot/perpetual selector;
+- 24x7 market status;
+- funding/OI where sourced;
+- leverage and liquidation context;
+- crypto watchlists;
+- exchange connections;
+- paper/live isolation.
+
+## Stage 10 — Forex workspace
+
+Goal: pair-centric workflow.
+
+Deliver:
+- currency-pair search;
+- session panel;
+- pip/tick formatting;
+- spread-aware planning;
+- economic-event context when sourced;
+- broker/provider availability controls.
+
+## Stage 11 — Equity swing workspace
+
+Goal: slower-timeframe investing/trading workflow.
+
+Deliver:
+- Indian and supported foreign equities;
+- daily/weekly workspace;
+- alerts;
+- corporate/event context where licensed;
+- position journal;
+- setup aging;
+- longer-horizon risk tracking.
+
+## Stage 12 — Accounts, preferences and onboarding
+
+Deliver:
+- user onboarding by trading style;
+- preferred segments;
+- default lot/quantity preferences without auto-ordering;
+- theme;
+- timezone/display preferences;
+- risk defaults;
+- notification settings;
+- account security;
+- connected brokers/exchanges.
+
+## Stage 13 — Backend hardening and data platform
+
+Deliver:
+- dedicated NIVEDGE Supabase environment;
+- applied migration set only after rehearsal;
+- strict RLS;
+- server-only secrets;
+- audit events;
+- market-data ingestion boundaries;
+- caches;
+- rate limiting;
+- observability;
+- disaster recovery;
+- provider degradation behavior.
+
+## Stage 14 — Performance and mobile trading quality
+
+Deliver:
+- keyboard shortcuts for desktop;
+- large-list virtualization where needed;
+- fast symbol search;
+- cached read models;
+- mobile bottom-action treatment where useful;
+- low-bandwidth states;
+- Web Vitals budget;
+- reduced JavaScript where possible.
+
+## Stage 15 — Release readiness
+
+Check:
+- auth and authorization;
+- RLS/security advisors;
+- broker credential handling;
+- live-order confirmation;
+- reconciliation;
+- paper/live labeling;
+- data freshness;
+- legal/compliance copy supplied by qualified counsel where required;
+- accessibility;
+- responsive QA;
+- load/performance;
+- observability;
+- incident rollback;
+- privacy/data retention;
+- user support flows.
+
+## Permanent engineering boundaries
+
+- NIVEDGE and PlaceAI remain isolated.
+- No production route may fabricate live-looking prices, positions, fills, expert records or regulatory states.
+- Presentation components must not call broker/provider APIs directly.
+- Paper and live trading records remain distinct.
+- Broker connection does not imply order permission.
+- Order acknowledgement does not imply fill.
+- Ambiguous live submission requires reconciliation before any retry.
+- Destructive database migration is not part of UI delivery.
+- New provider integrations require explicit capability review and current documentation verification.
