@@ -48,6 +48,7 @@ jobs:
       - run: npm run test:provider-reconciliation-persistence-adapter
       - run: npm run test:trader-workspace
       - run: npm run test:product-shell
+      - run: npm run test:options-workspace
       - run: npm run check:documentation-set
       - run: npm run check:auth-foundation
       - run: npm run test:step-up-policy
