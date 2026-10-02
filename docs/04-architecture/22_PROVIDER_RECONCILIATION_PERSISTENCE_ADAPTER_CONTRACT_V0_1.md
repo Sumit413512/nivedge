@@ -20,14 +20,15 @@ A concrete adapter receives exactly one validated:
 The command must retain:
 
 - version `nivedge-reconciliation-persistence-command-v1`;
-- deterministic command reference;
+- deterministic command reference that is recomputed from the canonical semantic preconditions/writes;
 - supported operation;
 - timezone-aware occurrence time;
 - `atomicity: all_or_nothing`;
 - `retrySemantics: receipt_idempotent`;
 - `conflictSemantics: reload_and_recompute`;
-- exactly one matching command-receipt absence precondition;
-- exactly one matching command-receipt write;
+- exactly one matching command-receipt absence precondition, in the first precondition position;
+- exactly one matching command-receipt write, in the final write position;
+- only supported persistence precondition/write kinds;
 - `authoritativeExecutionEvidence: false`;
 - `automaticResubmissionAllowed: false`.
 
@@ -41,17 +42,17 @@ A concrete adapter may return only four logical observations.
 
 The complete command transaction committed successfully.
 
-The adapter must return the exact deterministic command receipt produced by the command.
+The adapter must return:
 
-The boundary validates:
+- the exact deterministic command receipt produced by the command;
+- a non-empty transaction reference;
+- `commitScope: all_command_writes_and_receipt`;
+- an evaluated-precondition count exactly equal to the command precondition count;
+- a committed-write count exactly equal to the full command write count, including the receipt write.
 
-- receipt version;
-- command reference;
-- operation;
-- subject reference;
-- occurrence time.
+The boundary validates the receipt version, command reference, operation, subject reference and occurrence time.
 
-A mismatched receipt is not success.
+A mismatched receipt, partial write count, partial scope or missing transaction reference is not success. It becomes an invalid adapter result with unknown command effect.
 
 ### already_applied
 
@@ -61,13 +62,15 @@ This is idempotent success.
 
 The command effect is known to be applied, but not by the current invocation.
 
-The adapter must not repeat the write set.
+The adapter must return `writesReplayed: false` and must not repeat the write set.
+
+Any already-applied observation that reports or implies write replay is invalid.
 
 ### conflict_reload_required
 
 The transaction was not applied by this attempt because one or more ordinary command preconditions no longer match durable state.
 
-The adapter must return one or more deterministic failed-precondition references.
+The adapter must return one or more deterministic failed-precondition references and explicitly confirm `receiptState: absent`.
 
 Every failed reference must:
 
@@ -76,7 +79,7 @@ Every failed reference must:
 - correspond to an actual command precondition;
 - not be the command-receipt absence precondition.
 
-A matching command receipt is resolved as `already_applied`, never as a generic conflict.
+A matching command receipt is resolved as `already_applied`, never as a generic conflict. The receipt-absence precondition therefore cannot appear inside a normalized conflict failure set.
 
 Conflict result semantics are:
 
@@ -142,13 +145,33 @@ Examples include:
 
 A malformed success can never advance caller state.
 
+## Canonical command-integrity verification
+
+Before a concrete adapter is invoked, Nivedge revalidates the persistence command itself.
+
+The validator reconstructs the deterministic command reference from the canonical semantic preconditions and semantic writes, excluding only the generated receipt-absence precondition and generated receipt write.
+
+It also requires:
+
+- the supported command namespace/version;
+- supported operation;
+- strict atomic/idempotent/reload-only safety flags;
+- supported precondition/write kinds;
+- receipt-absence precondition first;
+- receipt write last;
+- exact receipt binding to command reference, operation, subject and occurrence time.
+
+If any semantic write/precondition is changed while retaining the old command reference, validation fails before `executeAtomically(...)` is called.
+
+This prevents the adapter boundary from accepting a command whose deterministic identity no longer represents its actual transaction semantics.
+
 ## Partial commit semantics are forbidden
 
 The adapter contract has no `partial` or `partially_applied` success type.
 
 A concrete implementation must execute the persistence command as one atomic transaction.
 
-If a future adapter returns any partial-commit representation, the wrapper rejects it as an invalid adapter result.
+If a future adapter returns any partial-commit representation, mismatched committed-write count or incomplete atomic scope, the wrapper rejects it as an invalid adapter result.
 
 The persistence layer must never expose a state such as:
 
@@ -175,7 +198,9 @@ A future implementation conforms to:
 
 `executeAtomically(command)`
 
-It returns a persistence adapter observation.
+The adapter is treated as an external trust boundary: its raw return value is runtime-validated rather than trusted only through TypeScript types.
+
+It returns a persistence adapter observation only after the wrapper validates the raw shape and evidence.
 
 The reviewed wrapper:
 
@@ -209,11 +234,13 @@ Do not replay the stale command automatically.
 
 ### adapter_error
 
-Reload durable state/receipt first.
+Reload deterministic command receipt and durable state first.
+
+The normalized recovery action is `reload_receipt_and_state_before_retry`.
 
 Do not assume whether the command committed.
 
-Do not blindly retry.
+Do not blindly retry or recompute from cached state.
 
 ## Security boundary
 
