@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 const navItems = [
+  ["Trader", "/trader"],
   ["Experts", "/experts"],
   ["Opportunities", "/opportunities"],
   ["Verification", "/verification"],
