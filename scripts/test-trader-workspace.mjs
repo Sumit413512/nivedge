@@ -156,13 +156,15 @@ assert(
 assert(
   workspace.includes("positiveIntegerFromInput") &&
     workspace.includes("paperPlanValidationIssue") &&
+    workspace.includes("hasPaperPlanInput") &&
+    workspace.includes("styles.paperValidation") &&
     workspace.includes(
       "For a long paper plan, stop/invalidation must be below"
     ) &&
     workspace.includes(
       "For a short paper plan, stop/invalidation must be above"
     ),
-  "Paper draft validation must require whole-number quantity and direction-consistent stop semantics."
+  "Paper draft validation must require whole-number quantity, direction-consistent stop semantics and visible validation feedback."
 );
 
 assert(
