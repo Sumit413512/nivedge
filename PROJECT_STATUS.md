@@ -1,7 +1,7 @@
 # Nivedge Project Status
 
-Version: 1.0.27 — Gate 4 Cloudflare preview-cleanup reliability checkpoint
-Date: 2026-10-01
+Version: 1.0.28 — Gate 4 reconciliation persistence-adapter contract checkpoint
+Date: 2026-10-02
 
 ## Gates
 - Gate 0 Discovery: PASS.
@@ -55,6 +55,7 @@ Date: 2026-10-01
 - Reconciliation work now has a pure scheduler/audit contract: stable non-callback request references and exact callback payload fingerprints are idempotent; all scheduled/running work for the same durable reconciliation identity coalesces; policy-controlled recent-completion coalescing applies only to server/manual/periodic requests while a new callback fingerprint may wake fresh authoritative reconciliation; request/schedule/start/completion timestamps are explicit and monotonic; lifecycle decisions emit deterministic audit envelopes that exclude raw provider bodies, credential-bundle references and secret-bearing headers. No timer, queue service, database write or provider HTTP execution is enabled by this layer.
 - Reconciliation work concurrency now has a pure claim/lease/fencing contract: first claim starts work at fencing generation 1, active leases are half-open and block competing workers, expiry or cooperative release permits only the next generation to reclaim, renewals issue fresh lease evidence without changing the generation, and stale/expired lease holders are rejected before provider observations can reach domain completion. Lease policy, chronology and secret-free lease audit evidence are validated fail-closed. A future persistence layer must atomically compare-and-set work reference + latest generation + active lease reference; this checkpoint still performs no database, queue, timer or provider HTTP side effects.
 - Reconciliation persistence now has a pure atomic command contract: schedule/claim/renew/release/completion decisions are converted into deterministic all-or-nothing commands with canonical execution/work/lease/work-set snapshot preconditions, unique audit predicates and deterministic command receipts. Concurrent schedulers/workers may calculate candidates from the same old snapshot, but only one future compare-and-set transaction may commit; stale commands require reload/recompute, while an existing matching receipt is an idempotent already-applied result. Completion binds old execution + running work + current fenced lease and atomically writes resulting execution state, completed work, cleared lease ownership, both audits and the receipt. Initial lease claims now preserve the scheduler work-start audit so lifecycle and lease ownership evidence cannot split across transactions. No persistence adapter, SQL/RPC, database mutation, queue runtime, provider HTTP or automatic resubmission is enabled by this layer.
+- Reconciliation persistence now also has a provider-neutral adapter execution contract: canonical command integrity is revalidated before any adapter call; `applied` requires exact receipt binding plus full-precondition/full-write transaction attestation, `already_applied` requires the exact deterministic receipt with `writesReplayed: false`, and CAS conflicts require receipt absence plus exact command-owned failed-precondition references before forcing reload/recompute. Adapter exceptions and malformed/partial success evidence normalize to unknown-effect errors that require receipt/state reload before retry. The adapter trust boundary accepts runtime `unknown` results and validates them fail-closed; no concrete database adapter, SQL/RPC or persistence activation is enabled.
 - Cloudflare Workers deployment is verified for development: PR previews build through Next.js 16.3.6 + Webpack + OpenNext 1.20.6, and the stable `nivedge` workers.dev development target is deployed from `main`, script-route enabled, API-resolved and exact-JSON health-probed.
 - Cloudflare PR preview setup now preserves the already-deployed stable `nivedge` workers.dev script route while enabling Preview URLs; CI rejects preview workflow logic that disables the stable route or mutates the beta Worker subdomain endpoint instead of using the documented Worker script subdomain API.
 - Cloudflare PR-preview cleanup now uses Wrangler 4.142.0's supported non-interactive `--skip-confirmation` flag instead of the unsupported `--force`; CI explicitly requires the supported flag and rejects `--force`, and a real merged-PR close event successfully deleted the preview without disturbing the stable development Worker.
@@ -63,14 +64,15 @@ Date: 2026-10-01
 - Production runtime smoke verifies the complete approved header baseline, including `Permissions-Policy`, HSTS and suppression of `X-Powered-By`.
 
 ## Latest verified implementation checkpoint
-- Commit `094afe1fefd39ee790cc667549198418f932946c` — fixed Cloudflare PR-preview cleanup for pinned Wrangler 4.142.0 by replacing unsupported `--force` with `--skip-confirmation` and adding CI guards that require the supported non-interactive flag.
-- PR #85 CI #275: PASS across the complete Nivedge verification chain, including the atomic reconciliation persistence-command suite, project isolation, TypeScript, production build and runtime smoke.
-- PR #85 Cloudflare Preview #119: PASS for Worker build, preview publication and `/healthz` probe at `https://pr-85-nivedge.jagtapsumit192005.workers.dev`.
-- PR #85 close-event Cloudflare Preview #120 cleanup: PASS; the merged PR preview was deleted successfully using the corrected Wrangler cleanup command.
-- Main CI #276: PASS on the merged cleanup fix.
-- Cloudflare Development #29: PASS for the merged commit, stable Worker deployment, workers.dev route enablement and development `/healthz` probe.
-- The cleanup fix changes deployment hygiene only: no application domain behavior, broker execution logic, Supabase/database state, live-order activation, automatic retry/resubmission or PlaceAI code/data was changed.
-- Preceding checkpoint: atomic reconciliation persistence-command contract `68e24545fb20e4bcc3a6644aa1f5eeabedfe3082`.
+- Commit `9e0a74232aa0bc77970eb3fb8beadc205a4d7a53` — merged the provider-neutral reconciliation persistence-adapter execution contract, including canonical command-integrity validation, runtime-unknown adapter-result validation, exact deterministic receipt binding, all-write/precondition applied attestations, idempotent already-applied handling, receipt-absent CAS conflict evidence and unknown-effect adapter-failure recovery semantics.
+- PR #87 CI #279: PASS across the new persistence-adapter behavior suite plus the complete existing Nivedge verification chain, project isolation, TypeScript, production build and runtime smoke.
+- PR #87 Cloudflare Preview #123: PASS for pinned tooling, Worker build, preview publication and `/healthz` probe at `https://pr-87-nivedge.jagtapsumit192005.workers.dev`.
+- PR #87 close-event Cloudflare Preview #124 cleanup: PASS.
+- Main CI #280: PASS for the merged persistence-adapter checkpoint, including the new adapter suite, TypeScript, production build and runtime smoke.
+- Cloudflare Development #31: PASS for the merged commit, stable Worker deployment, workers.dev route enablement and development `/healthz` probe.
+- Adapter results never authorize blind retry: conflict requires reload/recompute, while adapter exceptions/malformed results remain command-effect unknown and require durable receipt/state reload before any retry.
+- The checkpoint remains persistence-provider-neutral and non-activated: no concrete Supabase/database adapter, SQL/RPC, migration, queue/cron/background worker, provider HTTP client, broker secret material, live-order activation, automatic retry/resubmission or PlaceAI change was enabled.
+- Preceding checkpoint: v1.0.27 Cloudflare preview-cleanup reliability `f9da235a4ead81e89bbbca641675fa7689863845`.
 
 ## Database state and isolation boundary
 The Supabase project ref previously recorded for Nivedge, `cnpsvfpcxbrygynihlxs`, is no longer a clean Nivedge baseline. A live re-audit on 2026-09-26 found PlaceAI schema/data/migration artifacts in that project.
