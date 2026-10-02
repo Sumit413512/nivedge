@@ -1,0 +1,139 @@
+import { readFileSync } from "node:fs";
+
+function assert(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
+const workspace = readFileSync(
+  "src/app/trader/trader-workspace.tsx",
+  "utf8"
+);
+const page = readFileSync(
+  "src/app/trader/page.tsx",
+  "utf8"
+);
+const projection = readFileSync(
+  "src/modules/trader/workspace-read-model.ts",
+  "utf8"
+);
+const header = readFileSync(
+  "src/components/site-header.tsx",
+  "utf8"
+);
+const errorRoute = readFileSync(
+  "src/app/trader/error.tsx",
+  "utf8"
+);
+
+assert(
+  header.includes('["Trader", "/trader"]'),
+  "Primary navigation must expose the trader workspace."
+);
+
+assert(
+  page.includes("readTraderWorkspaceOpportunities"),
+  "Trader route must use the controlled trader read projection."
+);
+
+assert(
+  projection.includes("createPublicMarketplaceReadModel"),
+  "Trader projection must reuse the controlled public marketplace read model."
+);
+
+assert(
+  projection.includes("never fabricates price") ||
+    projection.includes("never fabricates price,"),
+  "Trader projection must document the no-fabricated-market-data boundary."
+);
+
+assert(
+  workspace.includes(
+    "PAPER / SIMULATED — NO BROKER EXECUTION"
+  ),
+  "Trader paper workflow must retain the exact simulation-only label."
+);
+
+assert(
+  workspace.includes("This form prepares only a simulated") &&
+    workspace.includes("does not call a broker"),
+  "Paper-plan form must explicitly state that it cannot call a broker."
+);
+
+assert(
+  workspace.includes("Evidence before action.") &&
+    workspace.includes("Why this setup?") &&
+    workspace.includes("What would invalidate this?") &&
+    workspace.includes("Trader evidence timeline"),
+  "Trader workspace must retain the evidence-first decision hierarchy."
+);
+
+assert(
+  workspace.includes("No published setups match this view.") &&
+    workspace.includes("No evidence passport is available.") &&
+    workspace.includes("Market feed not connected"),
+  "Trader workspace must retain deliberate empty/insufficient/unavailable states."
+);
+
+assert(
+  !workspace.includes("Request failed") &&
+    !errorRoute.includes("Request failed"),
+  "Trader UX must not expose raw Request failed messaging."
+);
+
+for (const forbidden of [
+  "Supabase health",
+  "worker lease",
+  "internal queue",
+  "webhook",
+  "provider HTTP diagnostics",
+  "database migration",
+  "reconciliation internals"
+]) {
+  assert(
+    !workspace.toLowerCase().includes(forbidden.toLowerCase()) &&
+      !errorRoute.toLowerCase().includes(forbidden.toLowerCase()),
+    `Trader UI leaked admin/operations terminology: ${forbidden}`
+  );
+}
+
+for (const forbidden of [
+  "guaranteed call",
+  "winning call",
+  "sure-shot",
+  "sure shot"
+]) {
+  assert(
+    !workspace.toLowerCase().includes(forbidden),
+    `Trader UI contains prohibited hype language: ${forbidden}`
+  );
+}
+
+for (const forbidden of [
+  "submitOrder(",
+  "executeAtomically(",
+  "fetch(",
+  "createClient(",
+  "supabase."
+]) {
+  assert(
+    !workspace.includes(forbidden) &&
+      !page.includes(forbidden),
+    `Trader presentation layer must not activate provider/persistence behavior: ${forbidden}`
+  );
+}
+
+assert(
+  workspace.includes('value: "Unavailable"') &&
+    workspace.includes("No trader market feed is active"),
+  "Disconnected market context must fail closed instead of displaying fabricated index values."
+);
+
+assert(
+  workspace.includes("session-only") ||
+    workspace.includes("session only"),
+  "Non-persistent watchlist/paper state must be labelled as session-local."
+);
+
+console.log(
+  "Trader workspace tests passed: evidence-first hierarchy, simulation-only paper controls, controlled read model reuse, fail-closed market data, trader/admin boundary and deliberate reliability states verified."
+);
