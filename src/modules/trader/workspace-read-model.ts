@@ -37,7 +37,7 @@ export interface TraderWorkspaceOpportunityProjection {
     readonly displayName: string;
     readonly organizationName: string;
     readonly registrationType: PublicExpertSummary["regulatoryIdentity"]["registrationType"];
-    readonly registrationNumberMasked?: string;
+    readonly registrationNumber: string;
     readonly registrationStatus: PublicExpertSummary["regulatoryIdentity"]["status"];
     readonly sourceLabel?: string;
   };
