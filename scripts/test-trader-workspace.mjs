@@ -239,11 +239,11 @@ assert(
 );
 
 assert(
-  workspace.includes("Session paper draft prepared") &&
+  workspace.includes("Paper plan saved") &&
     workspace.includes(
       "No market price, simulated fill, broker order or position"
     ),
-  "Trader timeline must distinguish session paper planning from execution."
+  "Trader timeline must distinguish saved paper planning from broker or simulated execution."
 );
 
 assert(
