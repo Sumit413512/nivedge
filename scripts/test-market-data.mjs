@@ -86,6 +86,7 @@ try {
     createMarketDataFreshnessPolicy,
     evaluateMarketQuoteFreshness,
     requireFreshMarketQuote,
+    validateFreshMarketQuotePermit,
     MarketDataFreshnessError,
     validateMarketQuoteObservation
   } = require(join(tempDir, "domain", "market-data.js"));
@@ -263,6 +264,41 @@ try {
     "Provider reader must make exactly one quote request."
   );
 
+  const revalidatedPermit = validateFreshMarketQuotePermit(
+    freshRead.permit,
+    policy
+  );
+  assert(
+    revalidatedPermit.ageMs === freshRead.permit.ageMs &&
+      revalidatedPermit.policyReference ===
+        freshRead.permit.policyReference,
+    "Fresh quote permit must revalidate against its exact freshness policy."
+  );
+
+  for (const tamperedPermit of [
+    {
+      ...freshRead.permit,
+      ageMs: freshRead.permit.ageMs + 1
+    },
+    {
+      ...freshRead.permit,
+      policyReference: "different-policy"
+    },
+    {
+      ...freshRead.permit,
+      maxAgeMs: freshRead.permit.maxAgeMs + 1
+    },
+    {
+      ...freshRead.permit,
+      maxFutureSkewMs: freshRead.permit.maxFutureSkewMs + 1
+    }
+  ]) {
+    assertTypeError(
+      () => validateFreshMarketQuotePermit(tamperedPermit, policy),
+      /does not match the required freshness policy/
+    );
+  }
+
   const unavailable = await readFreshMarketQuote(
     { async readQuote() { return null; } },
     instrument,
@@ -335,7 +371,7 @@ try {
   }
 
   console.log(
-    "Market data tests passed: quote validation, exact freshness cutoffs, future-skew handling, typed stale errors, provider identity binding, unavailable state and single-read behavior verified."
+    "Market data tests passed: quote validation, exact freshness cutoffs, future-skew handling, typed stale errors, policy-bound permit revalidation, provider identity binding, unavailable state and single-read behavior verified."
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });

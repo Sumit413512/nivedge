@@ -282,3 +282,35 @@ export function requireFreshMarketQuote(
     maxFutureSkewMs: evaluation.policy.maxFutureSkewMs
   };
 }
+
+
+/**
+ * Revalidates a previously-created freshness permit against the exact policy
+ * the current caller requires. This prevents a structurally valid but
+ * policy-tampered permit from being reused for a stricter decision boundary.
+ */
+export function validateFreshMarketQuotePermit(
+  permitInput: FreshMarketQuotePermit,
+  requiredPolicyInput: MarketDataFreshnessPolicy
+): FreshMarketQuotePermit {
+  const requiredPolicy =
+    createMarketDataFreshnessPolicy(requiredPolicyInput);
+  const expected = requireFreshMarketQuote(
+    permitInput.quote,
+    permitInput.evaluatedAt,
+    requiredPolicy
+  );
+
+  if (
+    permitInput.policyReference !== expected.policyReference ||
+    permitInput.maxAgeMs !== expected.maxAgeMs ||
+    permitInput.maxFutureSkewMs !== expected.maxFutureSkewMs ||
+    permitInput.ageMs !== expected.ageMs
+  ) {
+    throw new TypeError(
+      "Fresh market quote permit does not match the required freshness policy."
+    );
+  }
+
+  return expected;
+}

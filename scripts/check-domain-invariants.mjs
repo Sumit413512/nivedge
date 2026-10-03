@@ -28,6 +28,7 @@ const paperTradingAggregate = read("src/modules/paper-trading/aggregate.ts");
 const paperTradingInMemoryRepository = read("src/modules/paper-trading/in-memory-repository.ts");
 const paperTradingService = read("src/modules/paper-trading/service.ts");
 const paperTradingCommands = read("src/modules/paper-trading/commands.ts");
+const paperFillDecision = read("src/modules/paper-trading/fill-decision.ts");
 const marketData = read("src/domain/market-data.ts");
 const marketDataProvider = read("src/modules/market-data/provider.ts");
 const executionArchitecture = read("docs/04-architecture/10_EXECUTION_IDEMPOTENCY_RECONCILIATION_V0_1.md");
@@ -162,9 +163,41 @@ assert(paperTradingCommands.includes("planClosePaperTradingMutation"), "Paper ap
 assert(paperTradingCommands.includes("applyPaperTradingMutation"), "Paper application layer must execute only through the repository CAS boundary.");
 assert(marketData.includes("validateMarketQuoteObservation"), "Market data domain must validate provider-neutral quotes.");
 assert(marketData.includes("requireFreshMarketQuote"), "Market data domain must expose fail-closed freshness enforcement.");
+assert(marketData.includes("validateFreshMarketQuotePermit"), "Market data domain must revalidate freshness permits against the exact required policy.");
 assert(marketData.includes("market_data_stale") && marketData.includes("market_data_from_future"), "Market data freshness must distinguish stale and future-dated observations.");
 assert(marketDataProvider.includes("readFreshMarketQuote"), "Market data provider boundary must normalize one quote read through freshness policy.");
 assert(marketDataProvider.includes("different instrument than requested"), "Market data provider boundary must reject instrument identity drift.");
+assert(
+  paperFillDecision.includes("evaluatePaperEntryFill") &&
+    paperFillDecision.includes("validateFreshMarketQuotePermit"),
+  "Paper fill decisions must consume fresh market permits through the policy-bound validator."
+);
+assert(
+  paperFillDecision.includes('"stop_order_requires_trigger_state"') &&
+    paperFillDecision.includes('"ioc_requires_order_lifecycle"'),
+  "Paper fill policy must fail closed for stop and IOC lifecycle semantics that are not modeled yet."
+);
+assert(
+  paperFillDecision.includes('"buy_ask_unavailable"') &&
+    paperFillDecision.includes('"sell_bid_unavailable"') &&
+    paperFillDecision.includes('"limit_not_reached"'),
+  "Paper fill policy must retain explicit no-fill/wait reasons instead of fabricating entry prices."
+);
+for (const forbidden of [
+  "Date.now",
+  "Math.random",
+  "fetch(",
+  "createClient(",
+  "supabase.",
+  "submitOrder(",
+  "setTimeout(",
+  "setInterval("
+]) {
+  assert(
+    !paperFillDecision.includes(forbidden),
+    `Paper fill decision must not activate hidden runtime behavior: ${forbidden}`
+  );
+}
 assert(
   !/Date\.now|Math\.random|fetch\s*\(|createClient\s*\(|supabase\.|submitOrder\s*\(/.test(
     paperTradingCommands
@@ -202,4 +235,4 @@ for (const file of walk("src/app")) {
   }
 }
 
-console.log("Domain invariant checks passed: evidence/execution safety, provider controls, paper-trading lifecycle including cancel/expiry terminals, centralized P&L/risk rules, versioning and public-claim controls are intact.");
+console.log("Domain invariant checks passed: evidence/execution safety, provider controls, paper-trading lifecycle, fresh-quote fill decision boundaries, centralized P&L/risk rules, versioning and public-claim controls are intact.");
