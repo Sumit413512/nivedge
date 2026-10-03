@@ -51,13 +51,13 @@ for (const hardcodedSignIn of ["signInWithPassword", "signInWithOtp", "signInWit
 for (const scope of ['"local"', '"others"', '"global"']) assert(sessionSecurity.includes(scope), `Session revocation is missing scope ${scope}.`);
 assert(sessionSecurity.includes("auth.signOut({ scope })"), "Session revocation must use explicit Supabase sign-out scope.");
 for (const forbidden of ["access_token", "refresh_token", "console.", "localStorage", "sessionStorage"]) assert(!sessionSecurity.includes(forbidden), `Session security helper must not expose token sink ${forbidden}.`);
-assert(accountSecurity.includes("Not configured in the approved source contract."), "Account security UI must disclose unresolved primary access methods.");
-assert(accountSecurity.includes("Actual revocation actions require") && accountSecurity.includes("explicit user confirmation"), "Account security UI must not turn session revocation into an implicit action.");
+assert(accountSecurity.includes("No sign-in method is available yet."), "Account security UI must disclose unresolved primary access methods in simple language.");
+assert(accountSecurity.includes("Signing out devices always requires your confirmation."), "Account security UI must not turn session sign-out into an implicit action.");
 assert(accountSecurityManager.includes("beginTotpEnrollment") && accountSecurityManager.includes("verifyTotpChallenge"), "Account security manager must use the approved TOTP adapter flow.");
 assert(accountSecurityManager.includes("pendingFactorRemoval") && accountSecurityManager.includes("Confirm remove"), "TOTP factor removal must require a second explicit confirmation.");
 for (const scope of ["local", "others", "global"]) assert(accountSecurityManager.includes(`["${scope}"`) || accountSecurityManager.includes(`"${scope}"`), `Account security manager missing visible session scope ${scope}.`);
-assert(accountSecurityManager.includes("pendingRevocation") && accountSecurityManager.includes("Review action"), "Session revocation must require review before confirmation.");
+assert(accountSecurityManager.includes("pendingRevocation") && accountSecurityManager.includes(">Review<"), "Session sign-out must require review before confirmation.");
 for (const forbidden of ["localStorage", "sessionStorage", "console.", "fetch(", "access_token", "refresh_token"]) assert(!accountSecurityManager.includes(forbidden), `Account security manager must not use forbidden secret/session sink ${forbidden}.`);
-assert(accountSecurityManager.includes("temporary security material") && accountSecurityManager.includes("not mounted on a production account route"), "Account security manager must disclose transient TOTP material and the current auth-environment gate.");
+assert(accountSecurityManager.includes("Keep this setup code private") && accountSecurityManager.includes("not available in the live product yet"), "Account security manager must disclose private authenticator setup material and the current environment gate.");
 
 console.log("Auth foundation checks passed: verified claims, default-deny authorization, TOTP/AAL2, provider-neutral access methods and scoped session security are intact.");
