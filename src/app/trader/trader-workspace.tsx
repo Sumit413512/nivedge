@@ -625,7 +625,7 @@ export function TraderWorkspace({
               [
                 ["all", "All"],
                 ["evidence", "Details available"],
-                ["expert", "Expert source"],
+                ["expert", "Expert details"],
                 ["paper", "Paper mode"],
                 ["watchlist", "Watchlist"]
               ] as const
@@ -996,7 +996,7 @@ export function TraderWorkspace({
 
             <div className={styles.summaryCard}>
               <span>Where should the trade be stopped?</span>
-              <h3>Not supplied in current projection.</h3>
+              <h3>No stop loss supplied.</h3>
               <p>
                 No stop loss is supplied with this trade idea. Add your own stop loss in the paper plan below before testing the trade.
               </p>
@@ -1024,8 +1024,7 @@ export function TraderWorkspace({
                   <div>
                     <dt>Available data</dt>
                     <dd>
-                      Signal-level fact not present in the
-                      current trader projection.
+                      No data is available for this item yet.
                     </dd>
                   </div>
                   <div>
@@ -1033,7 +1032,7 @@ export function TraderWorkspace({
                     <dd>Unavailable</dd>
                   </div>
                   <div>
-                    <dt>Freshness</dt>
+                    <dt>Last updated</dt>
                     <dd>
                       {formatTimestamp(
                         selected?.evidence?.calculatedAt
@@ -1049,8 +1048,8 @@ export function TraderWorkspace({
                     </dd>
                   </div>
                   <div>
-                    <dt>Contradiction</dt>
-                    <dd>Not assessable</dd>
+                    <dt>Conflict check</dt>
+                    <dd>Cannot check yet</dd>
                   </div>
                 </dl>
               </article>
@@ -1379,7 +1378,7 @@ export function TraderWorkspace({
                           loadPaperDraftInputs(null);
                         }
                         setPaperStatus(
-                          `Removed the ${draft.symbol} session paper draft. No broker or paper-engine state changed.`
+                          `Removed the ${draft.symbol} paper plan. No position or broker order changed.`
                         );
                       }}
                     >
@@ -1397,7 +1396,7 @@ export function TraderWorkspace({
             >
               <strong>No paper plans saved yet.</strong>
               <p>
-                Save a valid long or short paper plan above to see it here. A position will appear only after the paper trading engine records a simulated fill using market data.
+                Save a valid long or short paper plan above to see it here. A position will appear only after paper trading records a simulated trade using market data.
               </p>
             </div>
           )}
@@ -1414,7 +1413,7 @@ export function TraderWorkspace({
             <h3 id="paper-positions-title">Paper positions</h3>
           </div>
           <div>
-            <strong>No persisted paper positions in this preview.</strong>
+            <strong>No paper positions yet.</strong>
             <p>
               Paper plans created above stay on this page only and are not open positions. A position will appear only after the paper trading engine records a simulated fill.
             </p>
@@ -1482,9 +1481,9 @@ export function TraderWorkspace({
                   {formatTimestamp(selectedPaperDraft.preparedAt)}
                 </time>
                 <div>
-                  <strong>Session paper draft prepared</strong>
+                  <strong>Paper plan saved</strong>
                   <p>
-                    Your simulated plan was saved for this page session only.
+                    Your paper plan was saved for this page session only.
                     No market price, simulated fill, broker order or position
                     was created by this event.
                   </p>
