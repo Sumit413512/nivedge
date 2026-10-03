@@ -29,6 +29,7 @@ const paperTradingInMemoryRepository = read("src/modules/paper-trading/in-memory
 const paperTradingService = read("src/modules/paper-trading/service.ts");
 const paperTradingCommands = read("src/modules/paper-trading/commands.ts");
 const paperFillDecision = read("src/modules/paper-trading/fill-decision.ts");
+const paperEntryMarketEvaluation = read("src/modules/paper-trading/entry-market-evaluation.ts");
 const marketData = read("src/domain/market-data.ts");
 const marketDataProvider = read("src/modules/market-data/provider.ts");
 const executionArchitecture = read("docs/04-architecture/10_EXECUTION_IDEMPOTENCY_RECONCILIATION_V0_1.md");
@@ -196,6 +197,32 @@ for (const forbidden of [
   assert(
     !paperFillDecision.includes(forbidden),
     `Paper fill decision must not activate hidden runtime behavior: ${forbidden}`
+  );
+}
+assert(
+  paperEntryMarketEvaluation.includes("readFreshMarketQuote") &&
+    paperEntryMarketEvaluation.includes("evaluatePaperEntryFill"),
+  "Paper entry evaluation must compose exactly through the provider freshness boundary and paper fill decision."
+);
+assert(
+  paperEntryMarketEvaluation.includes('"market_data_unavailable"') &&
+    paperEntryMarketEvaluation.includes('"market_data_stale"') &&
+    paperEntryMarketEvaluation.includes('"market_data_future"'),
+  "Paper entry evaluation must keep unavailable/stale/future market-data states distinct."
+);
+for (const forbidden of [
+  "Date.now",
+  "Math.random",
+  "fetch(",
+  "createClient(",
+  "supabase.",
+  "submitOrder(",
+  "setTimeout(",
+  "setInterval("
+]) {
+  assert(
+    !paperEntryMarketEvaluation.includes(forbidden),
+    `Paper entry market evaluator must not activate hidden execution/polling behavior: ${forbidden}`
   );
 }
 assert(

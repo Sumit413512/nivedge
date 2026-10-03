@@ -3,3 +3,4 @@ export * from "./commands";
 export * from "./repository";
 export * from "./service";
 export * from "./fill-decision";
+export * from "./entry-market-evaluation";
