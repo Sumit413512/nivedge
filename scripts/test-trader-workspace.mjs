@@ -34,7 +34,7 @@ const globalStyles = readFileSync(
 );
 
 assert(
-  header.includes('["Workspace", "/trader"]'),
+  header.includes('["Trade", "/trader"]'),
   "Primary navigation must expose the trader workspace using trader-familiar language."
 );
 
@@ -64,20 +64,17 @@ assert(
 );
 
 assert(
-  workspace.includes("Expert provenance") &&
-    workspace.includes("Registration identifier") &&
-    workspace.includes("Publication permission") &&
-    workspace.includes("Evidence passport") &&
+  workspace.includes("Expert details") &&
+    workspace.includes("Registration number") &&
+    workspace.includes("Can publish") &&
+    workspace.includes("Registration and publishing status") &&
     workspace.includes(
-      "Regulatory identity and publication"
-    ) &&
-    workspace.includes(
-      "not performance evidence, a guarantee, or a"
+      "do not guarantee profit"
     ) &&
     workspace.includes(
       'href={`/experts/${selected.expert.publicSlug}`}'
     ),
-  "Selected setups must expose transparent expert provenance without converting identity metadata into a performance claim."
+  "Selected setups must expose simple expert/source details without converting registration metadata into a performance claim."
 );
 
 assert(
@@ -108,16 +105,16 @@ assert(
 );
 
 assert(
-  workspace.includes("A cleaner way to track your next trade.") &&
+  workspace.includes("Find a trade. Check the risk. Plan it.") &&
     workspace.includes("Why this setup?") &&
-    workspace.includes("What would invalidate this?") &&
+    workspace.includes("Where should the trade be stopped?") &&
     workspace.includes("Trade timeline"),
   "Trader workspace must retain the setup-first trading hierarchy without removing source/risk detail."
 );
 
 assert(
-  workspace.includes("No published setups match this view.") &&
-    workspace.includes("No evidence passport is available.") &&
+  workspace.includes("No trade setups match this view.") &&
+    workspace.includes("No source records are available.") &&
     workspace.includes("Market feed not connected"),
   "Trader workspace must retain deliberate empty/insufficient/unavailable states."
 );
@@ -233,10 +230,10 @@ assert(
     workspace.includes("hasPaperPlanInput") &&
     workspace.includes("styles.paperValidation") &&
     workspace.includes(
-      "For a long paper plan, stop/invalidation must be below"
+      "For a long paper trade, stop loss must be below"
     ) &&
     workspace.includes(
-      "For a short paper plan, stop/invalidation must be above"
+      "For a short paper trade, stop loss must be above"
     ),
   "Paper draft validation must require whole-number quantity, direction-consistent stop semantics and visible validation feedback."
 );
@@ -246,7 +243,7 @@ assert(
     workspace.includes(
       "No market price, simulated fill, broker order or position"
     ),
-  "Trader evidence timeline must distinguish session paper planning from execution evidence."
+  "Trader timeline must distinguish session paper planning from execution."
 );
 
 assert(
@@ -269,7 +266,7 @@ assert(
     traderStyles.includes(".provenanceFacts") &&
     traderStyles.includes(".provenanceBoundary") &&
     traderStyles.includes(".provenanceLink"),
-  "Expert provenance must have dedicated, responsive decision-workspace styling."
+  "Expert details must retain dedicated responsive styling."
 );
 
 assert(
@@ -286,5 +283,5 @@ assert(
 );
 
 console.log(
-  "Trader workspace tests passed: setup-first hierarchy, market switcher, fail-closed chart contract, simulation-only paper controls, controlled read model reuse and trader/admin boundaries verified."
+  "Trader workspace tests passed: India-first simple language, market switcher, fail-closed chart contract, paper controls, controlled read model reuse and trader/admin boundaries verified."
 );
