@@ -9,6 +9,7 @@ import {
   type RefObject
 } from "react";
 
+import { createPaperTradePlan } from "@/domain/paper-trading";
 import type {
   TraderWorkspaceOpportunityProjection
 } from "@/modules/trader/workspace-read-model";
@@ -94,6 +95,37 @@ function positiveIntegerFromInput(value: string): number | null {
   return parsed !== null && Number.isSafeInteger(parsed)
     ? parsed
     : null;
+}
+
+function buildPaperTradePlanPreview(
+  opportunity: TraderWorkspaceOpportunityProjection | null,
+  quantity: number | null,
+  entry: number | null,
+  stop: number | null,
+  target: number | null
+) {
+  if (
+    !opportunity ||
+    opportunity.direction === "neutral" ||
+    quantity === null ||
+    entry === null ||
+    stop === null
+  ) {
+    return null;
+  }
+
+  try {
+    return createPaperTradePlan({
+      opportunityVersionId: opportunity.versionId,
+      direction: opportunity.direction,
+      quantity,
+      intendedEntry: entry,
+      stopLoss: stop,
+      target
+    });
+  } catch {
+    return null;
+  }
 }
 
 function paperPlanValidationIssue(
@@ -258,28 +290,17 @@ export function TraderWorkspace({
   const stop = numberFromInput(paperStop);
   const target = numberFromInput(paperTarget);
 
-  const notional =
-    quantity !== null && entry !== null
-      ? quantity * entry
-      : null;
-  const riskAmount =
-    quantity !== null &&
-    entry !== null &&
-    stop !== null
-      ? Math.abs(entry - stop) * quantity
-      : null;
-  const rewardAmount =
-    quantity !== null &&
-    entry !== null &&
-    target !== null
-      ? Math.abs(target - entry) * quantity
-      : null;
-  const riskReward =
-    riskAmount !== null &&
-    rewardAmount !== null &&
-    riskAmount > 0
-      ? rewardAmount / riskAmount
-      : null;
+  const paperPlanPreview = buildPaperTradePlanPreview(
+    selected,
+    quantity,
+    entry,
+    stop,
+    target
+  );
+  const notional = paperPlanPreview?.notional ?? null;
+  const riskAmount = paperPlanPreview?.riskAmount ?? null;
+  const rewardAmount = paperPlanPreview?.rewardAmount ?? null;
+  const riskReward = paperPlanPreview?.riskReward ?? null;
 
   const paperPlanIssue = paperPlanValidationIssue(
     selected,
@@ -345,6 +366,7 @@ export function TraderWorkspace({
 
     if (
       !selected ||
+      selected.direction === "neutral" ||
       quantity === null ||
       entry === null ||
       stop === null ||
@@ -357,16 +379,22 @@ export function TraderWorkspace({
       return;
     }
 
-    const nextRewardAmount =
-      target !== null
-        ? Math.abs(target - entry) * quantity
-        : null;
-    const nextRiskAmount =
-      Math.abs(entry - stop) * quantity;
-    const nextRiskReward =
-      nextRewardAmount !== null && nextRiskAmount > 0
-        ? nextRewardAmount / nextRiskAmount
-        : null;
+    let validatedPlan;
+    try {
+      validatedPlan = createPaperTradePlan({
+        opportunityVersionId: selected.versionId,
+        direction: selected.direction,
+        quantity,
+        intendedEntry: entry,
+        stopLoss: stop,
+        target
+      });
+    } catch {
+      setPaperStatus(
+        "Check quantity, entry, stop loss and target before saving the paper plan."
+      );
+      return;
+    }
 
     const nextDraft: SessionPaperDraft = {
       opportunityVersionId: selected.versionId,
@@ -375,15 +403,15 @@ export function TraderWorkspace({
       market: selected.market,
       direction: selected.direction,
       source: sourceLabel(selected),
-      quantity,
-      intendedEntry: entry,
-      stop,
-      target,
+      quantity: validatedPlan.quantity,
+      intendedEntry: validatedPlan.intendedEntry,
+      stop: validatedPlan.stopLoss,
+      target: validatedPlan.target,
       note: paperNote.trim(),
-      notional: quantity * entry,
-      riskAmount: nextRiskAmount,
-      rewardAmount: nextRewardAmount,
-      riskReward: nextRiskReward,
+      notional: validatedPlan.notional,
+      riskAmount: validatedPlan.riskAmount,
+      rewardAmount: validatedPlan.rewardAmount,
+      riskReward: validatedPlan.riskReward,
       preparedAt: new Date().toISOString()
     };
 
@@ -395,7 +423,7 @@ export function TraderWorkspace({
       nextDraft
     ]);
     setPaperStatus(
-      `Paper draft saved for ${selected.symbol} in this page session. No simulated fill or broker order was created.`
+      `Paper plan saved for ${selected.symbol} in this page session. No simulated fill or broker order was created.`
     );
   }
 
