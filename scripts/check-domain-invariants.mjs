@@ -31,6 +31,7 @@ const paperTradingCommands = read("src/modules/paper-trading/commands.ts");
 const paperFillDecision = read("src/modules/paper-trading/fill-decision.ts");
 const paperEntryMarketEvaluation = read("src/modules/paper-trading/entry-market-evaluation.ts");
 const paperOpenProposal = read("src/modules/paper-trading/open-proposal.ts");
+const paperExitFillDecision = read("src/modules/paper-trading/exit-fill-decision.ts");
 const paperPortfolioReadModel = read("src/modules/paper-trading/portfolio-read-model.ts");
 const marketData = read("src/domain/market-data.ts");
 const marketDataProvider = read("src/modules/market-data/provider.ts");
@@ -199,6 +200,33 @@ for (const forbidden of [
   assert(
     !paperFillDecision.includes(forbidden),
     `Paper fill decision must not activate hidden runtime behavior: ${forbidden}`
+  );
+}
+assert(
+  paperExitFillDecision.includes("evaluatePaperExitFill") &&
+    paperExitFillDecision.includes("validateFreshMarketQuotePermit"),
+  "Paper exit decisions must consume the shared fresh market permit boundary."
+);
+assert(
+  paperExitFillDecision.includes('"stop_loss_not_reached"') &&
+    paperExitFillDecision.includes('"target_not_reached"') &&
+    paperExitFillDecision.includes('"long_bid_unavailable"') &&
+    paperExitFillDecision.includes('"short_ask_unavailable"'),
+  "Paper exit fill policy must retain explicit trigger/liquidity wait states."
+);
+for (const forbidden of [
+  "Date.now",
+  "Math.random",
+  "fetch(",
+  "readQuote(",
+  "compareAndSet(",
+  "createClient(",
+  "supabase.",
+  "submitOrder("
+]) {
+  assert(
+    !paperExitFillDecision.includes(forbidden),
+    `Paper exit fill policy must remain pure and non-persistent: ${forbidden}`
   );
 }
 assert(
