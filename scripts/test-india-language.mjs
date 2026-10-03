@@ -71,7 +71,16 @@ for (const phrase of [
   "identity assurance",
   "TOTP multi-factor authentication",
   "Revoke authenticated sessions",
-  "controlled trader view"
+  "controlled trader view",
+  "current projection",
+  "current trader projection",
+  "signal-level fact",
+  "persisted paper positions",
+  "broker-originated data",
+  "restricted server-side storage",
+  "reusable broker tokens",
+  "paper engine records a fill",
+  "live-order permission"
 ]) {
   assert(
     !combined.toLowerCase().includes(phrase.toLowerCase()),
@@ -93,7 +102,8 @@ for (const phrase of [
   "Stop Loss",
   "What-if Test",
   "Registration details",
-  "Record coverage"
+  "Record coverage",
+  "Expert details"
 ]) {
   assert(
     combined.includes(phrase),
