@@ -8,9 +8,9 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
       <body>
         <main className="shell" id="main-content">
           <section className="hero" role="alert" aria-labelledby="global-error-title">
-            <p className="eyebrow">Application error</p>
-            <h1 id="global-error-title">Nivedge could not load correctly.</h1>
-            <p className="lede">Retry once. If the problem remains, inspect deployment and runtime logs before changing production configuration.</p>
+            <p className="eyebrow">Something went wrong</p>
+            <h1 id="global-error-title">NIVEDGE could not load.</h1>
+            <p className="lede">No order was placed. Try again once.</p>
             <button className="action-button" type="button" onClick={reset}>Try again</button>
           </section>
         </main>
