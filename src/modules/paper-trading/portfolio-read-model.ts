@@ -132,9 +132,13 @@ function requireRevision(value: number): number {
 }
 
 function requireMaxMarkAgeSeconds(value: number): number {
-  if (!Number.isSafeInteger(value) || value <= 0) {
+  if (
+    !Number.isSafeInteger(value) ||
+    value <= 0 ||
+    !Number.isSafeInteger(value * 1000)
+  ) {
     throw new TypeError(
-      "maxMarkAgeSeconds must be a positive safe integer."
+      "maxMarkAgeSeconds must be a positive safe integer that can be converted to milliseconds safely."
     );
   }
   return value;
@@ -188,7 +192,9 @@ function newestFirst(
   left: { readonly requestId: string; readonly sortAt: string },
   right: { readonly requestId: string; readonly sortAt: string }
 ): number {
-  const timeCompare = right.sortAt.localeCompare(left.sortAt);
+  const timeCompare =
+    iso8601TimestampMs(right.sortAt, "right.sortAt") -
+    iso8601TimestampMs(left.sortAt, "left.sortAt");
   return timeCompare !== 0
     ? timeCompare
     : left.requestId.localeCompare(right.requestId);
@@ -232,6 +238,8 @@ export function buildPaperPortfolioReadModel(
   let staleOpenTrades = 0;
   let missingMarkOpenTrades = 0;
   let freshUnrealizedPnl = 0;
+  const seenRequestIds = new Set<string>();
+  const seenPositionIds = new Set<string>();
 
   for (const aggregateInput of input.aggregates) {
     const revision = requireRevision(aggregateInput.revision);
@@ -241,6 +249,22 @@ export function buildPaperPortfolioReadModel(
     );
     const request = state.request;
     const position = state.position;
+
+    if (seenRequestIds.has(request.id)) {
+      throw new TypeError(
+        `Duplicate paper aggregate supplied for requestId=${request.id}.`
+      );
+    }
+    seenRequestIds.add(request.id);
+
+    if (position !== null) {
+      if (seenPositionIds.has(position.id)) {
+        throw new TypeError(
+          `Duplicate paper position supplied for positionId=${position.id}.`
+        );
+      }
+      seenPositionIds.add(position.id);
+    }
 
     if (request.userId !== userId) {
       throw new TypeError(
@@ -359,12 +383,16 @@ export function buildPaperPortfolioReadModel(
       missingMarkOpenTrades += 1;
     } else {
       usedMarkIds.add(position.id);
-      markPrice = suppliedMark.markPrice;
-      markedAt = suppliedMark.markedAt;
+      const mark = markPaperPosition(
+        position,
+        suppliedMark
+      );
+      markPrice = mark.markPrice;
+      markedAt = mark.markedAt;
       const markAgeMs =
         asOfMs -
         iso8601TimestampMs(
-          suppliedMark.markedAt,
+          mark.markedAt,
           "mark.markedAt"
         );
 
@@ -372,10 +400,6 @@ export function buildPaperPortfolioReadModel(
         markStatus = "stale";
         staleOpenTrades += 1;
       } else {
-        const mark = markPaperPosition(
-          position,
-          suppliedMark
-        );
         markStatus = "fresh";
         freshOpenTrades += 1;
         unrealizedPnl = mark.unrealizedPnl;
