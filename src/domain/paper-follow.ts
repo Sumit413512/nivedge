@@ -188,6 +188,10 @@ export function createPaperFillEvidence(
     );
   }
 
+  if (!Array.isArray(input.assumptions)) {
+    throw new TypeError("assumptions must be an array of strings.");
+  }
+
   const referenceTimestamp = requireIso8601Timestamp(
     input.referenceTimestamp,
     "referenceTimestamp"
