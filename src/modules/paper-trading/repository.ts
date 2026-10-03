@@ -1,5 +1,5 @@
-import type { PaperFollowRequest } from "@/domain/paper-follow";
-import type { PaperPosition } from "@/domain/paper-trading";
+import type { PaperFollowRequest } from "../../domain/paper-follow";
+import type { PaperPosition } from "../../domain/paper-trading";
 
 export interface PaperTradingAggregate {
   readonly request: PaperFollowRequest;
