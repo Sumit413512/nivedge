@@ -1,42 +1,45 @@
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "Methodology" };
+export const metadata: Metadata = { title: "How It Works" };
 
 const stressors = [
-  ["Execution delay", "Shift the assumed fill later to expose entry sensitivity and stale opportunities."],
-  ["Slippage", "Move fills against the intended price to test execution fragility."],
-  ["Costs", "Apply brokerage and statutory-cost assumptions instead of showing frictionless returns."],
-  ["Position size", "Change notional exposure and, when data permits, examine concentration/liquidity effects."],
-  ["Adverse fills", "Model stop gap-through and worse-than-expected exits."],
-  ["Losing sequence", "Examine drawdown and capital pressure under unfavorable order sequencing."]
+  ["Late entry", "See how the trade changes if entry happens later than planned."],
+  ["Slippage", "Check what happens if the actual price is worse than the planned price."],
+  ["Charges", "Include brokerage and other trading costs instead of assuming zero cost."],
+  ["Position size", "Change quantity to understand how much money is at risk."],
+  ["Worse exit", "Test what happens if the stop is crossed and the exit happens at a worse price."],
+  ["Losing streak", "See how repeated losing trades can affect capital."]
 ] as const;
 
 export default function MethodologyPage() {
   return (
     <main id="main-content" className="page-frame content-page">
       <header className="content-hero">
-        <p className="kicker">Methodology</p>
-        <h1>Calculations need versions, inputs and limits.</h1>
-        <p>Every material Nivedge metric is intended to be reproducible from a defined evidence set and a versioned methodology. Simulation is always labelled as simulation.</p>
+        <p className="kicker">How It Works</p>
+        <h1>Simple calculations. Clear inputs. Clear limits.</h1>
+        <p>
+          When NIVEDGE shows a calculated number, the data used and the calculation
+          rules should be clear. Paper and what-if results are always labelled separately.
+        </p>
       </header>
 
-      <section className="method-grid" aria-label="Methodology principles">
-        <article><span className="mini-label">Input</span><h2>Evidence set</h2><p>Which eligible broker events, opportunity versions and market inputs were included—and which were missing.</p></article>
-        <article><span className="mini-label">Method</span><h2>Calculation version</h2><p>The exact rules used to compute a metric are versioned so historical values can be reproduced.</p></article>
-        <article><span className="mini-label">Display</span><h2>Publication policy</h2><p>Computing a metric does not automatically make it eligible for public performance claims.</p></article>
+      <section className="method-grid" aria-label="How calculations work">
+        <article><span className="mini-label">Data</span><h2>What was used</h2><p>Which broker records, trade ideas and market inputs were included, and what was missing.</p></article>
+        <article><span className="mini-label">Rules</span><h2>How it was calculated</h2><p>The calculation rules are saved so the same result can be checked again later.</p></article>
+        <article><span className="mini-label">Display</span><h2>What can be shown</h2><p>Not every calculated number is suitable for a public performance claim.</p></article>
       </section>
 
       <section className="content-section">
-        <p className="kicker">Stress Lab</p>
-        <h2>Test the assumptions most trading screenshots hide.</h2>
+        <p className="kicker">What-if Test</p>
+        <h2>Check what can go wrong before using real money.</h2>
         <div className="stressor-grid">
           {stressors.map(([title, description]) => <article key={title}><h3>{title}</h3><p>{description}</p></article>)}
         </div>
       </section>
 
       <section className="definition-callout">
-        <span>Publication rule</span>
-        <p>No return, drawdown, win-rate or probability presentation should appear publicly until its evidence, methodology and compliance display state permit it.</p>
+        <span>Before we show results</span>
+        <p>Returns, drawdown, win rate or probability are shown publicly only when the required records and checks are available.</p>
       </section>
     </main>
   );
