@@ -1,6 +1,7 @@
 import { requireNonEmptyText } from "../../domain/validation";
 import {
   applyPaperTradingMutation,
+  createPaperTradingOperationFingerprint,
   markPaperTradingAggregate,
   planCancelPaperTradingMutation,
   planClosePaperTradingMutation,
@@ -63,11 +64,55 @@ async function findOwnedAggregate(
   return repository.findByRequestId(scope.userId, scope.requestId);
 }
 
+async function resolveAppliedReplay(
+  repository: PaperTradingRepository,
+  scopeInput: PaperTradingRequestScope,
+  mutationIdInput: string,
+  operationFingerprint: string
+): Promise<PaperTradingMutationResult | null> {
+  const scope = normalizeScope(scopeInput);
+  const mutationId = requireNonEmptyText(
+    mutationIdInput,
+    "mutationId"
+  );
+  const receipt = await repository.findMutationReceipt(
+    scope.userId,
+    mutationId
+  );
+
+  if (receipt === null) return null;
+
+  if (
+    receipt.requestId !== scope.requestId ||
+    receipt.operationFingerprint !== operationFingerprint
+  ) {
+    throw new TypeError(
+      "mutationId was already applied for a different paper trading operation."
+    );
+  }
+
+  return {
+    status: "already_applied",
+    aggregate: receipt.aggregate
+  };
+}
+
 export async function executeCreatePaperTrading(
   repository: PaperTradingRepository,
   input: CreatePaperTradingMutationInput
 ): Promise<PaperTradingMutationResult> {
   const mutation = planCreatePaperTradingMutation(input);
+  const replay = await resolveAppliedReplay(
+    repository,
+    {
+      userId: mutation.userId,
+      requestId: mutation.requestId
+    },
+    mutation.mutationId,
+    mutation.operationFingerprint!
+  );
+  if (replay !== null) return replay;
+
   return applyPaperTradingMutation(repository, mutation);
 }
 
@@ -76,6 +121,21 @@ export async function executePreparePaperTrading(
   scope: PaperTradingRequestScope,
   input: PreparePaperTradingMutationInput
 ): Promise<PaperTradingServiceMutationResult> {
+  const normalizedScope = normalizeScope(scope);
+  const operationFingerprint = createPaperTradingOperationFingerprint(
+    "prepare",
+    normalizedScope.userId,
+    normalizedScope.requestId,
+    { preparedAt: input.preparedAt }
+  );
+  const replay = await resolveAppliedReplay(
+    repository,
+    normalizedScope,
+    input.mutationId,
+    operationFingerprint
+  );
+  if (replay !== null) return replay;
+
   const aggregate = await findOwnedAggregate(repository, scope);
   if (aggregate === null) return { status: "not_found" };
 
@@ -88,6 +148,21 @@ export async function executeCancelPaperTrading(
   scope: PaperTradingRequestScope,
   input: CancelPaperTradingMutationInput
 ): Promise<PaperTradingServiceMutationResult> {
+  const normalizedScope = normalizeScope(scope);
+  const operationFingerprint = createPaperTradingOperationFingerprint(
+    "cancel",
+    normalizedScope.userId,
+    normalizedScope.requestId,
+    { cancelledAt: input.cancelledAt }
+  );
+  const replay = await resolveAppliedReplay(
+    repository,
+    normalizedScope,
+    input.mutationId,
+    operationFingerprint
+  );
+  if (replay !== null) return replay;
+
   const aggregate = await findOwnedAggregate(repository, scope);
   if (aggregate === null) return { status: "not_found" };
 
@@ -100,6 +175,21 @@ export async function executeExpirePaperTrading(
   scope: PaperTradingRequestScope,
   input: ExpirePaperTradingMutationInput
 ): Promise<PaperTradingServiceMutationResult> {
+  const normalizedScope = normalizeScope(scope);
+  const operationFingerprint = createPaperTradingOperationFingerprint(
+    "expire",
+    normalizedScope.userId,
+    normalizedScope.requestId,
+    { expiredAt: input.expiredAt }
+  );
+  const replay = await resolveAppliedReplay(
+    repository,
+    normalizedScope,
+    input.mutationId,
+    operationFingerprint
+  );
+  if (replay !== null) return replay;
+
   const aggregate = await findOwnedAggregate(repository, scope);
   if (aggregate === null) return { status: "not_found" };
 
@@ -112,6 +202,25 @@ export async function executeOpenPaperTrading(
   scope: PaperTradingRequestScope,
   input: OpenPaperTradingMutationInput
 ): Promise<PaperTradingServiceMutationResult> {
+  const normalizedScope = normalizeScope(scope);
+  const operationFingerprint = createPaperTradingOperationFingerprint(
+    "open",
+    normalizedScope.userId,
+    normalizedScope.requestId,
+    {
+    positionId: input.positionId,
+    plan: input.plan,
+    entryEvidence: input.entryEvidence
+  }
+  );
+  const replay = await resolveAppliedReplay(
+    repository,
+    normalizedScope,
+    input.mutationId,
+    operationFingerprint
+  );
+  if (replay !== null) return replay;
+
   const aggregate = await findOwnedAggregate(repository, scope);
   if (aggregate === null) return { status: "not_found" };
 
@@ -124,6 +233,24 @@ export async function executeClosePaperTrading(
   scope: PaperTradingRequestScope,
   input: ClosePaperTradingMutationInput
 ): Promise<PaperTradingServiceMutationResult> {
+  const normalizedScope = normalizeScope(scope);
+  const operationFingerprint = createPaperTradingOperationFingerprint(
+    "close",
+    normalizedScope.userId,
+    normalizedScope.requestId,
+    {
+    exitEvidence: input.exitEvidence,
+    exitReason: input.exitReason
+  }
+  );
+  const replay = await resolveAppliedReplay(
+    repository,
+    normalizedScope,
+    input.mutationId,
+    operationFingerprint
+  );
+  if (replay !== null) return replay;
+
   const aggregate = await findOwnedAggregate(repository, scope);
   if (aggregate === null) return { status: "not_found" };
 
