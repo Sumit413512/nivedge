@@ -206,9 +206,21 @@ try {
   );
   assert(
     proposal.mutation.nextPosition?.entryPrice === 101.1 &&
-      proposal.mutation.nextPosition?.entryEvidence ===
-        proposal.fill.evidence,
-    "Proposal must preserve the exact simulated fill evidence."
+      proposal.mutation.nextPosition?.entryEvidence.paperFollowRequestId ===
+        proposal.fill.evidence.paperFollowRequestId &&
+      proposal.mutation.nextPosition?.entryEvidence.methodologyVersion ===
+        proposal.fill.evidence.methodologyVersion &&
+      proposal.mutation.nextPosition?.entryEvidence.marketDataSourceReference ===
+        proposal.fill.evidence.marketDataSourceReference &&
+      proposal.mutation.nextPosition?.entryEvidence.referenceTimestamp ===
+        proposal.fill.evidence.referenceTimestamp &&
+      proposal.mutation.nextPosition?.entryEvidence.simulatedFillTimestamp ===
+        proposal.fill.evidence.simulatedFillTimestamp &&
+      proposal.mutation.nextPosition?.entryEvidence.simulatedFillPrice ===
+        proposal.fill.evidence.simulatedFillPrice &&
+      proposal.mutation.nextPosition?.entryEvidence.quantity ===
+        proposal.fill.evidence.quantity,
+    "Proposal must preserve the simulated fill evidence semantically after domain revalidation."
   );
   assert(
     proposal.mutation.operationFingerprint?.startsWith(
