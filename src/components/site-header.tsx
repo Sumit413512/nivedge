@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 const navItems = [
-  ["Workspace", "/trader"],
+  ["Trade", "/trader"],
   ["Options", "/options"],
   ["Brokers", "/brokers"],
   ["Experts", "/experts"],
@@ -20,7 +20,7 @@ export function SiteHeader() {
             <Link key={href} href={href}>{label}</Link>
           ))}
         </nav>
-        <span className="build-mark">Paper mode · India-first</span>
+        <span className="build-mark">Paper trading · India</span>
       </div>
     </header>
   );
