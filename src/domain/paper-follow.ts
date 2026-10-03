@@ -8,13 +8,16 @@ import {
   requireNonEmptyText
 } from "./validation";
 
-export type PaperFollowStatus =
-  | "draft"
-  | "awaiting_market_data"
-  | "active"
-  | "completed"
-  | "cancelled"
-  | "expired";
+export const paperFollowStatuses = [
+  "draft",
+  "awaiting_market_data",
+  "active",
+  "completed",
+  "cancelled",
+  "expired"
+] as const;
+
+export type PaperFollowStatus = (typeof paperFollowStatuses)[number];
 
 /** One user-selected paper follow of one immutable published opportunity version. */
 export interface PaperFollowRequest {
@@ -90,9 +93,15 @@ function validateWindow(createdAt: string, expiresAt: string): {
   };
 }
 
-export function createPaperFollowRequest(
-  input: CreatePaperFollowRequestInput
+export function validatePaperFollowRequest(
+  input: PaperFollowRequest
 ): PaperFollowRequest {
+  if (
+    !(paperFollowStatuses as readonly string[]).includes(input.status)
+  ) {
+    throw new TypeError("status is not supported for a paper follow request.");
+  }
+
   const window = validateWindow(input.createdAt, input.expiresAt);
 
   return {
@@ -102,19 +111,29 @@ export function createPaperFollowRequest(
       input.opportunityVersionId,
       "opportunityVersionId"
     ),
-    status: "draft",
+    status: input.status,
     orderDraft: createCanonicalOrderDraft(input.orderDraft),
     createdAt: window.createdAt,
     expiresAt: window.expiresAt
   };
 }
 
+export function createPaperFollowRequest(
+  input: CreatePaperFollowRequestInput
+): PaperFollowRequest {
+  return validatePaperFollowRequest({
+    ...input,
+    status: "draft"
+  });
+}
+
 export function preparePaperFollowForMarketData(
   request: PaperFollowRequest,
   preparedAt: string
 ): PaperFollowRequest {
+  const validatedRequest = validatePaperFollowRequest(request);
   requireRequestStatus(
-    request,
+    validatedRequest,
     "draft",
     "preparePaperFollowForMarketData"
   );
@@ -130,9 +149,9 @@ export function preparePaperFollowForMarketData(
 
   if (
     preparedAtMs <
-      iso8601TimestampMs(request.createdAt, "request.createdAt") ||
+      iso8601TimestampMs(validatedRequest.createdAt, "validatedRequest.createdAt") ||
     preparedAtMs >=
-      iso8601TimestampMs(request.expiresAt, "request.expiresAt")
+      iso8601TimestampMs(validatedRequest.expiresAt, "validatedRequest.expiresAt")
   ) {
     throw new TypeError(
       "preparedAt must occur inside the paper follow request window."
@@ -140,8 +159,7 @@ export function preparePaperFollowForMarketData(
   }
 
   return {
-    ...request,
-    orderDraft: createCanonicalOrderDraft(request.orderDraft),
+    ...validatedRequest,
     status: "awaiting_market_data"
   };
 }
