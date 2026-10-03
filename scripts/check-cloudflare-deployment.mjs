@@ -71,7 +71,9 @@ for (const required of [
   "npm run cloudflare:build:prepared",
   "npx --no-install wrangler preview",
   "wrangler-preview-output.txt",
-  "Cloudflare created the Preview but returned no public URL.",
+  "Cloudflare created the Preview but returned no immutable deployment URL.",
+  "parsed.deployment?.urls?.[0]",
+  "preview_alias_url",
   "/healthz",
   "pull-requests: write",
   "cancel-in-progress: true"
@@ -86,7 +88,7 @@ assert(!workflow.includes("access_token:"), "Cloudflare workflow must never comm
 assert(gitignore.includes(".open-next/"), "OpenNext build output must stay ignored.");
 assert(gitignore.includes(".wrangler/"), "Wrangler local state must stay ignored.");
 
-console.log("Cloudflare deployment checks passed: pinned OpenNext/Wrangler preview build, stable workers.dev route preservation, explicit Worker runtime settings, same-repo secret boundary and health probe are intact.");
+console.log("Cloudflare deployment checks passed: pinned OpenNext/Wrangler build, immutable preview URL verification, stable workers.dev route preservation, same-repo secret boundary and health probe are intact.");
 
 const credentialCheckIndex = workflow.indexOf("id: cloudflare_auth");
 const authValidationIndex = workflow.indexOf("Validate Cloudflare API token");
