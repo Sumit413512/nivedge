@@ -31,6 +31,7 @@ const paperTradingCommands = read("src/modules/paper-trading/commands.ts");
 const paperFillDecision = read("src/modules/paper-trading/fill-decision.ts");
 const paperEntryMarketEvaluation = read("src/modules/paper-trading/entry-market-evaluation.ts");
 const paperOpenProposal = read("src/modules/paper-trading/open-proposal.ts");
+const paperPortfolioReadModel = read("src/modules/paper-trading/portfolio-read-model.ts");
 const marketData = read("src/domain/market-data.ts");
 const marketDataProvider = read("src/modules/market-data/provider.ts");
 const executionArchitecture = read("docs/04-architecture/10_EXECUTION_IDEMPOTENCY_RECONCILIATION_V0_1.md");
@@ -198,6 +199,25 @@ for (const forbidden of [
   assert(
     !paperFillDecision.includes(forbidden),
     `Paper fill decision must not activate hidden runtime behavior: ${forbidden}`
+  );
+}
+assert(
+  paperPortfolioReadModel.includes("readPaperPortfolioFromMarketProvider") &&
+    paperPortfolioReadModel.includes("readFreshMarketQuote") &&
+    paperPortfolioReadModel.includes("markPaperTradingAggregate"),
+  "Paper portfolio read model must compose owner-scoped repository reads with the shared market freshness and mark boundaries."
+);
+for (const forbidden of [
+  "compareAndSet(",
+  "createClient(",
+  "supabase.",
+  "submitOrder(",
+  "setTimeout(",
+  "setInterval("
+]) {
+  assert(
+    !paperPortfolioReadModel.includes(forbidden),
+    `Paper portfolio read model must remain read-only and non-polling: ${forbidden}`
   );
 }
 assert(
