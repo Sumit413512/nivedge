@@ -32,6 +32,7 @@ const paperFillDecision = read("src/modules/paper-trading/fill-decision.ts");
 const paperEntryMarketEvaluation = read("src/modules/paper-trading/entry-market-evaluation.ts");
 const paperOpenProposal = read("src/modules/paper-trading/open-proposal.ts");
 const paperExitFillDecision = read("src/modules/paper-trading/exit-fill-decision.ts");
+const paperExitMarketEvaluation = read("src/modules/paper-trading/exit-market-evaluation.ts");
 const paperPortfolioReadModel = read("src/modules/paper-trading/portfolio-read-model.ts");
 const marketData = read("src/domain/market-data.ts");
 const marketDataProvider = read("src/modules/market-data/provider.ts");
@@ -200,6 +201,34 @@ for (const forbidden of [
   assert(
     !paperFillDecision.includes(forbidden),
     `Paper fill decision must not activate hidden runtime behavior: ${forbidden}`
+  );
+}
+assert(
+  paperExitMarketEvaluation.includes("evaluatePaperExitFromMarketProvider") &&
+    paperExitMarketEvaluation.includes("readFreshMarketQuote") &&
+    paperExitMarketEvaluation.includes("evaluatePaperExitFill"),
+  "Paper exit market evaluation must compose exactly through one fresh quote read and the exit fill decision."
+);
+assert(
+  paperExitMarketEvaluation.includes('"market_data_unavailable"') &&
+    paperExitMarketEvaluation.includes('"market_data_stale"') &&
+    paperExitMarketEvaluation.includes('"market_data_future"'),
+  "Paper exit market evaluation must keep unavailable/stale/future states distinct."
+);
+for (const forbidden of [
+  "Date.now",
+  "Math.random",
+  "fetch(",
+  "compareAndSet(",
+  "createClient(",
+  "supabase.",
+  "submitOrder(",
+  "setTimeout(",
+  "setInterval("
+]) {
+  assert(
+    !paperExitMarketEvaluation.includes(forbidden),
+    `Paper exit market evaluator must remain single-read and non-persistent: ${forbidden}`
   );
 }
 assert(
