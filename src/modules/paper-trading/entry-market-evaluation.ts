@@ -79,7 +79,7 @@ export async function evaluatePaperEntryFromMarketProvider(
     };
   }
 
-  if (quoteRead.status === "stale" || quoteRead.status === "future") {
+  if (quoteRead.status !== "fresh") {
     return {
       status:
         quoteRead.status === "stale"
