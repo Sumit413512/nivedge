@@ -19,6 +19,10 @@ interface AppliedMutationRecord {
   readonly aggregate: PaperTradingAggregate;
 }
 
+type NormalizedPaperTradingMutation = PaperTradingMutation & {
+  readonly operationFingerprint: string;
+};
+
 function requireExpectedRevision(value: number | null): number | null {
   if (value === null) return null;
   if (!Number.isSafeInteger(value) || value <= 0) {
@@ -40,7 +44,7 @@ function requireAggregateRevision(value: number): number {
 
 function normalizeMutation(
   mutation: PaperTradingMutation
-): PaperTradingMutation {
+): NormalizedPaperTradingMutation {
   const userId = requireNonEmptyText(mutation.userId, "userId");
   const requestId = requireNonEmptyText(
     mutation.requestId,
@@ -327,6 +331,8 @@ export class InMemoryPaperTradingRepository
     this.aggregates.set(mutation.requestId, aggregate);
     this.appliedMutations.set(appliedKey, {
       fingerprint,
+      requestId: mutation.requestId,
+      operationFingerprint: mutation.operationFingerprint,
       aggregate: clone(aggregate)
     });
 
