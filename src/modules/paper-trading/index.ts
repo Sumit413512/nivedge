@@ -2,3 +2,4 @@ export * from "./aggregate";
 export * from "./commands";
 export * from "./repository";
 export * from "./service";
+export * from "./fill-decision";
