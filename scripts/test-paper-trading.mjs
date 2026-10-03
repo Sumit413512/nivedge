@@ -348,6 +348,53 @@ try {
     /must be open/
   );
 
+  assertTypeError(
+    () =>
+      openPaperPosition({
+        id: "paper-position-stale-reference",
+        request: awaitingRequest,
+        plan: longPlan,
+        entryEvidence: createPaperFillEvidence({
+          ...entryEvidence,
+          referenceTimestamp: "2026-10-03T09:14:59+05:30",
+          simulatedFillTimestamp: "2026-10-03T09:16:01+05:30"
+        })
+      }),
+    /Entry market-data reference must occur inside/
+  );
+
+  assertTypeError(
+    () =>
+      closePaperPosition({
+        request: opened.request,
+        position: opened.position,
+        exitEvidence: createPaperFillEvidence({
+          ...exitEvidence,
+          referenceTimestamp: "2026-10-03T09:15:59+05:30",
+          simulatedFillTimestamp: "2026-10-03T09:30:00+05:30"
+        }),
+        exitReason: "manual"
+      }),
+    /Exit market-data reference cannot be earlier/
+  );
+
+  assertTypeError(
+    () =>
+      closePaperPosition({
+        request: opened.request,
+        position: {
+          ...opened.position,
+          instrument: {
+            ...opened.position.instrument,
+            instrumentId: "NFO:DIFFERENT-INSTRUMENT"
+          }
+        },
+        exitEvidence,
+        exitReason: "manual"
+      }),
+    /instrument must match/
+  );
+
   console.log(
     "Paper trading domain tests passed: plan math, request lifecycle, provenance-bound fills, long/short P&L, stop/target triggers and close semantics verified."
   );
