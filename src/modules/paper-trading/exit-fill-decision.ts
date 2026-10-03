@@ -9,6 +9,7 @@ import {
   type PaperFillEvidence
 } from "../../domain/paper-follow";
 import {
+  paperExitReasons,
   validatePaperPositionSnapshot,
   type PaperExitReason,
   type PaperPosition
@@ -97,7 +98,7 @@ function waiting(
   return {
     status: "waiting",
     reason,
-    exitReason,
+    exitReason: normalizedExitReason,
     freshnessPolicyReference: permit.policyReference,
     sourceReference: permit.quote.sourceReference,
     evaluatedAt: permit.evaluatedAt
@@ -137,16 +138,25 @@ function requireQuoteAfterOpen(
   }
 }
 
+function requireExitReason(
+  value: PaperExitReason
+): PaperExitReason {
+  if (!(paperExitReasons as readonly string[]).includes(value)) {
+    throw new TypeError("exitReason is not supported.");
+  }
+  return value;
+}
+
 function triggerSatisfied(
   position: PaperPosition,
   exitReason: PaperExitReason,
   lastPrice: number
 ): boolean {
-  if (exitReason === "manual" || exitReason === "strategy_exit") {
+  if (normalizedExitReason === "manual" || normalizedExitReason === "strategy_exit") {
     return true;
   }
 
-  if (exitReason === "stop_loss") {
+  if (normalizedExitReason === "stop_loss") {
     return position.direction === "long"
       ? lastPrice <= position.stopLoss
       : lastPrice >= position.stopLoss;
@@ -177,6 +187,9 @@ export function evaluatePaperExitFill(
   const policy = createPaperExitFillDecisionPolicy(
     policyInput
   );
+  const normalizedExitReason = requireExitReason(
+    exitReason
+  );
   const permit = validateFreshMarketQuotePermit(
     permitInput,
     policy.freshnessPolicy
@@ -196,28 +209,28 @@ export function evaluatePaperExitFill(
   requireQuoteAfterOpen(position, permit);
 
   if (
-    exitReason === "target" &&
+    normalizedExitReason === "target" &&
     position.target === null
   ) {
     return {
       status: "unsupported",
       reason: "target_not_configured",
-      exitReason
+      exitReason: normalizedExitReason
     };
   }
 
   if (
     !triggerSatisfied(
       position,
-      exitReason,
+      normalizedExitReason,
       permit.quote.lastPrice
     )
   ) {
     return waiting(
-      exitReason === "stop_loss"
+      normalizedExitReason === "stop_loss"
         ? "stop_loss_not_reached"
         : "target_not_reached",
-      exitReason,
+      normalizedExitReason,
       permit
     );
   }
@@ -234,7 +247,7 @@ export function evaluatePaperExitFill(
       position.direction === "long"
         ? "long_bid_unavailable"
         : "short_ask_unavailable",
-      exitReason,
+      normalizedExitReason,
       permit
     );
   }
@@ -260,10 +273,10 @@ export function evaluatePaperExitFill(
       "Long paper exits use the observed bid; short paper exits use the observed ask.",
       "Full paper quantity is assumed fillable at the observed top-of-book price because quote depth/size is not modeled in v0.1.",
       `Market-data freshness policy: ${permit.policyReference}.`,
-      `Paper exit reason: ${exitReason}.`,
-      exitReason === "stop_loss"
+      `Paper exit reason: ${normalizedExitReason}.`,
+      normalizedExitReason === "stop_loss"
         ? "Stop-loss exit requires the fresh quote last price to reach or cross the configured stop loss."
-        : exitReason === "target"
+        : normalizedExitReason === "target"
           ? "Target exit requires the fresh quote last price to reach or cross the configured target."
           : "Manual/strategy exit does not infer a stop-loss or target trigger."
     ]
