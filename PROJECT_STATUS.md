@@ -1,7 +1,7 @@
 # Nivedge Project Status
 
-Version: 1.0.30 — Gate 4 session paper draft review checkpoint
-Date: 2026-10-02
+Version: 1.0.31 — Gate 4 paper trading domain foundation
+Date: 2026-10-03
 
 ## Gates
 - Gate 0 Discovery: PASS.
@@ -22,7 +22,9 @@ Date: 2026-10-02
 - Evidence/risk/workflow/trust/compliance/account-security UI primitives are source-guarded against fabricated claims and unsafe execution semantics.
 - Broker adapter/policy foundation covers Upstox, Zerodha Kite Connect and DhanHQ Partner constraints without HTTP clients, credentials or production-order activation.
 - Broker evidence and execution interfaces are separate; submission acknowledgment is not fill evidence; ambiguous submission must reconcile before retry.
-- Paper Follow remains explicitly non-live and requires supplied market-data provenance/methodology before a simulated fill can exist; runtime evidence validation rejects non-finite/non-positive price or quantity values and malformed timezone-aware ISO 8601 timestamps, including impossible calendar/clock values.
+- Paper Follow remains explicitly non-live and now has validated request creation plus an explicit `draft -> awaiting_market_data` transition before simulated fills are possible. Fill evidence requires paper mode, whole positive quantity, versioned methodology, named market-data provenance, timezone-aware timestamps, valid reference→fill chronology and normalized assumptions.
+- Paper-plan financial rules are centralized in the domain: direction-aware entry/stop/target validation plus notional, risk, reward and risk/reward calculations are reused by the trader UI instead of duplicated in React.
+- A pure paper-position lifecycle now opens only from matching paper-fill evidence, revalidates stored request/position/fill snapshots, computes long/short unrealized and realized P&L, reports stop-loss/target trigger observations without auto-closing, and requires exact request/opportunity/instrument/direction/quantity binding plus non-stale market references. It performs no HTTP, database, timer, broker or live-order side effects.
 - Execution Reality Delta `erd-0.1.0` computes evidence-derived latency, fill, quantity, slippage and cost deltas and fails closed on invalid evidence.
 - M001 remains draft-only and is CI-guarded for exact scope, RLS, least privilege, immutable consent and public/private separation.
 - M001 has 39 machine-readable positive/negative RLS cases and a non-production rehearsal plan; none are falsely marked executed.
@@ -66,16 +68,15 @@ Date: 2026-10-02
 - Production runtime smoke verifies the complete approved header baseline, including `Permissions-Policy`, HSTS and suppression of `X-Powered-By`.
 
 ## Latest verified implementation checkpoint
-- Commit `b4a3373570b29a0f64d165a3dd827e78a9935c74` — merged safe session paper draft review into `main`.
-- PR #93 CI #298: PASS across the complete Nivedge verification chain, including trader-workspace safety guards, paper-follow boundaries, project isolation, TypeScript, production build and runtime smoke.
-- PR #93 Cloudflare Preview #142: PASS for pinned tooling, Worker build, preview publication and preview health verification.
-- Browser QA on PR #93 Cloudflare preview: PASS; the trader page rendered the Trader Action Bar, exact `PAPER / SIMULATED — NO BROKER EXECUTION` label, new Paper Draft Review surface and exact `PLAN ONLY — NO SIMULATED FILL / NO BROKER EXECUTION` boundary with coherent empty draft/position states and no obvious desktop clipping, raw failure text or admin diagnostics.
-- Vercel commit status for merged `main` commit `b4a3373570b29a0f64d165a3dd827e78a9935c74`: SUCCESS.
-- Stable Cloudflare public spot check: PASS at `https://nivedge.jagtapsumit192005.workers.dev/trader`; the stable development Worker serves the merged Paper Draft Review UI, both paper-only safety boundaries, coherent empty states and no visible trader/admin information leakage.
-- Session paper drafts remain presentation-only plans. They are not market evidence, simulated fills, paper positions, broker orders or durable account records, and they are not persisted across a page reload.
-- Trader-facing state remains deliberately fail-closed: no synthetic index/price values, expert performance, signal-level thesis, durable paper fills/positions or live broker action are invented when source systems are unavailable.
-- This checkpoint does not enable Supabase/database mutation, market-data ingestion, paper-engine execution, live provider HTTP, broker secrets, durable watchlist/paper persistence, automatic recommendation/ranking, live-order activation, automatic retry/resubmission or any PlaceAI change.
-- Preceding checkpoint: evidence-first trader workspace `6070d589f1a0d1d564abeaa5723455b94acadf17`.
+- PR #105 — Stage 4 paper trading domain foundation.
+- Implementation checkpoint `41fdcc2c8b71982bbfbedb6751e2f753f8105457`: GitHub Actions CI #348 PASS across the complete verification chain, including the new `test:paper-trading`, paper-follow validation, project isolation, TypeScript, production build and runtime smoke.
+- Cloudflare Preview #192: PASS for pinned tooling, Worker build, preview publication and exact health verification at `https://pr-105-nivedge.jagtapsumit192005.workers.dev`.
+- Browser QA on the PR #105 Cloudflare preview: PASS at desktop 1440×900 and mobile 390×844; `/trader` retained the India-first workflow and exact `PAPER / SIMULATED — NO BROKER EXECUTION` boundary, showed no page-level horizontal overflow, raw failure text, console/runtime errors or failed network requests, and the empty paper-position state did not claim a fill.
+- `/healthz` on the PR preview returned HTTP 200 with `{"status":"ok","service":"nivedge-web"}`.
+- The paper-trading domain remains deliberately non-executable against external systems: no market-data HTTP, automatic simulated fills, Supabase/database mutation, broker credentials, live provider HTTP, live trading, automatic resubmission or PlaceAI change is enabled.
+- Durable paper accounts/orders/positions and RLS-backed persistence remain blocked until issue #16 is resolved with a dedicated NIVEDGE-only Supabase environment.
+- Vercel preview is currently unavailable because the connected project exceeded its daily deployment quota; Cloudflare remains the verified preview/development path.
+- Preceding product checkpoint: India-first UX release `f25522b5e64e4eab1838763023cb9873c22d7d0f`.
 
 ## Database state and isolation boundary
 The Supabase project ref previously recorded for Nivedge, `cnpsvfpcxbrygynihlxs`, is no longer a clean Nivedge baseline. A live re-audit on 2026-09-26 found PlaceAI schema/data/migration artifacts in that project.
