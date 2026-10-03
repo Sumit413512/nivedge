@@ -28,6 +28,8 @@ const paperTradingAggregate = read("src/modules/paper-trading/aggregate.ts");
 const paperTradingInMemoryRepository = read("src/modules/paper-trading/in-memory-repository.ts");
 const paperTradingService = read("src/modules/paper-trading/service.ts");
 const paperTradingCommands = read("src/modules/paper-trading/commands.ts");
+const marketData = read("src/domain/market-data.ts");
+const marketDataProvider = read("src/modules/market-data/provider.ts");
 const executionArchitecture = read("docs/04-architecture/10_EXECUTION_IDEMPOTENCY_RECONCILIATION_V0_1.md");
 const productDefinition = read("docs/01-product/00_PRODUCT_DEFINITION_GATE.md");
 
@@ -158,6 +160,11 @@ assert(paperTradingCommands.includes("planCreatePaperTradingMutation"), "Paper a
 assert(paperTradingCommands.includes("planOpenPaperTradingMutation"), "Paper application layer must plan open mutations through the domain lifecycle.");
 assert(paperTradingCommands.includes("planClosePaperTradingMutation"), "Paper application layer must plan close mutations through the domain lifecycle.");
 assert(paperTradingCommands.includes("applyPaperTradingMutation"), "Paper application layer must execute only through the repository CAS boundary.");
+assert(marketData.includes("validateMarketQuoteObservation"), "Market data domain must validate provider-neutral quotes.");
+assert(marketData.includes("requireFreshMarketQuote"), "Market data domain must expose fail-closed freshness enforcement.");
+assert(marketData.includes("market_data_stale") && marketData.includes("market_data_from_future"), "Market data freshness must distinguish stale and future-dated observations.");
+assert(marketDataProvider.includes("readFreshMarketQuote"), "Market data provider boundary must normalize one quote read through freshness policy.");
+assert(marketDataProvider.includes("different instrument than requested"), "Market data provider boundary must reject instrument identity drift.");
 assert(
   !/Date\.now|Math\.random|fetch\s*\(|createClient\s*\(|supabase\.|submitOrder\s*\(/.test(
     paperTradingCommands
