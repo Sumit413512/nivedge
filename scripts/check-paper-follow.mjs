@@ -12,13 +12,20 @@ assert(source.includes("never broker evidence"), "Paper fill contract must prohi
 assert(!/Math\.random|Date\.now|fetch\s*\(/.test(source), "Paper-follow domain contract must not fabricate prices/timestamps or fetch hidden market data.");
 assert(
   source.includes("Number.isFinite(input.simulatedFillPrice)") &&
-    source.includes("Number.isFinite(input.quantity)"),
-  "Paper fill validation must reject non-finite and non-positive price/quantity values."
+    source.includes("Number.isSafeInteger(input.quantity)"),
+  "Paper fill validation must reject invalid prices and fractional/unsafe quantities."
 );
 assert(
   source.includes("requireIso8601Timestamp") &&
+    source.includes("simulatedFillTimestamp cannot be earlier than referenceTimestamp") &&
     validation.includes("explicit timezone"),
-  "Paper fill timestamps must use shared explicit timezone-aware ISO 8601 validation."
+  "Paper fill timestamps must use shared timezone-aware validation and preserve fill chronology."
+);
+assert(
+  source.includes("createPaperFollowRequest") &&
+    source.includes("preparePaperFollowForMarketData") &&
+    source.includes('status: "awaiting_market_data"'),
+  "Paper follow lifecycle must start from a validated request and explicitly wait for market data before fill creation."
 );
 
-console.log("Paper-follow checks passed: exact opportunity binding, paper labeling, market-data provenance and fail-closed runtime validation guards.");
+console.log("Paper-follow checks passed: request lifecycle, exact opportunity binding, paper labeling, whole quantity, market-data provenance and fill chronology guards.");
