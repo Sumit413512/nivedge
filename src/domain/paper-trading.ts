@@ -303,6 +303,45 @@ function requireFillBinding(
   }
 }
 
+function requirePositionRequestBinding(
+  request: PaperFollowRequest,
+  position: PaperPosition
+): void {
+  if (request.id !== position.paperFollowRequestId) {
+    throw new TypeError(
+      "Paper position must belong to the supplied paper follow request."
+    );
+  }
+  if (request.opportunityVersionId !== position.opportunityVersionId) {
+    throw new TypeError(
+      "Paper position opportunityVersionId must match the paper follow request."
+    );
+  }
+  if (request.orderDraft.quantity !== position.quantity) {
+    throw new TypeError(
+      "Paper position quantity must match the paper follow request."
+    );
+  }
+  if (directionForRequest(request) !== position.direction) {
+    throw new TypeError(
+      "Paper position direction must match the paper follow request order side."
+    );
+  }
+
+  const requestInstrument = request.orderDraft.instrument;
+  const positionInstrument = position.instrument;
+  if (
+    requestInstrument.market !== positionInstrument.market ||
+    requestInstrument.symbol !== positionInstrument.symbol ||
+    requestInstrument.instrumentId !== positionInstrument.instrumentId ||
+    requestInstrument.brokerInstrumentId !== positionInstrument.brokerInstrumentId
+  ) {
+    throw new TypeError(
+      "Paper position instrument must match the paper follow request instrument."
+    );
+  }
+}
+
 export function createPaperTradePlan(
   input: PaperTradePlanInput
 ): PaperTradePlan {
@@ -427,8 +466,18 @@ export function openPaperPosition(
     "entryEvidence.simulatedFillTimestamp"
   );
   const openedAtMs = iso8601TimestampMs(openedAt, "openedAt");
+  const referenceAtMs = iso8601TimestampMs(
+    entryEvidence.referenceTimestamp,
+    "entryEvidence.referenceTimestamp"
+  );
   const createdAtMs = iso8601TimestampMs(request.createdAt, "request.createdAt");
   const expiresAtMs = iso8601TimestampMs(request.expiresAt, "request.expiresAt");
+
+  if (referenceAtMs < createdAtMs || referenceAtMs >= expiresAtMs) {
+    throw new TypeError(
+      "Entry market-data reference must occur inside the paper follow request window."
+    );
+  }
 
   if (openedAtMs < createdAtMs || openedAtMs >= expiresAtMs) {
     throw new TypeError(
@@ -530,24 +579,30 @@ export function closePaperPosition(
       "Paper follow request must be active before its paper position can close."
     );
   }
-  if (request.id !== position.paperFollowRequestId) {
-    throw new TypeError(
-      "Paper position must belong to the supplied paper follow request."
-    );
-  }
-
+  requirePositionRequestBinding(request, position);
   requireFillBinding(request, exitEvidence, "exitEvidence");
 
   const closedAt = requireIso8601Timestamp(
     exitEvidence.simulatedFillTimestamp,
     "exitEvidence.simulatedFillTimestamp"
   );
-  if (
-    iso8601TimestampMs(closedAt, "closedAt") <
-    iso8601TimestampMs(position.openedAt, "position.openedAt")
-  ) {
+  const openedAtMs = iso8601TimestampMs(
+    position.openedAt,
+    "position.openedAt"
+  );
+  if (iso8601TimestampMs(closedAt, "closedAt") < openedAtMs) {
     throw new TypeError(
       "Simulated exit fill cannot be earlier than position.openedAt."
+    );
+  }
+  if (
+    iso8601TimestampMs(
+      exitEvidence.referenceTimestamp,
+      "exitEvidence.referenceTimestamp"
+    ) < openedAtMs
+  ) {
+    throw new TypeError(
+      "Exit market-data reference cannot be earlier than position.openedAt."
     );
   }
 
