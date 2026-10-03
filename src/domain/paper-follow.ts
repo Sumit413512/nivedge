@@ -28,6 +28,8 @@ export interface PaperFollowRequest {
   readonly orderDraft: CanonicalOrderDraft;
   readonly createdAt: string;
   readonly expiresAt: string;
+  readonly cancelledAt?: string;
+  readonly expiredAt?: string;
 }
 
 export interface CreatePaperFollowRequestInput {
@@ -57,12 +59,13 @@ export interface PaperFillEvidence {
 
 function requireRequestStatus(
   request: PaperFollowRequest,
-  expected: PaperFollowStatus,
+  expected: PaperFollowStatus | readonly PaperFollowStatus[],
   action: string
 ): void {
-  if (request.status !== expected) {
+  const allowed = Array.isArray(expected) ? expected : [expected];
+  if (!allowed.includes(request.status)) {
     throw new TypeError(
-      `${action} requires paper follow status=${expected}.`
+      `${action} requires paper follow status=${allowed.join("|")}.`
     );
   }
 }
@@ -93,6 +96,87 @@ function validateWindow(createdAt: string, expiresAt: string): {
   };
 }
 
+function validateTerminalFields(
+  input: PaperFollowRequest,
+  createdAt: string,
+  expiresAt: string
+): {
+  readonly cancelledAt?: string;
+  readonly expiredAt?: string;
+} {
+  const cancelledAt =
+    input.cancelledAt === undefined
+      ? undefined
+      : requireIso8601Timestamp(input.cancelledAt, "cancelledAt");
+  const expiredAt =
+    input.expiredAt === undefined
+      ? undefined
+      : requireIso8601Timestamp(input.expiredAt, "expiredAt");
+
+  if (cancelledAt !== undefined && expiredAt !== undefined) {
+    throw new TypeError(
+      "A paper follow request cannot contain both cancelledAt and expiredAt."
+    );
+  }
+
+  if (input.status === "cancelled") {
+    if (cancelledAt === undefined) {
+      throw new TypeError(
+        "cancelledAt is required when paper follow status=cancelled."
+      );
+    }
+    if (expiredAt !== undefined) {
+      throw new TypeError(
+        "expiredAt must not be supplied when paper follow status=cancelled."
+      );
+    }
+
+    const cancelledAtMs = iso8601TimestampMs(cancelledAt, "cancelledAt");
+    if (
+      cancelledAtMs < iso8601TimestampMs(createdAt, "createdAt") ||
+      cancelledAtMs >= iso8601TimestampMs(expiresAt, "expiresAt")
+    ) {
+      throw new TypeError(
+        "cancelledAt must occur inside the paper follow request window."
+      );
+    }
+
+    return { cancelledAt };
+  }
+
+  if (input.status === "expired") {
+    if (expiredAt === undefined) {
+      throw new TypeError(
+        "expiredAt is required when paper follow status=expired."
+      );
+    }
+    if (cancelledAt !== undefined) {
+      throw new TypeError(
+        "cancelledAt must not be supplied when paper follow status=expired."
+      );
+    }
+
+    if (
+      iso8601TimestampMs(expiredAt, "expiredAt") <
+      iso8601TimestampMs(expiresAt, "expiresAt")
+    ) {
+      throw new TypeError(
+        "expiredAt cannot be earlier than the paper follow request expiresAt."
+      );
+    }
+
+    return { expiredAt };
+  }
+
+  if (cancelledAt !== undefined || expiredAt !== undefined) {
+    throw new TypeError(
+      "Terminal timestamps are allowed only for cancelled or expired paper follow requests."
+    );
+  }
+
+  return {};
+}
+
 export function validatePaperFollowRequest(
   input: PaperFollowRequest
 ): PaperFollowRequest {
@@ -103,6 +187,11 @@ export function validatePaperFollowRequest(
   }
 
   const window = validateWindow(input.createdAt, input.expiresAt);
+  const terminal = validateTerminalFields(
+    input,
+    window.createdAt,
+    window.expiresAt
+  );
 
   return {
     id: requireNonEmptyText(input.id, "id"),
@@ -114,7 +203,8 @@ export function validatePaperFollowRequest(
     status: input.status,
     orderDraft: createCanonicalOrderDraft(input.orderDraft),
     createdAt: window.createdAt,
-    expiresAt: window.expiresAt
+    expiresAt: window.expiresAt,
+    ...terminal
   };
 }
 
@@ -149,9 +239,15 @@ export function preparePaperFollowForMarketData(
 
   if (
     preparedAtMs <
-      iso8601TimestampMs(validatedRequest.createdAt, "validatedRequest.createdAt") ||
+      iso8601TimestampMs(
+        validatedRequest.createdAt,
+        "validatedRequest.createdAt"
+      ) ||
     preparedAtMs >=
-      iso8601TimestampMs(validatedRequest.expiresAt, "validatedRequest.expiresAt")
+      iso8601TimestampMs(
+        validatedRequest.expiresAt,
+        "validatedRequest.expiresAt"
+      )
   ) {
     throw new TypeError(
       "preparedAt must occur inside the paper follow request window."
@@ -162,6 +258,42 @@ export function preparePaperFollowForMarketData(
     ...validatedRequest,
     status: "awaiting_market_data"
   };
+}
+
+export function cancelPaperFollowRequest(
+  request: PaperFollowRequest,
+  cancelledAt: string
+): PaperFollowRequest {
+  const validatedRequest = validatePaperFollowRequest(request);
+  requireRequestStatus(
+    validatedRequest,
+    ["draft", "awaiting_market_data"],
+    "cancelPaperFollowRequest"
+  );
+
+  return validatePaperFollowRequest({
+    ...validatedRequest,
+    status: "cancelled",
+    cancelledAt: requireIso8601Timestamp(cancelledAt, "cancelledAt")
+  });
+}
+
+export function expirePaperFollowRequest(
+  request: PaperFollowRequest,
+  expiredAt: string
+): PaperFollowRequest {
+  const validatedRequest = validatePaperFollowRequest(request);
+  requireRequestStatus(
+    validatedRequest,
+    ["draft", "awaiting_market_data"],
+    "expirePaperFollowRequest"
+  );
+
+  return validatePaperFollowRequest({
+    ...validatedRequest,
+    status: "expired",
+    expiredAt: requireIso8601Timestamp(expiredAt, "expiredAt")
+  });
 }
 
 export function createPaperFillEvidence(
