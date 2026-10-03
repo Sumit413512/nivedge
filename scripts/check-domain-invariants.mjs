@@ -23,6 +23,9 @@ const broker = read("src/domain/broker.ts");
 const opportunity = read("src/domain/opportunity.ts");
 const paperFollow = read("src/domain/paper-follow.ts");
 const paperTrading = read("src/domain/paper-trading.ts");
+const paperTradingRepository = read("src/modules/paper-trading/repository.ts");
+const paperTradingAggregate = read("src/modules/paper-trading/aggregate.ts");
+const paperTradingInMemoryRepository = read("src/modules/paper-trading/in-memory-repository.ts");
 const executionArchitecture = read("docs/04-architecture/10_EXECUTION_IDEMPOTENCY_RECONCILIATION_V0_1.md");
 const productDefinition = read("docs/01-product/00_PRODUCT_DEFINITION_GATE.md");
 
@@ -111,6 +114,7 @@ assert(!/Date\.now|Math\.random|fetch\s*\(/.test(providerReadiness), "Provider r
 assert(!/Date\.now|Math\.random|fetch\s*\(/.test(providerCompatibility), "Provider compatibility must not invent time, randomness or perform hidden network calls.");
 assert(!/Date\.now|Math\.random|fetch\s*\(/.test(paperFollow), "Paper-follow domain must not invent time, randomness or perform hidden network calls.");
 assert(!/Date\.now|Math\.random|fetch\s*\(/.test(paperTrading), "Paper-trading domain must not invent time, randomness or perform hidden network calls.");
+assert(!/fetch\s*\(|createClient\s*\(|supabase\.|submitOrder\s*\(/.test(paperTradingInMemoryRepository), "Paper repository test implementation must not activate database/provider behavior.");
 assert(opportunity.includes("versionId") && opportunity.includes("versionNumber"), "Opportunity contract must remain explicitly versioned.");
 assert(paperFollow.includes("createPaperFollowRequest"), "Paper follow must use validated request creation.");
 assert(paperFollow.includes("preparePaperFollowForMarketData"), "Paper follow must explicitly enter a market-data waiting state before simulated fills.");
@@ -119,6 +123,11 @@ assert(paperTrading.includes("createPaperTradePlan"), "Paper trading must centra
 assert(paperTrading.includes("openPaperPosition"), "Paper positions must open only through the domain.");
 assert(paperTrading.includes("markPaperPosition"), "Paper position P&L must use a centralized mark function.");
 assert(paperTrading.includes("closePaperPosition"), "Paper positions must close only through the domain.");
+assert(paperTrading.includes("validatePaperPositionSnapshot"), "Persisted paper positions must be runtime-revalidated at the domain boundary.");
+assert(paperTradingRepository.includes("compareAndSet"), "Paper persistence contract must expose compare-and-set semantics.");
+assert(paperTradingRepository.includes('"already_applied"') && paperTradingRepository.includes('"conflict"'), "Paper persistence contract must distinguish idempotent replay from stale-write conflict.");
+assert(paperTradingAggregate.includes("validatePaperTradingTransition"), "Paper aggregate transitions must be centrally validated.");
+assert(paperTradingInMemoryRepository.includes("expectedRevision"), "Paper repository implementation must enforce optimistic concurrency.");
 assert(
   /(explicit user confirmation|explicit confirmation|trader['’]s explicit confirmation)/i.test(executionArchitecture),
   "Execution architecture must retain explicit trader/user confirmation."
