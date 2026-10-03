@@ -207,15 +207,29 @@ jobs:
             throw new Error("Wrangler returned no parseable Preview JSON object.");
           }
 
-          const previewUrl = parsed.preview?.urls?.[0];
-          if (typeof previewUrl !== "string" || previewUrl.length === 0) {
-            throw new Error("Cloudflare created the Preview but returned no public URL.");
+          const deploymentUrl = parsed.deployment?.urls?.[0];
+          const aliasUrl = parsed.preview?.urls?.[0];
+
+          if (
+            typeof deploymentUrl !== "string" ||
+            deploymentUrl.length === 0
+          ) {
+            throw new Error(
+              "Cloudflare created the Preview but returned no immutable deployment URL."
+            );
           }
 
           fs.appendFileSync(
             process.env.GITHUB_OUTPUT,
-            "preview_url=" + previewUrl + "\n"
+            "preview_url=" + deploymentUrl + "\n"
           );
+
+          if (typeof aliasUrl === "string" && aliasUrl.length > 0) {
+            fs.appendFileSync(
+              process.env.GITHUB_OUTPUT,
+              "preview_alias_url=" + aliasUrl + "\n"
+            );
+          }
           NODE
 
       - name: Probe Cloudflare Preview health
@@ -227,7 +241,7 @@ jobs:
         run: |
           gh pr comment "${{ github.event.pull_request.number }}" \
             --edit-last --create-if-none \
-            --body "Cloudflare Preview: ${{ steps.preview.outputs.preview_url }}"
+            --body "Cloudflare Preview: ${{ steps.preview.outputs.preview_url }}\nNamed alias (may be short-lived): ${{ steps.preview.outputs.preview_alias_url }}"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
