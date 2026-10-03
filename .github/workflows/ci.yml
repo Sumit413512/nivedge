@@ -62,6 +62,7 @@ jobs:
       - run: npm run test:paper-trading-repository
       - run: npm run test:paper-trading-commands
       - run: npm run test:paper-trading-service
+      - run: npm run test:market-data
       - run: npm run test:project-isolation
       - run: npm run test:execution-reality-delta
       - run: npm run typecheck
