@@ -59,23 +59,23 @@ export function OptionsWorkspace({ model }: OptionsWorkspaceProps) {
       <section className={styles.topbar} aria-labelledby="options-title">
         <div>
           <p className={styles.eyebrow}>NIVEDGE · Options</p>
-          <h1 id="options-title">Indian options workspace</h1>
+          <h1 id="options-title">Indian Option Chain</h1>
           <p>
-            Fast expiry and strike scanning for index options, with paper-first
-            planning and broker actions kept separate.
+            Check expiry, strikes and option data quickly, then plan the trade
+            in paper mode before using a broker.
           </p>
         </div>
 
         <div className={styles.topActions}>
-          <Link href="/trader">Trader workspace</Link>
+          <Link href="/trader">Trade</Link>
           <Link href="/brokers">Brokers</Link>
           <span>
-            {model.marketDataConnected ? "Market feed connected" : "Market feed unavailable"}
+            {model.marketDataConnected ? "Market data connected" : "Market data unavailable"}
           </span>
         </div>
       </section>
 
-      <section className={styles.controls} aria-label="Option chain controls">
+      <section className={styles.controls} aria-label="Option Chain controls">
         <div className={styles.underlyingTabs}>
           {model.supportedUnderlyings.map((item) => (
             <button
@@ -95,15 +95,15 @@ export function OptionsWorkspace({ model }: OptionsWorkspaceProps) {
           <strong>{activeSnapshot.expiry ?? "Unavailable"}</strong>
           <small>
             {activeSnapshot.daysToExpiry === null
-              ? "Live market feed needed"
+              ? "Live market data needed"
               : `${activeSnapshot.daysToExpiry} days`}
           </small>
         </div>
 
         <div className={styles.contractControl}>
-          <span>Underlying</span>
+          <span>Spot / Underlying</span>
           <strong>{formatMetric(activeSnapshot.underlyingPrice)}</strong>
-          <small>{activeSnapshot.asOf ? `As of ${activeSnapshot.asOf}` : "No quote timestamp"}</small>
+          <small>{activeSnapshot.asOf ? `As of ${activeSnapshot.asOf}` : "Price time unavailable"}</small>
         </div>
 
         <div className={styles.contractControl}>
@@ -113,7 +113,7 @@ export function OptionsWorkspace({ model }: OptionsWorkspaceProps) {
         </div>
       </section>
 
-      <section className={styles.marketMetrics} aria-label="Options market metrics">
+      <section className={styles.marketMetrics} aria-label="Options market data">
         <article>
           <span>India VIX</span>
           <strong>{formatMetric(activeSnapshot.indiaVix)}</strong>
@@ -139,7 +139,7 @@ export function OptionsWorkspace({ model }: OptionsWorkspaceProps) {
       <section className={styles.chainPanel} aria-labelledby="chain-title">
         <div className={styles.chainHeader}>
           <div>
-            <p className={styles.eyebrow}>Option chain</p>
+            <p className={styles.eyebrow}>Option Chain</p>
             <h2 id="chain-title">{underlying}</h2>
           </div>
           <div className={styles.chainStatus}>
@@ -154,7 +154,7 @@ export function OptionsWorkspace({ model }: OptionsWorkspaceProps) {
           <span>PUTS</span>
         </div>
 
-        <div className={styles.tableViewport}>
+        <div className={styles.tableViewport} aria-label="Option Chain table">
           <table className={styles.chainTable}>
             <thead>
               <tr>
@@ -170,79 +170,70 @@ export function OptionsWorkspace({ model }: OptionsWorkspaceProps) {
               </tr>
             </thead>
             <tbody>
-              {activeSnapshot.strikes.length > 0 ? (
-                activeSnapshot.strikes.map((row) => (
-                  <tr key={row.strike}>
-                    <td>{formatMetric(row.call.openInterest)}</td>
-                    <td>{formatMetric(row.call.changeInOpenInterest)}</td>
-                    <td>{formatMetric(row.call.volume)}</td>
-                    <td>{formatMetric(row.call.impliedVolatility)}</td>
-                    <td>{formatMetric(row.call.delta)}</td>
-                    <td>{formatMetric(row.call.bid)}</td>
-                    <td>{formatMetric(row.call.ltp)}</td>
-                    <th scope="row" className={styles.strikeColumn}>
-                      {formatMetric(row.strike)}
-                      {row.isAtm ? <small>ATM</small> : null}
-                    </th>
-                    <td>{formatMetric(row.put.ltp)}</td>
-                    <td>{formatMetric(row.put.ask)}</td>
-                    <td>{formatMetric(row.put.delta)}</td>
-                    <td>{formatMetric(row.put.impliedVolatility)}</td>
-                    <td>{formatMetric(row.put.volume)}</td>
-                    <td>{formatMetric(row.put.changeInOpenInterest)}</td>
-                    <td>{formatMetric(row.put.openInterest)}</td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={chainColumns.length}>
-                    <div className={styles.emptyChain} role="status">
-                      <span>ATM</span>
-                      <div>
-                        <strong>Option-chain prices are unavailable.</strong>
-                        <p>
-                          NIVEDGE will populate premiums, OI, volume, IV and Greeks
-                          only from an approved market-data source. No sample chain
-                          is generated on production routes.
-                        </p>
-                      </div>
-                    </div>
-                  </td>
+              {activeSnapshot.strikes.map((row) => (
+                <tr key={row.strike}>
+                  <td>{formatMetric(row.call.openInterest)}</td>
+                  <td>{formatMetric(row.call.changeInOpenInterest)}</td>
+                  <td>{formatMetric(row.call.volume)}</td>
+                  <td>{formatMetric(row.call.impliedVolatility)}</td>
+                  <td>{formatMetric(row.call.delta)}</td>
+                  <td>{formatMetric(row.call.bid)}</td>
+                  <td>{formatMetric(row.call.ltp)}</td>
+                  <th scope="row" className={styles.strikeColumn}>
+                    {formatMetric(row.strike)}
+                    {row.isAtm ? <small>ATM</small> : null}
+                  </th>
+                  <td>{formatMetric(row.put.ltp)}</td>
+                  <td>{formatMetric(row.put.ask)}</td>
+                  <td>{formatMetric(row.put.delta)}</td>
+                  <td>{formatMetric(row.put.impliedVolatility)}</td>
+                  <td>{formatMetric(row.put.volume)}</td>
+                  <td>{formatMetric(row.put.changeInOpenInterest)}</td>
+                  <td>{formatMetric(row.put.openInterest)}</td>
                 </tr>
-              )}
+              ))}
             </tbody>
           </table>
         </div>
 
+        {activeSnapshot.strikes.length === 0 ? (
+          <div className={styles.emptyChain} role="status">
+            <span>ATM</span>
+            <div>
+              <strong>Option Chain prices are unavailable.</strong>
+              <p>
+                Premiums, OI, volume, IV and Greeks will appear when real market
+                data is connected. NIVEDGE does not show fake sample prices.
+              </p>
+            </div>
+          </div>
+        ) : null}
+
         <div className={styles.chainFoot}>
-          <span>
-            Source: {activeSnapshot.sourceLabel ?? "Not connected"}
-          </span>
-          <span>
-            Paper positions will appear here when paper trading positions are enabled.
-          </span>
+          <span>Source: {activeSnapshot.sourceLabel ?? "Not connected"}</span>
+          <span>Paper positions will appear here when paper positions are enabled.</span>
         </div>
       </section>
 
       <section className={styles.actionGrid} aria-label="Options next actions">
         <article>
-          <p className={styles.eyebrow}>Paper strategy</p>
+          <p className={styles.eyebrow}>Paper Strategy</p>
           <h2>Build the plan before the order.</h2>
           <p>
-            Multi-leg strategy planning will use this same chain, but remain
-            simulation-only until the paper engine records a fill.
+            Build multi-leg option strategies from this chain. They stay in
+            paper mode until paper trading records a simulated trade.
           </p>
-          <Link href="/trader#paper-trade">Open paper planner →</Link>
+          <Link href="/trader#paper-trade">Open Paper Trade →</Link>
         </article>
 
         <article>
-          <p className={styles.eyebrow}>Broker connection</p>
+          <p className={styles.eyebrow}>Broker</p>
           <h2>Connecting a broker does not place an order.</h2>
           <p>
-            Zerodha, Upstox and Dhan connection flows will expose capabilities
-            separately from live-order permission.
+            Zerodha, Upstox and Dhan are the first broker connections planned.
+            A live order will still need your review and confirmation.
           </p>
-          <Link href="/brokers">Manage brokers →</Link>
+          <Link href="/brokers">Connect Broker →</Link>
         </article>
       </section>
     </div>
