@@ -44,6 +44,7 @@ const sources = Object.fromEntries(
   publicFiles.map((path) => [path, readFileSync(path, "utf8")])
 );
 const combined = Object.values(sources).join("\n");
+const normalizedPublicCopy = combined.replace(/\\s+/g, " ").toLowerCase();
 
 for (const phrase of [
   "Evidence before influence.",
@@ -83,7 +84,7 @@ for (const phrase of [
   "live-order permission"
 ]) {
   assert(
-    !combined.toLowerCase().includes(phrase.toLowerCase()),
+    !normalizedPublicCopy.includes(phrase.toLowerCase()),
     `Public UI reintroduced technical/jargon phrase: ${phrase}`
   );
 }
