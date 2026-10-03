@@ -740,11 +740,8 @@ export function TraderWorkspace({
                   No trade setups match this view.
                 </h3>
                 <p>
-                  NIVEDGE will not fill the workspace with
-                  sample calls or synthetic market prices.
-                  Change the filter, or wait for eligible
-                  published records from the controlled read
-                  model.
+                  NIVEDGE will not show fake calls or made-up prices.
+                  Change the filter or check again when real trade setups are available.
                 </p>
               </div>
             </div>
