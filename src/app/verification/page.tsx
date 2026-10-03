@@ -3,10 +3,10 @@ import type { Metadata } from "next";
 export const metadata: Metadata = { title: "How We Check" };
 
 const layers = [
-  ["01", "Source record", "We show where the record came from and the time period it covers.", "This can be broker data, market data, research records or another named source."],
-  ["02", "Broker trade record", "When broker orders or fills are available, they are matched to the broker record.", "A broker record shows what was executed. It does not automatically prove long-term performance."],
-  ["03", "NIVEDGE calculation", "Any number shown by NIVEDGE is calculated using a saved set of rules.", "The data period and calculation version stay attached to the result."],
-  ["04", "External check", "Where an outside or regulatory check applies, it is shown separately.", "External checks are never mixed with broker records or NIVEDGE calculations."]
+  ["01", "Where the data came from", "We show the source and the time period covered.", "This may be broker data, market data, research data or another named source."],
+  ["02", "Broker trade", "When broker orders or fills are available, we match them to the broker data.", "A broker trade shows what was executed. It does not promise future profit."],
+  ["03", "Numbers calculated by NIVEDGE", "When NIVEDGE calculates a number, we keep the rules and time period with it.", "This helps you understand how the number was worked out."],
+  ["04", "Independent check", "If an outside or regulatory check applies, we show it separately.", "An independent check is not mixed with broker trades or NIVEDGE calculations."]
 ] as const;
 
 export default function VerificationPage() {
@@ -16,14 +16,14 @@ export default function VerificationPage() {
         <p className="kicker">How We Check</p>
         <h1>Know where every important number comes from.</h1>
         <p>
-          NIVEDGE keeps source records, broker trade records, platform calculations
-          and outside checks separate so you can understand what you are actually seeing.
+          NIVEDGE keeps the data source, broker trades, calculated numbers and
+          independent checks clear so you can understand what you are looking at.
         </p>
       </header>
 
       <section className="definition-callout" aria-label="Checking rule">
         <span>Simple rule</span>
-        <p>A stronger label is shown only when the required records are actually available.</p>
+        <p>We show a stronger status only when the required records are actually available.</p>
       </section>
 
       <div className="detail-list">
