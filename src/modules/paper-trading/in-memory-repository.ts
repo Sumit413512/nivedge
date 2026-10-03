@@ -8,13 +8,20 @@ import type {
   PaperTradingAggregate,
   PaperTradingMutation,
   PaperTradingMutationResult,
+  PaperTradingMutationReceipt,
   PaperTradingRepository
 } from "./repository";
 
 interface AppliedMutationRecord {
   readonly fingerprint: string;
+  readonly requestId: string;
+  readonly operationFingerprint: string;
   readonly aggregate: PaperTradingAggregate;
 }
+
+type NormalizedPaperTradingMutation = PaperTradingMutation & {
+  readonly operationFingerprint: string;
+};
 
 function requireExpectedRevision(value: number | null): number | null {
   if (value === null) return null;
@@ -37,7 +44,7 @@ function requireAggregateRevision(value: number): number {
 
 function normalizeMutation(
   mutation: PaperTradingMutation
-): PaperTradingMutation {
+): NormalizedPaperTradingMutation {
   const userId = requireNonEmptyText(mutation.userId, "userId");
   const requestId = requireNonEmptyText(
     mutation.requestId,
@@ -66,13 +73,25 @@ function normalizeMutation(
     );
   }
 
-  return {
+  const normalizedBase = {
     mutationId,
     userId,
     requestId,
     expectedRevision,
     nextRequest: next.request,
     nextPosition: next.position
+  };
+  const operationFingerprint =
+    mutation.operationFingerprint === undefined
+      ? `legacy:${stableSerialize(normalizedBase)}`
+      : requireNonEmptyText(
+          mutation.operationFingerprint,
+          "operationFingerprint"
+        );
+
+  return {
+    ...normalizedBase,
+    operationFingerprint
   };
 }
 
@@ -180,6 +199,30 @@ export class InMemoryPaperTradingRepository
       .map(clone);
   }
 
+  async findMutationReceipt(
+    userIdInput: string,
+    mutationIdInput: string
+  ): Promise<PaperTradingMutationReceipt | null> {
+    const userId = requireNonEmptyText(userIdInput, "userId");
+    const mutationId = requireNonEmptyText(
+      mutationIdInput,
+      "mutationId"
+    );
+    const record = this.appliedMutations.get(
+      mutationKey(userId, mutationId)
+    );
+
+    if (!record) return null;
+
+    return {
+      userId,
+      mutationId,
+      requestId: record.requestId,
+      operationFingerprint: record.operationFingerprint,
+      aggregate: clone(record.aggregate)
+    };
+  }
+
   async compareAndSet(
     mutationInput: PaperTradingMutation
   ): Promise<PaperTradingMutationResult> {
@@ -229,6 +272,8 @@ export class InMemoryPaperTradingRepository
       this.aggregates.set(mutation.requestId, aggregate);
       this.appliedMutations.set(appliedKey, {
         fingerprint,
+        requestId: mutation.requestId,
+        operationFingerprint: mutation.operationFingerprint,
         aggregate: clone(aggregate)
       });
 
@@ -286,6 +331,8 @@ export class InMemoryPaperTradingRepository
     this.aggregates.set(mutation.requestId, aggregate);
     this.appliedMutations.set(appliedKey, {
       fingerprint,
+      requestId: mutation.requestId,
+      operationFingerprint: mutation.operationFingerprint,
       aggregate: clone(aggregate)
     });
 

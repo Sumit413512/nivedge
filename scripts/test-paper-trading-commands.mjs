@@ -126,6 +126,12 @@ try {
       createMutation.nextPosition === null,
     "Create planner must produce a create-only draft mutation."
   );
+  assert(
+    createMutation.operationFingerprint?.startsWith(
+      "paper-trading-operation-v1:"
+    ),
+    "Create planner must emit a versioned operation fingerprint."
+  );
 
   const created = await applyPaperTradingMutation(
     repository,
@@ -153,6 +159,19 @@ try {
       mutationId: "cmd-prepare-001",
       preparedAt: "2026-10-03T09:16:00+05:30"
     }
+  );
+  const prepareMutationSameOperation =
+    planPreparePaperTradingMutation(
+      created.aggregate,
+      {
+        mutationId: "cmd-prepare-retry-id",
+        preparedAt: "2026-10-03T09:16:00+05:30"
+      }
+    );
+  assert(
+    prepareMutation.operationFingerprint ===
+      prepareMutationSameOperation.operationFingerprint,
+    "Operation fingerprint must be independent of mutationId."
   );
   assert(
     prepareMutation.expectedRevision === 1 &&

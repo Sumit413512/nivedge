@@ -26,6 +26,7 @@ const paperTrading = read("src/domain/paper-trading.ts");
 const paperTradingRepository = read("src/modules/paper-trading/repository.ts");
 const paperTradingAggregate = read("src/modules/paper-trading/aggregate.ts");
 const paperTradingInMemoryRepository = read("src/modules/paper-trading/in-memory-repository.ts");
+const paperTradingService = read("src/modules/paper-trading/service.ts");
 const paperTradingCommands = read("src/modules/paper-trading/commands.ts");
 const executionArchitecture = read("docs/04-architecture/10_EXECUTION_IDEMPOTENCY_RECONCILIATION_V0_1.md");
 const productDefinition = read("docs/01-product/00_PRODUCT_DEFINITION_GATE.md");
@@ -130,6 +131,7 @@ assert(paperTrading.includes("markPaperPosition"), "Paper position P&L must use 
 assert(paperTrading.includes("closePaperPosition"), "Paper positions must close only through the domain.");
 assert(paperTrading.includes("validatePaperPositionSnapshot"), "Persisted paper positions must be runtime-revalidated at the domain boundary.");
 assert(paperTradingRepository.includes("compareAndSet"), "Paper persistence contract must expose compare-and-set semantics.");
+assert(paperTradingRepository.includes("findMutationReceipt"), "Paper persistence contract must expose applied-mutation replay receipts.");
 assert(paperTradingRepository.includes('"already_applied"') && paperTradingRepository.includes('"conflict"'), "Paper persistence contract must distinguish idempotent replay from stale-write conflict.");
 assert(paperTradingAggregate.includes("validatePaperTradingTransition"), "Paper aggregate transitions must be centrally validated.");
 assert(
@@ -138,6 +140,20 @@ assert(
   "Paper aggregate transitions must persist cancellation/expiry only through the centralized lifecycle."
 );
 assert(paperTradingInMemoryRepository.includes("expectedRevision"), "Paper repository implementation must enforce optimistic concurrency.");
+assert(paperTradingService.includes("executePreparePaperTrading") && paperTradingService.includes("resolveAppliedReplay"), "Paper application service must resolve exact replays before re-planning newer aggregate state.");
+for (const forbidden of [
+  "Date.now",
+  "Math.random",
+  "fetch(",
+  "createClient(",
+  "supabase.",
+  "submitOrder("
+]) {
+  assert(
+    !paperTradingService.includes(forbidden),
+    `Paper application service must not invent time or activate database/provider behavior: ${forbidden}`
+  );
+}
 assert(paperTradingCommands.includes("planCreatePaperTradingMutation"), "Paper application layer must plan create mutations through a shared command boundary.");
 assert(paperTradingCommands.includes("planOpenPaperTradingMutation"), "Paper application layer must plan open mutations through the domain lifecycle.");
 assert(paperTradingCommands.includes("planClosePaperTradingMutation"), "Paper application layer must plan close mutations through the domain lifecycle.");
