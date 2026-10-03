@@ -19,6 +19,11 @@ const publicFiles = [
   "src/app/verification/page.tsx",
   "src/app/methodology/page.tsx",
   "src/app/security/page.tsx",
+  "src/app/error.tsx",
+  "src/app/global-error.tsx",
+  "src/app/not-found.tsx",
+  "src/app/trader/error.tsx",
+  "src/app/trader/loading.tsx",
   "src/components/evidence/evidence-tag.tsx",
   "src/components/evidence/metric-with-methodology.tsx",
   "src/components/evidence/risk-block.tsx",
@@ -30,7 +35,9 @@ const publicFiles = [
   "src/components/workflows/opportunity-header.tsx",
   "src/components/workflows/broker-connection-card.tsx",
   "src/components/workflows/execution-intent-ticket.tsx",
-  "src/components/workflows/consent-gate.tsx"
+  "src/components/workflows/consent-gate.tsx",
+  "src/components/account/account-security-panel.tsx",
+  "src/components/account/account-security-manager.tsx"
 ];
 
 const sources = Object.fromEntries(
@@ -58,7 +65,13 @@ for (const phrase of [
   "provenance context",
   "server-only token exchange",
   "capability-limited connection",
-  "system of record"
+  "system of record",
+  "Application error",
+  "approved foundation",
+  "identity assurance",
+  "TOTP multi-factor authentication",
+  "Revoke authenticated sessions",
+  "controlled trader view"
 ]) {
   assert(
     !combined.toLowerCase().includes(phrase.toLowerCase()),
