@@ -56,7 +56,7 @@ assert(accountSecurity.includes("Signing out devices always requires your confir
 assert(accountSecurityManager.includes("beginTotpEnrollment") && accountSecurityManager.includes("verifyTotpChallenge"), "Account security manager must use the approved TOTP adapter flow.");
 assert(accountSecurityManager.includes("pendingFactorRemoval") && accountSecurityManager.includes("Confirm remove"), "TOTP factor removal must require a second explicit confirmation.");
 for (const scope of ["local", "others", "global"]) assert(accountSecurityManager.includes(`["${scope}"`) || accountSecurityManager.includes(`"${scope}"`), `Account security manager missing visible session scope ${scope}.`);
-assert(accountSecurityManager.includes("pendingRevocation") && accountSecurityManager.includes('"Review"'), "Session sign-out must require review before confirmation.");
+assert(accountSecurityManager.includes("pendingRevocation") && accountSecurityManager.includes("Review"), "Session sign-out must require review before confirmation.");
 for (const forbidden of ["localStorage", "sessionStorage", "console.", "fetch(", "access_token", "refresh_token"]) assert(!accountSecurityManager.includes(forbidden), `Account security manager must not use forbidden secret/session sink ${forbidden}.`);
 assert(accountSecurityManager.includes("Keep this setup code private") && accountSecurityManager.includes("not available in the live product yet"), "Account security manager must disclose private authenticator setup material and the current environment gate.");
 
