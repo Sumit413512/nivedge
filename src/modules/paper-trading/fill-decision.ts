@@ -235,6 +235,7 @@ export function evaluatePaperEntryFill(
     assumptions: [
       "Paper-only simulated fill; no broker order was submitted.",
       "Buy fills use the observed ask; sell fills use the observed bid.",
+      "Full paper quantity is assumed fillable at the observed top-of-book price because quote depth/size is not modeled in v0.1.",
       `Market-data freshness policy: ${permit.policyReference}.`,
       request.orderDraft.orderType === "limit"
         ? "Limit fill requires the observed top-of-book price to satisfy the order limit."
