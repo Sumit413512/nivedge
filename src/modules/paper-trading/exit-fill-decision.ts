@@ -1,4 +1,5 @@
 import {
+  createMarketDataFreshnessPolicy,
   sameCanonicalInstrumentRef,
   validateFreshMarketQuotePermit,
   type FreshMarketQuotePermit,
@@ -18,9 +19,6 @@ import {
   iso8601TimestampMs,
   requireNonEmptyText
 } from "../../domain/validation";
-import {
-  createMarketDataFreshnessPolicy
-} from "../../domain/market-data";
 
 export interface PaperExitFillDecisionPolicy {
   readonly methodologyVersion: string;
@@ -98,7 +96,7 @@ function waiting(
   return {
     status: "waiting",
     reason,
-    exitReason: normalizedExitReason,
+    exitReason,
     freshnessPolicyReference: permit.policyReference,
     sourceReference: permit.quote.sourceReference,
     evaluatedAt: permit.evaluatedAt
@@ -152,11 +150,11 @@ function triggerSatisfied(
   exitReason: PaperExitReason,
   lastPrice: number
 ): boolean {
-  if (normalizedExitReason === "manual" || normalizedExitReason === "strategy_exit") {
+  if (exitReason === "manual" || exitReason === "strategy_exit") {
     return true;
   }
 
-  if (normalizedExitReason === "stop_loss") {
+  if (exitReason === "stop_loss") {
     return position.direction === "long"
       ? lastPrice <= position.stopLoss
       : lastPrice >= position.stopLoss;
@@ -286,7 +284,7 @@ export function evaluatePaperExitFill(
     status: "filled",
     evidence,
     priceSource,
-    exitReason,
+    exitReason: normalizedExitReason,
     freshnessPolicyReference:
       permit.policyReference
   };
