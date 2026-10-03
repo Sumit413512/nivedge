@@ -1,4 +1,7 @@
-import type { CanonicalInstrumentRef } from "./broker";
+import {
+  createCanonicalInstrumentRef,
+  type CanonicalInstrumentRef
+} from "./broker";
 import {
   createPaperFillEvidence,
   validatePaperFollowRequest,
@@ -167,6 +170,90 @@ function requireOpenPosition(position: PaperPosition): void {
   if (position.status !== "open") {
     throw new TypeError("Paper position must be open.");
   }
+}
+
+function validateOpenPaperPosition(
+  input: PaperPosition
+): PaperPosition {
+  requireOpenPosition(input);
+
+  if (
+    input.closedAt !== undefined ||
+    input.exitPrice !== undefined ||
+    input.exitReason !== undefined ||
+    input.exitEvidence !== undefined ||
+    input.realizedPnl !== undefined ||
+    input.realizedReturnPct !== undefined
+  ) {
+    throw new TypeError(
+      "Open paper position must not contain closed-position fields."
+    );
+  }
+
+  const entryEvidence = createPaperFillEvidence(input.entryEvidence);
+  const position: PaperPosition = {
+    id: requireNonEmptyText(input.id, "position.id"),
+    paperFollowRequestId: requireNonEmptyText(
+      input.paperFollowRequestId,
+      "position.paperFollowRequestId"
+    ),
+    opportunityVersionId: requireNonEmptyText(
+      input.opportunityVersionId,
+      "position.opportunityVersionId"
+    ),
+    instrument: createCanonicalInstrumentRef(input.instrument),
+    direction: requirePaperTradeDirection(
+      input.direction,
+      "position.direction"
+    ),
+    quantity: requirePositiveSafeInteger(
+      input.quantity,
+      "position.quantity"
+    ),
+    entryPrice: requirePositiveFinite(
+      input.entryPrice,
+      "position.entryPrice"
+    ),
+    openedAt: requireIso8601Timestamp(
+      input.openedAt,
+      "position.openedAt"
+    ),
+    stopLoss: requirePositiveFinite(
+      input.stopLoss,
+      "position.stopLoss"
+    ),
+    target:
+      input.target === null
+        ? null
+        : requirePositiveFinite(input.target, "position.target"),
+    status: "open",
+    entryEvidence
+  };
+
+  if (entryEvidence.paperFollowRequestId !== position.paperFollowRequestId) {
+    throw new TypeError(
+      "Paper position entry evidence must match paperFollowRequestId."
+    );
+  }
+  if (entryEvidence.quantity !== position.quantity) {
+    throw new TypeError(
+      "Paper position entry evidence quantity must match position quantity."
+    );
+  }
+
+  validatePlanAgainstEntry(
+    createPaperTradePlan({
+      opportunityVersionId: position.opportunityVersionId,
+      direction: position.direction,
+      quantity: position.quantity,
+      intendedEntry: position.entryPrice,
+      stopLoss: position.stopLoss,
+      target: position.target
+    }),
+    position.entryPrice
+  );
+
+  return position;
 }
 
 function validatePlanAgainstEntry(
@@ -378,10 +465,10 @@ export function openPaperPosition(
 }
 
 export function markPaperPosition(
-  position: PaperPosition,
+  positionInput: PaperPosition,
   evidenceInput: PaperMarkEvidence
 ): PaperPositionMark {
-  requireOpenPosition(position);
+  const position = validateOpenPaperPosition(positionInput);
   const evidence = createPaperMarkEvidence(evidenceInput);
 
   if (evidence.positionId !== position.id) {
@@ -435,9 +522,8 @@ export function closePaperPosition(
   input: ClosePaperPositionInput
 ): ClosePaperPositionResult {
   const request = validatePaperFollowRequest(input.request);
-  const { position } = input;
+  const position = validateOpenPaperPosition(input.position);
   const exitEvidence = createPaperFillEvidence(input.exitEvidence);
-  requireOpenPosition(position);
 
   if (request.status !== "active") {
     throw new TypeError(
