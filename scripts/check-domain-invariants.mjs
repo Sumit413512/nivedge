@@ -141,7 +141,19 @@ assert(
 );
 assert(paperTradingInMemoryRepository.includes("expectedRevision"), "Paper repository implementation must enforce optimistic concurrency.");
 assert(paperTradingService.includes("executePreparePaperTrading") && paperTradingService.includes("resolveAppliedReplay"), "Paper application service must resolve exact replays before re-planning newer aggregate state.");
-assert(!/Date\\.now|Math\\.random|fetch\\s*\\(|createClient\\s*\\(|supabase\\.|submitOrder\\s*\\(/.test(paperTradingService), "Paper application service must not invent time or activate database/provider behavior.");
+for (const forbidden of [
+  "Date.now",
+  "Math.random",
+  "fetch(",
+  "createClient(",
+  "supabase.",
+  "submitOrder("
+]) {
+  assert(
+    !paperTradingService.includes(forbidden),
+    `Paper application service must not invent time or activate database/provider behavior: ${forbidden}`
+  );
+}
 assert(paperTradingCommands.includes("planCreatePaperTradingMutation"), "Paper application layer must plan create mutations through a shared command boundary.");
 assert(paperTradingCommands.includes("planOpenPaperTradingMutation"), "Paper application layer must plan open mutations through the domain lifecycle.");
 assert(paperTradingCommands.includes("planClosePaperTradingMutation"), "Paper application layer must plan close mutations through the domain lifecycle.");
