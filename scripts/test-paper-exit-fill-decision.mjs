@@ -384,13 +384,30 @@ try {
     /cannot predate position.openedAt/
   );
 
+  assertTypeError(
+    () =>
+      evaluatePaperExitFill(
+        longOpened.position,
+        {
+          ...permitFor(),
+          ageMs: 999
+        },
+        "manual",
+        exitPolicy
+      ),
+    /does not match the required freshness policy/
+  );
+
   let staleError = null;
   try {
     evaluatePaperExitFill(
       longOpened.position,
       {
         ...permitFor(),
-        ageMs: 999
+        quote: quoteFor({
+          observedAt: "2026-10-03T09:19:50+05:30",
+          receivedAt: "2026-10-03T09:19:50.100+05:30"
+        })
       },
       "manual",
       exitPolicy
@@ -399,8 +416,9 @@ try {
     staleError = error;
   }
   assert(
-    staleError instanceof MarketDataFreshnessError,
-    "Forged freshness permit must fail through the shared freshness boundary."
+    staleError instanceof MarketDataFreshnessError &&
+      staleError.code === "market_data_stale",
+    "Actually stale quote data must fail through the typed freshness boundary."
   );
 
   const closed = closePaperPosition({
