@@ -26,7 +26,7 @@ assert(composition.includes("All repositories are empty by default"), "Preview m
 for (const route of [expertRoute, opportunityRoute, stressRoute]) {
   assert(route.includes("notFound()"), "Dynamic marketplace routes must fail closed when approved repository records are missing.");
 }
-assert(opportunityRoute.includes("Disabled at this gate") && opportunityRoute.includes("explicit user confirmation"), "Opportunity detail must not expose live execution as active.");
-assert(stressRoute.includes("rows={[]}") && stressRoute.includes("rather than manufacturing example results"), "Stress Lab preview must not synthesize scenario outputs.");
+assert(opportunityRoute.includes("Not active yet.") && opportunityRoute.includes("your confirmation"), "Trade idea detail must not expose live trading as active.");
+assert(stressRoute.includes("rows={[]}") && stressRoute.includes("instead of showing made-up results"), "What-if preview must not synthesize scenario outputs.");
 
-console.log("Read-model foundation checks passed: fixtures are empty-by-default, eligibility-filtered, fail-closed, deterministic, and non-authoritative.");
+console.log("Read-model foundation checks passed: fixtures are empty-by-default, eligibility-filtered, fail-closed, deterministic, and live trading remains disabled.");
