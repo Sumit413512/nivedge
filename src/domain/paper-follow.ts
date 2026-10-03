@@ -62,7 +62,8 @@ function requireRequestStatus(
   expected: PaperFollowStatus | readonly PaperFollowStatus[],
   action: string
 ): void {
-  const allowed = Array.isArray(expected) ? expected : [expected];
+  const allowed: readonly PaperFollowStatus[] =
+    typeof expected === "string" ? [expected] : expected;
   if (!allowed.includes(request.status)) {
     throw new TypeError(
       `${action} requires paper follow status=${allowed.join("|")}.`
