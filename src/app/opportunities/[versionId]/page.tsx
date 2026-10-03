@@ -15,7 +15,9 @@ type Props = { params: Promise<{ versionId: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { versionId } = await params;
   const record = await readModel.findOpportunityVersion(versionId);
-  return record ? { title: `${record.opportunity.instrument.symbol} · Opportunity v${record.opportunity.versionNumber}` } : { title: "Opportunity not found" };
+  return record
+    ? { title: `${record.opportunity.instrument.symbol} · Trade Idea v${record.opportunity.versionNumber}` }
+    : { title: "Trade idea not found" };
 }
 
 export default async function OpportunityDetailPage({ params }: Props) {
@@ -28,18 +30,67 @@ export default async function OpportunityDetailPage({ params }: Props) {
 
   return (
     <main id="main-content" className="page-frame content-page">
-      <header className={`content-hero compact-hero ${styles.hero}`}><p className="kicker">Published opportunity</p><h1>{opportunity.instrument.symbol}</h1><p>This route represents one immutable published version. It is research context, not an order ticket and not a personalized recommendation.</p></header>
+      <header className={`content-hero compact-hero ${styles.hero}`}>
+        <p className="kicker">Trade Idea</p>
+        <h1>{opportunity.instrument.symbol}</h1>
+        <p>
+          This page keeps one saved version of the idea. It is for checking the trade,
+          not a personalised recommendation and not an order ticket.
+        </p>
+      </header>
+
       <div className={styles.stack}>
-        <OpportunityHeader expertName={expert.displayName} instrumentLabel={opportunity.instrument.symbol} market={opportunity.instrument.market} direction={opportunity.direction} versionNumber={opportunity.versionNumber} status={opportunity.status} publishedAt={opportunity.publishedAt} validUntil={opportunity.validUntil} evidenceKind={evidenceKind} evidenceFreshness={evidence?.calculatedAt} disclosures={["Opening this page does not create or submit a broker order."]} />
+        <OpportunityHeader
+          expertName={expert.displayName}
+          instrumentLabel={opportunity.instrument.symbol}
+          market={opportunity.instrument.market}
+          direction={opportunity.direction}
+          versionNumber={opportunity.versionNumber}
+          status={opportunity.status}
+          publishedAt={opportunity.publishedAt}
+          validUntil={opportunity.validUntil}
+          evidenceKind={evidenceKind}
+          evidenceFreshness={evidence?.calculatedAt}
+          disclosures={["Opening this page does not place a broker order."]}
+        />
 
-        {evidence ? <EvidenceCoverage coverage={evidence.coverage} methodologyHref="/methodology" /> : <section className={styles.notice}><EvidenceTag kind="insufficient" /><p>No evidence passport is available for this published-version projection. Missing evidence is not treated as positive evidence.</p></section>}
+        {evidence ? (
+          <EvidenceCoverage coverage={evidence.coverage} methodologyHref="/methodology" />
+        ) : (
+          <section className={styles.notice}>
+            <EvidenceTag kind="insufficient" />
+            <p>No source record details are available for this saved version yet.</p>
+          </section>
+        )}
 
-        <RiskBlock risks={[]} staleWarning={evidence?.calculatedAt ? undefined : "Evidence calculation timestamp is unavailable; live execution review remains unavailable in this preview."} />
+        <RiskBlock
+          risks={[]}
+          staleWarning={evidence?.calculatedAt ? undefined : "The latest record time is unavailable, so live-order review stays disabled."}
+        />
 
-        <section className={styles.actionBoundary} aria-labelledby="stress-title"><div><p className="mini-label">Stress before follow</p><h2 id="stress-title">Scenario work remains separate from live performance.</h2><p>The Stress Lab route is a simulation surface. No simulated scenario can be relabelled as broker execution or regulatory performance verification.</p></div><Link href={`/opportunities/${opportunity.versionId}/stress`}>Open Stress Lab →</Link></section>
-        <section className={styles.executionBoundary} aria-label="Live execution unavailable"><p className="mini-label">Live execution</p><p>Disabled at this gate. A future order review requires authenticated resource capability, exact opportunity-version validation, fresh TOTP/AAL2 step-up and explicit user confirmation before a broker adapter may submit anything.</p></section>
+        <section className={styles.actionBoundary} aria-labelledby="stress-title">
+          <div>
+            <p className="mini-label">What-if Test</p>
+            <h2 id="stress-title">Check how the trade changes when conditions get worse.</h2>
+            <p>This is a test tool only. It is not a prediction and it does not place an order.</p>
+          </div>
+          <Link href={`/opportunities/${opportunity.versionId}/stress`}>Open What-if Test →</Link>
+        </section>
+
+        <section className={styles.executionBoundary} aria-label="Live trading status">
+          <p className="mini-label">Live trading</p>
+          <p>
+            Not active yet. Future live orders will require a supported broker,
+            current trade details and your confirmation before submission.
+          </p>
+        </section>
       </div>
-      <nav className={styles.footerLinks} aria-label="Opportunity links"><Link href="/opportunities">← Opportunities</Link><Link href={`/experts/${expert.publicSlug}`}>Expert Evidence Passport</Link><Link href="/methodology">Methodology</Link></nav>
+
+      <nav className={styles.footerLinks} aria-label="Trade idea links">
+        <Link href="/opportunities">← Trade Ideas</Link>
+        <Link href={`/experts/${expert.publicSlug}`}>Expert Details</Link>
+        <Link href="/methodology">How It Works</Link>
+      </nav>
     </main>
   );
 }
