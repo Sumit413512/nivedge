@@ -18,20 +18,20 @@ export interface OpportunityHeaderProps {
 
 export function OpportunityHeader(props: OpportunityHeaderProps) {
   return (
-    <section className={styles.panel} aria-label="Opportunity identity and version">
+    <section className={styles.panel} aria-label="Trade idea details">
       <div className={styles.panelHead}>
         <div>
-          <p className={styles.eyebrow}>Opportunity · immutable version {props.versionNumber}</p>
+          <p className={styles.eyebrow}>Trade idea · saved version {props.versionNumber}</p>
           <h2 className={styles.title}>{props.instrumentLabel} · {props.direction.toUpperCase()}</h2>
         </div>
         <EvidenceTag kind={props.evidenceKind} freshness={props.evidenceFreshness} />
       </div>
       <div className={styles.grid}>
-        <div className={styles.cell}><span className={styles.label}>Expert / research entity</span><span className={styles.value}>{props.expertName}</span></div>
+        <div className={styles.cell}><span className={styles.label}>Expert / source</span><span className={styles.value}>{props.expertName}</span></div>
         <div className={styles.cell}><span className={styles.label}>Market</span><span className={styles.value}>{props.market}</span></div>
-        <div className={styles.cell}><span className={styles.label}>Lifecycle state</span><span className={styles.value}>{props.status}</span></div>
+        <div className={styles.cell}><span className={styles.label}>Status</span><span className={styles.value}>{props.status}</span></div>
         <div className={styles.cell}><span className={styles.label}>Published</span><span className={styles.value}>{props.publishedAt ?? "Not published"}</span></div>
-        <div className={styles.cell}><span className={styles.label}>Valid until</span><span className={styles.value}>{props.validUntil ?? "No validity timestamp supplied"}</span></div>
+        <div className={styles.cell}><span className={styles.label}>Valid until</span><span className={styles.value}>{props.validUntil ?? "No end time supplied"}</span></div>
         <div className={styles.cell}><span className={styles.label}>Version</span><span className={styles.value}>v{props.versionNumber}</span></div>
       </div>
       {props.disclosures?.length ? <ul className={styles.disclosures}>{props.disclosures.map((item) => <li key={item}>{item}</li>)}</ul> : null}
