@@ -8,6 +8,7 @@ import {
 } from "../../domain/paper-follow";
 import {
   closePaperPosition,
+  createPaperTradePlan,
   markPaperPosition,
   openPaperPosition,
   type PaperExitReason,
@@ -193,10 +194,11 @@ export function planOpenPaperTradingMutation(
     );
   }
 
+  const plan = createPaperTradePlan(input.plan);
   const opened = openPaperPosition({
     id: requireNonEmptyText(input.positionId, "positionId"),
     request: aggregate.request,
-    plan: input.plan,
+    plan,
     entryEvidence: input.entryEvidence
   });
 
