@@ -221,6 +221,15 @@ try {
     () =>
       createPaperFillEvidence({
         ...validEvidence,
+        assumptions: null
+      }),
+    /assumptions must be an array of strings/
+  );
+
+  assertTypeError(
+    () =>
+      createPaperFillEvidence({
+        ...validEvidence,
         executionMode: "live"
       }),
     /executionMode=paper/
