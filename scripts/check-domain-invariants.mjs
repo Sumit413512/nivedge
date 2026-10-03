@@ -30,6 +30,7 @@ const paperTradingService = read("src/modules/paper-trading/service.ts");
 const paperTradingCommands = read("src/modules/paper-trading/commands.ts");
 const paperFillDecision = read("src/modules/paper-trading/fill-decision.ts");
 const paperEntryMarketEvaluation = read("src/modules/paper-trading/entry-market-evaluation.ts");
+const paperOpenProposal = read("src/modules/paper-trading/open-proposal.ts");
 const marketData = read("src/domain/market-data.ts");
 const marketDataProvider = read("src/modules/market-data/provider.ts");
 const executionArchitecture = read("docs/04-architecture/10_EXECUTION_IDEMPOTENCY_RECONCILIATION_V0_1.md");
@@ -197,6 +198,25 @@ for (const forbidden of [
   assert(
     !paperFillDecision.includes(forbidden),
     `Paper fill decision must not activate hidden runtime behavior: ${forbidden}`
+  );
+}
+assert(
+  paperOpenProposal.includes("buildPaperOpenProposal") &&
+    paperOpenProposal.includes("planOpenPaperTradingMutation"),
+  "Paper open proposal must use the existing validated open command planner."
+);
+for (const forbidden of [
+  "compareAndSet(",
+  "findByRequestId(",
+  "readQuote(",
+  "fetch(",
+  "createClient(",
+  "supabase.",
+  "submitOrder("
+]) {
+  assert(
+    !paperOpenProposal.includes(forbidden),
+    `Paper open proposal must remain side-effect free: ${forbidden}`
   );
 }
 assert(
