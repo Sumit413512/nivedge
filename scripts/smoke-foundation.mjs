@@ -18,8 +18,8 @@ try {
   const html = await home.text();
   assert(html.includes("NIVEDGE"), "Homepage does not contain the NIVEDGE wordmark.");
   assert(
-    html.includes("Options first. Everything else where you expect it."),
-    "Homepage does not contain the approved NIVEDGE options-first product statement."
+    html.includes("Trade options with a cleaner, simpler screen."),
+    "Homepage does not contain the approved NIVEDGE India-first trader statement."
   );
   assert(!html.includes("Evidence before execution"), "Homepage reintroduced a prohibited cross-project signature phrase.");
 
