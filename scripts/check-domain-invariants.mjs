@@ -142,7 +142,12 @@ assert(paperTradingCommands.includes("planCreatePaperTradingMutation"), "Paper a
 assert(paperTradingCommands.includes("planOpenPaperTradingMutation"), "Paper application layer must plan open mutations through the domain lifecycle.");
 assert(paperTradingCommands.includes("planClosePaperTradingMutation"), "Paper application layer must plan close mutations through the domain lifecycle.");
 assert(paperTradingCommands.includes("applyPaperTradingMutation"), "Paper application layer must execute only through the repository CAS boundary.");
-assert(!/Date\\.now|Math\\.random|fetch\\s*\\(|createClient\\s*\\(|supabase\\.|submitOrder\\s*\\(/.test(paperTradingCommands), "Paper command planner must not invent time/randomness or activate provider/database behavior.");
+assert(
+  !/Date\.now|Math\.random|fetch\s*\(|createClient\s*\(|supabase\.|submitOrder\s*\(/.test(
+    paperTradingCommands
+  ),
+  "Paper command planner must not invent time/randomness or activate provider/database behavior."
+);
 assert(
   /(explicit user confirmation|explicit confirmation|trader['’]s explicit confirmation)/i.test(executionArchitecture),
   "Execution architecture must retain explicit trader/user confirmation."
