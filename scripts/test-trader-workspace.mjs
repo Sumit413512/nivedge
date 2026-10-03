@@ -239,6 +239,14 @@ assert(
 );
 
 assert(
+  workspace.includes('createPaperTradePlan') &&
+    workspace.includes('buildPaperTradePlanPreview') &&
+    workspace.includes('notional: validatedPlan.notional') &&
+    !workspace.includes('Math.abs(entry - stop) * quantity'),
+  "Trader paper-plan financial calculations must use the shared domain instead of duplicating P&L/risk arithmetic in React."
+);
+
+assert(
   workspace.includes("Paper plan saved") &&
     workspace.includes(
       "No market price, simulated fill, broker order or position"
