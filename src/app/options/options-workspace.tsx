@@ -95,7 +95,7 @@ export function OptionsWorkspace({ model }: OptionsWorkspaceProps) {
           <strong>{activeSnapshot.expiry ?? "Unavailable"}</strong>
           <small>
             {activeSnapshot.daysToExpiry === null
-              ? "Market feed required"
+              ? "Live market feed needed"
               : `${activeSnapshot.daysToExpiry} days`}
           </small>
         </div>
@@ -117,7 +117,7 @@ export function OptionsWorkspace({ model }: OptionsWorkspaceProps) {
         <article>
           <span>India VIX</span>
           <strong>{formatMetric(activeSnapshot.indiaVix)}</strong>
-          <small>Unavailable until sourced</small>
+          <small>Live data needed</small>
         </article>
         <article>
           <span>PCR</span>
@@ -127,12 +127,12 @@ export function OptionsWorkspace({ model }: OptionsWorkspaceProps) {
         <article>
           <span>Max Pain</span>
           <strong>{formatMetric(activeSnapshot.maxPain)}</strong>
-          <small>Unavailable until sourced</small>
+          <small>Live data needed</small>
         </article>
         <article>
           <span>ATM IV</span>
           <strong>{formatMetric(activeSnapshot.atmImpliedVolatility, "%")}</strong>
-          <small>Unavailable until sourced</small>
+          <small>Live data needed</small>
         </article>
       </section>
 
@@ -219,7 +219,7 @@ export function OptionsWorkspace({ model }: OptionsWorkspaceProps) {
             Source: {activeSnapshot.sourceLabel ?? "Not connected"}
           </span>
           <span>
-            Paper positions will be marked here after the paper engine is durable.
+            Paper positions will appear here when paper trading positions are enabled.
           </span>
         </div>
       </section>
@@ -237,7 +237,7 @@ export function OptionsWorkspace({ model }: OptionsWorkspaceProps) {
 
         <article>
           <p className={styles.eyebrow}>Broker connection</p>
-          <h2>Connection is not order permission.</h2>
+          <h2>Connecting a broker does not place an order.</h2>
           <p>
             Zerodha, Upstox and Dhan connection flows will expose capabilities
             separately from live-order permission.
