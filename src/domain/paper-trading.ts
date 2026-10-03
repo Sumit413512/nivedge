@@ -1,5 +1,10 @@
 import type { CanonicalInstrumentRef } from "./broker";
-import type { PaperFillEvidence, PaperFollowRequest } from "./paper-follow";
+import {
+  createPaperFillEvidence,
+  validatePaperFollowRequest,
+  type PaperFillEvidence,
+  type PaperFollowRequest
+} from "./paper-follow";
 import {
   iso8601TimestampMs,
   requireIso8601Timestamp,
@@ -299,7 +304,10 @@ export function createPaperMarkEvidence(
 export function openPaperPosition(
   input: OpenPaperPositionInput
 ): OpenPaperPositionResult {
-  const { request, plan } = input;
+  const request = validatePaperFollowRequest(input.request);
+  const plan = createPaperTradePlan(input.plan);
+  const entryEvidence = createPaperFillEvidence(input.entryEvidence);
+
   if (request.status !== "awaiting_market_data") {
     throw new TypeError(
       "Paper follow request must be awaiting_market_data before a simulated entry fill can open a position."
@@ -325,10 +333,10 @@ export function openPaperPosition(
     );
   }
 
-  requireFillBinding(request, input.entryEvidence, "entryEvidence");
+  requireFillBinding(request, entryEvidence, "entryEvidence");
 
   const openedAt = requireIso8601Timestamp(
-    input.entryEvidence.simulatedFillTimestamp,
+    entryEvidence.simulatedFillTimestamp,
     "entryEvidence.simulatedFillTimestamp"
   );
   const openedAtMs = iso8601TimestampMs(openedAt, "openedAt");
@@ -342,7 +350,7 @@ export function openPaperPosition(
   }
 
   const entryPrice = requirePositiveFinite(
-    input.entryEvidence.simulatedFillPrice,
+    entryEvidence.simulatedFillPrice,
     "entryEvidence.simulatedFillPrice"
   );
   validatePlanAgainstEntry(plan, entryPrice);
@@ -364,7 +372,7 @@ export function openPaperPosition(
       stopLoss: plan.stopLoss,
       target: plan.target,
       status: "open",
-      entryEvidence: input.entryEvidence
+      entryEvidence
     }
   };
 }
@@ -426,7 +434,9 @@ export function markPaperPosition(
 export function closePaperPosition(
   input: ClosePaperPositionInput
 ): ClosePaperPositionResult {
-  const { request, position } = input;
+  const request = validatePaperFollowRequest(input.request);
+  const { position } = input;
+  const exitEvidence = createPaperFillEvidence(input.exitEvidence);
   requireOpenPosition(position);
 
   if (request.status !== "active") {
@@ -440,10 +450,10 @@ export function closePaperPosition(
     );
   }
 
-  requireFillBinding(request, input.exitEvidence, "exitEvidence");
+  requireFillBinding(request, exitEvidence, "exitEvidence");
 
   const closedAt = requireIso8601Timestamp(
-    input.exitEvidence.simulatedFillTimestamp,
+    exitEvidence.simulatedFillTimestamp,
     "exitEvidence.simulatedFillTimestamp"
   );
   if (
@@ -456,7 +466,7 @@ export function closePaperPosition(
   }
 
   const exitPrice = requirePositiveFinite(
-    input.exitEvidence.simulatedFillPrice,
+    exitEvidence.simulatedFillPrice,
     "exitEvidence.simulatedFillPrice"
   );
   const realizedPnl = pnlFor(
@@ -477,7 +487,7 @@ export function closePaperPosition(
       closedAt,
       exitPrice,
       exitReason: requireExitReason(input.exitReason),
-      exitEvidence: input.exitEvidence,
+      exitEvidence,
       realizedPnl,
       realizedReturnPct: returnPctFor(
         realizedPnl,
