@@ -217,6 +217,17 @@ export function validatePaperTradingTransition(
   }
 
   if (
+    (current.request.status === "draft" ||
+      current.request.status === "awaiting_market_data") &&
+    (next.request.status === "cancelled" ||
+      next.request.status === "expired") &&
+    current.position === null &&
+    next.position === null
+  ) {
+    return;
+  }
+
+  if (
     current.request.status === "awaiting_market_data" &&
     next.request.status === "active" &&
     current.position === null &&

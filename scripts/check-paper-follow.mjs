@@ -28,4 +28,17 @@ assert(
   "Paper follow lifecycle must start from a validated request and explicitly wait for market data before fill creation."
 );
 
-console.log("Paper-follow checks passed: request lifecycle, exact opportunity binding, paper labeling, whole quantity, market-data provenance and fill chronology guards.");
+assert(
+  source.includes("cancelPaperFollowRequest") &&
+    source.includes("expirePaperFollowRequest") &&
+    source.includes("cancelledAt") &&
+    source.includes("expiredAt"),
+  "Paper follow lifecycle must expose explicit, timestamped cancel and expiry transitions."
+);
+assert(
+  source.includes("cancelledAt must occur inside the paper follow request window") &&
+    source.includes("expiredAt cannot be earlier than the paper follow request expiresAt"),
+  "Paper follow terminal transitions must enforce pre-expiry cancellation and at/after-expiry expiration."
+);
+
+console.log("Paper-follow checks passed: request lifecycle, cancel/expiry cutoffs, exact opportunity binding, paper labeling, whole quantity, market-data provenance and fill chronology guards.");

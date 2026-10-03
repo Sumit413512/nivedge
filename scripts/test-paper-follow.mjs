@@ -66,6 +66,9 @@ try {
   const {
     createPaperFollowRequest,
     preparePaperFollowForMarketData,
+    cancelPaperFollowRequest,
+    expirePaperFollowRequest,
+    validatePaperFollowRequest,
     createPaperFillEvidence
   } = require(join(tempDir, "paper-follow.js"));
 
@@ -102,6 +105,102 @@ try {
   assert(
     awaiting.status === "awaiting_market_data",
     "Paper follow must explicitly enter awaiting_market_data before a simulated fill."
+  );
+
+  const cancelledDraft = cancelPaperFollowRequest(
+    request,
+    "2026-09-28T10:00:00+05:30"
+  );
+  assert(
+    cancelledDraft.status === "cancelled" &&
+      cancelledDraft.cancelledAt === "2026-09-28T10:00:00+05:30" &&
+      cancelledDraft.expiredAt === undefined,
+    "Draft paper follow cancellation must retain its explicit cancellation time."
+  );
+
+  const cancelledAwaiting = cancelPaperFollowRequest(
+    awaiting,
+    "2026-09-28T10:05:00+05:30"
+  );
+  assert(
+    cancelledAwaiting.status === "cancelled" &&
+      cancelledAwaiting.cancelledAt === "2026-09-28T10:05:00+05:30",
+    "Awaiting-market-data paper follow cancellation must be supported before any position opens."
+  );
+
+  const expiredDraft = expirePaperFollowRequest(
+    request,
+    "2026-09-28T15:30:00+05:30"
+  );
+  assert(
+    expiredDraft.status === "expired" &&
+      expiredDraft.expiredAt === "2026-09-28T15:30:00+05:30" &&
+      expiredDraft.cancelledAt === undefined,
+    "Paper follow expiry must be allowed exactly at the request expiry cutoff."
+  );
+
+  const expiredAwaiting = expirePaperFollowRequest(
+    awaiting,
+    "2026-09-28T15:31:00+05:30"
+  );
+  assert(
+    expiredAwaiting.status === "expired" &&
+      expiredAwaiting.expiredAt === "2026-09-28T15:31:00+05:30",
+    "Awaiting-market-data paper follow expiry must retain the supplied terminal time."
+  );
+
+  assertTypeError(
+    () =>
+      cancelPaperFollowRequest(
+        request,
+        "2026-09-28T15:30:00+05:30"
+      ),
+    /cancelledAt must occur inside/
+  );
+
+  assertTypeError(
+    () =>
+      expirePaperFollowRequest(
+        request,
+        "2026-09-28T15:29:59+05:30"
+      ),
+    /expiredAt cannot be earlier/
+  );
+
+  assertTypeError(
+    () =>
+      cancelPaperFollowRequest(
+        { ...awaiting, status: "active" },
+        "2026-09-28T10:10:00+05:30"
+      ),
+    /status=draft\|awaiting_market_data/
+  );
+
+  assertTypeError(
+    () =>
+      expirePaperFollowRequest(
+        { ...awaiting, status: "active" },
+        "2026-09-28T15:30:00+05:30"
+      ),
+    /status=draft\|awaiting_market_data/
+  );
+
+  assertTypeError(
+    () =>
+      validatePaperFollowRequest({
+        ...request,
+        cancelledAt: "2026-09-28T10:00:00+05:30"
+      }),
+    /Terminal timestamps are allowed only/
+  );
+
+  assertTypeError(
+    () =>
+      validatePaperFollowRequest({
+        ...cancelledDraft,
+        cancelledAt: undefined
+      }),
+    /cancelledAt is required/
   );
 
   const validEvidence = {
@@ -236,7 +335,7 @@ try {
   );
 
   console.log(
-    "Paper Follow runtime tests passed: request lifecycle, paper labeling, whole quantity, provenance and timezone-aware fill chronology verified."
+    "Paper Follow runtime tests passed: request lifecycle, explicit cancel/expiry cutoffs, paper labeling, whole quantity, provenance and timezone-aware fill chronology verified."
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });

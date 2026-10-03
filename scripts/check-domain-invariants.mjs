@@ -119,6 +119,10 @@ assert(opportunity.includes("versionId") && opportunity.includes("versionNumber"
 assert(paperFollow.includes("createPaperFollowRequest"), "Paper follow must use validated request creation.");
 assert(paperFollow.includes("preparePaperFollowForMarketData"), "Paper follow must explicitly enter a market-data waiting state before simulated fills.");
 assert(paperFollow.includes("simulatedFillTimestamp cannot be earlier than referenceTimestamp"), "Paper fill chronology must fail closed.");
+assert(paperFollow.includes("cancelPaperFollowRequest"), "Paper follow must expose an explicit pre-fill cancellation transition.");
+assert(paperFollow.includes("expirePaperFollowRequest"), "Paper follow must expose an explicit at/after-cutoff expiry transition.");
+assert(paperFollow.includes("cancelledAt must occur inside the paper follow request window"), "Paper cancellation must fail closed at or after the expiry cutoff.");
+assert(paperFollow.includes("expiredAt cannot be earlier than the paper follow request expiresAt"), "Paper expiry must fail closed before the expiry cutoff.");
 assert(paperTrading.includes("createPaperTradePlan"), "Paper trading must centralize plan/risk calculations in the domain.");
 assert(paperTrading.includes("openPaperPosition"), "Paper positions must open only through the domain.");
 assert(paperTrading.includes("markPaperPosition"), "Paper position P&L must use a centralized mark function.");
@@ -127,6 +131,11 @@ assert(paperTrading.includes("validatePaperPositionSnapshot"), "Persisted paper 
 assert(paperTradingRepository.includes("compareAndSet"), "Paper persistence contract must expose compare-and-set semantics.");
 assert(paperTradingRepository.includes('"already_applied"') && paperTradingRepository.includes('"conflict"'), "Paper persistence contract must distinguish idempotent replay from stale-write conflict.");
 assert(paperTradingAggregate.includes("validatePaperTradingTransition"), "Paper aggregate transitions must be centrally validated.");
+assert(
+  paperTradingAggregate.includes('next.request.status === "cancelled"') &&
+    paperTradingAggregate.includes('next.request.status === "expired"'),
+  "Paper aggregate transitions must persist cancellation/expiry only through the centralized lifecycle."
+);
 assert(paperTradingInMemoryRepository.includes("expectedRevision"), "Paper repository implementation must enforce optimistic concurrency.");
 assert(
   /(explicit user confirmation|explicit confirmation|trader['’]s explicit confirmation)/i.test(executionArchitecture),
@@ -159,4 +168,4 @@ for (const file of walk("src/app")) {
   }
 }
 
-console.log("Domain invariant checks passed: evidence/execution safety, provider controls, paper-trading lifecycle, centralized P&L/risk rules, versioning and public-claim controls are intact.");
+console.log("Domain invariant checks passed: evidence/execution safety, provider controls, paper-trading lifecycle including cancel/expiry terminals, centralized P&L/risk rules, versioning and public-claim controls are intact.");
