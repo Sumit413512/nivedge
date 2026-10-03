@@ -416,15 +416,14 @@ export function TraderWorkspace({
       >
         <div className={styles.marketIdentity}>
           <p className={styles.eyebrow}>
-            NIVEDGE · Trader workspace
+            NIVEDGE · Trade
           </p>
           <h1 id="trader-workspace-title">
-            A cleaner way to track your next trade.
+            Find a trade. Check the risk. Plan it.
           </h1>
           <p>
-            Scan published setups, open the details you need, and
-            test your own plan in paper mode before any separate
-            live-broker flow.
+            Check trade setups, save what you like, and test your own plan
+            with paper trading before using a live broker.
           </p>
         </div>
 
