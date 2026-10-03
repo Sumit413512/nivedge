@@ -1,0 +1,114 @@
+import { readFileSync } from "node:fs";
+
+function assert(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
+const publicFiles = [
+  "src/app/page.tsx",
+  "src/components/site-header.tsx",
+  "src/components/site-footer.tsx",
+  "src/app/trader/trader-workspace.tsx",
+  "src/app/options/options-workspace.tsx",
+  "src/app/brokers/page.tsx",
+  "src/app/experts/page.tsx",
+  "src/app/experts/[slug]/page.tsx",
+  "src/app/opportunities/page.tsx",
+  "src/app/opportunities/[versionId]/page.tsx",
+  "src/app/opportunities/[versionId]/stress/page.tsx",
+  "src/app/verification/page.tsx",
+  "src/app/methodology/page.tsx",
+  "src/app/security/page.tsx",
+  "src/components/evidence/evidence-tag.tsx",
+  "src/components/evidence/metric-with-methodology.tsx",
+  "src/components/evidence/risk-block.tsx",
+  "src/components/evidence/broker-order-status.tsx",
+  "src/components/trust/evidence-coverage.tsx",
+  "src/components/trust/registration-identity.tsx",
+  "src/components/trust/stress-scenario-table.tsx",
+  "src/components/trust/compliance-status-panel.tsx",
+  "src/components/workflows/opportunity-header.tsx",
+  "src/components/workflows/broker-connection-card.tsx",
+  "src/components/workflows/execution-intent-ticket.tsx",
+  "src/components/workflows/consent-gate.tsx"
+];
+
+const sources = Object.fromEntries(
+  publicFiles.map((path) => [path, readFileSync(path, "utf8")])
+);
+const combined = Object.values(sources).join("\n");
+
+for (const phrase of [
+  "Evidence before influence.",
+  "Opportunity marketplace",
+  "Opportunity contract",
+  "Expert provenance",
+  "Evidence passport",
+  "Verification architecture",
+  "Verification model",
+  "Security architecture",
+  "Regulatory identity",
+  "Publication permission",
+  "Execution boundary",
+  "immutable version",
+  "Stress Lab",
+  "stop/invalidation",
+  "Insufficient evidence",
+  "controlled read model",
+  "provenance context",
+  "server-only token exchange",
+  "capability-limited connection",
+  "system of record"
+]) {
+  assert(
+    !combined.toLowerCase().includes(phrase.toLowerCase()),
+    `Public UI reintroduced technical/jargon phrase: ${phrase}`
+  );
+}
+
+for (const phrase of [
+  "Trade options with a cleaner, simpler screen.",
+  "Built for Indian traders",
+  "Start Trading View",
+  "Open Option Chain",
+  "Find a trade. Check the risk. Plan it.",
+  "Trade Ideas",
+  "How We Check",
+  "How It Works",
+  "Account Safety",
+  "Connect Broker",
+  "Stop Loss",
+  "What-if Test",
+  "Registration details",
+  "Record coverage"
+]) {
+  assert(
+    combined.includes(phrase),
+    `India-first public language is missing required phrase: ${phrase}`
+  );
+}
+
+assert(
+  sources["src/components/site-header.tsx"].includes('["Trade", "/trader"]') &&
+    sources["src/components/site-header.tsx"].includes('["Options", "/options"]') &&
+    sources["src/components/site-header.tsx"].includes('["Brokers", "/brokers"]'),
+  "Primary navigation must keep familiar trading labels."
+);
+
+for (const phrase of [
+  "guaranteed profit",
+  "guaranteed return",
+  "sure-shot",
+  "sure shot",
+  "risk-free trade",
+  "100% accurate"
+]) {
+  assert(
+    !combined.toLowerCase().includes(phrase),
+    `Public UI contains unsupported trading claim: ${phrase}`
+  );
+}
+
+console.log(
+  "India-language checks passed: public NIVEDGE copy uses familiar trading terms, removes unnecessary compliance jargon and preserves no-hype boundaries."
+);
