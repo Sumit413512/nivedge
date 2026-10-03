@@ -40,7 +40,7 @@ for (const [label, href] of [
 
 assert(
   options.includes("Option Chain prices are unavailable.") &&
-    options.includes("market-data source") &&
+    options.includes("real market data") &&
     options.includes("NIFTY") &&
     options.includes("BANKNIFTY") &&
     options.includes("Delta") &&
