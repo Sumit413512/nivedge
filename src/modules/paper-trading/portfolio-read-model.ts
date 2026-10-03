@@ -459,18 +459,18 @@ export async function readPaperPortfolioFromMarketProvider(
       mark = {
         status: "market_data_unavailable"
       };
-    } else if (quoteRead.status === "stale") {
-      staleOpenTrades += 1;
+    } else if (quoteRead.status !== "fresh") {
+      if (quoteRead.status === "stale") {
+        staleOpenTrades += 1;
+      } else {
+        futureOpenTrades += 1;
+      }
+
       mark = {
-        status: "market_data_stale",
-        quote: quoteRead.observation,
-        ageMs: quoteRead.ageMs,
-        policyReference: quoteRead.policyReference
-      };
-    } else if (quoteRead.status === "future") {
-      futureOpenTrades += 1;
-      mark = {
-        status: "market_data_future",
+        status:
+          quoteRead.status === "stale"
+            ? "market_data_stale"
+            : "market_data_future",
         quote: quoteRead.observation,
         ageMs: quoteRead.ageMs,
         policyReference: quoteRead.policyReference
