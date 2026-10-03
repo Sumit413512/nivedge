@@ -1,6 +1,9 @@
-import { validatePaperFollowRequest } from "@/domain/paper-follow";
-import type { PaperPosition } from "@/domain/paper-trading";
-import { requireNonEmptyText } from "@/domain/validation";
+import { requireNonEmptyText } from "../../domain/validation";
+import {
+  validatePaperTradingCreate,
+  validatePaperTradingState,
+  validatePaperTradingTransition
+} from "./aggregate";
 import type {
   PaperTradingAggregate,
   PaperTradingMutation,
@@ -32,80 +35,6 @@ function requireAggregateRevision(value: number): number {
   return value;
 }
 
-function directionForRequest(
-  request: ReturnType<typeof validatePaperFollowRequest>
-): "long" | "short" {
-  return request.orderDraft.side === "buy" ? "long" : "short";
-}
-
-function validatePositionBinding(
-  request: ReturnType<typeof validatePaperFollowRequest>,
-  position: PaperPosition | null
-): void {
-  if (position === null) {
-    if (request.status === "active" || request.status === "completed") {
-      throw new TypeError(
-        "Active or completed paper follow requests require a paper position."
-      );
-    }
-    return;
-  }
-
-  if (position.paperFollowRequestId !== request.id) {
-    throw new TypeError(
-      "Paper position paperFollowRequestId must match the request."
-    );
-  }
-  if (position.opportunityVersionId !== request.opportunityVersionId) {
-    throw new TypeError(
-      "Paper position opportunityVersionId must match the request."
-    );
-  }
-  if (position.quantity !== request.orderDraft.quantity) {
-    throw new TypeError(
-      "Paper position quantity must match the request."
-    );
-  }
-  if (position.direction !== directionForRequest(request)) {
-    throw new TypeError(
-      "Paper position direction must match the request order side."
-    );
-  }
-
-  const requestInstrument = request.orderDraft.instrument;
-  const positionInstrument = position.instrument;
-  if (
-    requestInstrument.market !== positionInstrument.market ||
-    requestInstrument.symbol !== positionInstrument.symbol ||
-    requestInstrument.instrumentId !== positionInstrument.instrumentId ||
-    requestInstrument.brokerInstrumentId !==
-      positionInstrument.brokerInstrumentId
-  ) {
-    throw new TypeError(
-      "Paper position instrument must match the request instrument."
-    );
-  }
-
-  if (request.status === "active" && position.status !== "open") {
-    throw new TypeError(
-      "An active paper follow request requires an open paper position."
-    );
-  }
-  if (request.status === "completed" && position.status !== "closed") {
-    throw new TypeError(
-      "A completed paper follow request requires a closed paper position."
-    );
-  }
-  if (
-    request.status !== "active" &&
-    request.status !== "completed"
-  ) {
-    throw new TypeError(
-      "A paper position may exist only for active or completed requests."
-    );
-  }
-}
-
 function normalizeMutation(
   mutation: PaperTradingMutation
 ): PaperTradingMutation {
@@ -121,30 +50,29 @@ function normalizeMutation(
   const expectedRevision = requireExpectedRevision(
     mutation.expectedRevision
   );
-  const nextRequest = validatePaperFollowRequest(
-    mutation.nextRequest
+  const next = validatePaperTradingState(
+    mutation.nextRequest,
+    mutation.nextPosition
   );
 
-  if (nextRequest.id !== requestId) {
+  if (next.request.id !== requestId) {
     throw new TypeError(
       "nextRequest.id must match mutation requestId."
     );
   }
-  if (nextRequest.userId !== userId) {
+  if (next.request.userId !== userId) {
     throw new TypeError(
       "nextRequest.userId must match mutation userId."
     );
   }
-
-  validatePositionBinding(nextRequest, mutation.nextPosition);
 
   return {
     mutationId,
     userId,
     requestId,
     expectedRevision,
-    nextRequest,
-    nextPosition: mutation.nextPosition
+    nextRequest: next.request,
+    nextPosition: next.position
   };
 }
 
@@ -155,7 +83,13 @@ function stableSerialize(value: unknown): string {
     typeof value === "number" ||
     typeof value === "boolean"
   ) {
-    return JSON.stringify(value);
+    const serialized = JSON.stringify(value);
+    if (serialized === undefined) {
+      throw new TypeError(
+        "Paper trading mutation contains a non-serializable value."
+      );
+    }
+    return serialized;
   }
 
   if (Array.isArray(value)) {
@@ -164,8 +98,11 @@ function stableSerialize(value: unknown): string {
 
   if (typeof value === "object") {
     const object = value as Record<string, unknown>;
-    return `{${Object.keys(object)
-      .sort()
+    const keys = Object.keys(object)
+      .filter((key) => object[key] !== undefined)
+      .sort();
+
+    return `{${keys
       .map(
         (key) =>
           `${JSON.stringify(key)}:${stableSerialize(object[key])}`
@@ -180,6 +117,10 @@ function stableSerialize(value: unknown): string {
 
 function clone<T>(value: T): T {
   return structuredClone(value);
+}
+
+function mutationKey(userId: string, mutationId: string): string {
+  return `${userId}\u0000${mutationId}`;
 }
 
 /**
@@ -244,9 +185,11 @@ export class InMemoryPaperTradingRepository
   ): Promise<PaperTradingMutationResult> {
     const mutation = normalizeMutation(mutationInput);
     const fingerprint = stableSerialize(mutation);
-    const priorMutation = this.appliedMutations.get(
+    const appliedKey = mutationKey(
+      mutation.userId,
       mutation.mutationId
     );
+    const priorMutation = this.appliedMutations.get(appliedKey);
 
     if (priorMutation) {
       if (priorMutation.fingerprint !== fingerprint) {
@@ -271,17 +214,20 @@ export class InMemoryPaperTradingRepository
         };
       }
 
+      const nextState = validatePaperTradingState(
+        mutation.nextRequest,
+        mutation.nextPosition
+      );
+      validatePaperTradingCreate(nextState);
+
       const aggregate: PaperTradingAggregate = {
-        request: clone(mutation.nextRequest),
-        position: clone(mutation.nextPosition),
+        request: clone(nextState.request),
+        position: clone(nextState.position),
         revision: 1
       };
 
-      this.aggregates.set(
-        mutation.requestId,
-        aggregate
-      );
-      this.appliedMutations.set(mutation.mutationId, {
+      this.aggregates.set(mutation.requestId, aggregate);
+      this.appliedMutations.set(appliedKey, {
         fingerprint,
         aggregate: clone(aggregate)
       });
@@ -289,6 +235,13 @@ export class InMemoryPaperTradingRepository
       return {
         status: "applied",
         aggregate: clone(aggregate)
+      };
+    }
+
+    if (current.request.userId !== mutation.userId) {
+      return {
+        status: "conflict",
+        currentRevision: null
       };
     }
 
@@ -312,21 +265,26 @@ export class InMemoryPaperTradingRepository
       );
     }
 
-    if (current.request.userId !== mutation.userId) {
-      return {
-        status: "conflict",
-        currentRevision
-      };
-    }
+    const nextState = validatePaperTradingState(
+      mutation.nextRequest,
+      mutation.nextPosition
+    );
+    validatePaperTradingTransition(
+      {
+        request: current.request,
+        position: current.position
+      },
+      nextState
+    );
 
     const aggregate: PaperTradingAggregate = {
-      request: clone(mutation.nextRequest),
-      position: clone(mutation.nextPosition),
+      request: clone(nextState.request),
+      position: clone(nextState.position),
       revision: currentRevision + 1
     };
 
     this.aggregates.set(mutation.requestId, aggregate);
-    this.appliedMutations.set(mutation.mutationId, {
+    this.appliedMutations.set(appliedKey, {
       fingerprint,
       aggregate: clone(aggregate)
     });
