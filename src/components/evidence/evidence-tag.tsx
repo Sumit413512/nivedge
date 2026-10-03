@@ -11,11 +11,11 @@ export const evidenceKinds = [
 export type EvidenceTagKind = (typeof evidenceKinds)[number];
 
 const labels: Record<EvidenceTagKind, string> = {
-  broker: "Broker reconciled",
-  regulatory: "Regulatory verification",
-  paper: "Paper evidence",
-  simulation: "Simulation / backtest",
-  insufficient: "Insufficient evidence"
+  broker: "Broker record",
+  regulatory: "Registration checked",
+  paper: "Paper trade",
+  simulation: "What-if test",
+  insufficient: "Not enough records"
 };
 
 export interface EvidenceTagProps {
