@@ -50,7 +50,7 @@ assert(consentGate.includes("saved with this document version"), "Consent gate m
 assert(registration.includes("PublicationPermissionStatus") && registration.includes("lastVerifiedAt"), "Registration identity must expose publication permission and verification timing.");
 assert(coverage.includes("How much history is available") && coverage.includes("Missing records are shown as missing"), "Record coverage must stay clear without turning missing history into a positive result.");
 assert(coverage.includes('role="img"') && coverage.includes("aria-label"), "Coverage visualization must have a textual equivalent.");
-assert(stress.includes("What-if Test") && stress.includes("not broker trades or live P&L"), "What-if table must clearly separate tests from live trading.");
+assert(stress.includes("What-if Test") && stress.includes("not broker trades or live P&amp;L"), "What-if table must clearly separate tests from live trading.");
 assert(!/internalNotes|internal_notes/.test(compliance), "Public compliance panel must not accept internal review notes.");
 assert(compliance.includes("separately authorized internal surface"), "Compliance component must preserve internal/public separation rationale.");
 for (const field of ["actorLabel", "action", "resourceLabel", "timestamp"]) {
