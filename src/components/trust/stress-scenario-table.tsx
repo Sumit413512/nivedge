@@ -16,22 +16,22 @@ export interface StressScenarioTableProps {
 
 export function StressScenarioTable({ rows, methodologyVersion }: StressScenarioTableProps) {
   return (
-    <section className={styles.panel} aria-label="Stress scenarios">
+    <section className={styles.panel} aria-label="What-if tests">
       <div className={styles.head}>
-        <div><p className={styles.eyebrow}>Stress lab</p><h3 className={styles.title}>Sensitivity, not predicted performance</h3></div>
-        <span className={styles.status}>Simulation</span>
+        <div><p className={styles.eyebrow}>What-if Test</p><h3 className={styles.title}>See how the result changes when conditions change</h3></div>
+        <span className={styles.status}>Paper only</span>
       </div>
       <div className={styles.tableWrap}>
         <table className={styles.table}>
-          <caption>Every row is a simulated scenario. Results are not broker executions or live performance.{methodologyVersion ? ` Calculation ${methodologyVersion}.` : ""}</caption>
-          <thead><tr><th>Scenario</th><th>Assumption</th><th>Base</th><th>Stressed</th><th>Interpretation</th></tr></thead>
+          <caption>These are test results, not broker trades or live P&amp;L.{methodologyVersion ? ` Calculation ${methodologyVersion}.` : ""}</caption>
+          <thead><tr><th>Test</th><th>Input</th><th>Base result</th><th>Changed result</th><th>What it means</th></tr></thead>
           <tbody>
             {rows.length ? rows.map((row) => (
               <tr key={row.id}>
-                <td><strong>{row.scenario}</strong><span className={styles.scenarioBadge}>Simulated scenario</span></td>
-                <td>{row.assumption}</td><td data-numeric="true">{row.baseResult}</td><td data-numeric="true">{row.stressedResult}</td><td>{row.interpretation ?? "No interpretation supplied"}</td>
+                <td><strong>{row.scenario}</strong><span className={styles.scenarioBadge}>What-if test</span></td>
+                <td>{row.assumption}</td><td data-numeric="true">{row.baseResult}</td><td data-numeric="true">{row.stressedResult}</td><td>{row.interpretation ?? "No note supplied"}</td>
               </tr>
-            )) : <tr><td colSpan={5}>No stress scenarios are available for this evidence set.</td></tr>}
+            )) : <tr><td colSpan={5}>No what-if tests are available for this trade idea.</td></tr>}
           </tbody>
         </table>
       </div>
