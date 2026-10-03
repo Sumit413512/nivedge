@@ -430,6 +430,17 @@ try {
     "Exit fill evidence must retain freshness policy and exit-reason assumptions."
   );
 
+  assertTypeError(
+    () =>
+      evaluatePaperExitFill(
+        longOpened.position,
+        permitFor(),
+        "invalid_exit_reason",
+        exitPolicy
+      ),
+    /exitReason is not supported/
+  );
+
   const source = readFileSync(
     "src/modules/paper-trading/exit-fill-decision.ts",
     "utf8"
