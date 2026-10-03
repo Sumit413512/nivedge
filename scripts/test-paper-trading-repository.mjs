@@ -67,6 +67,8 @@ try {
   const {
     createPaperFollowRequest,
     preparePaperFollowForMarketData,
+    cancelPaperFollowRequest,
+    expirePaperFollowRequest,
     createPaperFillEvidence
   } = require(join(tempDir, "domain", "paper-follow.js"));
   const {
@@ -268,6 +270,22 @@ try {
     "Open request and position must commit atomically at revision 3."
   );
 
+  await assertTypeError(
+    () =>
+      repository.compareAndSet({
+        mutationId: "mutation-illegal-active-expiry-001",
+        userId: baseRequest.userId,
+        requestId: baseRequest.id,
+        expectedRevision: 3,
+        nextRequest: expirePaperFollowRequest(
+          awaiting,
+          "2026-10-03T15:30:00+05:30"
+        ),
+        nextPosition: null
+      }),
+    /Unsupported paper trading transition/
+  );
+
   const stale = await repository.compareAndSet({
     mutationId: "mutation-stale-close-001",
     userId: baseRequest.userId,
@@ -358,6 +376,106 @@ try {
     "Paper aggregates should have deterministic creation-time ordering."
   );
 
+  const terminalRepository = new InMemoryPaperTradingRepository();
+
+  const cancellableRequest = createPaperFollowRequest({
+    ...baseRequest,
+    id: "paper-follow-cancel-001"
+  });
+  const cancellableCreated = await terminalRepository.compareAndSet({
+    mutationId: "mutation-terminal-create-cancel-001",
+    userId: cancellableRequest.userId,
+    requestId: cancellableRequest.id,
+    expectedRevision: null,
+    nextRequest: cancellableRequest,
+    nextPosition: null
+  });
+  assert(
+    cancellableCreated.status === "applied" &&
+      cancellableCreated.aggregate.revision === 1,
+    "Cancellable paper aggregate create failed."
+  );
+
+  const cancelledRequest = cancelPaperFollowRequest(
+    cancellableRequest,
+    "2026-10-03T10:00:00+05:30"
+  );
+  const cancelledResult = await terminalRepository.compareAndSet({
+    mutationId: "mutation-terminal-cancel-001",
+    userId: cancellableRequest.userId,
+    requestId: cancellableRequest.id,
+    expectedRevision: 1,
+    nextRequest: cancelledRequest,
+    nextPosition: null
+  });
+  assert(
+    cancelledResult.status === "applied" &&
+      cancelledResult.aggregate.revision === 2 &&
+      cancelledResult.aggregate.request.status === "cancelled" &&
+      cancelledResult.aggregate.request.cancelledAt ===
+        "2026-10-03T10:00:00+05:30" &&
+      cancelledResult.aggregate.position === null,
+    "Cancellation must atomically persist terminal request state without a position."
+  );
+
+  const expiringRequest = createPaperFollowRequest({
+    ...baseRequest,
+    id: "paper-follow-expire-001",
+    createdAt: "2026-10-03T09:16:00+05:30"
+  });
+  const expiringCreated = await terminalRepository.compareAndSet({
+    mutationId: "mutation-terminal-create-expire-001",
+    userId: expiringRequest.userId,
+    requestId: expiringRequest.id,
+    expectedRevision: null,
+    nextRequest: expiringRequest,
+    nextPosition: null
+  });
+  assert(
+    expiringCreated.status === "applied",
+    "Expiring paper aggregate create failed."
+  );
+
+  const expiringAwait = preparePaperFollowForMarketData(
+    expiringRequest,
+    "2026-10-03T09:17:00+05:30"
+  );
+  const expiringPrepared = await terminalRepository.compareAndSet({
+    mutationId: "mutation-terminal-prepare-expire-001",
+    userId: expiringRequest.userId,
+    requestId: expiringRequest.id,
+    expectedRevision: 1,
+    nextRequest: expiringAwait,
+    nextPosition: null
+  });
+  assert(
+    expiringPrepared.status === "applied" &&
+      expiringPrepared.aggregate.revision === 2,
+    "Expiring paper aggregate prepare failed."
+  );
+
+  const expiredRequest = expirePaperFollowRequest(
+    expiringAwait,
+    "2026-10-03T15:30:00+05:30"
+  );
+  const expiredResult = await terminalRepository.compareAndSet({
+    mutationId: "mutation-terminal-expire-001",
+    userId: expiringRequest.userId,
+    requestId: expiringRequest.id,
+    expectedRevision: 2,
+    nextRequest: expiredRequest,
+    nextPosition: null
+  });
+  assert(
+    expiredResult.status === "applied" &&
+      expiredResult.aggregate.revision === 3 &&
+      expiredResult.aggregate.request.status === "expired" &&
+      expiredResult.aggregate.request.expiredAt ===
+        "2026-10-03T15:30:00+05:30" &&
+      expiredResult.aggregate.position === null,
+    "Expiry must atomically persist terminal request state without a position."
+  );
+
   for (const forbidden of ["fetch(", "createClient(", "supabase.", "submitOrder("]) {
     const source = require("node:fs").readFileSync(
       "src/modules/paper-trading/in-memory-repository.ts",
@@ -370,7 +488,7 @@ try {
   }
 
   console.log(
-    "Paper trading repository tests passed: atomic aggregate writes, revision CAS, idempotent replay, transition integrity, user isolation, defensive reads and stored P&L revalidation verified."
+    "Paper trading repository tests passed: atomic aggregate writes, revision CAS, idempotent replay, cancel/expiry terminal states, active-position orphan protection, user isolation, defensive reads and stored P&L revalidation verified."
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });
