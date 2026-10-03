@@ -109,7 +109,10 @@ export async function executeCreatePaperTrading(
       requestId: mutation.requestId
     },
     mutation.mutationId,
-    mutation.operationFingerprint!
+    requireNonEmptyText(
+      mutation.operationFingerprint ?? "",
+      "operationFingerprint"
+    )
   );
   if (replay !== null) return replay;
 
