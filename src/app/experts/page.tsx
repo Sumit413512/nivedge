@@ -7,21 +7,21 @@ import styles from "./experts-page.module.css";
 
 export const metadata: Metadata = {
   title: "Experts",
-  description: "Controlled Nivedge expert directory with explicit regulatory, evidence and methodology requirements."
+  description: "NIVEDGE expert directory with clear registration, source and record details."
 };
 
 const admissionCriteria = [
-  { index: "01", title: "Regulatory identity", detail: "Legal identity, registration category, identifier, status and last verification source must be available for the public projection." },
-  { index: "02", title: "Publication permission", detail: "Actionable Indian-securities research is not published until the expert or research entity is permitted for the relevant product workflow." },
-  { index: "03", title: "Evidence coverage", detail: "Observed records, evidenced records, time window and exclusions must be disclosed without converting missing data into a positive score." },
-  { index: "04", title: "Displayable claims", detail: "Any public performance statistic must pass the applicable methodology, evidence-layer and compliance-display controls before it can appear." }
+  { index: "01", title: "Registration details", detail: "Legal name, registration type, number, current status and source should be available." },
+  { index: "02", title: "Can publish", detail: "Indian-securities trade ideas are shown only when the person or research entity is allowed for that workflow." },
+  { index: "03", title: "Available history", detail: "We show how many records are available, the time period covered and where data is missing." },
+  { index: "04", title: "Public claims", detail: "Performance numbers are shown publicly only when the required records and checks are available." }
 ] as const;
 
 const profileContract = [
-  "Registration identity and current publication status",
-  "Evidence coverage, source provenance and methodology",
-  "Qualified performance metrics only when displayable",
-  "Disclosures, conflicts, recency and material limitations"
+  "Registration details and current status",
+  "Available history and source",
+  "Performance numbers only when they can be shown",
+  "Important notes, conflicts and data limits"
 ] as const;
 
 const readModel = createPublicMarketplaceReadModel();
@@ -32,39 +32,69 @@ export default async function ExpertsPage() {
   return (
     <main id="main-content" className="page-frame content-page">
       <header className={`content-hero compact-hero ${styles.hero}`}>
-        <p className="kicker">Expert marketplace</p>
-        <h1>Evidence before influence.</h1>
-        <p>The Nivedge directory surfaces experts only after identity, publication permission, evidence coverage and claim-display controls are satisfied. Empty is preferable to invented credibility.</p>
+        <p className="kicker">Experts</p>
+        <h1>Know who the idea comes from before you follow it.</h1>
+        <p>
+          NIVEDGE shows registration details, source information and available history
+          before an expert profile appears publicly. If the required details are missing,
+          the profile stays hidden.
+        </p>
       </header>
 
       <section className={styles.criteriaSection} aria-labelledby="criteria-title">
-        <div className={styles.sectionIntro}><p className="mini-label">Directory admission</p><h2 id="criteria-title">What must be true before an expert appears here.</h2><p>These are admission controls, not ranking signals and not investment recommendations.</p></div>
-        <ol className={styles.criteriaList}>{admissionCriteria.map((criterion) => <li key={criterion.index}><span className={styles.index}>{criterion.index}</span><div><h3>{criterion.title}</h3><p>{criterion.detail}</p></div></li>)}</ol>
+        <div className={styles.sectionIntro}>
+          <p className="mini-label">Before a profile is shown</p>
+          <h2 id="criteria-title">What we check first.</h2>
+          <p>These checks do not rank experts and do not promise profit.</p>
+        </div>
+        <ol className={styles.criteriaList}>
+          {admissionCriteria.map((criterion) => (
+            <li key={criterion.index}>
+              <span className={styles.index}>{criterion.index}</span>
+              <div><h3>{criterion.title}</h3><p>{criterion.detail}</p></div>
+            </li>
+          ))}
+        </ol>
       </section>
 
-      <section className={styles.evidenceSection} aria-labelledby="evidence-title">
-        <div className={styles.sectionIntro}><p className="mini-label">Evidence language</p><h2 id="evidence-title">Qualification is explicit.</h2><p>No profile receives a generic verification badge. Evidence labels describe what was actually observed.</p></div>
+      <section className={styles.evidenceSection} aria-labelledby="record-title">
+        <div className={styles.sectionIntro}>
+          <p className="mini-label">Record labels</p>
+          <h2 id="record-title">Simple labels for different kinds of records.</h2>
+          <p>One badge does not mean everything is checked. Each label tells you what kind of record is available.</p>
+        </div>
         <div className={styles.evidenceGrid}>
-          <div><EvidenceTag kind="regulatory" /><p>Applicable regulatory or permitted verification context where available.</p></div>
-          <div><EvidenceTag kind="broker" /><p>Execution evidence reconciled to broker-originated records.</p></div>
-          <div><EvidenceTag kind="paper" /><p>Paper-mode evidence kept visually and analytically separate from live executions.</p></div>
-          <div><EvidenceTag kind="simulation" /><p>Scenario or backtest output; never represented as broker or live performance.</p></div>
-          <div><EvidenceTag kind="insufficient" /><p>Missing or inadequate evidence remains visible instead of being scored away.</p></div>
+          <div><EvidenceTag kind="regulatory" /><p>Registration or outside check where available.</p></div>
+          <div><EvidenceTag kind="broker" /><p>Trade or order record matched to broker-originated data.</p></div>
+          <div><EvidenceTag kind="paper" /><p>Paper trading record, kept separate from live trades.</p></div>
+          <div><EvidenceTag kind="simulation" /><p>Test or backtest result, not a live broker trade.</p></div>
+          <div><EvidenceTag kind="insufficient" /><p>Not enough records are available yet.</p></div>
         </div>
       </section>
 
-      <section className={styles.profileContract} aria-labelledby="profile-contract-title"><div><p className="mini-label">Profile contract</p><h2 id="profile-contract-title">Every published profile must explain its evidence.</h2></div><ul>{profileContract.map((item) => <li key={item}>{item}</li>)}</ul></section>
+      <section className={styles.profileContract} aria-labelledby="profile-contract-title">
+        <div>
+          <p className="mini-label">What every profile should show</p>
+          <h2 id="profile-contract-title">Details you can check yourself.</h2>
+        </div>
+        <ul>{profileContract.map((item) => <li key={item}>{item}</li>)}</ul>
+      </section>
 
       {publishedExperts.length ? (
         <section aria-labelledby="published-experts-title">
-          <div className="empty-ledger-head"><span>Directory state</span><span>{publishedExperts.length} eligible</span></div>
+          <div className="empty-ledger-head">
+            <span>Experts</span>
+            <span>{publishedExperts.length} available</span>
+          </div>
           <ol className={styles.criteriaList}>
             {publishedExperts.map(({ expert, evidence }, index) => (
               <li key={expert.id}>
                 <span className={styles.index}>{String(index + 1).padStart(2, "0")}</span>
                 <div>
                   <h3><Link href={`/experts/${expert.publicSlug}`}>{expert.displayName}</Link></h3>
-                  <p>{expert.organizationName} · {expert.regulatoryIdentity.registrationType.replaceAll("_", " ")} · {evidence.length} evidence passport{evidence.length === 1 ? "" : "s"}</p>
+                  <p>
+                    {expert.organizationName} · {expert.regulatoryIdentity.registrationType.replaceAll("_", " ")} · {evidence.length} record set{evidence.length === 1 ? "" : "s"}
+                  </p>
                 </div>
               </li>
             ))}
@@ -72,9 +102,21 @@ export default async function ExpertsPage() {
         </section>
       ) : (
         <section className="empty-ledger" aria-labelledby="empty-title">
-          <div className="empty-ledger-head"><span>Directory state</span><span>Controlled empty state</span></div>
-          <div className="empty-ledger-body"><span className="empty-index">00</span><div><h2 id="empty-title">No expert profiles are published in this controlled directory state.</h2><p>Nivedge will not seed the marketplace with fictional experts, simulated track records or unsupported performance claims. The public directory remains empty until eligible records can be produced through the controlled onboarding and evidence pipeline.</p></div></div>
-          <div className={styles.emptyFooter}><Link href="/verification">Verification architecture →</Link><Link href="/methodology">Methodology →</Link></div>
+          <div className="empty-ledger-head"><span>Experts</span><span>Nothing available now</span></div>
+          <div className="empty-ledger-body">
+            <span className="empty-index">00</span>
+            <div>
+              <h2 id="empty-title">No expert profiles are available right now.</h2>
+              <p>
+                NIVEDGE will not create fake experts, fake track records or made-up performance numbers.
+                Profiles appear only when the required registration and source details are available.
+              </p>
+            </div>
+          </div>
+          <div className={styles.emptyFooter}>
+            <Link href="/verification">How We Check →</Link>
+            <Link href="/methodology">How It Works →</Link>
+          </div>
         </section>
       )}
     </main>
