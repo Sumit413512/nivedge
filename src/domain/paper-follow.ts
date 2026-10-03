@@ -1,5 +1,12 @@
-import type { CanonicalOrderDraft } from "./execution";
-import { requireIso8601Timestamp, requireNonEmptyText } from "./validation";
+import {
+  createCanonicalOrderDraft,
+  type CanonicalOrderDraft
+} from "./execution";
+import {
+  iso8601TimestampMs,
+  requireIso8601Timestamp,
+  requireNonEmptyText
+} from "./validation";
 
 export type PaperFollowStatus =
   | "draft"
@@ -11,13 +18,22 @@ export type PaperFollowStatus =
 
 /** One user-selected paper follow of one immutable published opportunity version. */
 export interface PaperFollowRequest {
-  id: string;
-  userId: string;
-  opportunityVersionId: string;
-  status: PaperFollowStatus;
-  orderDraft: CanonicalOrderDraft;
-  createdAt: string;
-  expiresAt: string;
+  readonly id: string;
+  readonly userId: string;
+  readonly opportunityVersionId: string;
+  readonly status: PaperFollowStatus;
+  readonly orderDraft: CanonicalOrderDraft;
+  readonly createdAt: string;
+  readonly expiresAt: string;
+}
+
+export interface CreatePaperFollowRequestInput {
+  readonly id: string;
+  readonly userId: string;
+  readonly opportunityVersionId: string;
+  readonly orderDraft: CanonicalOrderDraft;
+  readonly createdAt: string;
+  readonly expiresAt: string;
 }
 
 /**
@@ -25,44 +41,177 @@ export interface PaperFollowRequest {
  * market-data source reference and versioned methodology. It is never broker evidence.
  */
 export interface PaperFillEvidence {
-  paperFollowRequestId: string;
-  executionMode: "paper";
-  methodologyVersion: string;
-  marketDataSourceReference: string;
-  referenceTimestamp: string;
-  simulatedFillTimestamp: string;
-  simulatedFillPrice: number;
-  quantity: number;
-  assumptions: readonly string[];
+  readonly paperFollowRequestId: string;
+  readonly executionMode: "paper";
+  readonly methodologyVersion: string;
+  readonly marketDataSourceReference: string;
+  readonly referenceTimestamp: string;
+  readonly simulatedFillTimestamp: string;
+  readonly simulatedFillPrice: number;
+  readonly quantity: number;
+  readonly assumptions: readonly string[];
 }
 
-export function createPaperFillEvidence(input: PaperFillEvidence): PaperFillEvidence {
+function requireRequestStatus(
+  request: PaperFollowRequest,
+  expected: PaperFollowStatus,
+  action: string
+): void {
+  if (request.status !== expected) {
+    throw new TypeError(
+      `${action} requires paper follow status=${expected}.`
+    );
+  }
+}
+
+function validateWindow(createdAt: string, expiresAt: string): {
+  readonly createdAt: string;
+  readonly expiresAt: string;
+} {
+  const normalizedCreatedAt = requireIso8601Timestamp(
+    createdAt,
+    "createdAt"
+  );
+  const normalizedExpiresAt = requireIso8601Timestamp(
+    expiresAt,
+    "expiresAt"
+  );
+
+  if (
+    iso8601TimestampMs(normalizedExpiresAt, "expiresAt") <=
+    iso8601TimestampMs(normalizedCreatedAt, "createdAt")
+  ) {
+    throw new TypeError("expiresAt must be later than createdAt.");
+  }
+
+  return {
+    createdAt: normalizedCreatedAt,
+    expiresAt: normalizedExpiresAt
+  };
+}
+
+export function createPaperFollowRequest(
+  input: CreatePaperFollowRequestInput
+): PaperFollowRequest {
+  const window = validateWindow(input.createdAt, input.expiresAt);
+
+  return {
+    id: requireNonEmptyText(input.id, "id"),
+    userId: requireNonEmptyText(input.userId, "userId"),
+    opportunityVersionId: requireNonEmptyText(
+      input.opportunityVersionId,
+      "opportunityVersionId"
+    ),
+    status: "draft",
+    orderDraft: createCanonicalOrderDraft(input.orderDraft),
+    createdAt: window.createdAt,
+    expiresAt: window.expiresAt
+  };
+}
+
+export function preparePaperFollowForMarketData(
+  request: PaperFollowRequest,
+  preparedAt: string
+): PaperFollowRequest {
+  requireRequestStatus(
+    request,
+    "draft",
+    "preparePaperFollowForMarketData"
+  );
+
+  const normalizedPreparedAt = requireIso8601Timestamp(
+    preparedAt,
+    "preparedAt"
+  );
+  const preparedAtMs = iso8601TimestampMs(
+    normalizedPreparedAt,
+    "preparedAt"
+  );
+
+  if (
+    preparedAtMs <
+      iso8601TimestampMs(request.createdAt, "request.createdAt") ||
+    preparedAtMs >=
+      iso8601TimestampMs(request.expiresAt, "request.expiresAt")
+  ) {
+    throw new TypeError(
+      "preparedAt must occur inside the paper follow request window."
+    );
+  }
+
+  return {
+    ...request,
+    orderDraft: createCanonicalOrderDraft(request.orderDraft),
+    status: "awaiting_market_data"
+  };
+}
+
+export function createPaperFillEvidence(
+  input: PaperFillEvidence
+): PaperFillEvidence {
   if (input.executionMode !== "paper") {
-    throw new TypeError("Paper fill evidence must use executionMode=paper.");
+    throw new TypeError(
+      "Paper fill evidence must use executionMode=paper."
+    );
   }
 
-  if (!Number.isFinite(input.simulatedFillPrice) || input.simulatedFillPrice <= 0) {
-    throw new TypeError("simulatedFillPrice must be a finite number greater than zero.");
+  if (
+    !Number.isFinite(input.simulatedFillPrice) ||
+    input.simulatedFillPrice <= 0
+  ) {
+    throw new TypeError(
+      "simulatedFillPrice must be a finite number greater than zero."
+    );
   }
 
-  if (!Number.isFinite(input.quantity) || input.quantity <= 0) {
-    throw new TypeError("quantity must be a finite number greater than zero.");
+  if (!Number.isSafeInteger(input.quantity) || input.quantity <= 0) {
+    throw new TypeError(
+      "quantity must be a positive safe integer."
+    );
+  }
+
+  const referenceTimestamp = requireIso8601Timestamp(
+    input.referenceTimestamp,
+    "referenceTimestamp"
+  );
+  const simulatedFillTimestamp = requireIso8601Timestamp(
+    input.simulatedFillTimestamp,
+    "simulatedFillTimestamp"
+  );
+
+  if (
+    iso8601TimestampMs(
+      simulatedFillTimestamp,
+      "simulatedFillTimestamp"
+    ) <
+    iso8601TimestampMs(referenceTimestamp, "referenceTimestamp")
+  ) {
+    throw new TypeError(
+      "simulatedFillTimestamp cannot be earlier than referenceTimestamp."
+    );
   }
 
   return {
     ...input,
-    methodologyVersion: requireNonEmptyText(input.methodologyVersion, "methodologyVersion"),
+    paperFollowRequestId: requireNonEmptyText(
+      input.paperFollowRequestId,
+      "paperFollowRequestId"
+    ),
+    methodologyVersion: requireNonEmptyText(
+      input.methodologyVersion,
+      "methodologyVersion"
+    ),
     marketDataSourceReference: requireNonEmptyText(
       input.marketDataSourceReference,
       "marketDataSourceReference"
     ),
-    referenceTimestamp: requireIso8601Timestamp(
-      input.referenceTimestamp,
-      "referenceTimestamp"
-    ),
-    simulatedFillTimestamp: requireIso8601Timestamp(
-      input.simulatedFillTimestamp,
-      "simulatedFillTimestamp"
+    referenceTimestamp,
+    simulatedFillTimestamp,
+    assumptions: input.assumptions.map((assumption, index) =>
+      requireNonEmptyText(
+        assumption,
+        `assumptions[${index}]`
+      )
     )
   };
 }
