@@ -10,7 +10,7 @@ export interface RiskBlockProps {
 }
 
 export function RiskBlock({
-  title = "Risk context",
+  title = "Risk check",
   risks,
   invalidation,
   staleWarning,
@@ -23,17 +23,17 @@ export function RiskBlock({
       <div className={styles.riskHead}>
         <h3 id={headingId}>{title}</h3>
         <span className={styles.riskLabel}>
-          {scenarioLabel === "simulated-scenario" ? "Simulated scenario" : "Review before action"}
+          {scenarioLabel === "simulated-scenario" ? "What-if test" : "Check before trade"}
         </span>
       </div>
       <div className={styles.riskBody}>
         {risks.length ? (
           <ul className={styles.riskList}>{risks.map((risk) => <li key={risk}>{risk}</li>)}</ul>
         ) : (
-          <p className={styles.riskNote}>No risk assumptions have been supplied for this view.</p>
+          <p className={styles.riskNote}>No risk details are available for this view.</p>
         )}
-        {invalidation ? <p className={styles.riskNote}><strong>Invalidation:</strong> {invalidation}</p> : null}
-        {staleWarning ? <p className={`${styles.riskNote} ${styles.riskWarning}`}><strong>Freshness warning:</strong> {staleWarning}</p> : null}
+        {invalidation ? <p className={styles.riskNote}><strong>Stop / exit condition:</strong> {invalidation}</p> : null}
+        {staleWarning ? <p className={`${styles.riskNote} ${styles.riskWarning}`}><strong>Data warning:</strong> {staleWarning}</p> : null}
       </div>
     </section>
   );
