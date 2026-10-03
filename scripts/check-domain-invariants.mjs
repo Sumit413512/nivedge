@@ -26,6 +26,7 @@ const paperTrading = read("src/domain/paper-trading.ts");
 const paperTradingRepository = read("src/modules/paper-trading/repository.ts");
 const paperTradingAggregate = read("src/modules/paper-trading/aggregate.ts");
 const paperTradingInMemoryRepository = read("src/modules/paper-trading/in-memory-repository.ts");
+const paperTradingCommands = read("src/modules/paper-trading/commands.ts");
 const executionArchitecture = read("docs/04-architecture/10_EXECUTION_IDEMPOTENCY_RECONCILIATION_V0_1.md");
 const productDefinition = read("docs/01-product/00_PRODUCT_DEFINITION_GATE.md");
 
@@ -137,6 +138,11 @@ assert(
   "Paper aggregate transitions must persist cancellation/expiry only through the centralized lifecycle."
 );
 assert(paperTradingInMemoryRepository.includes("expectedRevision"), "Paper repository implementation must enforce optimistic concurrency.");
+assert(paperTradingCommands.includes("planCreatePaperTradingMutation"), "Paper application layer must plan create mutations through a shared command boundary.");
+assert(paperTradingCommands.includes("planOpenPaperTradingMutation"), "Paper application layer must plan open mutations through the domain lifecycle.");
+assert(paperTradingCommands.includes("planClosePaperTradingMutation"), "Paper application layer must plan close mutations through the domain lifecycle.");
+assert(paperTradingCommands.includes("applyPaperTradingMutation"), "Paper application layer must execute only through the repository CAS boundary.");
+assert(!/Date\\.now|Math\\.random|fetch\\s*\\(|createClient\\s*\\(|supabase\\.|submitOrder\\s*\\(/.test(paperTradingCommands), "Paper command planner must not invent time/randomness or activate provider/database behavior.");
 assert(
   /(explicit user confirmation|explicit confirmation|trader['’]s explicit confirmation)/i.test(executionArchitecture),
   "Execution architecture must retain explicit trader/user confirmation."
