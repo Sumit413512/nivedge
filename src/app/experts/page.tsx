@@ -65,7 +65,7 @@ export default async function ExpertsPage() {
         </div>
         <div className={styles.evidenceGrid}>
           <div><EvidenceTag kind="regulatory" /><p>Registration or outside check where available.</p></div>
-          <div><EvidenceTag kind="broker" /><p>Trade or order record matched to broker-originated data.</p></div>
+          <div><EvidenceTag kind="broker" /><p>Trade or order record matched to data from the broker.</p></div>
           <div><EvidenceTag kind="paper" /><p>Paper trading record, kept separate from live trades.</p></div>
           <div><EvidenceTag kind="simulation" /><p>Test or backtest result, not a live broker trade.</p></div>
           <div><EvidenceTag kind="insufficient" /><p>Not enough records are available yet.</p></div>
