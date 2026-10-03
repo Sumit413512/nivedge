@@ -12,6 +12,12 @@ export interface PaperTradingMutation {
   readonly userId: string;
   readonly requestId: string;
   /**
+   * Stable semantic identity for the user-requested operation.
+   * Command planners provide this so application-level retries can resolve
+   * an already-applied action before re-planning against newer aggregate state.
+   */
+  readonly operationFingerprint?: string;
+  /**
    * null means "create only if absent".
    * A positive revision means compare-and-set against that exact revision.
    */
@@ -40,6 +46,14 @@ export type PaperTradingMutationResult =
   | PaperTradingAlreadyAppliedResult
   | PaperTradingConflictResult;
 
+export interface PaperTradingMutationReceipt {
+  readonly userId: string;
+  readonly mutationId: string;
+  readonly requestId: string;
+  readonly operationFingerprint: string;
+  readonly aggregate: PaperTradingAggregate;
+}
+
 /**
  * Persistence-neutral aggregate repository.
  *
@@ -57,6 +71,11 @@ export interface PaperTradingRepository {
   listForUser(
     userId: string
   ): Promise<readonly PaperTradingAggregate[]>;
+
+  findMutationReceipt(
+    userId: string,
+    mutationId: string
+  ): Promise<PaperTradingMutationReceipt | null>;
 
   compareAndSet(
     mutation: PaperTradingMutation
