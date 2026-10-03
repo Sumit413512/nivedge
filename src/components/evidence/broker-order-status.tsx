@@ -12,7 +12,7 @@ const statusLabels: Record<ExecutionIntentStatus, string> = {
   rejected: "Rejected",
   cancelled: "Cancelled",
   expired: "Expired",
-  unknown_reconciling: "Unknown — reconciling with broker"
+  unknown_reconciling: "Checking with broker"
 };
 
 export interface BrokerOrderStatusProps {
