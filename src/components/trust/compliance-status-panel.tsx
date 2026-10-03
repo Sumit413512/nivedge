@@ -31,18 +31,18 @@ export function ComplianceStatusPanel({
   nextAction
 }: ComplianceStatusPanelProps) {
   return (
-    <section className={styles.panel} aria-label="Compliance status">
+    <section className={styles.panel} aria-label="Review status">
       <div className={styles.head}>
-        <div><p className={styles.eyebrow}>Compliance status</p><h3 className={styles.title}>Current review state</h3></div>
+        <div><p className={styles.eyebrow}>Review status</p><h3 className={styles.title}>Current status</h3></div>
         <span className={styles.status}>{state.replaceAll("_", " ")}</span>
       </div>
       <p className={styles.message}>{publicExplanation}</p>
       {blockingReasons.length ? <ul className={styles.blockers}>{blockingReasons.map((reason) => <li key={reason}>{reason}</li>)}</ul> : null}
       <div className={styles.grid}>
         <div className={styles.cell}><span className={styles.label}>Source</span><span className={styles.value}>{sourceLabel ?? "Not supplied"}</span></div>
-        <div className={styles.cell}><span className={styles.label}>Reviewed at</span><span className={styles.value}>{reviewedAt ?? "Not reviewed"}</span></div>
+        <div className={styles.cell}><span className={styles.label}>Checked at</span><span className={styles.value}>{reviewedAt ?? "Not checked yet"}</span></div>
       </div>
-      {nextAction ? <div className={styles.nextAction}><strong>Next action:</strong> {nextAction}</div> : null}
+      {nextAction ? <div className={styles.nextAction}><strong>Next step:</strong> {nextAction}</div> : null}
     </section>
   );
 }
