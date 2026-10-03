@@ -65,6 +65,74 @@ export interface MarkPaperTradingResult {
   readonly mark: PaperPositionMark;
 }
 
+export const paperTradingOperationKinds = [
+  "create",
+  "prepare",
+  "cancel",
+  "expire",
+  "open",
+  "close"
+] as const;
+
+export type PaperTradingOperationKind =
+  (typeof paperTradingOperationKinds)[number];
+
+function stableSerializeOperation(value: unknown): string {
+  if (
+    value === null ||
+    typeof value === "string" ||
+    typeof value === "number" ||
+    typeof value === "boolean"
+  ) {
+    const serialized = JSON.stringify(value);
+    if (serialized === undefined) {
+      throw new TypeError(
+        "Paper trading operation contains a non-serializable value."
+      );
+    }
+    return serialized;
+  }
+
+  if (Array.isArray(value)) {
+    return `[${value.map(stableSerializeOperation).join(",")}]`;
+  }
+
+  if (typeof value === "object") {
+    const object = value as Record<string, unknown>;
+    const keys = Object.keys(object)
+      .filter((key) => object[key] !== undefined)
+      .sort();
+
+    return `{${keys
+      .map(
+        (key) =>
+          `${JSON.stringify(key)}:${stableSerializeOperation(object[key])}`
+      )
+      .join(",")}}`;
+  }
+
+  throw new TypeError(
+    "Paper trading operation contains a non-serializable value."
+  );
+}
+
+export function createPaperTradingOperationFingerprint(
+  kind: PaperTradingOperationKind,
+  userIdInput: string,
+  requestIdInput: string,
+  payload: unknown
+): string {
+  const userId = requireNonEmptyText(userIdInput, "userId");
+  const requestId = requireNonEmptyText(requestIdInput, "requestId");
+
+  return `paper-trading-operation-v1:${stableSerializeOperation({
+    kind,
+    userId,
+    requestId,
+    payload
+  })}`;
+}
+
 function requireRevision(value: number): number {
   if (!Number.isSafeInteger(value) || value <= 0) {
     throw new TypeError(
@@ -92,6 +160,7 @@ function validateAggregate(
 function mutationFrom(
   aggregateInput: PaperTradingAggregate,
   mutationIdInput: string,
+  operationFingerprint: string,
   nextRequest: PaperTradingMutation["nextRequest"],
   nextPosition: PaperTradingMutation["nextPosition"]
 ): PaperTradingMutation {
@@ -104,6 +173,10 @@ function mutationFrom(
     ),
     userId: aggregate.request.userId,
     requestId: aggregate.request.id,
+    operationFingerprint: requireNonEmptyText(
+      operationFingerprint,
+      "operationFingerprint"
+    ),
     expectedRevision: aggregate.revision,
     nextRequest,
     nextPosition
@@ -122,6 +195,12 @@ export function planCreatePaperTradingMutation(
     ),
     userId: request.userId,
     requestId: request.id,
+    operationFingerprint: createPaperTradingOperationFingerprint(
+      "create",
+      request.userId,
+      request.id,
+      { request }
+    ),
     expectedRevision: null,
     nextRequest: request,
     nextPosition: null
@@ -141,6 +220,12 @@ export function planPreparePaperTradingMutation(
   return mutationFrom(
     aggregate,
     input.mutationId,
+    createPaperTradingOperationFingerprint(
+      "prepare",
+      aggregate.request.userId,
+      aggregate.request.id,
+      { preparedAt: input.preparedAt }
+    ),
     nextRequest,
     null
   );
@@ -159,6 +244,12 @@ export function planCancelPaperTradingMutation(
   return mutationFrom(
     aggregate,
     input.mutationId,
+    createPaperTradingOperationFingerprint(
+      "cancel",
+      aggregate.request.userId,
+      aggregate.request.id,
+      { cancelledAt: input.cancelledAt }
+    ),
     nextRequest,
     null
   );
@@ -177,6 +268,12 @@ export function planExpirePaperTradingMutation(
   return mutationFrom(
     aggregate,
     input.mutationId,
+    createPaperTradingOperationFingerprint(
+      "expire",
+      aggregate.request.userId,
+      aggregate.request.id,
+      { expiredAt: input.expiredAt }
+    ),
     nextRequest,
     null
   );
@@ -205,6 +302,16 @@ export function planOpenPaperTradingMutation(
   return mutationFrom(
     aggregate,
     input.mutationId,
+    createPaperTradingOperationFingerprint(
+      "open",
+      aggregate.request.userId,
+      aggregate.request.id,
+      {
+        positionId: input.positionId,
+        plan: input.plan,
+        entryEvidence: input.entryEvidence
+      }
+    ),
     opened.request,
     opened.position
   );
@@ -232,6 +339,15 @@ export function planClosePaperTradingMutation(
   return mutationFrom(
     aggregate,
     input.mutationId,
+    createPaperTradingOperationFingerprint(
+      "close",
+      aggregate.request.userId,
+      aggregate.request.id,
+      {
+        exitEvidence: input.exitEvidence,
+        exitReason: input.exitReason
+      }
+    ),
     closed.request,
     closed.position
   );
