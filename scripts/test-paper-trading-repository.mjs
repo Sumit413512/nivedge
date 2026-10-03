@@ -121,6 +121,36 @@ try {
 
   const created = await repository.compareAndSet(createMutation);
   assert(created.status === "applied", "Initial aggregate create must apply.");
+
+  const createReceipt = await repository.findMutationReceipt(
+    baseRequest.userId,
+    createMutation.mutationId
+  );
+  assert(
+    createReceipt !== null &&
+      createReceipt.requestId === baseRequest.id &&
+      createReceipt.aggregate.revision === 1 &&
+      typeof createReceipt.operationFingerprint === "string" &&
+      createReceipt.operationFingerprint.length > 0,
+    "Applied mutation must expose an owner-scoped replay receipt."
+  );
+  assert(
+    (await repository.findMutationReceipt(
+      "user-002",
+      createMutation.mutationId
+    )) === null,
+    "Mutation receipts must not leak across users."
+  );
+
+  createReceipt.aggregate.request.status = "completed";
+  const receiptAgain = await repository.findMutationReceipt(
+    baseRequest.userId,
+    createMutation.mutationId
+  );
+  assert(
+    receiptAgain?.aggregate.request.status === "draft",
+    "Mutation receipt reads must return defensive clones."
+  );
   assert(
     created.aggregate.revision === 1,
     "Initial aggregate revision must be 1."
