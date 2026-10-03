@@ -17,8 +17,8 @@ const roadmap = readFileSync(
 );
 
 assert(
-  home.includes("Options first. Everything else where you expect it.") &&
-    home.includes("watchlists, option chains, charts, paper trades, positions") &&
+  home.includes("Trade options with a cleaner, simpler screen.") &&
+    home.includes("Option Chain, Charts, Watchlist, Paper Trades, Positions") &&
     home.includes("Equity swing") &&
     home.includes("Crypto") &&
     home.includes("Forex"),
@@ -26,7 +26,7 @@ assert(
 );
 
 for (const [label, href] of [
-  ["Workspace", "/trader"],
+  ["Trade", "/trader"],
   ["Options", "/options"],
   ["Brokers", "/brokers"],
   ["Experts", "/experts"],
@@ -39,8 +39,8 @@ for (const [label, href] of [
 }
 
 assert(
-  options.includes("Option-chain prices are unavailable.") &&
-    options.includes("market-data source") &&
+  options.includes("Option Chain prices are unavailable.") &&
+    options.includes("does not show fake sample prices") &&
     options.includes("NIFTY") &&
     options.includes("BANKNIFTY") &&
     options.includes("Delta") &&
@@ -52,9 +52,9 @@ assert(
   brokers.includes("Zerodha") &&
     brokers.includes("Upstox") &&
     brokers.includes("Dhan") &&
-    brokers.includes("credential") &&
-    brokers.includes("Live review stays separate"),
-  "Broker entry must show supported priorities and keep connection separate from live execution."
+    brokers.includes("Login with your broker") &&
+    brokers.includes("Confirm live orders"),
+  "Broker entry must use simple Indian-trader language while keeping connection separate from live execution."
 );
 
 for (const forbidden of [
@@ -95,5 +95,5 @@ assert(
 );
 
 console.log(
-  "Product shell tests passed: options-first positioning, familiar navigation, safe broker entry, no fabricated live data and staged rebuild roadmap verified."
+  "Product shell tests passed: India-first language, familiar trading navigation, safe broker entry, no fabricated live data and staged rebuild roadmap verified."
 );

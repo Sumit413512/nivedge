@@ -15,12 +15,27 @@ export default async function StressLabPage({ params }: Props) {
 
   return (
     <main id="main-content" className="page-frame content-page">
-      <header className={`content-hero compact-hero ${styles.hero}`}><p className="kicker">Stress Lab · simulation</p><h1>{record.opportunity.instrument.symbol}</h1><p>Stress scenarios are a sensitivity tool around one immutable research version. They are not predictions, broker executions or live performance.</p></header>
+      <header className={`content-hero compact-hero ${styles.hero}`}>
+        <p className="kicker">What-if Test · Paper only</p>
+        <h1>{record.opportunity.instrument.symbol}</h1>
+        <p>Try different conditions around this trade idea. These results are tests, not predictions, broker trades or live P&amp;L.</p>
+      </header>
+
       <div className={styles.stack}>
         <StressScenarioTable rows={[]} methodologyVersion={record.evidence?.methodologyVersion} />
-        <section className={styles.executionBoundary} aria-label="Stress Lab state"><p className="mini-label">Current state</p><p>No scenario engine inputs have been approved for this preview, so the table remains empty rather than manufacturing example results. Interactive scenario calculation will be added only with explicit formulas, input provenance, units and versioned methodology.</p></section>
+        <section className={styles.executionBoundary} aria-label="What-if test status">
+          <p className="mini-label">Current status</p>
+          <p>
+            No approved test inputs are available yet, so this page stays empty instead of showing made-up results.
+            Calculations will be added only when the inputs and rules are clear.
+          </p>
+        </section>
       </div>
-      <nav className={styles.footerLinks} aria-label="Stress Lab links"><Link href={`/opportunities/${record.opportunity.versionId}`}>← Opportunity version</Link><Link href="/methodology">Methodology</Link></nav>
+
+      <nav className={styles.footerLinks} aria-label="What-if test links">
+        <Link href={`/opportunities/${record.opportunity.versionId}`}>← Trade Idea</Link>
+        <Link href="/methodology">How It Works</Link>
+      </nav>
     </main>
   );
 }

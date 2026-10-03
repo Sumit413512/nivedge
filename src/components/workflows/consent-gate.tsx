@@ -15,12 +15,12 @@ export function ConsentGate({ fieldName, documentTitle, version, effectiveDate, 
   return (
     <fieldset className={styles.consent}>
       <legend className={styles.title}>{documentTitle}</legend>
-      <p className={styles.consentMeta}>Version {version} · effective {effectiveDate}</p>
+      <p className={styles.consentMeta}>Version {version} · from {effectiveDate}</p>
       <label className={styles.consentLabel} htmlFor={id}>
         <input id={id} name={fieldName} type="checkbox" value="accepted" required />
         <span>{acknowledgement}</span>
       </label>
-      <p className={styles.consentRequired}>Required. Consent is never pre-selected and must be recorded against this exact legal-document version.</p>
+      <p className={styles.consentRequired}>Required. This box is never selected for you. Your acceptance is saved with this document version.</p>
     </fieldset>
   );
 }

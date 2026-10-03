@@ -75,9 +75,9 @@ assert(
 );
 
 assert(
-  workspace.includes("Option-chain prices are unavailable.") &&
-    workspace.includes("No sample chain") &&
-    workspace.includes("Market feed unavailable") &&
+  workspace.includes("Option Chain prices are unavailable.") &&
+    workspace.includes("does not show fake sample prices") &&
+    workspace.includes("Market data unavailable") &&
     workspace.includes("Not connected"),
   "Options UI must expose honest disconnected states without fake market or broker data."
 );
@@ -120,8 +120,10 @@ assert(
   styles.includes(".chainPanel") &&
     styles.includes(".chainTable") &&
     styles.includes(".underlyingTabs") &&
+    styles.includes(".emptyChain") &&
+    workspace.indexOf('className={styles.emptyChain}') > workspace.indexOf('</table>') &&
     styles.includes("@media (max-width: 620px)"),
-  "Options workspace must keep dedicated responsive chain styling."
+  "Options workspace must keep dedicated responsive chain styling and keep the empty explanation outside the wide table."
 );
 
 console.log(

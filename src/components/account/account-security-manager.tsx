@@ -29,7 +29,7 @@ const emptyAssurance: MfaAssuranceState = {
 
 function operationMessage(error: unknown): string {
   if (error instanceof Error && error.message) return error.message;
-  return "The security operation could not be completed.";
+  return "This security action could not be completed.";
 }
 
 export function AccountSecurityManager() {
@@ -76,7 +76,7 @@ export function AccountSecurityManager() {
       const material = await beginTotpEnrollment(friendlyName);
       setEnrollment(material);
       setVerificationCode("");
-      setNotice("Authenticator enrollment started. Add the secret to your authenticator app, then verify the 6-digit code.");
+      setNotice("Authenticator setup started. Add the code to your authenticator app, then enter the 6-digit code.");
     } catch (error) {
       setErrorMessage(operationMessage(error));
     } finally {
@@ -87,7 +87,7 @@ export function AccountSecurityManager() {
   function cancelEnrollment() {
     setEnrollment(null);
     setVerificationCode("");
-    setNotice("Enrollment material cleared from this page.");
+    setNotice("Authenticator setup cleared from this page.");
   }
 
   async function verifyEnrollment() {
@@ -106,7 +106,7 @@ export function AccountSecurityManager() {
       });
       setEnrollment(null);
       setVerificationCode("");
-      setNotice("Authenticator verified. Security state has been refreshed.");
+      setNotice("Authenticator verified.");
       await refreshSecurityState();
     } catch (error) {
       setErrorMessage(operationMessage(error));
@@ -123,7 +123,7 @@ export function AccountSecurityManager() {
     try {
       await unenrollTotpFactor(factorId);
       setPendingFactorRemoval(null);
-      setNotice("Authenticator factor removed. Security state has been refreshed.");
+      setNotice("Authenticator removed.");
       await refreshSecurityState();
     } catch (error) {
       setErrorMessage(operationMessage(error));
@@ -142,7 +142,7 @@ export function AccountSecurityManager() {
       setPendingRevocation(null);
 
       if (scope === "others") {
-        setNotice("Other sessions were revoked. The current session remains active.");
+        setNotice("Other devices were signed out. This device stays signed in.");
       }
     } catch (error) {
       setErrorMessage(operationMessage(error));
@@ -162,8 +162,8 @@ export function AccountSecurityManager() {
       <section className={styles.section} aria-labelledby="totp-heading">
         <div className={styles.sectionHead}>
           <div>
-            <p className={styles.eyebrow}>Authenticator factors</p>
-            <h3 id="totp-heading">TOTP multi-factor authentication</h3>
+            <p className={styles.eyebrow}>Authenticator app</p>
+            <h3 id="totp-heading">2-step verification</h3>
           </div>
           <button
             className={styles.secondaryButton}
@@ -176,12 +176,12 @@ export function AccountSecurityManager() {
         </div>
 
         <p className={styles.explainer}>
-          TOTP is the frozen MVP second factor for sensitive Nivedge actions. Browser MFA success does not itself authorize a protected server action; the server re-checks signed assurance and capability evidence.
+          Use an authenticator app for extra security on important account and trading actions.
         </p>
 
         <div className={styles.factorList} aria-live="polite">
           {totpFactors.length === 0 ? (
-            <p className={styles.emptyState}>No verified TOTP factors are represented in the current authenticated session.</p>
+            <p className={styles.emptyState}>No authenticator app is set up yet.</p>
           ) : (
             totpFactors.map((factor) => (
               <div className={styles.factorRow} key={factor.factorId}>
@@ -239,10 +239,10 @@ export function AccountSecurityManager() {
           {enrollment ? (
             <div className={styles.enrollmentMaterial}>
               <p className={styles.warning}>
-                This setup secret is temporary security material. Do not save it in Nivedge notes, screenshots, analytics, support tickets, or application storage.
+                Keep this setup code private. Do not save or share it in notes, screenshots or support messages.
               </p>
               <div className={styles.secretBlock}>
-                <span>Authenticator setup secret</span>
+                <span>Authenticator setup code</span>
                 <code>{enrollment.secret}</code>
               </div>
               <label className={styles.field}>
@@ -263,7 +263,7 @@ export function AccountSecurityManager() {
                   onClick={() => void verifyEnrollment()}
                   disabled={verificationCode.length !== 6 || busyAction !== null}
                 >
-                  {busyAction === "verify" ? "Verifying…" : "Verify authenticator"}
+                  {busyAction === "verify" ? "Verifying…" : "Verify app"}
                 </button>
                 <button
                   className={styles.secondaryButton}
@@ -271,7 +271,7 @@ export function AccountSecurityManager() {
                   onClick={cancelEnrollment}
                   disabled={busyAction !== null}
                 >
-                  Cancel enrollment
+                  Cancel setup
                 </button>
               </div>
             </div>
@@ -291,26 +291,26 @@ export function AccountSecurityManager() {
       <section className={styles.section} aria-labelledby="sessions-heading">
         <div className={styles.sectionHead}>
           <div>
-            <p className={styles.eyebrow}>Session controls</p>
-            <h3 id="sessions-heading">Revoke authenticated sessions</h3>
+            <p className={styles.eyebrow}>Signed-in devices</p>
+            <h3 id="sessions-heading">Sign out devices</h3>
           </div>
         </div>
         <p className={styles.explainer}>
-          Session revocation affects refresh sessions. Already-issued access tokens can remain valid until their expiry, so sensitive server actions must continue verifying current claims and authorization.
+          Use these controls to sign out this device, other devices or all devices.
         </p>
 
         <div className={styles.sessionGrid}>
           {([
-            ["local", "Current session", "Sign out only this browser session."],
-            ["others", "Other sessions", "Keep this session and revoke the user's other sessions."],
-            ["global", "All sessions", "Revoke refresh sessions across all signed-in devices."]
+            ["local", "Current session", "Sign out only this device."],
+            ["others", "Other sessions", "Keep this device signed in and sign out the others."],
+            ["global", "All sessions", "Sign out all devices."]
           ] as const).map(([scope, title, description]) => (
             <div className={styles.sessionCard} key={scope}>
               <strong>{title}</strong>
               <p>{description}</p>
               {pendingRevocation === scope ? (
                 <div className={styles.confirmStack}>
-                  <span>Confirm {title.toLowerCase()} revocation?</span>
+                  <span>Confirm {title.toLowerCase()} sign out?</span>
                   <div className={styles.actions}>
                     <button
                       className={scope === "others" ? styles.primaryButton : styles.dangerButton}
@@ -337,7 +337,7 @@ export function AccountSecurityManager() {
                   onClick={() => setPendingRevocation(scope)}
                   disabled={busyAction !== null}
                 >
-                  Review action
+                  Review
                 </button>
               )}
             </div>
@@ -353,7 +353,7 @@ export function AccountSecurityManager() {
       ) : null}
 
       <p className={styles.gateNote}>
-        This manager is intentionally not mounted on a production account route until the dedicated Nivedge Supabase/Auth environment and primary sign-in provider are verified.
+        Account security setup is not available in the live product yet.
       </p>
     </div>
   );

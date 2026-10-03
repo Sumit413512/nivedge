@@ -5,15 +5,17 @@ export function SiteFooter() {
     <footer className="site-footer">
       <div className="site-footer-inner">
         <div>
-          <strong>Nivedge</strong>
-          <p>Research, risk and execution context kept distinct.</p>
+          <strong>NIVEDGE</strong>
+          <p>Plan trades. Check risk. Stay in control.</p>
         </div>
         <div className="footer-links" aria-label="Footer navigation">
-          <Link href="/verification">Verification</Link>
-          <Link href="/methodology">Methodology</Link>
-          <Link href="/security">Security</Link>
+          <Link href="/verification">How We Check</Link>
+          <Link href="/methodology">How It Works</Link>
+          <Link href="/security">Account Safety</Link>
         </div>
-        <p className="footer-note">Product preview. Regulatory operating structure, production broker integrations and official brand identity are still under controlled review.</p>
+        <p className="footer-note">
+          Paper trading is available now. Live broker features will be enabled only after supported broker connections and safety checks are ready.
+        </p>
       </div>
     </footer>
   );

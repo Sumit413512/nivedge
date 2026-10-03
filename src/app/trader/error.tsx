@@ -14,20 +14,17 @@ export default function TraderError({
         role="alert"
         aria-labelledby="trader-error-title"
       >
-        <p className={styles.eyebrow}>Trader workspace unavailable</p>
-        <h1 id="trader-error-title">
-          Published trader data could not be loaded safely.
-        </h1>
+        <p className={styles.eyebrow}>Trade view unavailable</p>
+        <h1 id="trader-error-title">Trade data could not be loaded.</h1>
         <p>
-          No order has been created or sent. Existing broker or paper state is
-          not changed by this error. You can retry the controlled read view.
+          No order was placed and no paper position was changed. Try loading the page again.
         </p>
         <button
           className={styles.retryButton}
           type="button"
           onClick={reset}
         >
-          Retry trader workspace
+          Try again
         </button>
       </section>
     </main>

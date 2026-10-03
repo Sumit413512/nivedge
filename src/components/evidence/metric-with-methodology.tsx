@@ -32,13 +32,13 @@ export function MetricWithMethodology({
         {!unavailable && unit ? <span className={styles.metricUnit}>{unit}</span> : null}
       </div>
       {unavailable ? (
-        <p className={styles.metricNotice}>{insufficientReason ?? "Insufficient evidence for this metric."}</p>
+        <p className={styles.metricNotice}>{insufficientReason ?? "Not enough data to show this number."}</p>
       ) : null}
       <div className={styles.metricMeta}>
         {period ? <span>Period: {period}</span> : null}
         {source ? <span>Source: {source}</span> : null}
         {calculationVersion ? <span>Calculation: {calculationVersion}</span> : null}
-        {methodologyHref ? <Link className={styles.metricLink} href={methodologyHref}>Methodology</Link> : null}
+        {methodologyHref ? <Link className={styles.metricLink} href={methodologyHref}>How it is calculated</Link> : null}
       </div>
     </div>
   );

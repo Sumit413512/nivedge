@@ -4,27 +4,27 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "Brokers",
   description:
-    "Manage supported broker connections for NIVEDGE. Connecting a broker does not enable live trading by itself."
+    "Connect supported brokers to NIVEDGE while keeping paper and live trading separate."
 };
 
 const brokers = [
   {
     name: "Zerodha",
-    priority: "Priority 1",
+    priority: "First",
     status: "Not connected",
-    note: "Connection UX planned around a server-side authorization flow and capability checks."
+    note: "Planned as the first broker connection for account and trading features."
   },
   {
     name: "Upstox",
-    priority: "Priority 2",
+    priority: "Next",
     status: "Not connected",
-    note: "Connection UX planned with server-side token handling and explicit account capability state."
+    note: "Planned after the first broker connection flow is fully tested."
   },
   {
     name: "Dhan",
-    priority: "Priority 3",
+    priority: "Next",
     status: "Not connected",
-    note: "Connection UX planned around reviewed DhanHQ account and execution capability contracts."
+    note: "Planned for Indian options and trading workflows after connection checks are ready."
   }
 ] as const;
 
@@ -32,33 +32,31 @@ export default function BrokersPage() {
   return (
     <main id="main-content" className="content-page page-frame">
       <section className="content-hero compact-hero" aria-labelledby="brokers-title">
-        <p className="kicker">Broker connections</p>
-        <h1 id="brokers-title">Connect your broker without mixing connection status with trading permission.</h1>
+        <p className="kicker">Connect Broker</p>
+        <h1 id="brokers-title">Connect your broker. Keep every live order under your control.</h1>
         <p>
-          A broker can be connected for account and market workflows without
-          silently enabling live orders. Live execution will remain a separate,
-          explicit flow with fresh checks and user confirmation.
+          Connecting a broker does not automatically start live trading.
+          You can stay in paper mode and turn on supported live features only when they are ready.
         </p>
         <div className="hero-actions">
           <Link className="primary-link" href="/trader">
-            Continue in paper mode <span aria-hidden="true">→</span>
+            Continue Paper Trading <span aria-hidden="true">→</span>
           </Link>
-          <Link className="text-link" href="/security">Security model</Link>
+          <Link className="text-link" href="/security">Account Safety</Link>
         </div>
       </section>
 
       <section className="definition-callout" aria-label="Broker connection status">
-        <span>Current status</span>
+        <span>Right now</span>
         <p>
-          The connection screen is now part of the product shell, but credential
-          collection is intentionally disabled until the server-side auth,
-          encrypted-secret storage and reconnect/revocation paths are fully wired.
+          Broker login is not active yet. NIVEDGE will enable it only after secure login,
+          reconnect and disconnect flows are fully tested.
         </p>
       </section>
 
       <section className="content-section" aria-labelledby="supported-title">
         <p className="kicker">Indian brokers</p>
-        <h2 id="supported-title">First connection targets.</h2>
+        <h2 id="supported-title">Broker connections we are building first.</h2>
         <div className="method-grid">
           {brokers.map((broker) => (
             <article key={broker.name}>
@@ -72,33 +70,33 @@ export default function BrokersPage() {
       </section>
 
       <section className="content-section" aria-labelledby="connection-flow-title">
-        <p className="kicker">Connection flow</p>
-        <h2 id="connection-flow-title">What happens when broker connection goes live.</h2>
+        <p className="kicker">How connection will work</p>
+        <h2 id="connection-flow-title">Five simple steps.</h2>
         <div className="security-sequence">
           <div>
             <span>01</span>
-            <h2>Choose broker</h2>
-            <p>Select a supported provider and see exactly which account capabilities NIVEDGE is requesting.</p>
+            <h2>Choose your broker</h2>
+            <p>Select Zerodha, Upstox, Dhan or another supported broker.</p>
           </div>
           <div>
             <span>02</span>
-            <h2>Authorize with broker</h2>
-            <p>Authentication and token exchange happen through the supported server-side provider flow. Secrets are never typed into normal trader UI fields.</p>
+            <h2>Login with your broker</h2>
+            <p>Use the broker&apos;s own login or approval page. Do not enter broker passwords into a normal NIVEDGE form.</p>
           </div>
           <div>
             <span>03</span>
-            <h2>Connection check</h2>
-            <p>NIVEDGE records the connection state, supported capabilities and last successful sync without claiming that orders are enabled.</p>
+            <h2>Check connection</h2>
+            <p>See whether the broker is connected and which features are available.</p>
           </div>
           <div>
             <span>04</span>
-            <h2>Paper remains available</h2>
-            <p>You can keep using paper workflows even if the broker disconnects or live trading is unavailable.</p>
+            <h2>Keep paper trading</h2>
+            <p>Paper trading stays available even when a broker is not connected.</p>
           </div>
           <div>
             <span>05</span>
-            <h2>Live review stays separate</h2>
-            <p>Any future live order still requires the order-specific checks, review and explicit confirmation path.</p>
+            <h2>Confirm live orders</h2>
+            <p>Every future live order still needs a separate review and your confirmation.</p>
           </div>
         </div>
       </section>

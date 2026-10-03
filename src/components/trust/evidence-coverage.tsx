@@ -18,23 +18,23 @@ export function EvidenceCoverage({ coverage, exclusions = [], methodologyHref }:
   const noEligibleRecords = coverage.eligibleRecords <= 0;
 
   return (
-    <section className={styles.panel} aria-label="Evidence coverage">
+    <section className={styles.panel} aria-label="Record coverage">
       <div className={styles.head}>
-        <div><p className={styles.eyebrow}>Evidence coverage</p><h3 className={styles.title}>Observed records, not a quality score</h3></div>
-        <span className={styles.status}>{noEligibleRecords ? "N/A" : `${percent}% covered`}</span>
+        <div><p className={styles.eyebrow}>Record coverage</p><h3 className={styles.title}>How much history is available</h3></div>
+        <span className={styles.status}>{noEligibleRecords ? "N/A" : `${percent}% available`}</span>
       </div>
       <div className={styles.coverageBody}>
         <div className={styles.coverageNumbers}>
-          <div><span className={styles.label}>Eligible records</span><span className={styles.number}>{coverage.eligibleRecords}</span></div>
-          <div><span className={styles.label}>Evidenced records</span><span className={styles.number}>{coverage.evidencedRecords}</span></div>
-          <div><span className={styles.label}>Window</span><span className={styles.value}>{coverage.windowStart} → {coverage.windowEnd}</span></div>
+          <div><span className={styles.label}>Total records</span><span className={styles.number}>{coverage.eligibleRecords}</span></div>
+          <div><span className={styles.label}>Available records</span><span className={styles.number}>{coverage.evidencedRecords}</span></div>
+          <div><span className={styles.label}>Period</span><span className={styles.value}>{coverage.windowStart} → {coverage.windowEnd}</span></div>
         </div>
-        <div className={styles.coverageBar} role="img" aria-label={noEligibleRecords ? "Evidence coverage unavailable because no eligible records exist" : `${percent} percent of eligible records have evidence`}>
+        <div className={styles.coverageBar} role="img" aria-label={noEligibleRecords ? "Record coverage unavailable because no records exist" : `${percent} percent of records are available`}>
           <div className={styles.coverageFill} style={{ width: noEligibleRecords ? "0%" : `${percent}%` }} />
         </div>
-        <p className={styles.coverageNote}>Coverage reports how much eligible source material is evidenced. Missing records are not converted into a positive metric.</p>
+        <p className={styles.coverageNote}>This shows how much of the available history has source records. Missing records are shown as missing, not counted as positive results.</p>
         {exclusions.length ? <ul className={styles.blockers}>{exclusions.map((item) => <li key={item}>{item}</li>)}</ul> : null}
-        {methodologyHref ? <p className={styles.message}><a href={methodologyHref}>Coverage methodology</a></p> : null}
+        {methodologyHref ? <p className={styles.message}><a href={methodologyHref}>How this is calculated</a></p> : null}
       </div>
     </section>
   );

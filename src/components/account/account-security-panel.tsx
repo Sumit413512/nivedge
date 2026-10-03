@@ -8,23 +8,33 @@ export interface AccountSecurityPanelProps {
   totpFactors: readonly TotpFactorSummary[];
 }
 
+function securityLevelLabel(level: string | null | undefined): string {
+  if (level === "aal2") return "2-step verification";
+  if (level === "aal1") return "Standard login";
+  return "Not available";
+}
+
 export function AccountSecurityPanel({ primaryMethods, assurance, totpFactors }: AccountSecurityPanelProps) {
   return (
-    <section className={styles.panel} aria-label="Account security">
+    <section className={styles.panel} aria-label="Account safety">
       <div className={styles.head}>
-        <div><p className={styles.eyebrow}>Account security</p><h3>Identity assurance and session controls</h3></div>
-        <span className={styles.status}>{assurance.currentLevel ?? "unknown AAL"}</span>
+        <div><p className={styles.eyebrow}>Account safety</p><h3>Login and device security</h3></div>
+        <span className={styles.status}>{securityLevelLabel(assurance.currentLevel)}</span>
       </div>
       <div className={styles.grid}>
-        <div><span className={styles.label}>Primary access methods</span><strong>{primaryMethods.length}</strong><p>{primaryMethods.length ? primaryMethods.map((method) => method.label).join(", ") : "Not configured in the approved source contract."}</p></div>
-        <div><span className={styles.label}>Verified TOTP factors</span><strong>{totpFactors.length}</strong><p>{totpFactors.length ? "Authenticator factors are enrolled." : "No verified TOTP factor is represented in this view."}</p></div>
-        <div><span className={styles.label}>Current assurance</span><strong>{assurance.currentLevel ?? "N/A"}</strong><p>AAL2 indicates a conventional login plus a second factor. Sensitive Nivedge actions still apply resource authorization and freshness rules.</p></div>
-        <div><span className={styles.label}>Next assurance</span><strong>{assurance.nextLevel ?? "N/A"}</strong><p>If AAL can be increased, the product should route to step-up rather than treating the session as unauthorized by default.</p></div>
+        <div><span className={styles.label}>Sign-in methods</span><strong>{primaryMethods.length}</strong><p>{primaryMethods.length ? primaryMethods.map((method) => method.label).join(", ") : "No sign-in method is available yet."}</p></div>
+        <div><span className={styles.label}>Authenticator apps</span><strong>{totpFactors.length}</strong><p>{totpFactors.length ? "Authenticator app is set up." : "No authenticator app is set up."}</p></div>
+        <div><span className={styles.label}>Current security</span><strong>{securityLevelLabel(assurance.currentLevel)}</strong><p>Important account and trading actions can require an extra security check.</p></div>
+        <div><span className={styles.label}>Available security</span><strong>{securityLevelLabel(assurance.nextLevel)}</strong><p>If more security is available, NIVEDGE can ask you to verify again before a sensitive action.</p></div>
       </div>
       <div className={styles.sessionControls}>
-        <p className={styles.eyebrow}>Session revocation scopes</p>
-        <ul><li><strong>Current session</strong> — local scope.</li><li><strong>Other sessions</strong> — revoke all sessions except this one.</li><li><strong>All sessions</strong> — global scope.</li></ul>
-        <p>Actual revocation actions require an authenticated account-security surface and explicit user confirmation.</p>
+        <p className={styles.eyebrow}>Signed-in sessions</p>
+        <ul>
+          <li><strong>This device</strong> — sign out this session.</li>
+          <li><strong>Other devices</strong> — keep this device signed in and sign out the others.</li>
+          <li><strong>All devices</strong> — sign out everywhere.</li>
+        </ul>
+        <p>Signing out devices always requires your confirmation.</p>
       </div>
     </section>
   );

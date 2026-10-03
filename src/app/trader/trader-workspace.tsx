@@ -108,19 +108,19 @@ function paperPlanValidationIssue(
   }
 
   if (quantity === null || entry === null || stop === null) {
-    return "Enter a positive whole-number quantity, intended entry and stop/invalidation.";
+    return "Enter quantity, entry price and stop loss.";
   }
 
   if (opportunity.direction === "neutral") {
-    return "This setup has no directional trade plan. Select a long or short setup before preparing a paper draft.";
+    return "This setup has no Buy/Sell direction. Select a long or short setup before saving a paper plan.";
   }
 
   if (entry === stop) {
-    return "Entry and stop/invalidation must be different so simulated risk is greater than zero.";
+    return "Entry price and stop loss must be different.";
   }
 
   if (opportunity.direction === "long" && stop >= entry) {
-    return "For a long paper plan, stop/invalidation must be below the intended entry.";
+    return "For a long paper trade, stop loss must be below the entry price.";
   }
 
   if (
@@ -128,11 +128,11 @@ function paperPlanValidationIssue(
     target !== null &&
     target <= entry
   ) {
-    return "For a long paper plan, an optional target must be above the intended entry.";
+    return "For a long paper trade, target must be above the entry price.";
   }
 
   if (opportunity.direction === "short" && stop <= entry) {
-    return "For a short paper plan, stop/invalidation must be above the intended entry.";
+    return "For a short paper trade, stop loss must be above the entry price.";
   }
 
   if (
@@ -140,7 +140,7 @@ function paperPlanValidationIssue(
     target !== null &&
     target >= entry
   ) {
-    return "For a short paper plan, an optional target must be below the intended entry.";
+    return "For a short paper trade, target must be below the entry price.";
   }
 
   return null;
@@ -149,12 +149,12 @@ function paperPlanValidationIssue(
 function evidenceCoverageLabel(
   opportunity: TraderWorkspaceOpportunityProjection
 ): string {
-  if (!opportunity.evidence) return "Insufficient evidence";
+  if (!opportunity.evidence) return "No record details";
 
   const percentage = Math.round(
     opportunity.evidence.coverageRatio * 100
   );
-  return `${percentage}% passport coverage`;
+  return `${percentage}% records available`;
 }
 
 function evidenceStateClass(
@@ -416,15 +416,14 @@ export function TraderWorkspace({
       >
         <div className={styles.marketIdentity}>
           <p className={styles.eyebrow}>
-            NIVEDGE · Trader workspace
+            NIVEDGE · Trade
           </p>
           <h1 id="trader-workspace-title">
-            A cleaner way to track your next trade.
+            Find a trade. Check the risk. Plan it.
           </h1>
           <p>
-            Scan published setups, open the details you need, and
-            test your own plan in paper mode before any separate
-            live-broker flow.
+            Check trade setups, save what you like, and test your own plan
+            with paper trading before using a live broker.
           </p>
         </div>
 
@@ -506,7 +505,7 @@ export function TraderWorkspace({
               scrollTo(opportunitiesRef);
             }}
           >
-            Opportunities
+            Trade Ideas
           </button>
           <button
             type="button"
@@ -620,13 +619,13 @@ export function TraderWorkspace({
 
           <div
             className={styles.filters}
-            aria-label="Opportunity filters"
+            aria-label="Trade idea filters"
           >
             {(
               [
                 ["all", "All"],
                 ["evidence", "Details available"],
-                ["expert", "Expert source"],
+                ["expert", "Expert details"],
                 ["paper", "Paper mode"],
                 ["watchlist", "Watchlist"]
               ] as const
@@ -709,7 +708,7 @@ export function TraderWorkspace({
                       <span
                         className={styles.provenanceBadge}
                       >
-                        Expert-originated
+                        Expert idea
                       </span>
 
                       <span
@@ -738,14 +737,11 @@ export function TraderWorkspace({
               <span>00</span>
               <div>
                 <h3>
-                  No published setups match this view.
+                  No trade setups match this view.
                 </h3>
                 <p>
-                  NIVEDGE will not fill the workspace with
-                  sample calls or synthetic market prices.
-                  Change the filter, or wait for eligible
-                  published records from the controlled read
-                  model.
+                  NIVEDGE will not show fake calls or made-up prices.
+                  Change the filter or check again when real trade setups are available.
                 </p>
               </div>
             </div>
@@ -794,7 +790,7 @@ export function TraderWorkspace({
                   </strong>
                 </div>
                 <div>
-                  <span>Execution mode</span>
+                  <span>Mode</span>
                   <strong>{selected.executionMode}</strong>
                 </div>
               </div>
@@ -806,7 +802,7 @@ export function TraderWorkspace({
                 <div className={styles.provenanceHead}>
                   <div>
                     <p className={styles.eyebrow}>
-                      Expert provenance
+                      Expert details
                     </p>
                     <h3 id="expert-provenance-title">
                       {selected.expert.displayName}
@@ -819,7 +815,7 @@ export function TraderWorkspace({
                     className={styles.provenanceLink}
                     href={`/experts/${selected.expert.publicSlug}`}
                   >
-                    Evidence passport
+                    Expert details
                   </Link>
                 </div>
 
@@ -837,7 +833,7 @@ export function TraderWorkspace({
                     </dd>
                   </div>
                   <div>
-                    <dt>Registration identifier</dt>
+                    <dt>Registration number</dt>
                     <dd>
                       {selected.expert.registrationNumber}
                     </dd>
@@ -851,7 +847,7 @@ export function TraderWorkspace({
                     </dd>
                   </div>
                   <div>
-                    <dt>Publication permission</dt>
+                    <dt>Can publish</dt>
                     <dd>
                       {humanizeToken(
                         selected.expert.publicationPermission
@@ -859,7 +855,7 @@ export function TraderWorkspace({
                     </dd>
                   </div>
                   <div>
-                    <dt>Last verified</dt>
+                    <dt>Last checked</dt>
                     <dd>
                       {formatTimestamp(
                         selected.expert
@@ -884,24 +880,21 @@ export function TraderWorkspace({
                     </div>
                   ) : null}
                   <div className={styles.provenanceSource}>
-                    <dt>Source label</dt>
+                    <dt>Source</dt>
                     <dd>{sourceLabel(selected)}</dd>
                   </div>
                 </dl>
 
                 <p className={styles.provenanceBoundary}>
-                  Regulatory identity and publication
-                  permission are provenance context. They are
-                  not performance evidence, a guarantee, or a
-                  NIVEDGE endorsement of the trade outcome.
+                  Registration and publishing status are background details only.
+                  They do not guarantee profit and do not mean NIVEDGE recommends the trade.
                 </p>
               </section>
 
               <div className={styles.decisionNotice}>
                 <span>Important</span>
                 <p>
-                  This is a published research setup. It is
-                  not an order and not a promise of outcome.
+                  This is a trade setup, not an order and not a profit promise.
                 </p>
               </div>
 
@@ -943,9 +936,7 @@ export function TraderWorkspace({
               </p>
               <h2>Select a published setup.</h2>
               <p>
-                Source details and paper controls
-                appear here only after a real eligible
-                opportunity exists.
+                Source details and paper controls appear here only after a real trade idea is available.
               </p>
             </div>
           )}
@@ -964,7 +955,7 @@ export function TraderWorkspace({
               Why this setup?
             </p>
             <h2 id="evidence-title">
-              What is actually available for this setup.
+              Check the details before you trade.
             </h2>
           </div>
           {selected ? (
@@ -987,39 +978,32 @@ export function TraderWorkspace({
         <div className={styles.evidenceLayout}>
           <div className={styles.evidenceSummary}>
             <div className={styles.summaryCard}>
-              <span>Observed evidence</span>
+              <span>Available records</span>
               <h3>
                 {selected?.evidence
-                  ? "Passport-level evidence is available."
-                  : "No evidence passport is available."}
+                  ? "Source records are available."
+                  : "No source records are available."}
               </h3>
               <p>
                 {selected?.evidence
-                  ? `${selected.evidence.evidencedRecords} of ${selected.evidence.eligibleRecords} eligible records are evidenced in the current passport. Signal-level facts are not exposed by this public projection, so NIVEDGE will not generate a technical thesis from missing inputs.`
-                  : "NIVEDGE will not invent price action, volume, momentum, market context or a thesis when the controlled read model does not provide them."}
+                  ? `${selected.evidence.evidencedRecords} of ${selected.evidence.eligibleRecords} records are available. NIVEDGE will not fill missing chart or signal data with guesses.`
+                  : "NIVEDGE will not invent price action, volume, momentum or market data when it is not available."}
               </p>
             </div>
 
             <div className={styles.summaryCard}>
-              <span>What would invalidate this?</span>
-              <h3>Not supplied in current projection.</h3>
+              <span>Where should the trade be stopped?</span>
+              <h3>No stop loss supplied.</h3>
               <p>
-                No stop/invalidation level is present in the
-                current published opportunity contract. Add
-                your own value only inside the simulated
-                paper-plan form below; it is not treated as
-                expert or NIVEDGE evidence.
+                No stop loss is supplied with this trade idea. Add your own stop loss in the paper plan below before testing the trade.
               </p>
             </div>
 
             <div className={styles.summaryCard}>
-              <span>Evidence changed since discovery</span>
+              <span>Has this setup changed?</span>
               <h3>Cannot be determined yet.</h3>
               <p>
-                A material-change indicator requires
-                versioned signal-level evidence snapshots.
-                The current public read model exposes only
-                passport coverage and calculation timing.
+                NIVEDGE needs more saved market data before it can reliably show whether this setup has changed.
               </p>
             </div>
           </div>
@@ -1035,18 +1019,17 @@ export function TraderWorkspace({
                 </div>
                 <dl>
                   <div>
-                    <dt>Observed fact</dt>
+                    <dt>Available data</dt>
                     <dd>
-                      Signal-level fact not present in the
-                      current trader projection.
+                      No data is available for this item yet.
                     </dd>
                   </div>
                   <div>
-                    <dt>Implication</dt>
+                    <dt>What it means</dt>
                     <dd>Unavailable</dd>
                   </div>
                   <div>
-                    <dt>Freshness</dt>
+                    <dt>Last updated</dt>
                     <dd>
                       {formatTimestamp(
                         selected?.evidence?.calculatedAt
@@ -1062,8 +1045,8 @@ export function TraderWorkspace({
                     </dd>
                   </div>
                   <div>
-                    <dt>Contradiction</dt>
-                    <dd>Not assessable</dd>
+                    <dt>Conflict check</dt>
+                    <dd>Cannot check yet</dd>
                   </div>
                 </dl>
               </article>
@@ -1138,7 +1121,7 @@ export function TraderWorkspace({
                 />
               </label>
               <label>
-                <span>Stop / invalidation (₹)</span>
+                <span>Stop Loss (₹)</span>
                 <input
                   type="number"
                   inputMode="decimal"
@@ -1149,7 +1132,7 @@ export function TraderWorkspace({
                     setPaperStop(event.target.value)
                   }
                   disabled={!selected}
-                  placeholder="Your invalidation"
+                  placeholder="Your stop loss"
                 />
               </label>
               <label>
@@ -1182,7 +1165,7 @@ export function TraderWorkspace({
             ) : null}
 
             <label className={styles.noteField}>
-              <span>Paper thesis / journal note</span>
+              <span>Trade note</span>
               <textarea
                 value={paperNote}
                 onChange={(event) =>
@@ -1191,7 +1174,7 @@ export function TraderWorkspace({
                 disabled={!selected}
                 rows={4}
                 maxLength={800}
-                placeholder="What are you testing, and what would prove you wrong?"
+                placeholder="Why are you taking this trade? What will make you exit?"
               />
             </label>
 
@@ -1210,7 +1193,7 @@ export function TraderWorkspace({
               type="submit"
               disabled={!canPreparePaperDraft}
             >
-              Prepare paper draft
+              Save paper plan
             </button>
 
             {paperStatus ? (
@@ -1225,11 +1208,11 @@ export function TraderWorkspace({
             aria-label="Paper trade risk preview"
           >
             <p className={styles.eyebrow}>
-              Simulated exposure
+              Paper trade estimate
             </p>
             <dl>
               <div>
-                <dt>Notional</dt>
+                <dt>Trade value</dt>
                 <dd>{formatInr(notional)}</dd>
               </div>
               <div>
@@ -1263,8 +1246,8 @@ export function TraderWorkspace({
         >
           <div className={styles.paperDraftHeader}>
             <div>
-              <p className={styles.eyebrow}>Session review</p>
-              <h3 id="paper-drafts-title">Paper drafts</h3>
+              <p className={styles.eyebrow}>Saved plans</p>
+              <h3 id="paper-drafts-title">Paper plans</h3>
             </div>
             <span className={styles.countBadge}>
               {paperDrafts.length} saved
@@ -1276,9 +1259,7 @@ export function TraderWorkspace({
               PLAN ONLY — NO SIMULATED FILL / NO BROKER EXECUTION
             </strong>
             <p>
-              These drafts exist only in the current page session. They use
-              your entered values and remain separate from market evidence,
-              paper-engine fills and broker-confirmed execution.
+              These plans stay only in this page session. They use the values you entered and do not create a fill, position or broker order.
             </p>
           </div>
 
@@ -1313,7 +1294,7 @@ export function TraderWorkspace({
                       <dd>{formatInr(draft.intendedEntry)}</dd>
                     </div>
                     <div>
-                      <dt>Stop / invalidation</dt>
+                      <dt>Stop Loss</dt>
                       <dd>{formatInr(draft.stop)}</dd>
                     </div>
                     <div>
@@ -1337,10 +1318,10 @@ export function TraderWorkspace({
                   <div className={styles.paperDraftMeta}>
                     <span>Source: {draft.source}</span>
                     <span>
-                      Prepared: {formatTimestamp(draft.preparedAt)}
+                      Saved: {formatTimestamp(draft.preparedAt)}
                     </span>
                     <span>
-                      Notional: {formatInr(draft.notional)}
+                      Trade value: {formatInr(draft.notional)}
                     </span>
                   </div>
 
@@ -1394,7 +1375,7 @@ export function TraderWorkspace({
                           loadPaperDraftInputs(null);
                         }
                         setPaperStatus(
-                          `Removed the ${draft.symbol} session paper draft. No broker or paper-engine state changed.`
+                          `Removed the ${draft.symbol} paper plan. No position or broker order changed.`
                         );
                       }}
                     >
@@ -1410,11 +1391,9 @@ export function TraderWorkspace({
               role="status"
               aria-live="polite"
             >
-              <strong>No session paper drafts yet.</strong>
+              <strong>No paper plans saved yet.</strong>
               <p>
-                Prepare a valid long/short paper plan above to review it here.
-                NIVEDGE will not create a position until a future paper engine
-                records simulation evidence with market-data provenance.
+                Save a valid long or short paper plan above to see it here. A position will appear only after paper trading records a simulated trade using market data.
               </p>
             </div>
           )}
@@ -1431,12 +1410,9 @@ export function TraderWorkspace({
             <h3 id="paper-positions-title">Paper positions</h3>
           </div>
           <div>
-            <strong>No persisted paper positions in this preview.</strong>
+            <strong>No paper positions yet.</strong>
             <p>
-              Paper drafts created above remain session-local and are not
-              treated as fills or open positions. A position can exist only
-              after a future paper engine records simulated execution evidence
-              with market-data provenance.
+              Paper plans created above stay on this page only and are not open positions. A position will appear only after the paper trading engine records a simulated fill.
             </p>
           </div>
         </section>
@@ -1467,11 +1443,10 @@ export function TraderWorkspace({
                   {formatTimestamp(selected.publishedAt)}
                 </time>
                 <div>
-                  <strong>Published setup</strong>
+                  <strong>Trade idea published</strong>
                   <p>
-                    Immutable opportunity version v
-                    {selected.versionNumber} became
-                    available in the controlled read model.
+                    Saved trade idea version v
+                    {selected.versionNumber} became available.
                   </p>
                 </div>
               </li>
@@ -1487,9 +1462,9 @@ export function TraderWorkspace({
                   )}
                 </time>
                 <div>
-                  <strong>Evidence passport calculated</strong>
+                  <strong>Record coverage updated</strong>
                   <p>
-                    Coverage recorded as{" "}
+                    Available records:{" "}
                     {evidenceCoverageLabel(selected)}. This
                     event does not imply a fill or live order.
                   </p>
@@ -1503,9 +1478,9 @@ export function TraderWorkspace({
                   {formatTimestamp(selectedPaperDraft.preparedAt)}
                 </time>
                 <div>
-                  <strong>Session paper draft prepared</strong>
+                  <strong>Paper plan saved</strong>
                   <p>
-                    Your simulated plan was saved for this page session only.
+                    Your paper plan was saved for this page session only.
                     No market price, simulated fill, broker order or position
                     was created by this event.
                   </p>
@@ -1519,11 +1494,9 @@ export function TraderWorkspace({
                   {formatTimestamp(selected.validUntil)}
                 </time>
                 <div>
-                  <strong>Published validity boundary</strong>
+                  <strong>Trade idea valid until</strong>
                   <p>
-                    The opportunity record supplies this
-                    validity timestamp. It is not a guaranteed
-                    exit or target time.
+                    This is the time supplied with the trade idea. It is not a guaranteed exit or target time.
                   </p>
                 </div>
               </li>
@@ -1535,11 +1508,9 @@ export function TraderWorkspace({
               <li>
                 <span>—</span>
                 <div>
-                  <strong>No auditable timestamps.</strong>
+                  <strong>No timestamps available.</strong>
                   <p>
-                    The current record does not expose
-                    publish, evidence-calculation or validity
-                    timestamps.
+                    This trade idea does not include publish, record-update or validity times.
                   </p>
                 </div>
               </li>
@@ -1547,26 +1518,23 @@ export function TraderWorkspace({
           </ol>
         ) : (
           <div className={styles.timelineEmpty}>
-            Select a setup to inspect its available timeline
-            evidence.
+            Select a setup to see its available timeline.
           </div>
         )}
       </section>
 
       <footer className={styles.traderFooter}>
         <div>
-          <strong>NIVEDGE trader boundary</strong>
+          <strong>Paper and live stay separate</strong>
           <p>
-            Market evidence, platform analysis, expert
-            publication, paper simulation and broker-confirmed
-            execution remain separate states.
+            Market data, expert ideas, paper trades and broker-confirmed live trades stay separate.
           </p>
         </div>
         <div className={styles.footerLinks}>
-          <Link href="/verification">Verification model</Link>
-          <Link href="/methodology">Methodology</Link>
+          <Link href="/verification">How We Check</Link>
+          <Link href="/methodology">How It Works</Link>
           <Link href="/opportunities">
-            Published opportunity ledger
+            Trade Ideas
           </Link>
         </div>
       </footer>
