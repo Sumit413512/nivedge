@@ -17,7 +17,10 @@ function assertTypeError(action, expectedMessage) {
     thrown = error;
   }
 
-  assert(thrown instanceof TypeError, `Expected TypeError, received ${thrown?.constructor?.name ?? "nothing"}.`);
+  assert(
+    thrown instanceof TypeError,
+    `Expected TypeError, received ${thrown?.constructor?.name ?? "nothing"}.`
+  );
   assert(
     expectedMessage.test(thrown.message),
     `Unexpected TypeError message: ${thrown.message}`
@@ -60,43 +63,110 @@ try {
   );
 
   const require = createRequire(import.meta.url);
-  const { createPaperFillEvidence } = require(join(tempDir, "paper-follow.js"));
+  const {
+    createPaperFollowRequest,
+    preparePaperFollowForMarketData,
+    createPaperFillEvidence
+  } = require(join(tempDir, "paper-follow.js"));
+
+  const request = createPaperFollowRequest({
+    id: " paper-follow-001 ",
+    userId: " user-001 ",
+    opportunityVersionId: " opportunity-version-001 ",
+    orderDraft: {
+      instrument: {
+        market: "NFO",
+        symbol: "NIFTY26OCT22000CE",
+        instrumentId: "NFO:NIFTY26OCT22000CE"
+      },
+      side: "buy",
+      quantity: 5,
+      orderType: "limit",
+      productType: "intraday",
+      validity: "day",
+      limitPrice: 100
+    },
+    createdAt: "2026-09-28T09:15:00+05:30",
+    expiresAt: "2026-09-28T15:30:00+05:30"
+  });
+
+  assert(request.id === "paper-follow-001", "Paper follow id should be normalized.");
+  assert(request.userId === "user-001", "Paper follow userId should be normalized.");
+  assert(request.status === "draft", "Paper follow must begin as draft.");
+  assert(request.orderDraft.quantity === 5, "Paper follow order draft must remain canonical.");
+
+  const awaiting = preparePaperFollowForMarketData(
+    request,
+    "2026-09-28T09:16:00+05:30"
+  );
+  assert(
+    awaiting.status === "awaiting_market_data",
+    "Paper follow must explicitly enter awaiting_market_data before a simulated fill."
+  );
 
   const validEvidence = {
     paperFollowRequestId: "paper-follow-001",
     executionMode: "paper",
     methodologyVersion: " paper-fill-v1 ",
     marketDataSourceReference: " vendor-feed:instrument:2026-09-28 ",
-    referenceTimestamp: "2026-09-28T09:15:00.000Z",
-    simulatedFillTimestamp: "2026-09-28T14:45:00+05:30",
+    referenceTimestamp: "2026-09-28T09:16:00.000+05:30",
+    simulatedFillTimestamp: "2026-09-28T09:16:01+05:30",
     simulatedFillPrice: 100.25,
     quantity: 5,
-    assumptions: ["No hidden liquidity model."]
+    assumptions: [" No hidden liquidity model. "]
   };
 
   const created = createPaperFillEvidence(validEvidence);
-  assert(created.executionMode === "paper", "Paper evidence must remain permanently paper-labelled.");
-  assert(created.methodologyVersion === "paper-fill-v1", "Methodology version should be trimmed.");
   assert(
-    created.marketDataSourceReference === "vendor-feed:instrument:2026-09-28",
+    created.executionMode === "paper",
+    "Paper evidence must remain permanently paper-labelled."
+  );
+  assert(
+    created.methodologyVersion === "paper-fill-v1",
+    "Methodology version should be trimmed."
+  );
+  assert(
+    created.marketDataSourceReference ===
+      "vendor-feed:instrument:2026-09-28",
     "Market-data provenance should be trimmed."
   );
   assert(
-    created.simulatedFillTimestamp === "2026-09-28T14:45:00+05:30",
-    "Valid timezone-aware timestamps should be preserved."
+    created.assumptions[0] === "No hidden liquidity model.",
+    "Paper fill assumptions should be normalized."
   );
 
-  for (const invalidPrice of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, 0, -1]) {
+  for (const invalidPrice of [
+    Number.NaN,
+    Number.POSITIVE_INFINITY,
+    Number.NEGATIVE_INFINITY,
+    0,
+    -1
+  ]) {
     assertTypeError(
-      () => createPaperFillEvidence({ ...validEvidence, simulatedFillPrice: invalidPrice }),
+      () =>
+        createPaperFillEvidence({
+          ...validEvidence,
+          simulatedFillPrice: invalidPrice
+        }),
       /simulatedFillPrice must be a finite number greater than zero/
     );
   }
 
-  for (const invalidQuantity of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, 0, -1]) {
+  for (const invalidQuantity of [
+    Number.NaN,
+    Number.POSITIVE_INFINITY,
+    Number.NEGATIVE_INFINITY,
+    0,
+    -1,
+    1.5
+  ]) {
     assertTypeError(
-      () => createPaperFillEvidence({ ...validEvidence, quantity: invalidQuantity }),
-      /quantity must be a finite number greater than zero/
+      () =>
+        createPaperFillEvidence({
+          ...validEvidence,
+          quantity: invalidQuantity
+        }),
+      /quantity must be a positive safe integer/
     );
   }
 
@@ -111,22 +181,62 @@ try {
     "2026-09-28T09:15:00+24:00"
   ]) {
     assertTypeError(
-      () => createPaperFillEvidence({ ...validEvidence, referenceTimestamp: invalidTimestamp }),
+      () =>
+        createPaperFillEvidence({
+          ...validEvidence,
+          referenceTimestamp: invalidTimestamp
+        }),
       /referenceTimestamp must be a valid ISO 8601 timestamp with an explicit timezone/
     );
     assertTypeError(
-      () => createPaperFillEvidence({ ...validEvidence, simulatedFillTimestamp: invalidTimestamp }),
+      () =>
+        createPaperFillEvidence({
+          ...validEvidence,
+          simulatedFillTimestamp: invalidTimestamp
+        }),
       /simulatedFillTimestamp must be a valid ISO 8601 timestamp with an explicit timezone/
     );
   }
 
   assertTypeError(
-    () => createPaperFillEvidence({ ...validEvidence, executionMode: "live" }),
+    () =>
+      createPaperFillEvidence({
+        ...validEvidence,
+        referenceTimestamp: "2026-09-28T09:17:00+05:30",
+        simulatedFillTimestamp: "2026-09-28T09:16:59+05:30"
+      }),
+    /cannot be earlier than referenceTimestamp/
+  );
+
+  assertTypeError(
+    () =>
+      preparePaperFollowForMarketData(
+        request,
+        "2026-09-28T15:30:00+05:30"
+      ),
+    /inside the paper follow request window/
+  );
+
+  assertTypeError(
+    () =>
+      createPaperFillEvidence({
+        ...validEvidence,
+        assumptions: null
+      }),
+    /assumptions must be an array of strings/
+  );
+
+  assertTypeError(
+    () =>
+      createPaperFillEvidence({
+        ...validEvidence,
+        executionMode: "live"
+      }),
     /executionMode=paper/
   );
 
   console.log(
-    "Paper Follow runtime tests passed: paper labeling, finite price/quantity, provenance, and timezone-aware calendar validation verified."
+    "Paper Follow runtime tests passed: request lifecycle, paper labeling, whole quantity, provenance and timezone-aware fill chronology verified."
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });

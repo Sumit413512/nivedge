@@ -21,6 +21,8 @@ const providerReadiness = read("src/domain/provider-execution-readiness.ts");
 const providerCompatibility = read("src/domain/provider-order-compatibility.ts");
 const broker = read("src/domain/broker.ts");
 const opportunity = read("src/domain/opportunity.ts");
+const paperFollow = read("src/domain/paper-follow.ts");
+const paperTrading = read("src/domain/paper-trading.ts");
 const executionArchitecture = read("docs/04-architecture/10_EXECUTION_IDEMPOTENCY_RECONCILIATION_V0_1.md");
 const productDefinition = read("docs/01-product/00_PRODUCT_DEFINITION_GATE.md");
 
@@ -107,7 +109,16 @@ assert(!/Date\.now|Math\.random|fetch\s*\(/.test(executionControls), "Execution 
 assert(!/Date\.now|Math\.random|fetch\s*\(/.test(preTrade), "Pre-trade policy must not invent time, randomness or perform hidden network calls.");
 assert(!/Date\.now|Math\.random|fetch\s*\(/.test(providerReadiness), "Provider readiness policy must not invent time, randomness or perform hidden network calls.");
 assert(!/Date\.now|Math\.random|fetch\s*\(/.test(providerCompatibility), "Provider compatibility must not invent time, randomness or perform hidden network calls.");
+assert(!/Date\.now|Math\.random|fetch\s*\(/.test(paperFollow), "Paper-follow domain must not invent time, randomness or perform hidden network calls.");
+assert(!/Date\.now|Math\.random|fetch\s*\(/.test(paperTrading), "Paper-trading domain must not invent time, randomness or perform hidden network calls.");
 assert(opportunity.includes("versionId") && opportunity.includes("versionNumber"), "Opportunity contract must remain explicitly versioned.");
+assert(paperFollow.includes("createPaperFollowRequest"), "Paper follow must use validated request creation.");
+assert(paperFollow.includes("preparePaperFollowForMarketData"), "Paper follow must explicitly enter a market-data waiting state before simulated fills.");
+assert(paperFollow.includes("simulatedFillTimestamp cannot be earlier than referenceTimestamp"), "Paper fill chronology must fail closed.");
+assert(paperTrading.includes("createPaperTradePlan"), "Paper trading must centralize plan/risk calculations in the domain.");
+assert(paperTrading.includes("openPaperPosition"), "Paper positions must open only through the domain.");
+assert(paperTrading.includes("markPaperPosition"), "Paper position P&L must use a centralized mark function.");
+assert(paperTrading.includes("closePaperPosition"), "Paper positions must close only through the domain.");
 assert(
   /(explicit user confirmation|explicit confirmation|trader['’]s explicit confirmation)/i.test(executionArchitecture),
   "Execution architecture must retain explicit trader/user confirmation."
@@ -139,4 +150,4 @@ for (const file of walk("src/app")) {
   }
 }
 
-console.log("Domain invariant checks passed: evidence layers, execution safety, kill controls, pre-trade safety, provider readiness, provider compatibility, order validation, confirmation lifecycle, submission idempotency, reconciliation application, versioning and claim controls are intact.");
+console.log("Domain invariant checks passed: evidence/execution safety, provider controls, paper-trading lifecycle, centralized P&L/risk rules, versioning and public-claim controls are intact.");
