@@ -1,6 +1,7 @@
 import {
   createPaperMarkEvidence,
   markPaperPosition,
+  type PaperExitReason,
   type PaperExitTrigger,
   type PaperMarkEvidence,
   type PaperTradeDirection
@@ -62,7 +63,7 @@ export interface PaperPortfolioClosedTrade {
   readonly target: number | null;
   readonly exitPrice: number;
   readonly closedAt: string;
-  readonly exitReason: string;
+  readonly exitReason: PaperExitReason;
   readonly realizedPnl: number;
   readonly realizedReturnPct: number;
 }
@@ -164,6 +165,18 @@ function numberOrThrow(
     throw new TypeError(`${name} must be a finite number.`);
   }
   return value!;
+}
+
+function addFinite(
+  total: number,
+  value: number,
+  name: string
+): number {
+  const next = total + value;
+  if (!Number.isFinite(next)) {
+    throw new TypeError(`${name} must remain finite.`);
+  }
+  return next;
 }
 
 function terminalAtFor(
@@ -344,7 +357,11 @@ export function buildPaperPortfolioReadModel(
         "position.realizedReturnPct"
       );
 
-      realizedPnl += rowRealizedPnl;
+      realizedPnl = addFinite(
+        realizedPnl,
+        rowRealizedPnl,
+        "portfolio.realizedPnl"
+      );
       closedRows.push({
         requestId: request.id,
         opportunityVersionId: request.opportunityVersionId,
@@ -405,7 +422,11 @@ export function buildPaperPortfolioReadModel(
         unrealizedPnl = mark.unrealizedPnl;
         unrealizedReturnPct = mark.unrealizedReturnPct;
         exitTrigger = mark.exitTrigger;
-        freshUnrealizedPnl += mark.unrealizedPnl;
+        freshUnrealizedPnl = addFinite(
+          freshUnrealizedPnl,
+          mark.unrealizedPnl,
+          "portfolio.unrealizedPnl"
+        );
       }
     }
 
@@ -484,7 +505,11 @@ export function buildPaperPortfolioReadModel(
       totalPnl:
         unrealizedPnl === null
           ? null
-          : realizedPnl + unrealizedPnl
+          : addFinite(
+              realizedPnl,
+              unrealizedPnl,
+              "portfolio.totalPnl"
+            )
     },
     openTrades,
     closedTrades,
