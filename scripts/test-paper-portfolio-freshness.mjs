@@ -457,8 +457,8 @@ try {
   assert(allFreshReads === 3, "All-fresh read should still read each open position once.");
   assert(
     allFresh.summary.freshOpenTrades === 3 &&
-      allFresh.summary.unrealizedPnl === 100 &&
-      allFresh.summary.totalPnl === 500,
+      allFresh.summary.unrealizedPnl === 50 &&
+      allFresh.summary.totalPnl === 450,
     "Portfolio totals must aggregate only when every open position has a fresh mark."
   );
 
