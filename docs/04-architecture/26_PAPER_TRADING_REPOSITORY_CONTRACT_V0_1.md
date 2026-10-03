@@ -61,18 +61,30 @@ The repository permits only domain-supported transitions:
    - `draft -> awaiting_market_data`;
    - still no position.
 
-3. open:
+3. cancel before a position exists:
+   - `draft -> cancelled`; or
+   - `awaiting_market_data -> cancelled`;
+   - no position may exist;
+   - `cancelledAt` must be inside the request window and strictly before `expiresAt`.
+
+4. expire before a position exists:
+   - `draft -> expired`; or
+   - `awaiting_market_data -> expired`;
+   - no position may exist;
+   - `expiredAt` must be at or after `expiresAt`.
+
+5. open:
    - `awaiting_market_data -> active`;
    - request and open paper position commit together.
 
-4. close:
+6. close:
    - `active -> completed`;
    - the same open position identity becomes a closed position;
    - request and closed position commit together.
 
 Direct lifecycle skipping such as `awaiting_market_data -> completed` is rejected.
 
-Cancellation and expiry persistence are not added by this slice because executable domain transitions for those states have not yet been implemented. The repository does not invent lifecycle behavior ahead of the domain.
+An `active` request cannot transition to `cancelled` or `expired`. Once a paper position exists, it must remain represented until an explicit simulated exit fill closes it. This prevents expiry or cancellation from orphaning an open paper position.
 
 ## Immutable identity
 
@@ -176,6 +188,9 @@ A future database implementation must preserve:
 - user-scoped read/list behavior;
 - defensive cloned reads;
 - prepare transition;
+- timestamped cancel/expiry transitions;
+- exact expiry-cutoff behavior;
+- active-position cancellation/expiry rejection;
 - lifecycle-skip rejection;
 - active/open atomic commit;
 - stale revision conflict;
