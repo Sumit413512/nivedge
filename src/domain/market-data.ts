@@ -282,3 +282,38 @@ export function requireFreshMarketQuote(
     maxFutureSkewMs: evaluation.policy.maxFutureSkewMs
   };
 }
+
+export function validateFreshMarketQuotePermit(
+  input: FreshMarketQuotePermit
+): FreshMarketQuotePermit {
+  const policy = createMarketDataFreshnessPolicy({
+    policyReference: input.policyReference,
+    maxAgeMs: input.maxAgeMs,
+    maxFutureSkewMs: input.maxFutureSkewMs
+  });
+  const evaluation = evaluateMarketQuoteFreshness(
+    input.quote,
+    input.evaluatedAt,
+    policy
+  );
+
+  if (evaluation.status !== "fresh") {
+    throw new TypeError(
+      "Fresh market quote permit no longer satisfies its bound freshness policy."
+    );
+  }
+  if (evaluation.ageMs !== input.ageMs) {
+    throw new TypeError(
+      "Fresh market quote permit ageMs does not match the validated quote age."
+    );
+  }
+
+  return {
+    quote: evaluation.quote,
+    evaluatedAt: evaluation.evaluatedAt,
+    ageMs: evaluation.ageMs,
+    policyReference: evaluation.policy.policyReference,
+    maxAgeMs: evaluation.policy.maxAgeMs,
+    maxFutureSkewMs: evaluation.policy.maxFutureSkewMs
+  };
+}
