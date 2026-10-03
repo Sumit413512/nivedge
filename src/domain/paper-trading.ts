@@ -256,6 +256,154 @@ function validateOpenPaperPosition(
   return position;
 }
 
+function requireStoredComputedNumber(
+  value: number | undefined,
+  expected: number,
+  name: string
+): number {
+  if (!Number.isFinite(value)) {
+    throw new TypeError(`${name} must be a finite computed value.`);
+  }
+
+  const tolerance =
+    Number.EPSILON * Math.max(1, Math.abs(expected)) * 16;
+  if (Math.abs(value! - expected) > tolerance) {
+    throw new TypeError(
+      `${name} does not match the value derived from paper fill evidence.`
+    );
+  }
+
+  return expected;
+}
+
+/**
+ * Revalidates a paper-position snapshot loaded from a persistence boundary.
+ * Derived P&L fields are recomputed rather than trusted from stored values.
+ */
+export function validatePaperPositionSnapshot(
+  input: PaperPosition
+): PaperPosition {
+  if (input.status === "open") {
+    return validateOpenPaperPosition(input);
+  }
+  if (input.status !== "closed") {
+    throw new TypeError("Paper position status is not supported.");
+  }
+
+  const openBase = validateOpenPaperPosition({
+    id: input.id,
+    paperFollowRequestId: input.paperFollowRequestId,
+    opportunityVersionId: input.opportunityVersionId,
+    instrument: input.instrument,
+    direction: input.direction,
+    quantity: input.quantity,
+    entryPrice: input.entryPrice,
+    openedAt: input.openedAt,
+    stopLoss: input.stopLoss,
+    target: input.target,
+    status: "open",
+    entryEvidence: input.entryEvidence
+  });
+
+  if (
+    input.closedAt === undefined ||
+    input.exitPrice === undefined ||
+    input.exitReason === undefined ||
+    input.exitEvidence === undefined ||
+    input.realizedPnl === undefined ||
+    input.realizedReturnPct === undefined
+  ) {
+    throw new TypeError(
+      "Closed paper position requires complete exit evidence and realized P&L."
+    );
+  }
+
+  const exitReason = requireExitReason(input.exitReason);
+  const exitEvidence = createPaperFillEvidence(input.exitEvidence);
+  const closedAt = requireIso8601Timestamp(
+    input.closedAt,
+    "position.closedAt"
+  );
+  const exitPrice = requirePositiveFinite(
+    input.exitPrice,
+    "position.exitPrice"
+  );
+  const openedAtMs = iso8601TimestampMs(
+    openBase.openedAt,
+    "position.openedAt"
+  );
+
+  if (
+    exitEvidence.paperFollowRequestId !==
+      openBase.paperFollowRequestId ||
+    exitEvidence.quantity !== openBase.quantity
+  ) {
+    throw new TypeError(
+      "Paper position exit evidence must match the request and quantity."
+    );
+  }
+
+  if (closedAt !== exitEvidence.simulatedFillTimestamp) {
+    throw new TypeError(
+      "position.closedAt must match exitEvidence.simulatedFillTimestamp."
+    );
+  }
+  if (exitPrice !== exitEvidence.simulatedFillPrice) {
+    throw new TypeError(
+      "position.exitPrice must match exitEvidence.simulatedFillPrice."
+    );
+  }
+  if (iso8601TimestampMs(closedAt, "position.closedAt") < openedAtMs) {
+    throw new TypeError(
+      "Closed paper position cannot predate position.openedAt."
+    );
+  }
+  if (
+    iso8601TimestampMs(
+      exitEvidence.referenceTimestamp,
+      "position.exitEvidence.referenceTimestamp"
+    ) < openedAtMs
+  ) {
+    throw new TypeError(
+      "Paper position exit market-data reference cannot predate position.openedAt."
+    );
+  }
+
+  const realizedPnl = pnlFor(
+    openBase.direction,
+    openBase.entryPrice,
+    exitPrice,
+    openBase.quantity
+  );
+  const realizedReturnPct = returnPctFor(
+    realizedPnl,
+    openBase.entryPrice,
+    openBase.quantity
+  );
+
+  requireStoredComputedNumber(
+    input.realizedPnl,
+    realizedPnl,
+    "position.realizedPnl"
+  );
+  requireStoredComputedNumber(
+    input.realizedReturnPct,
+    realizedReturnPct,
+    "position.realizedReturnPct"
+  );
+
+  return {
+    ...openBase,
+    status: "closed",
+    closedAt,
+    exitPrice,
+    exitReason,
+    exitEvidence,
+    realizedPnl,
+    realizedReturnPct
+  };
+}
+
 function validatePlanAgainstEntry(
   plan: PaperTradePlan,
   entryPrice: number
@@ -517,7 +665,8 @@ export function markPaperPosition(
   positionInput: PaperPosition,
   evidenceInput: PaperMarkEvidence
 ): PaperPositionMark {
-  const position = validateOpenPaperPosition(positionInput);
+  const position = validatePaperPositionSnapshot(positionInput);
+  requireOpenPosition(position);
   const evidence = createPaperMarkEvidence(evidenceInput);
 
   if (evidence.positionId !== position.id) {
@@ -571,7 +720,8 @@ export function closePaperPosition(
   input: ClosePaperPositionInput
 ): ClosePaperPositionResult {
   const request = validatePaperFollowRequest(input.request);
-  const position = validateOpenPaperPosition(input.position);
+  const position = validatePaperPositionSnapshot(input.position);
+  requireOpenPosition(position);
   const exitEvidence = createPaperFillEvidence(input.exitEvidence);
 
   if (request.status !== "active") {
