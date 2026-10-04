@@ -9,7 +9,11 @@ import {
   type RefObject
 } from "react";
 
+import type { PaperSetupSnapshot } from "@/domain/paper-setup-snapshot";
 import { createPaperTradePlan } from "@/domain/paper-trading";
+import {
+  createPaperSetupSnapshotFromTraderOpportunity
+} from "@/modules/trader/paper-setup-snapshot";
 import type {
   TraderWorkspaceOpportunityProjection
 } from "@/modules/trader/workspace-read-model";
@@ -28,6 +32,7 @@ interface SessionPaperDraft {
   readonly market: string;
   readonly direction: TraderWorkspaceOpportunityProjection["direction"];
   readonly source: string;
+  readonly setupSnapshot: PaperSetupSnapshot;
   readonly quantity: number;
   readonly intendedEntry: number;
   readonly stop: number;
@@ -396,6 +401,21 @@ export function TraderWorkspace({
       return;
     }
 
+    const preparedAt = new Date().toISOString();
+    let setupSnapshot: PaperSetupSnapshot;
+    try {
+      setupSnapshot =
+        createPaperSetupSnapshotFromTraderOpportunity(
+          selected,
+          preparedAt
+        );
+    } catch {
+      setPaperStatus(
+        "This trade setup is no longer valid for a new paper plan. Refresh the setup and try again."
+      );
+      return;
+    }
+
     const nextDraft: SessionPaperDraft = {
       opportunityVersionId: selected.versionId,
       opportunityVersionNumber: selected.versionNumber,
@@ -403,6 +423,7 @@ export function TraderWorkspace({
       market: selected.market,
       direction: selected.direction,
       source: sourceLabel(selected),
+      setupSnapshot,
       quantity: validatedPlan.quantity,
       intendedEntry: validatedPlan.intendedEntry,
       stop: validatedPlan.stopLoss,
@@ -412,7 +433,7 @@ export function TraderWorkspace({
       riskAmount: validatedPlan.riskAmount,
       rewardAmount: validatedPlan.rewardAmount,
       riskReward: validatedPlan.riskReward,
-      preparedAt: new Date().toISOString()
+      preparedAt
     };
 
     setPaperDrafts((current) => [

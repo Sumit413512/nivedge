@@ -5,6 +5,10 @@ import {
   type OrderSide
 } from "./execution";
 import {
+  createPaperSetupSnapshot,
+  type PaperSetupSnapshot
+} from "./paper-setup-snapshot";
+import {
   iso8601TimestampMs,
   requireIso8601Timestamp,
   requireNonEmptyText
@@ -28,6 +32,7 @@ export interface PaperFollowRequest {
   readonly opportunityVersionId: string;
   readonly status: PaperFollowStatus;
   readonly orderDraft: CanonicalOrderDraft;
+  readonly setupSnapshot?: PaperSetupSnapshot;
   readonly createdAt: string;
   readonly expiresAt: string;
   readonly cancelledAt?: string;
@@ -39,6 +44,7 @@ export interface CreatePaperFollowRequestInput {
   readonly userId: string;
   readonly opportunityVersionId: string;
   readonly orderDraft: CanonicalOrderDraft;
+  readonly setupSnapshot?: PaperSetupSnapshot;
   readonly createdAt: string;
   readonly expiresAt: string;
 }
@@ -350,6 +356,73 @@ function validateWindow(createdAt: string, expiresAt: string): {
   };
 }
 
+function sameCanonicalInstrument(
+  left: CanonicalOrderDraft["instrument"],
+  right: CanonicalOrderDraft["instrument"]
+): boolean {
+  return (
+    left.market === right.market &&
+    left.symbol === right.symbol &&
+    left.instrumentId === right.instrumentId &&
+    left.brokerInstrumentId === right.brokerInstrumentId
+  );
+}
+
+function validateSetupSnapshotBinding(
+  snapshotInput: PaperSetupSnapshot | undefined,
+  opportunityVersionId: string,
+  orderDraft: CanonicalOrderDraft,
+  createdAt: string,
+  expiresAt: string
+): PaperSetupSnapshot | undefined {
+  if (snapshotInput === undefined) return undefined;
+
+  const snapshot = createPaperSetupSnapshot(snapshotInput);
+
+  if (snapshot.opportunityVersionId !== opportunityVersionId) {
+    throw new TypeError(
+      "setupSnapshot.opportunityVersionId must match opportunityVersionId."
+    );
+  }
+  if (!sameCanonicalInstrument(snapshot.instrument, orderDraft.instrument)) {
+    throw new TypeError(
+      "setupSnapshot.instrument must match orderDraft.instrument."
+    );
+  }
+
+  const expectedDirection =
+    orderDraft.side === "buy" ? "long" : "short";
+  if (snapshot.direction !== expectedDirection) {
+    throw new TypeError(
+      "setupSnapshot.direction must match orderDraft.side."
+    );
+  }
+
+  if (
+    iso8601TimestampMs(snapshot.capturedAt, "setupSnapshot.capturedAt") !==
+    iso8601TimestampMs(createdAt, "createdAt")
+  ) {
+    throw new TypeError(
+      "setupSnapshot.capturedAt must match request createdAt."
+    );
+  }
+
+  if (
+    snapshot.validUntil !== undefined &&
+    iso8601TimestampMs(expiresAt, "expiresAt") >
+      iso8601TimestampMs(
+        snapshot.validUntil,
+        "setupSnapshot.validUntil"
+      )
+  ) {
+    throw new TypeError(
+      "Paper follow expiresAt cannot be later than setupSnapshot.validUntil."
+    );
+  }
+
+  return snapshot;
+}
+
 function validateTerminalFields(
   input: PaperFollowRequest,
   createdAt: string,
@@ -441,6 +514,18 @@ export function validatePaperFollowRequest(
   }
 
   const window = validateWindow(input.createdAt, input.expiresAt);
+  const opportunityVersionId = requireNonEmptyText(
+    input.opportunityVersionId,
+    "opportunityVersionId"
+  );
+  const orderDraft = createCanonicalOrderDraft(input.orderDraft);
+  const setupSnapshot = validateSetupSnapshotBinding(
+    input.setupSnapshot,
+    opportunityVersionId,
+    orderDraft,
+    window.createdAt,
+    window.expiresAt
+  );
   const terminal = validateTerminalFields(
     input,
     window.createdAt,
@@ -450,12 +535,10 @@ export function validatePaperFollowRequest(
   return {
     id: requireNonEmptyText(input.id, "id"),
     userId: requireNonEmptyText(input.userId, "userId"),
-    opportunityVersionId: requireNonEmptyText(
-      input.opportunityVersionId,
-      "opportunityVersionId"
-    ),
+    opportunityVersionId,
     status: input.status,
-    orderDraft: createCanonicalOrderDraft(input.orderDraft),
+    orderDraft,
+    ...(setupSnapshot === undefined ? {} : { setupSnapshot }),
     createdAt: window.createdAt,
     expiresAt: window.expiresAt,
     ...terminal

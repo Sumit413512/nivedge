@@ -6,6 +6,9 @@ import {
   validatePaperPositionSnapshot,
   type PaperPosition
 } from "../../domain/paper-trading";
+import {
+  samePaperSetupSnapshot
+} from "../../domain/paper-setup-snapshot";
 
 export interface ValidatedPaperTradingState {
   readonly request: PaperFollowRequest;
@@ -56,6 +59,40 @@ function sameStringArray(
   );
 }
 
+function sameExecutionFriction(
+  left: PaperPosition["entryEvidence"]["executionFriction"],
+  right: PaperPosition["entryEvidence"]["executionFriction"]
+): boolean {
+  if (left === undefined || right === undefined) {
+    return left === right;
+  }
+
+  return (
+    left.policyReference === right.policyReference &&
+    left.phase === right.phase &&
+    left.side === right.side &&
+    left.observedPrice === right.observedPrice &&
+    left.configuredSlippageBps ===
+      right.configuredSlippageBps &&
+    left.effectiveSlippageBps ===
+      right.effectiveSlippageBps &&
+    left.priceLimit === right.priceLimit &&
+    left.simulatedPrice === right.simulatedPrice &&
+    left.turnover === right.turnover &&
+    left.slippageCost === right.slippageCost &&
+    left.fixedSimulatedCharge ===
+      right.fixedSimulatedCharge &&
+    left.turnoverChargeBps === right.turnoverChargeBps &&
+    left.turnoverSimulatedCharge ===
+      right.turnoverSimulatedCharge &&
+    left.totalSimulatedCharges ===
+      right.totalSimulatedCharges &&
+    left.totalExecutionFriction ===
+      right.totalExecutionFriction &&
+    sameStringArray(left.assumptions, right.assumptions)
+  );
+}
+
 function sameFillEvidence(
   left: PaperPosition["entryEvidence"],
   right: PaperPosition["entryEvidence"]
@@ -70,7 +107,11 @@ function sameFillEvidence(
     left.simulatedFillTimestamp === right.simulatedFillTimestamp &&
     left.simulatedFillPrice === right.simulatedFillPrice &&
     left.quantity === right.quantity &&
-    sameStringArray(left.assumptions, right.assumptions)
+    sameStringArray(left.assumptions, right.assumptions) &&
+    sameExecutionFriction(
+      left.executionFriction,
+      right.executionFriction
+    )
   );
 }
 
@@ -107,7 +148,11 @@ function requireRequestIdentityStable(
     current.opportunityVersionId !== next.opportunityVersionId ||
     current.createdAt !== next.createdAt ||
     current.expiresAt !== next.expiresAt ||
-    !sameOrderDraft(current.orderDraft, next.orderDraft)
+    !sameOrderDraft(current.orderDraft, next.orderDraft) ||
+    !samePaperSetupSnapshot(
+      current.setupSnapshot,
+      next.setupSnapshot
+    )
   ) {
     throw new TypeError(
       "Paper follow request identity/order fields are immutable after creation."

@@ -23,6 +23,7 @@ const broker = read("src/domain/broker.ts");
 const opportunity = read("src/domain/opportunity.ts");
 const paperFollow = read("src/domain/paper-follow.ts");
 const paperTrading = read("src/domain/paper-trading.ts");
+const paperSetupSnapshot = read("src/domain/paper-setup-snapshot.ts");
 const paperTradingRepository = read("src/modules/paper-trading/repository.ts");
 const paperTradingAggregate = read("src/modules/paper-trading/aggregate.ts");
 const paperTradingInMemoryRepository = read("src/modules/paper-trading/in-memory-repository.ts");
