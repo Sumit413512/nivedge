@@ -69,6 +69,7 @@ jobs:
       - run: npm run test:paper-exit-fill-decision
       - run: npm run test:paper-exit-market-evaluation
       - run: npm run test:paper-close-proposal
+      - run: npm run test:paper-execution-friction
       - run: npm run test:paper-portfolio-freshness
       - run: npm run test:project-isolation
       - run: npm run test:execution-reality-delta
