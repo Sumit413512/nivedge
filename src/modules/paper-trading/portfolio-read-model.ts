@@ -3,10 +3,12 @@ import {
   type MarketDataFreshnessPolicy,
   type MarketQuoteObservation
 } from "../../domain/market-data";
-import type {
-  PaperExitReason,
-  PaperExitTrigger,
-  PaperTradeDirection
+import {
+  calculateClosedPaperPositionCostAdjustedPnl,
+  paperFillSimulatedCharges,
+  type PaperExitReason,
+  type PaperExitTrigger,
+  type PaperTradeDirection
 } from "../../domain/paper-trading";
 import {
   iso8601TimestampMs,
@@ -64,6 +66,7 @@ export interface PaperPortfolioBasePosition {
   readonly openedAt: string;
   readonly stopLoss: number;
   readonly target: number | null;
+  readonly entrySimulatedCharges: number;
 }
 
 export interface PaperPortfolioFreshMark {
@@ -76,6 +79,9 @@ export interface PaperPortfolioFreshMark {
   readonly markedAt: string;
   readonly unrealizedPnl: number;
   readonly unrealizedReturnPct: number;
+  readonly entrySimulatedCharges: number;
+  readonly unrealizedPnlAfterKnownCharges: number;
+  readonly unrealizedReturnPctAfterKnownCharges: number;
   readonly exitTrigger: PaperExitTrigger;
 }
 
@@ -109,6 +115,10 @@ export interface PaperPortfolioClosedTrade
   readonly exitReason: PaperExitReason;
   readonly realizedPnl: number;
   readonly realizedReturnPct: number;
+  readonly exitSimulatedCharges: number;
+  readonly totalSimulatedCharges: number;
+  readonly realizedPnlAfterSimulatedCharges: number;
+  readonly realizedReturnPctAfterSimulatedCharges: number;
 }
 
 export interface PaperPortfolioSummary {
@@ -121,13 +131,27 @@ export interface PaperPortfolioSummary {
   readonly staleOpenTrades: number;
   readonly futureOpenTrades: number;
   readonly unavailableOpenTrades: number;
+  /** Gross realized P&L from slippage-adjusted simulated fill prices. */
   readonly realizedPnl: number;
+  readonly closedTradeSimulatedCharges: number;
+  readonly realizedPnlAfterSimulatedCharges: number;
+  readonly openEntrySimulatedCharges: number;
   /**
    * null means one or more open trades lack an approved fresh mark.
    * Zero means there are no open positions.
    */
   readonly unrealizedPnl: number | null;
+  /**
+   * Gross unrealized P&L less entry charges already incurred.
+   * Future exit charges are intentionally not estimated.
+   */
+  readonly unrealizedPnlAfterKnownCharges: number | null;
   readonly totalPnl: number | null;
+  /**
+   * Closed P&L after entry+exit simulated charges plus open P&L after known
+   * entry charges. null when current open P&L cannot be calculated safely.
+   */
+  readonly totalPnlAfterKnownCharges: number | null;
 }
 
 export interface PaperPortfolioReadModel {
@@ -211,7 +235,10 @@ function basePosition(
     entryPrice: position.entryPrice,
     openedAt: position.openedAt,
     stopLoss: position.stopLoss,
-    target: position.target
+    target: position.target,
+    entrySimulatedCharges: paperFillSimulatedCharges(
+      position.entryEvidence
+    )
   };
 }
 
@@ -314,7 +341,11 @@ export async function readPaperPortfolioFromMarketProvider(
   const seenPositions = new Set<string>();
 
   let realizedPnl = 0;
+  let closedTradeSimulatedCharges = 0;
+  let realizedPnlAfterSimulatedCharges = 0;
+  let openEntrySimulatedCharges = 0;
   let freshUnrealizedPnl = 0;
+  let freshUnrealizedPnlAfterKnownCharges = 0;
   let freshOpenTrades = 0;
   let staleOpenTrades = 0;
   let futureOpenTrades = 0;
@@ -414,12 +445,14 @@ export async function readPaperPortfolioFromMarketProvider(
         "position.closedAt"
       );
 
+      const costAdjusted =
+        calculateClosedPaperPositionCostAdjustedPnl(position);
       const rowRealizedPnl = finiteStoredNumber(
-        position.realizedPnl,
+        costAdjusted.grossRealizedPnl,
         "position.realizedPnl"
       );
       const rowRealizedReturnPct = finiteStoredNumber(
-        position.realizedReturnPct,
+        costAdjusted.grossRealizedReturnPct,
         "position.realizedReturnPct"
       );
 
@@ -427,6 +460,16 @@ export async function readPaperPortfolioFromMarketProvider(
         realizedPnl,
         rowRealizedPnl,
         "portfolio.realizedPnl"
+      );
+      closedTradeSimulatedCharges = addFinite(
+        closedTradeSimulatedCharges,
+        costAdjusted.totalSimulatedCharges,
+        "portfolio.closedTradeSimulatedCharges"
+      );
+      realizedPnlAfterSimulatedCharges = addFinite(
+        realizedPnlAfterSimulatedCharges,
+        costAdjusted.realizedPnlAfterSimulatedCharges,
+        "portfolio.realizedPnlAfterSimulatedCharges"
       );
 
       closedRows.push({
@@ -440,10 +483,24 @@ export async function readPaperPortfolioFromMarketProvider(
         exitReason: position.exitReason!,
         realizedPnl: rowRealizedPnl,
         realizedReturnPct: rowRealizedReturnPct,
+        exitSimulatedCharges:
+          costAdjusted.exitSimulatedCharges,
+        totalSimulatedCharges:
+          costAdjusted.totalSimulatedCharges,
+        realizedPnlAfterSimulatedCharges:
+          costAdjusted.realizedPnlAfterSimulatedCharges,
+        realizedReturnPctAfterSimulatedCharges:
+          costAdjusted.realizedReturnPctAfterSimulatedCharges,
         sortAt: closedAt
       });
       continue;
     }
+
+    openEntrySimulatedCharges = addFinite(
+      openEntrySimulatedCharges,
+      paperFillSimulatedCharges(position.entryEvidence),
+      "portfolio.openEntrySimulatedCharges"
+    );
 
     const quoteRead = await readFreshMarketQuote(
       provider,
@@ -494,6 +551,11 @@ export async function readPaperPortfolioFromMarketProvider(
         marked.mark.unrealizedPnl,
         "portfolio.unrealizedPnl"
       );
+      freshUnrealizedPnlAfterKnownCharges = addFinite(
+        freshUnrealizedPnlAfterKnownCharges,
+        marked.mark.unrealizedPnlAfterKnownCharges,
+        "portfolio.unrealizedPnlAfterKnownCharges"
+      );
 
       mark = {
         status: "fresh",
@@ -507,6 +569,12 @@ export async function readPaperPortfolioFromMarketProvider(
         unrealizedPnl: marked.mark.unrealizedPnl,
         unrealizedReturnPct:
           marked.mark.unrealizedReturnPct,
+        entrySimulatedCharges:
+          marked.mark.entrySimulatedCharges,
+        unrealizedPnlAfterKnownCharges:
+          marked.mark.unrealizedPnlAfterKnownCharges,
+        unrealizedReturnPctAfterKnownCharges:
+          marked.mark.unrealizedReturnPctAfterKnownCharges,
         exitTrigger: marked.mark.exitTrigger
       };
     }
@@ -540,6 +608,12 @@ export async function readPaperPortfolioFromMarketProvider(
       : allOpenTradesFresh
         ? freshUnrealizedPnl
         : null;
+  const unrealizedPnlAfterKnownCharges =
+    openTrades.length === 0
+      ? 0
+      : allOpenTradesFresh
+        ? freshUnrealizedPnlAfterKnownCharges
+        : null;
 
   return {
     userId,
@@ -561,7 +635,11 @@ export async function readPaperPortfolioFromMarketProvider(
       futureOpenTrades,
       unavailableOpenTrades,
       realizedPnl,
+      closedTradeSimulatedCharges,
+      realizedPnlAfterSimulatedCharges,
+      openEntrySimulatedCharges,
       unrealizedPnl,
+      unrealizedPnlAfterKnownCharges,
       totalPnl:
         unrealizedPnl === null
           ? null
@@ -569,6 +647,14 @@ export async function readPaperPortfolioFromMarketProvider(
               realizedPnl,
               unrealizedPnl,
               "portfolio.totalPnl"
+            ),
+      totalPnlAfterKnownCharges:
+        unrealizedPnlAfterKnownCharges === null
+          ? null
+          : addFinite(
+              realizedPnlAfterSimulatedCharges,
+              unrealizedPnlAfterKnownCharges,
+              "portfolio.totalPnlAfterKnownCharges"
             )
     },
     openTrades,
