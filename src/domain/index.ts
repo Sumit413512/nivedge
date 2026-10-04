@@ -6,3 +6,4 @@ export * from "./market-data";
 export * from "./opportunity";
 export * from "./paper-follow";
 export * from "./paper-trading";
+export * from "./paper-trade-context";
