@@ -18,7 +18,8 @@ import { validatePaperTradingState } from "./aggregate";
 import { markPaperTradingAggregate } from "./commands";
 import {
   calculateClosedPaperPositionAccounting,
-  calculateOpenPaperPositionAccounting
+  calculateOpenPaperPositionAccounting,
+  paperFillSimulatedCharges
 } from "./accounting";
 import type {
   PaperTradingAggregate,
@@ -594,8 +595,9 @@ export async function readPaperPortfolioFromMarketProvider(
 
     openEntrySimulatedCharges = addFinite(
       openEntrySimulatedCharges,
-      position.entryEvidence.executionFriction
-        ?.totalSimulatedCharges ?? 0,
+      paperFillSimulatedCharges(
+        position.entryEvidence
+      ),
       "portfolio.openEntrySimulatedCharges"
     );
 
@@ -648,11 +650,12 @@ export async function readPaperPortfolioFromMarketProvider(
     "portfolio.simulatedChargesToDate"
   );
   const netTotalPnlToDate =
-    grossTotalPnl === null
+    grossTotalPnl === null ||
+    netUnrealizedPnlToDate === null
       ? null
       : addFinite(
           netRealizedPnl,
-          netUnrealizedPnlToDate!,
+          netUnrealizedPnlToDate,
           "portfolio.netTotalPnlToDate"
         );
 
