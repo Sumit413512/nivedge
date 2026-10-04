@@ -19,10 +19,16 @@ import {
   iso8601TimestampMs,
   requireNonEmptyText
 } from "../../domain/validation";
+import {
+  createPaperExecutionFrictionEvidence,
+  createPaperExecutionFrictionPolicy,
+  type PaperExecutionFrictionPolicy
+} from "./execution-friction";
 
 export interface PaperExitFillDecisionPolicy {
   readonly methodologyVersion: string;
   readonly freshnessPolicy: MarketDataFreshnessPolicy;
+  readonly executionFrictionPolicy?: PaperExecutionFrictionPolicy;
 }
 
 export type PaperExitFillPriceSource = "bid" | "ask";
@@ -74,7 +80,15 @@ export function createPaperExitFillDecisionPolicy(
     ),
     freshnessPolicy: createMarketDataFreshnessPolicy(
       input.freshnessPolicy
-    )
+    ),
+    ...(input.executionFrictionPolicy === undefined
+      ? {}
+      : {
+          executionFrictionPolicy:
+            createPaperExecutionFrictionPolicy(
+              input.executionFrictionPolicy
+            )
+        })
   };
 }
 
@@ -250,6 +264,23 @@ export function evaluatePaperExitFill(
     );
   }
 
+  const exitSide =
+    position.direction === "long" ? "sell" : "buy";
+  const executionFriction =
+    policy.executionFrictionPolicy === undefined
+      ? undefined
+      : createPaperExecutionFrictionEvidence(
+          {
+            phase: "exit",
+            side: exitSide,
+            quantity: position.quantity,
+            observedPrice: sidePrice
+          },
+          policy.executionFrictionPolicy
+        );
+  const simulatedFillPrice =
+    executionFriction?.simulatedPrice ?? sidePrice;
+
   const simulatedFillTimestamp = laterTimestamp(
     permit.quote.receivedAt,
     permit.evaluatedAt
@@ -264,7 +295,7 @@ export function evaluatePaperExitFill(
       permit.quote.sourceReference,
     referenceTimestamp: permit.quote.observedAt,
     simulatedFillTimestamp,
-    simulatedFillPrice: sidePrice,
+    simulatedFillPrice,
     quantity: position.quantity,
     assumptions: [
       "Paper-only simulated exit; no broker order was submitted.",
@@ -276,8 +307,17 @@ export function evaluatePaperExitFill(
         ? "Stop-loss exit requires the fresh quote last price to reach or cross the configured stop loss."
         : normalizedExitReason === "target"
           ? "Target exit requires the fresh quote last price to reach or cross the configured target."
-          : "Manual/strategy exit does not infer a stop-loss or target trigger."
-    ]
+          : "Manual/strategy exit does not infer a stop-loss or target trigger.",
+      ...(executionFriction === undefined
+        ? []
+        : [
+            `Paper execution friction policy: ${executionFriction.policyReference}.`,
+            "Simulated exit price includes adverse slippage; structured simulated charges are recorded separately and do not claim a broker/statutory fee schedule."
+          ])
+    ],
+    ...(executionFriction === undefined
+      ? {}
+      : { executionFriction })
   });
 
   return {

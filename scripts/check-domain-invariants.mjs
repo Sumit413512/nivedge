@@ -206,6 +206,21 @@ for (const forbidden of [
   );
 }
 assert(
+  paperFillDecision.includes("executionFrictionPolicy") &&
+    paperFillDecision.includes("createPaperExecutionFrictionEvidence"),
+  "Paper entry fill policy must support optional structured execution friction evidence."
+);
+assert(
+  paperExitFillDecision.includes("executionFrictionPolicy") &&
+    paperExitFillDecision.includes("createPaperExecutionFrictionEvidence"),
+  "Paper exit fill policy must support optional structured execution friction evidence."
+);
+assert(
+  paperFollow.includes("PaperExecutionFrictionEvidence") &&
+    paperFollow.includes("validatePaperExecutionFrictionEvidence"),
+  "Paper fill persistence boundary must revalidate structured execution friction evidence."
+);
+assert(
   paperExecutionFriction.includes("createPaperExecutionFrictionPolicy") &&
     paperExecutionFriction.includes("calculatePaperExecutionFriction"),
   "Paper execution friction must expose validated policy plus deterministic calculation."

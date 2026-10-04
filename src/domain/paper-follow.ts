@@ -1,6 +1,8 @@
 import {
   createCanonicalOrderDraft,
-  type CanonicalOrderDraft
+  orderSides,
+  type CanonicalOrderDraft,
+  type OrderSide
 } from "./execution";
 import {
   iso8601TimestampMs,
@@ -41,6 +43,28 @@ export interface CreatePaperFollowRequestInput {
   readonly expiresAt: string;
 }
 
+export const paperFillPhases = ["entry", "exit"] as const;
+export type PaperFillPhase = (typeof paperFillPhases)[number];
+
+export interface PaperExecutionFrictionEvidence {
+  readonly policyReference: string;
+  readonly phase: PaperFillPhase;
+  readonly side: OrderSide;
+  readonly observedPrice: number;
+  readonly configuredSlippageBps: number;
+  readonly effectiveSlippageBps: number;
+  readonly priceLimit?: number;
+  readonly simulatedPrice: number;
+  readonly turnover: number;
+  readonly slippageCost: number;
+  readonly fixedSimulatedCharge: number;
+  readonly turnoverChargeBps: number;
+  readonly turnoverSimulatedCharge: number;
+  readonly totalSimulatedCharges: number;
+  readonly totalExecutionFriction: number;
+  readonly assumptions: readonly string[];
+}
+
 /**
  * A paper fill is a simulation artifact. It is invalid without an explicit
  * market-data source reference and versioned methodology. It is never broker evidence.
@@ -55,6 +79,235 @@ export interface PaperFillEvidence {
   readonly simulatedFillPrice: number;
   readonly quantity: number;
   readonly assumptions: readonly string[];
+  readonly executionFriction?: PaperExecutionFrictionEvidence;
+}
+
+function requireEvidencePositiveFinite(
+  value: number,
+  name: string
+): number {
+  if (!Number.isFinite(value) || value <= 0) {
+    throw new TypeError(
+      `${name} must be a finite number greater than zero.`
+    );
+  }
+  return value;
+}
+
+function requireEvidenceNonNegativeFinite(
+  value: number,
+  name: string
+): number {
+  if (!Number.isFinite(value) || value < 0) {
+    throw new TypeError(
+      `${name} must be a finite number greater than or equal to zero.`
+    );
+  }
+  return value;
+}
+
+function evidenceNumbersClose(
+  actual: number,
+  expected: number
+): boolean {
+  const tolerance =
+    Number.EPSILON *
+    Math.max(1, Math.abs(actual), Math.abs(expected)) *
+    64;
+  return Math.abs(actual - expected) <= tolerance;
+}
+
+function requireEvidenceComputedNumber(
+  actual: number,
+  expected: number,
+  name: string
+): number {
+  requireEvidenceNonNegativeFinite(actual, name);
+  if (!evidenceNumbersClose(actual, expected)) {
+    throw new TypeError(
+      `${name} does not match the value derived from paper execution friction evidence.`
+    );
+  }
+  return expected;
+}
+
+function validatePaperExecutionFrictionEvidence(
+  input: PaperExecutionFrictionEvidence,
+  quantity: number,
+  simulatedFillPrice: number
+): PaperExecutionFrictionEvidence {
+  if (
+    !(paperFillPhases as readonly string[]).includes(input.phase)
+  ) {
+    throw new TypeError(
+      "executionFriction.phase is not supported."
+    );
+  }
+  if (!(orderSides as readonly string[]).includes(input.side)) {
+    throw new TypeError(
+      "executionFriction.side is not supported."
+    );
+  }
+
+  const observedPrice = requireEvidencePositiveFinite(
+    input.observedPrice,
+    "executionFriction.observedPrice"
+  );
+  const configuredSlippageBps =
+    requireEvidenceNonNegativeFinite(
+      input.configuredSlippageBps,
+      "executionFriction.configuredSlippageBps"
+    );
+  const effectiveSlippageBps =
+    requireEvidenceNonNegativeFinite(
+      input.effectiveSlippageBps,
+      "executionFriction.effectiveSlippageBps"
+    );
+  if (configuredSlippageBps >= 10_000) {
+    throw new TypeError(
+      "executionFriction.configuredSlippageBps must be less than 10000."
+    );
+  }
+  if (
+    effectiveSlippageBps > configuredSlippageBps &&
+    !evidenceNumbersClose(
+      effectiveSlippageBps,
+      configuredSlippageBps
+    )
+  ) {
+    throw new TypeError(
+      "executionFriction.effectiveSlippageBps cannot exceed configuredSlippageBps."
+    );
+  }
+
+  const priceLimit =
+    input.priceLimit === undefined
+      ? undefined
+      : requireEvidencePositiveFinite(
+          input.priceLimit,
+          "executionFriction.priceLimit"
+        );
+  const simulatedPrice = requireEvidencePositiveFinite(
+    input.simulatedPrice,
+    "executionFriction.simulatedPrice"
+  );
+  if (
+    !evidenceNumbersClose(
+      simulatedPrice,
+      simulatedFillPrice
+    )
+  ) {
+    throw new TypeError(
+      "executionFriction.simulatedPrice must match simulatedFillPrice."
+    );
+  }
+
+  if (
+    priceLimit !== undefined &&
+    ((input.side === "buy" &&
+      simulatedPrice > priceLimit) ||
+      (input.side === "sell" &&
+        simulatedPrice < priceLimit))
+  ) {
+    throw new TypeError(
+      "executionFriction.simulatedPrice violates the supplied priceLimit."
+    );
+  }
+
+  const expectedEffectiveSlippageBps =
+    (Math.abs(simulatedPrice - observedPrice) /
+      observedPrice) *
+    10_000;
+  requireEvidenceComputedNumber(
+    effectiveSlippageBps,
+    expectedEffectiveSlippageBps,
+    "executionFriction.effectiveSlippageBps"
+  );
+
+  const expectedTurnover = simulatedPrice * quantity;
+  const turnover = requireEvidenceComputedNumber(
+    input.turnover,
+    expectedTurnover,
+    "executionFriction.turnover"
+  );
+  const expectedSlippageCost =
+    Math.abs(simulatedPrice - observedPrice) * quantity;
+  const slippageCost = requireEvidenceComputedNumber(
+    input.slippageCost,
+    expectedSlippageCost,
+    "executionFriction.slippageCost"
+  );
+  const fixedSimulatedCharge =
+    requireEvidenceNonNegativeFinite(
+      input.fixedSimulatedCharge,
+      "executionFriction.fixedSimulatedCharge"
+    );
+  const turnoverChargeBps =
+    requireEvidenceNonNegativeFinite(
+      input.turnoverChargeBps,
+      "executionFriction.turnoverChargeBps"
+    );
+  if (turnoverChargeBps >= 10_000) {
+    throw new TypeError(
+      "executionFriction.turnoverChargeBps must be less than 10000."
+    );
+  }
+  const turnoverSimulatedCharge =
+    requireEvidenceComputedNumber(
+      input.turnoverSimulatedCharge,
+      turnover * (turnoverChargeBps / 10_000),
+      "executionFriction.turnoverSimulatedCharge"
+    );
+  const totalSimulatedCharges =
+    requireEvidenceComputedNumber(
+      input.totalSimulatedCharges,
+      fixedSimulatedCharge + turnoverSimulatedCharge,
+      "executionFriction.totalSimulatedCharges"
+    );
+  const totalExecutionFriction =
+    requireEvidenceComputedNumber(
+      input.totalExecutionFriction,
+      slippageCost + totalSimulatedCharges,
+      "executionFriction.totalExecutionFriction"
+    );
+
+  if (
+    !Array.isArray(input.assumptions) ||
+    input.assumptions.length === 0
+  ) {
+    throw new TypeError(
+      "executionFriction.assumptions must contain at least one assumption."
+    );
+  }
+
+  return {
+    policyReference: requireNonEmptyText(
+      input.policyReference,
+      "executionFriction.policyReference"
+    ),
+    phase: input.phase,
+    side: input.side,
+    observedPrice,
+    configuredSlippageBps,
+    effectiveSlippageBps:
+      expectedEffectiveSlippageBps,
+    ...(priceLimit === undefined ? {} : { priceLimit }),
+    simulatedPrice,
+    turnover,
+    slippageCost,
+    fixedSimulatedCharge,
+    turnoverChargeBps,
+    turnoverSimulatedCharge,
+    totalSimulatedCharges,
+    totalExecutionFriction,
+    assumptions: input.assumptions.map(
+      (assumption, index) =>
+        requireNonEmptyText(
+          assumption,
+          `executionFriction.assumptions[${index}]`
+        )
+    )
+  };
 }
 
 function requireRequestStatus(
@@ -346,6 +599,15 @@ export function createPaperFillEvidence(
     );
   }
 
+  const executionFriction =
+    input.executionFriction === undefined
+      ? undefined
+      : validatePaperExecutionFrictionEvidence(
+          input.executionFriction,
+          input.quantity,
+          input.simulatedFillPrice
+        );
+
   return {
     ...input,
     paperFollowRequestId: requireNonEmptyText(
@@ -367,6 +629,9 @@ export function createPaperFillEvidence(
         assumption,
         `assumptions[${index}]`
       )
-    )
+    ),
+    ...(executionFriction === undefined
+      ? {}
+      : { executionFriction })
   };
 }

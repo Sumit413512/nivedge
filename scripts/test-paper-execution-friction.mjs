@@ -119,10 +119,28 @@ try {
   assert(
     closeTo(entryBuy.turnover, 5012.5) &&
       closeTo(entryBuy.slippageCost, 12.5) &&
+      entryBuy.turnoverChargeBps === 5 &&
       closeTo(entryBuy.turnoverCharge, 2.50625) &&
       closeTo(entryBuy.totalCharges, 22.50625) &&
       closeTo(entryBuy.totalFriction, 35.00625),
     "Entry friction calculations must remain deterministic."
+  );
+
+  const cappedBuy = calculatePaperExecutionFriction(
+    {
+      phase: "entry",
+      side: "buy",
+      quantity: 50,
+      observedPrice: 100,
+      priceLimit: 100.1
+    },
+    policy
+  );
+  assert(
+    cappedBuy.simulatedPrice === 100.1 &&
+      cappedBuy.priceLimit === 100.1 &&
+      closeTo(cappedBuy.effectiveSlippageBps, 10),
+    "Adverse buy slippage must cap at the supplied limit and record effective slippage."
   );
 
   const exitSell = calculatePaperExecutionFriction(
@@ -245,6 +263,20 @@ try {
         policy
       ),
     /positive safe integer/
+  );
+  assertTypeError(
+    () =>
+      calculatePaperExecutionFriction(
+        {
+          phase: "entry",
+          side: "buy",
+          quantity: 1,
+          observedPrice: 101,
+          priceLimit: 100
+        },
+        policy
+      ),
+    /does not satisfy/
   );
   assertTypeError(
     () =>
