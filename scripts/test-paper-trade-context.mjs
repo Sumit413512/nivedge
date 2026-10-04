@@ -65,7 +65,8 @@ try {
 
   const require = createRequire(import.meta.url);
   const {
-    createPaperSetupSnapshot
+    createPaperSetupSnapshot,
+    samePaperSetupSnapshot
   } = require(
     join(tempDir, "paper-setup-snapshot.js")
   );
@@ -146,7 +147,10 @@ try {
       context.paperFollowRequestId === request.id &&
       context.opportunityVersionId ===
         request.opportunityVersionId &&
-      context.setupSnapshot === request.setupSnapshot &&
+      samePaperSetupSnapshot(
+        context.setupSnapshot,
+        request.setupSnapshot
+      ) &&
       context.journal.length === 0,
     "Paper trade context must derive identity and the canonical setup snapshot from the request."
   );
