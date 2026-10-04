@@ -24,7 +24,7 @@ export interface TraderWorkspaceOpportunityProjection {
   readonly versionId: string;
   readonly versionNumber: number;
   readonly symbol: string;
-  readonly market: string;
+  readonly market: OpportunityVersionRef["instrument"]["market"];
   readonly instrumentId: string;
   readonly brokerInstrumentId?: string;
   readonly direction: OpportunityVersionRef["direction"];
