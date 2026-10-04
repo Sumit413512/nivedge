@@ -320,11 +320,17 @@ export function validatePaperSetupSnapshotForRequest(
       instrument: snapshotInput.instrument,
       direction: snapshotInput.direction,
       executionMode: snapshotInput.sourceExecutionMode,
-      publishedAt: snapshotInput.publishedAt,
-      validUntil: snapshotInput.validUntil
+      ...(snapshotInput.publishedAt === undefined
+        ? {}
+        : { publishedAt: snapshotInput.publishedAt }),
+      ...(snapshotInput.validUntil === undefined
+        ? {}
+        : { validUntil: snapshotInput.validUntil })
     },
     capturedAt: snapshotInput.capturedAt,
-    sourceLabel: snapshotInput.sourceLabel
+    ...(snapshotInput.sourceLabel === undefined
+      ? {}
+      : { sourceLabel: snapshotInput.sourceLabel })
   });
 }
 
