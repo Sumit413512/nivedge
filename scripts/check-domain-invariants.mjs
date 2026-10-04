@@ -35,6 +35,7 @@ const paperExitFillDecision = read("src/modules/paper-trading/exit-fill-decision
 const paperExitMarketEvaluation = read("src/modules/paper-trading/exit-market-evaluation.ts");
 const paperCloseProposal = read("src/modules/paper-trading/close-proposal.ts");
 const paperExecutionFriction = read("src/modules/paper-trading/execution-friction.ts");
+const paperAccounting = read("src/modules/paper-trading/accounting.ts");
 const paperPortfolioReadModel = read("src/modules/paper-trading/portfolio-read-model.ts");
 const marketData = read("src/domain/market-data.ts");
 const marketDataProvider = read("src/modules/market-data/provider.ts");
@@ -219,6 +220,38 @@ assert(
   paperFollow.includes("PaperExecutionFrictionEvidence") &&
     paperFollow.includes("validatePaperExecutionFrictionEvidence"),
   "Paper fill persistence boundary must revalidate structured execution friction evidence."
+);
+assert(
+  paperAccounting.includes("calculateOpenPaperPositionAccounting") &&
+    paperAccounting.includes("calculateClosedPaperPositionAccounting") &&
+    paperAccounting.includes("paperFillSimulatedCharges"),
+  "Paper accounting must centralize gross/charge/net calculations."
+);
+assert(
+  paperAccounting.includes("totalSimulatedCharges") &&
+    !paperAccounting.includes("totalExecutionFriction"),
+  "Paper net P&L must deduct simulated charges only; slippage is already embedded in fill prices."
+);
+for (const forbidden of [
+  "fetch(",
+  "compareAndSet(",
+  "readQuote(",
+  "createClient(",
+  "supabase.",
+  "submitOrder(",
+  "Date.now",
+  "Math.random"
+]) {
+  assert(
+    !paperAccounting.includes(forbidden),
+    `Paper accounting must remain pure: ${forbidden}`
+  );
+}
+assert(
+  paperPortfolioReadModel.includes("grossRealizedPnl") &&
+    paperPortfolioReadModel.includes("netRealizedPnl") &&
+    paperPortfolioReadModel.includes("simulatedChargesToDate"),
+  "Paper portfolio must expose explicit gross, charge and net P&L semantics."
 );
 assert(
   paperExecutionFriction.includes("createPaperExecutionFrictionPolicy") &&
