@@ -24,6 +24,7 @@ const opportunity = read("src/domain/opportunity.ts");
 const paperFollow = read("src/domain/paper-follow.ts");
 const paperTrading = read("src/domain/paper-trading.ts");
 const paperSetupSnapshot = read("src/domain/paper-setup-snapshot.ts");
+const paperTradeContext = read("src/domain/paper-trade-context.ts");
 const paperTradingRepository = read("src/modules/paper-trading/repository.ts");
 const paperTradingAggregate = read("src/modules/paper-trading/aggregate.ts");
 const paperTradingInMemoryRepository = read("src/modules/paper-trading/in-memory-repository.ts");
@@ -137,6 +138,11 @@ assert(paperFollow.includes("cancelPaperFollowRequest"), "Paper follow must expo
 assert(paperFollow.includes("expirePaperFollowRequest"), "Paper follow must expose an explicit at/after-cutoff expiry transition.");
 assert(paperFollow.includes("cancelledAt must occur inside the paper follow request window"), "Paper cancellation must fail closed at or after the expiry cutoff.");
 assert(paperFollow.includes("expiredAt cannot be earlier than the paper follow request expiresAt"), "Paper expiry must fail closed before the expiry cutoff.");
+assert(paperTradeContext.includes("createPaperTradeContext") && paperTradeContext.includes("appendPaperJournalEntry"), "Paper trade context must derive from the canonical setup snapshot and support append-only journal entries.");
+assert(paperTradeContext.includes("samePaperSetupSnapshot"), "Paper trade context must validate against the canonical paper setup snapshot rather than define a competing snapshot model.");
+for (const forbidden of ["Date.now","Math.random","fetch(","compareAndSet(","createClient(","supabase.","submitOrder("]) {
+  assert(!paperTradeContext.includes(forbidden), `Paper trade context must remain pure: ${forbidden}`);
+}
 assert(paperTrading.includes("createPaperTradePlan"), "Paper trading must centralize plan/risk calculations in the domain.");
 assert(paperTrading.includes("openPaperPosition"), "Paper positions must open only through the domain.");
 assert(paperTrading.includes("markPaperPosition"), "Paper position P&L must use a centralized mark function.");
