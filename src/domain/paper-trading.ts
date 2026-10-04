@@ -79,11 +79,34 @@ export interface PaperPositionMark {
   readonly positionId: string;
   readonly markedAt: string;
   readonly markPrice: number;
+  /** Gross unrealized P&L. Entry slippage is already reflected in entryPrice. */
   readonly unrealizedPnl: number;
   readonly unrealizedReturnPct: number;
+  /**
+   * Known simulated charges already incurred on the entry fill.
+   * Future exit charges are intentionally not guessed for an open position.
+   */
+  readonly entrySimulatedCharges: number;
+  readonly unrealizedPnlAfterKnownCharges: number;
+  readonly unrealizedReturnPctAfterKnownCharges: number;
   readonly exitTrigger: PaperExitTrigger;
   readonly methodologyVersion: string;
   readonly marketDataSourceReference: string;
+}
+
+export interface PaperClosedCostAdjustedPnl {
+  /** Gross P&L from slippage-adjusted simulated entry/exit prices. */
+  readonly grossRealizedPnl: number;
+  readonly grossRealizedReturnPct: number;
+  readonly entrySimulatedCharges: number;
+  readonly exitSimulatedCharges: number;
+  readonly totalSimulatedCharges: number;
+  /**
+   * Gross P&L less explicit simulated charges only.
+   * Slippage is not subtracted again because fill prices already include it.
+   */
+  readonly realizedPnlAfterSimulatedCharges: number;
+  readonly realizedReturnPctAfterSimulatedCharges: number;
 }
 
 export interface OpenPaperPositionInput {
@@ -164,6 +187,19 @@ function returnPctFor(
   quantity: number
 ): number {
   return (pnl / (entryPrice * quantity)) * 100;
+}
+
+/**
+ * Returns explicit simulated charges recorded on a validated paper fill.
+ *
+ * Deliberately excludes slippageCost because simulatedFillPrice already includes
+ * slippage. Subtracting slippageCost here would double-count execution friction.
+ */
+export function paperFillSimulatedCharges(
+  evidenceInput: PaperFillEvidence
+): number {
+  const evidence = createPaperFillEvidence(evidenceInput);
+  return evidence.executionFriction?.totalSimulatedCharges ?? 0;
 }
 
 function requireOpenPosition(position: PaperPosition): void {
@@ -686,6 +722,11 @@ export function markPaperPosition(
     evidence.markPrice,
     position.quantity
   );
+  const entrySimulatedCharges = paperFillSimulatedCharges(
+    position.entryEvidence
+  );
+  const unrealizedPnlAfterKnownCharges =
+    unrealizedPnl - entrySimulatedCharges;
 
   const exitTrigger: PaperExitTrigger =
     position.direction === "long"
@@ -710,9 +751,61 @@ export function markPaperPosition(
       position.entryPrice,
       position.quantity
     ),
+    entrySimulatedCharges,
+    unrealizedPnlAfterKnownCharges,
+    unrealizedReturnPctAfterKnownCharges: returnPctFor(
+      unrealizedPnlAfterKnownCharges,
+      position.entryPrice,
+      position.quantity
+    ),
     exitTrigger,
     methodologyVersion: evidence.methodologyVersion,
     marketDataSourceReference: evidence.marketDataSourceReference
+  };
+}
+
+export function calculateClosedPaperPositionCostAdjustedPnl(
+  positionInput: PaperPosition
+): PaperClosedCostAdjustedPnl {
+  const position = validatePaperPositionSnapshot(positionInput);
+  if (position.status !== "closed") {
+    throw new TypeError(
+      "Cost-adjusted realized P&L requires a closed paper position."
+    );
+  }
+
+  const grossRealizedPnl = position.realizedPnl!;
+  const grossRealizedReturnPct = position.realizedReturnPct!;
+  const entrySimulatedCharges = paperFillSimulatedCharges(
+    position.entryEvidence
+  );
+  const exitSimulatedCharges = paperFillSimulatedCharges(
+    position.exitEvidence!
+  );
+  const totalSimulatedCharges =
+    entrySimulatedCharges + exitSimulatedCharges;
+
+  if (!Number.isFinite(totalSimulatedCharges)) {
+    throw new TypeError(
+      "Paper simulated charges must remain finite."
+    );
+  }
+
+  const realizedPnlAfterSimulatedCharges =
+    grossRealizedPnl - totalSimulatedCharges;
+
+  return {
+    grossRealizedPnl,
+    grossRealizedReturnPct,
+    entrySimulatedCharges,
+    exitSimulatedCharges,
+    totalSimulatedCharges,
+    realizedPnlAfterSimulatedCharges,
+    realizedReturnPctAfterSimulatedCharges: returnPctFor(
+      realizedPnlAfterSimulatedCharges,
+      position.entryPrice,
+      position.quantity
+    )
   };
 }
 
