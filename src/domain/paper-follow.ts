@@ -169,8 +169,11 @@ function validatePaperExecutionFrictionEvidence(
     );
   }
   if (
-    effectiveSlippageBps >
-    configuredSlippageBps + Number.EPSILON * 64
+    effectiveSlippageBps > configuredSlippageBps &&
+    !evidenceNumbersClose(
+      effectiveSlippageBps,
+      configuredSlippageBps
+    )
   ) {
     throw new TypeError(
       "executionFriction.effectiveSlippageBps cannot exceed configuredSlippageBps."
