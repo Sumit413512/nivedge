@@ -59,6 +59,7 @@ jobs:
       - run: npm run check:paper-follow
       - run: npm run test:paper-follow
       - run: npm run test:paper-setup-snapshot
+      - run: npm run test:paper-trade-context
       - run: npm run test:paper-trading
       - run: npm run test:paper-trading-repository
       - run: npm run test:paper-trading-commands
