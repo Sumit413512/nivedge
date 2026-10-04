@@ -15,10 +15,16 @@ import {
   iso8601TimestampMs,
   requireNonEmptyText
 } from "../../domain/validation";
+import {
+  createPaperExecutionFrictionEvidence,
+  createPaperExecutionFrictionPolicy,
+  type PaperExecutionFrictionPolicy
+} from "./execution-friction";
 
 export interface PaperFillDecisionPolicy {
   readonly methodologyVersion: string;
   readonly freshnessPolicy: MarketDataFreshnessPolicy;
+  readonly executionFrictionPolicy?: PaperExecutionFrictionPolicy;
 }
 
 export type PaperFillPriceSource = "ask" | "bid";
@@ -67,7 +73,15 @@ export function createPaperFillDecisionPolicy(
     ),
     freshnessPolicy: createMarketDataFreshnessPolicy(
       input.freshnessPolicy
-    )
+    ),
+    ...(input.executionFrictionPolicy === undefined
+      ? {}
+      : {
+          executionFrictionPolicy:
+            createPaperExecutionFrictionPolicy(
+              input.executionFrictionPolicy
+            )
+        })
   };
 }
 
@@ -218,6 +232,27 @@ export function evaluatePaperEntryFill(
     }
   }
 
+  const executionFriction =
+    policy.executionFrictionPolicy === undefined
+      ? undefined
+      : createPaperExecutionFrictionEvidence(
+          {
+            phase: "entry",
+            side: request.orderDraft.side,
+            quantity: request.orderDraft.quantity,
+            observedPrice: sidePrice,
+            ...(request.orderDraft.orderType === "limit"
+              ? {
+                  priceLimit:
+                    request.orderDraft.limitPrice
+                }
+              : {})
+          },
+          policy.executionFrictionPolicy
+        );
+  const simulatedFillPrice =
+    executionFriction?.simulatedPrice ?? sidePrice;
+
   const simulatedFillTimestamp = laterTimestamp(
     permit.quote.receivedAt,
     permit.evaluatedAt
@@ -230,7 +265,7 @@ export function evaluatePaperEntryFill(
     marketDataSourceReference: permit.quote.sourceReference,
     referenceTimestamp: permit.quote.observedAt,
     simulatedFillTimestamp,
-    simulatedFillPrice: sidePrice,
+    simulatedFillPrice,
     quantity: request.orderDraft.quantity,
     assumptions: [
       "Paper-only simulated fill; no broker order was submitted.",
@@ -239,8 +274,17 @@ export function evaluatePaperEntryFill(
       `Market-data freshness policy: ${permit.policyReference}.`,
       request.orderDraft.orderType === "limit"
         ? "Limit fill requires the observed top-of-book price to satisfy the order limit."
-        : "Market paper fill uses the observed top-of-book price."
-    ]
+        : "Market paper fill uses the observed top-of-book price.",
+      ...(executionFriction === undefined
+        ? []
+        : [
+            `Paper execution friction policy: ${executionFriction.policyReference}.`,
+            "Simulated fill price includes adverse slippage; structured simulated charges are recorded separately and do not claim a broker/statutory fee schedule."
+          ])
+    ],
+    ...(executionFriction === undefined
+      ? {}
+      : { executionFriction })
   });
 
   return {
