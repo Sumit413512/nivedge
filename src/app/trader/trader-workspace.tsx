@@ -402,11 +402,19 @@ export function TraderWorkspace({
     }
 
     const preparedAt = new Date().toISOString();
-    const setupSnapshot =
-      createPaperSetupSnapshotFromTraderOpportunity(
-        selected,
-        preparedAt
+    let setupSnapshot: PaperSetupSnapshot;
+    try {
+      setupSnapshot =
+        createPaperSetupSnapshotFromTraderOpportunity(
+          selected,
+          preparedAt
+        );
+    } catch {
+      setPaperStatus(
+        "This trade setup is no longer valid for a new paper plan. Refresh the setup and try again."
       );
+      return;
+    }
 
     const nextDraft: SessionPaperDraft = {
       opportunityVersionId: selected.versionId,
