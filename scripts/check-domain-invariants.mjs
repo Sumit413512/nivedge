@@ -23,6 +23,7 @@ const broker = read("src/domain/broker.ts");
 const opportunity = read("src/domain/opportunity.ts");
 const paperFollow = read("src/domain/paper-follow.ts");
 const paperTrading = read("src/domain/paper-trading.ts");
+const paperTradeContext = read("src/domain/paper-trade-context.ts");
 const paperTradingRepository = read("src/modules/paper-trading/repository.ts");
 const paperTradingAggregate = read("src/modules/paper-trading/aggregate.ts");
 const paperTradingInMemoryRepository = read("src/modules/paper-trading/in-memory-repository.ts");
@@ -136,6 +137,40 @@ assert(paperFollow.includes("cancelPaperFollowRequest"), "Paper follow must expo
 assert(paperFollow.includes("expirePaperFollowRequest"), "Paper follow must expose an explicit at/after-cutoff expiry transition.");
 assert(paperFollow.includes("cancelledAt must occur inside the paper follow request window"), "Paper cancellation must fail closed at or after the expiry cutoff.");
 assert(paperFollow.includes("expiredAt cannot be earlier than the paper follow request expiresAt"), "Paper expiry must fail closed before the expiry cutoff.");
+assert(
+  paperTradeContext.includes("createPaperSetupSnapshot") &&
+    paperTradeContext.includes("validatePaperTradeContextForRequest") &&
+    paperTradeContext.includes("appendPaperJournalEntry"),
+  "Paper trade context must bind an immutable setup snapshot plus append-only journal to the paper request."
+);
+for (const required of [
+  "opportunityVersionId",
+  "opportunityVersionNumber",
+  "expertProfileId",
+  "paperFollowRequestId",
+  "sourceExecutionMode"
+]) {
+  assert(
+    paperTradeContext.includes(required),
+    `Paper setup snapshot is missing required provenance field: ${required}`
+  );
+}
+for (const forbidden of [
+  "Date.now",
+  "Math.random",
+  "fetch(",
+  "compareAndSet(",
+  "createClient(",
+  "supabase.",
+  "submitOrder(",
+  "setTimeout(",
+  "setInterval("
+]) {
+  assert(
+    !paperTradeContext.includes(forbidden),
+    `Paper setup/journal context must remain pure: ${forbidden}`
+  );
+}
 assert(paperTrading.includes("createPaperTradePlan"), "Paper trading must centralize plan/risk calculations in the domain.");
 assert(paperTrading.includes("openPaperPosition"), "Paper positions must open only through the domain.");
 assert(paperTrading.includes("markPaperPosition"), "Paper position P&L must use a centralized mark function.");
