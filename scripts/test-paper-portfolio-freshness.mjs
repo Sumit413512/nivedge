@@ -386,13 +386,22 @@ try {
     "Portfolio market-data status counts are incorrect."
   );
   assert(
-    mixed.summary.realizedPnl === 400,
-    "Closed paper trade must contribute validated realized P&L."
+    mixed.summary.realizedPnl === 400 &&
+      mixed.summary.grossRealizedPnl === 400 &&
+      mixed.summary.realizedSimulatedCharges === 0 &&
+      mixed.summary.netRealizedPnl === 400,
+    "Legacy closed paper trade must preserve gross P&L and have zero simulated charges."
   );
   assert(
     mixed.summary.unrealizedPnl === null &&
-      mixed.summary.totalPnl === null,
-    "Any stale/unavailable open position must make portfolio current P&L unavailable."
+      mixed.summary.grossUnrealizedPnl === null &&
+      mixed.summary.netUnrealizedPnlToDate === null &&
+      mixed.summary.totalPnl === null &&
+      mixed.summary.grossTotalPnl === null &&
+      mixed.summary.netTotalPnlToDate === null &&
+      mixed.summary.openEntrySimulatedCharges === 0 &&
+      mixed.summary.simulatedChargesToDate === 0,
+    "Any stale/unavailable open position must make gross/net current P&L unavailable while known legacy charges remain zero."
   );
 
   const freshRow = mixed.openTrades.find(
@@ -402,8 +411,11 @@ try {
     freshRow?.mark.status === "fresh" &&
       freshRow.mark.markPrice === 104 &&
       freshRow.mark.unrealizedPnl === 150 &&
+      freshRow.mark.grossUnrealizedPnl === 150 &&
+      freshRow.mark.entrySimulatedCharges === 0 &&
+      freshRow.mark.netPnlToDate === 150 &&
       freshRow.mark.exitTrigger === "none",
-    "Fresh open position must expose read-only domain-derived P&L."
+    "Legacy fresh open position must expose gross P&L with zero-charge net equivalence."
   );
 
   const staleRow = mixed.openTrades.find(
@@ -458,8 +470,13 @@ try {
   assert(
     allFresh.summary.freshOpenTrades === 3 &&
       allFresh.summary.unrealizedPnl === 50 &&
-      allFresh.summary.totalPnl === 450,
-    "Portfolio totals must aggregate only when every open position has a fresh mark."
+      allFresh.summary.grossUnrealizedPnl === 50 &&
+      allFresh.summary.netUnrealizedPnlToDate === 50 &&
+      allFresh.summary.totalPnl === 450 &&
+      allFresh.summary.grossTotalPnl === 450 &&
+      allFresh.summary.netTotalPnlToDate === 450 &&
+      allFresh.summary.simulatedChargesToDate === 0,
+    "Legacy portfolio totals must aggregate gross/net equally when every open position has a fresh mark and no friction charges exist."
   );
 
   let closedOnlyReads = 0;
@@ -489,8 +506,13 @@ try {
     closedOnlyReads === 0 &&
       closedOnly.summary.openTrades === 0 &&
       closedOnly.summary.unrealizedPnl === 0 &&
-      closedOnly.summary.totalPnl === 400,
-    "Closed-only portfolio must not read market data."
+      closedOnly.summary.grossUnrealizedPnl === 0 &&
+      closedOnly.summary.netUnrealizedPnlToDate === 0 &&
+      closedOnly.summary.totalPnl === 400 &&
+      closedOnly.summary.grossTotalPnl === 400 &&
+      closedOnly.summary.netTotalPnlToDate === 400 &&
+      closedOnly.summary.simulatedChargesToDate === 0,
+    "Legacy closed-only portfolio must not read market data and must preserve gross/net equivalence."
   );
 
   const futureOnly = await readPaperPortfolioFromMarketProvider(
@@ -519,8 +541,11 @@ try {
   );
   assert(
     futureOnly.summary.futureOpenTrades === 1 &&
-      futureOnly.summary.unrealizedPnl === null,
-    "Future-dated quote must not generate current paper P&L."
+      futureOnly.summary.unrealizedPnl === null &&
+      futureOnly.summary.grossUnrealizedPnl === null &&
+      futureOnly.summary.netUnrealizedPnlToDate === null &&
+      futureOnly.summary.netTotalPnlToDate === null,
+    "Future-dated quote must not generate gross or net current paper P&L."
   );
 
   const providerFailure = new Error("provider transport failed");
