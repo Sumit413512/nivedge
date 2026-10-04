@@ -67,12 +67,12 @@ try {
   const {
     createPaperSetupSnapshot
   } = require(
-    join(tempDir, "domain", "paper-setup-snapshot.js")
+    join(tempDir, "paper-setup-snapshot.js")
   );
   const {
     createPaperFollowRequest
   } = require(
-    join(tempDir, "domain", "paper-follow.js")
+    join(tempDir, "paper-follow.js")
   );
   const {
     createPaperTradeContext,
@@ -80,7 +80,7 @@ try {
     validatePaperTradeContext,
     validatePaperTradeContextForRequest
   } = require(
-    join(tempDir, "domain", "paper-trade-context.js")
+    join(tempDir, "paper-trade-context.js")
   );
 
   const instrument = {
