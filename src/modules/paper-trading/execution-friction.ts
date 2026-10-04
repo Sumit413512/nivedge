@@ -2,6 +2,9 @@ import {
   orderSides,
   type OrderSide
 } from "../../domain/execution";
+import type {
+  PaperExecutionFrictionEvidence
+} from "../../domain/paper-follow";
 import { requireNonEmptyText } from "../../domain/validation";
 
 export const paperExecutionPhases = ["entry", "exit"] as const;
@@ -44,6 +47,11 @@ export interface PaperExecutionFrictionInput {
   readonly side: OrderSide;
   readonly quantity: number;
   readonly observedPrice: number;
+  /**
+   * Optional user-provided order limit. Adverse simulated slippage is capped
+   * so a paper fill never violates the limit.
+   */
+  readonly priceLimit?: number;
 }
 
 export interface PaperExecutionFrictionResult {
@@ -53,6 +61,8 @@ export interface PaperExecutionFrictionResult {
   readonly quantity: number;
   readonly observedPrice: number;
   readonly slippageBps: number;
+  readonly effectiveSlippageBps: number;
+  readonly priceLimit?: number;
   readonly simulatedPrice: number;
   readonly turnover: number;
   readonly slippageCost: number;
@@ -209,13 +219,44 @@ export function calculatePaperExecutionFriction(
       ? policy.entrySlippageBps
       : policy.exitSlippageBps;
   const slippageFraction = slippageBps / 10_000;
+  const priceLimit =
+    input.priceLimit === undefined
+      ? undefined
+      : requirePositiveFinite(
+          input.priceLimit,
+          "priceLimit"
+        );
 
-  const simulatedPrice = requirePositiveFinite(
+  if (
+    priceLimit !== undefined &&
+    ((side === "buy" && observedPrice > priceLimit) ||
+      (side === "sell" && observedPrice < priceLimit))
+  ) {
+    throw new TypeError(
+      "observedPrice does not satisfy the supplied priceLimit."
+    );
+  }
+
+  const adversePrice =
     side === "buy"
       ? observedPrice * (1 + slippageFraction)
-      : observedPrice * (1 - slippageFraction),
+      : observedPrice * (1 - slippageFraction);
+
+  const boundedPrice =
+    priceLimit === undefined
+      ? adversePrice
+      : side === "buy"
+        ? Math.min(adversePrice, priceLimit)
+        : Math.max(adversePrice, priceLimit);
+
+  const simulatedPrice = requirePositiveFinite(
+    boundedPrice,
     "simulatedPrice"
   );
+  const effectiveSlippageBps =
+    (Math.abs(simulatedPrice - observedPrice) /
+      observedPrice) *
+    10_000;
   const turnover = requireFiniteResult(
     simulatedPrice * quantity,
     "turnover"
@@ -245,6 +286,8 @@ export function calculatePaperExecutionFriction(
     quantity,
     observedPrice,
     slippageBps,
+    effectiveSlippageBps,
+    ...(priceLimit === undefined ? {} : { priceLimit }),
     simulatedPrice,
     turnover,
     slippageCost,
@@ -253,5 +296,37 @@ export function calculatePaperExecutionFriction(
     totalCharges,
     totalFriction,
     assumptions: policy.assumptions
+  });
+}
+
+
+export function createPaperExecutionFrictionEvidence(
+  input: PaperExecutionFrictionInput,
+  policyInput: PaperExecutionFrictionPolicy
+): PaperExecutionFrictionEvidence {
+  const result = calculatePaperExecutionFriction(
+    input,
+    policyInput
+  );
+
+  return Object.freeze({
+    policyReference: result.policyReference,
+    phase: result.phase,
+    side: result.side,
+    observedPrice: result.observedPrice,
+    configuredSlippageBps: result.slippageBps,
+    effectiveSlippageBps:
+      result.effectiveSlippageBps,
+    ...(result.priceLimit === undefined
+      ? {}
+      : { priceLimit: result.priceLimit }),
+    simulatedPrice: result.simulatedPrice,
+    turnover: result.turnover,
+    slippageCost: result.slippageCost,
+    fixedSimulatedCharge: result.fixedCharge,
+    turnoverSimulatedCharge: result.turnoverCharge,
+    totalSimulatedCharges: result.totalCharges,
+    totalExecutionFriction: result.totalFriction,
+    assumptions: result.assumptions
   });
 }
