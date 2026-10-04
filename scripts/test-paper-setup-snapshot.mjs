@@ -270,7 +270,7 @@ try {
           position: null
         }
       ),
-    /identity\\/order fields are immutable/
+    new RegExp("identity/order fields are immutable")
   );
 
   const frictionPolicy = {
