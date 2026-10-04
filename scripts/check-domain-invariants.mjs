@@ -33,6 +33,7 @@ const paperEntryMarketEvaluation = read("src/modules/paper-trading/entry-market-
 const paperOpenProposal = read("src/modules/paper-trading/open-proposal.ts");
 const paperExitFillDecision = read("src/modules/paper-trading/exit-fill-decision.ts");
 const paperExitMarketEvaluation = read("src/modules/paper-trading/exit-market-evaluation.ts");
+const paperCloseProposal = read("src/modules/paper-trading/close-proposal.ts");
 const paperPortfolioReadModel = read("src/modules/paper-trading/portfolio-read-model.ts");
 const marketData = read("src/domain/market-data.ts");
 const marketDataProvider = read("src/modules/market-data/provider.ts");
@@ -201,6 +202,25 @@ for (const forbidden of [
   assert(
     !paperFillDecision.includes(forbidden),
     `Paper fill decision must not activate hidden runtime behavior: ${forbidden}`
+  );
+}
+assert(
+  paperCloseProposal.includes("buildPaperCloseProposal") &&
+    paperCloseProposal.includes("planClosePaperTradingMutation"),
+  "Paper close proposal must use the existing validated close command planner."
+);
+for (const forbidden of [
+  "compareAndSet(",
+  "findByRequestId(",
+  "readQuote(",
+  "fetch(",
+  "createClient(",
+  "supabase.",
+  "submitOrder("
+]) {
+  assert(
+    !paperCloseProposal.includes(forbidden),
+    `Paper close proposal must remain side-effect free: ${forbidden}`
   );
 }
 assert(
