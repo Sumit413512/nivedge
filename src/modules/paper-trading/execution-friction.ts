@@ -324,6 +324,10 @@ export function createPaperExecutionFrictionEvidence(
     turnover: result.turnover,
     slippageCost: result.slippageCost,
     fixedSimulatedCharge: result.fixedCharge,
+    turnoverChargeBps:
+      createPaperExecutionFrictionPolicy(
+        policyInput
+      ).turnoverChargeBps,
     turnoverSimulatedCharge: result.turnoverCharge,
     totalSimulatedCharges: result.totalCharges,
     totalExecutionFriction: result.totalFriction,
