@@ -9,3 +9,4 @@ export * from "./portfolio-read-model";
 export * from "./exit-fill-decision";
 export * from "./exit-market-evaluation";
 export * from "./close-proposal";
+export * from "./execution-friction";

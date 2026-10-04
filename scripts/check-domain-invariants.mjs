@@ -34,6 +34,7 @@ const paperOpenProposal = read("src/modules/paper-trading/open-proposal.ts");
 const paperExitFillDecision = read("src/modules/paper-trading/exit-fill-decision.ts");
 const paperExitMarketEvaluation = read("src/modules/paper-trading/exit-market-evaluation.ts");
 const paperCloseProposal = read("src/modules/paper-trading/close-proposal.ts");
+const paperExecutionFriction = read("src/modules/paper-trading/execution-friction.ts");
 const paperPortfolioReadModel = read("src/modules/paper-trading/portfolio-read-model.ts");
 const marketData = read("src/domain/market-data.ts");
 const marketDataProvider = read("src/modules/market-data/provider.ts");
@@ -202,6 +203,27 @@ for (const forbidden of [
   assert(
     !paperFillDecision.includes(forbidden),
     `Paper fill decision must not activate hidden runtime behavior: ${forbidden}`
+  );
+}
+assert(
+  paperExecutionFriction.includes("createPaperExecutionFrictionPolicy") &&
+    paperExecutionFriction.includes("calculatePaperExecutionFriction"),
+  "Paper execution friction must expose validated policy plus deterministic calculation."
+);
+for (const forbidden of [
+  "fetch(",
+  "compareAndSet(",
+  "findByRequestId(",
+  "readQuote(",
+  "createClient(",
+  "supabase.",
+  "submitOrder(",
+  "Date.now",
+  "Math.random"
+]) {
+  assert(
+    !paperExecutionFriction.includes(forbidden),
+    `Paper execution friction must remain pure: ${forbidden}`
   );
 }
 assert(
