@@ -343,6 +343,81 @@ function normalizeJournalNote(noteInput: string): string {
   return note;
 }
 
+function normalizePaperJournalEntry(
+  setup: PaperSetupSnapshot,
+  entryInput: PaperJournalEntry
+): PaperJournalEntry {
+  const id = requireNonEmptyText(
+    entryInput.id,
+    "journal id"
+  );
+  const paperFollowRequestId =
+    requireNonEmptyText(
+      entryInput.paperFollowRequestId,
+      "journal paperFollowRequestId"
+    );
+  const opportunityVersionId =
+    requireNonEmptyText(
+      entryInput.opportunityVersionId,
+      "journal opportunityVersionId"
+    );
+
+  if (
+    paperFollowRequestId !==
+    setup.paperFollowRequestId
+  ) {
+    throw new TypeError(
+      "Paper journal entry must match the setup paperFollowRequestId."
+    );
+  }
+  if (
+    opportunityVersionId !==
+    setup.opportunityVersionId
+  ) {
+    throw new TypeError(
+      "Paper journal entry must match the setup opportunityVersionId."
+    );
+  }
+
+  const createdAt = requireIso8601Timestamp(
+    entryInput.createdAt,
+    "journal createdAt"
+  );
+  if (
+    iso8601TimestampMs(
+      createdAt,
+      "journal createdAt"
+    ) <
+    iso8601TimestampMs(
+      setup.capturedAt,
+      "setup.capturedAt"
+    )
+  ) {
+    throw new TypeError(
+      "Paper journal entry cannot predate the setup snapshot."
+    );
+  }
+
+  return Object.freeze({
+    id,
+    paperFollowRequestId,
+    opportunityVersionId,
+    kind: requireJournalKind(entryInput.kind),
+    note: normalizeJournalNote(entryInput.note),
+    createdAt
+  });
+}
+
+export function validatePaperJournalEntryForSetup(
+  entryInput: PaperJournalEntry,
+  setupInput: PaperSetupSnapshot
+): PaperJournalEntry {
+  return normalizePaperJournalEntry(
+    Object.freeze({ ...setupInput }),
+    entryInput
+  );
+}
+
 export function createPaperJournalEntry(
   setupInput: PaperSetupSnapshot,
   input: CreatePaperJournalEntryInput
@@ -370,19 +445,19 @@ export function createPaperJournalEntry(
     );
   }
 
-  return Object.freeze({
-    id: requireNonEmptyText(
-      input.id,
-      "journal id"
-    ),
-    paperFollowRequestId:
-      setup.paperFollowRequestId,
-    opportunityVersionId:
-      setup.opportunityVersionId,
-    kind: requireJournalKind(input.kind),
-    note: normalizeJournalNote(input.note),
-    createdAt
-  });
+  return normalizePaperJournalEntry(
+    setup,
+    {
+      id: input.id,
+      paperFollowRequestId:
+        setup.paperFollowRequestId,
+      opportunityVersionId:
+        setup.opportunityVersionId,
+      kind: input.kind,
+      note: input.note,
+      createdAt
+    }
+  );
 }
 
 export function createPaperTradeContext(
@@ -398,12 +473,24 @@ export function appendPaperJournalEntry(
   contextInput: PaperTradeContext,
   input: CreatePaperJournalEntryInput
 ): PaperTradeContext {
-  const setup = contextInput.setup;
-  const current = [...contextInput.journal];
+  const setup = Object.freeze({
+    ...contextInput.setup
+  });
+  const current = contextInput.journal.map(
+    (item) =>
+      normalizePaperJournalEntry(
+        setup,
+        item
+      )
+  );
+  const entry = createPaperJournalEntry(
+    setup,
+    input
+  );
 
   if (
     current.some(
-      (entry) => entry.id === input.id.trim()
+      (item) => item.id === entry.id
     )
   ) {
     throw new TypeError(
@@ -411,10 +498,6 @@ export function appendPaperJournalEntry(
     );
   }
 
-  const entry = createPaperJournalEntry(
-    setup,
-    input
-  );
   const previous = current.at(-1);
 
   if (
@@ -434,12 +517,60 @@ export function appendPaperJournalEntry(
   }
 
   return Object.freeze({
-    setup: Object.freeze({ ...setup }),
+    setup,
     journal: Object.freeze([
-      ...current.map((item) =>
-        Object.freeze({ ...item })
-      ),
+      ...current,
       entry
     ])
+  });
+}
+
+export function validatePaperTradeContextForRequest(
+  contextInput: PaperTradeContext,
+  requestInput: PaperFollowRequest
+): PaperTradeContext {
+  const setup =
+    validatePaperSetupSnapshotForRequest(
+      contextInput.setup,
+      requestInput
+    );
+  const seenIds = new Set<string>();
+  const journal: PaperJournalEntry[] = [];
+  let previousCreatedAtMs: number | null = null;
+
+  for (const entryInput of contextInput.journal) {
+    const entry =
+      normalizePaperJournalEntry(
+        setup,
+        entryInput
+      );
+
+    if (seenIds.has(entry.id)) {
+      throw new TypeError(
+        "Paper journal entry ids must be unique within the paper trade context."
+      );
+    }
+    seenIds.add(entry.id);
+
+    const createdAtMs = iso8601TimestampMs(
+      entry.createdAt,
+      "journal createdAt"
+    );
+    if (
+      previousCreatedAtMs !== null &&
+      createdAtMs < previousCreatedAtMs
+    ) {
+      throw new TypeError(
+        "Paper journal entries must be in chronological order."
+      );
+    }
+
+    previousCreatedAtMs = createdAtMs;
+    journal.push(entry);
+  }
+
+  return Object.freeze({
+    setup,
+    journal: Object.freeze(journal)
   });
 }
