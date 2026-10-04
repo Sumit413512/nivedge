@@ -58,6 +58,7 @@ export interface PaperExecutionFrictionEvidence {
   readonly turnover: number;
   readonly slippageCost: number;
   readonly fixedSimulatedCharge: number;
+  readonly turnoverChargeBps: number;
   readonly turnoverSimulatedCharge: number;
   readonly totalSimulatedCharges: number;
   readonly totalExecutionFriction: number;
@@ -238,9 +239,20 @@ function validatePaperExecutionFrictionEvidence(
       input.fixedSimulatedCharge,
       "executionFriction.fixedSimulatedCharge"
     );
-  const turnoverSimulatedCharge =
+  const turnoverChargeBps =
     requireEvidenceNonNegativeFinite(
+      input.turnoverChargeBps,
+      "executionFriction.turnoverChargeBps"
+    );
+  if (turnoverChargeBps >= 10_000) {
+    throw new TypeError(
+      "executionFriction.turnoverChargeBps must be less than 10000."
+    );
+  }
+  const turnoverSimulatedCharge =
+    requireEvidenceComputedNumber(
       input.turnoverSimulatedCharge,
+      turnover * (turnoverChargeBps / 10_000),
       "executionFriction.turnoverSimulatedCharge"
     );
   const totalSimulatedCharges =
@@ -281,6 +293,7 @@ function validatePaperExecutionFrictionEvidence(
     turnover,
     slippageCost,
     fixedSimulatedCharge,
+    turnoverChargeBps,
     turnoverSimulatedCharge,
     totalSimulatedCharges,
     totalExecutionFriction,
