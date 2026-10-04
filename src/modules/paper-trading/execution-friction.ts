@@ -67,6 +67,7 @@ export interface PaperExecutionFrictionResult {
   readonly turnover: number;
   readonly slippageCost: number;
   readonly fixedCharge: number;
+  readonly turnoverChargeBps: number;
   readonly turnoverCharge: number;
   readonly totalCharges: number;
   readonly totalFriction: number;
@@ -292,6 +293,7 @@ export function calculatePaperExecutionFriction(
     turnover,
     slippageCost,
     fixedCharge,
+    turnoverChargeBps: policy.turnoverChargeBps,
     turnoverCharge,
     totalCharges,
     totalFriction,
@@ -324,10 +326,7 @@ export function createPaperExecutionFrictionEvidence(
     turnover: result.turnover,
     slippageCost: result.slippageCost,
     fixedSimulatedCharge: result.fixedCharge,
-    turnoverChargeBps:
-      createPaperExecutionFrictionPolicy(
-        policyInput
-      ).turnoverChargeBps,
+    turnoverChargeBps: result.turnoverChargeBps,
     turnoverSimulatedCharge: result.turnoverCharge,
     totalSimulatedCharges: result.totalCharges,
     totalExecutionFriction: result.totalFriction,
