@@ -136,7 +136,7 @@ function requireQuoteAfterOpen(
   }
 }
 
-function requireExitReason(
+export function validatePaperExitReason(
   value: PaperExitReason
 ): PaperExitReason {
   if (!(paperExitReasons as readonly string[]).includes(value)) {
@@ -185,7 +185,7 @@ export function evaluatePaperExitFill(
   const policy = createPaperExitFillDecisionPolicy(
     policyInput
   );
-  const normalizedExitReason = requireExitReason(
+  const normalizedExitReason = validatePaperExitReason(
     exitReason
   );
   const permit = validateFreshMarketQuotePermit(
