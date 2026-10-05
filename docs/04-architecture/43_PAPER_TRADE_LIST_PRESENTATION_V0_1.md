@@ -140,6 +140,8 @@ A production Paper Trades route should be mounted only after:
 3. route authorization is verified;
 4. live data/portfolio error states are connected without fake fallback records.
 
+Because the component is intentionally unmounted, browser QA for this slice is a regression check on the existing live routes. Visual behavior of the list itself is protected through its presentation/component regression test and responsive CSS source checks until the route mounting gate is cleared.
+
 ## Verification
 
 The dedicated regression test verifies:
