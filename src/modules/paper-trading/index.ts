@@ -17,4 +17,6 @@ export * from "./journal-commands";
 export * from "./journal-service";
 export * from "./in-memory-journal-repository";
 export * from "./trade-detail-read-model";
+export * from "./presentation-format";
 export * from "./trade-detail-presentation";
+export * from "./portfolio-presentation";
