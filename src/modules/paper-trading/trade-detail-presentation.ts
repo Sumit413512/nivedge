@@ -2,13 +2,16 @@ import type {
   PaperTradeDetailReadModel,
   PaperTradeDetailPosition
 } from "./trade-detail-read-model";
+import {
+  formatPaperIst,
+  formatPaperMoney,
+  formatPaperNumber,
+  formatPaperPercent,
+  paperPnlTone,
+  type PaperPresentationTone
+} from "./presentation-formatters";
 
-export type PaperTradeStatusTone =
-  | "neutral"
-  | "pending"
-  | "active"
-  | "positive"
-  | "negative";
+export type PaperTradeStatusTone = PaperPresentationTone;
 
 export interface PaperTradeDetailStat {
   readonly label: string;
@@ -42,45 +45,6 @@ export interface PaperTradeDetailPresentation {
   readonly marketDataNote: string | null;
   readonly journalLabel: string;
   readonly journal: readonly PaperTradeDetailJournalItem[];
-}
-
-const currencyFormatter = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2
-});
-
-const numberFormatter = new Intl.NumberFormat("en-IN", {
-  maximumFractionDigits: 2
-});
-
-const dateTimeFormatter = new Intl.DateTimeFormat("en-IN", {
-  timeZone: "Asia/Kolkata",
-  dateStyle: "medium",
-  timeStyle: "short"
-});
-
-function formatMoney(value: number): string {
-  return currencyFormatter.format(value);
-}
-
-function formatNumber(value: number): string {
-  return numberFormatter.format(value);
-}
-
-function formatPercent(value: number): string {
-  return `${numberFormatter.format(value)}%`;
-}
-
-function formatIst(timestamp: string): string {
-  return `${dateTimeFormatter.format(new Date(timestamp))} IST`;
-}
-
-function pnlTone(value: number): PaperTradeStatusTone {
-  if (value > 0) return "positive";
-  if (value < 0) return "negative";
-  return "neutral";
 }
 
 function statusPresentation(
@@ -138,17 +102,20 @@ function positionPresentation(
   }
 
   const base: PaperTradeDetailStat[] = [
-    { label: "Entry", value: formatMoney(position.entryPrice) },
-    { label: "Stop Loss", value: formatMoney(position.stopLoss) },
+    { label: "Entry", value: formatPaperMoney(position.entryPrice) },
+    { label: "Stop Loss", value: formatPaperMoney(position.stopLoss) },
     {
       label: "Target",
-      value: position.target === null ? "Not set" : formatMoney(position.target)
+      value:
+        position.target === null
+          ? "Not set"
+          : formatPaperMoney(position.target)
     },
-    { label: "Quantity", value: formatNumber(position.quantity) },
-    { label: "Opened", value: formatIst(position.openedAt) },
+    { label: "Quantity", value: formatPaperNumber(position.quantity) },
+    { label: "Opened", value: formatPaperIst(position.openedAt) },
     {
       label: "Entry charges",
-      value: formatMoney(position.entrySimulatedCharges)
+      value: formatPaperMoney(position.entrySimulatedCharges)
     }
   ];
 
@@ -166,20 +133,23 @@ function positionPresentation(
 
   const stats: PaperTradeDetailStat[] = [
     ...base,
-    { label: "Exit", value: formatMoney(position.exitPrice) },
-    { label: "Closed", value: formatIst(position.closedAt) },
-    { label: "Exit reason", value: position.exitReason.replaceAll("_", " ") },
+    { label: "Exit", value: formatPaperMoney(position.exitPrice) },
+    { label: "Closed", value: formatPaperIst(position.closedAt) },
+    {
+      label: "Exit reason",
+      value: position.exitReason.replaceAll("_", " ")
+    },
     {
       label: "Total charges",
-      value: formatMoney(position.totalSimulatedCharges)
+      value: formatPaperMoney(position.totalSimulatedCharges)
     },
     {
       label: "Gross P&L",
-      value: formatMoney(position.grossRealizedPnl)
+      value: formatPaperMoney(position.grossRealizedPnl)
     },
     {
       label: "Net return",
-      value: formatPercent(position.netRealizedReturnPct)
+      value: formatPaperPercent(position.netRealizedReturnPct)
     }
   ];
 
@@ -187,8 +157,8 @@ function positionPresentation(
     positionState: "closed",
     positionStats: stats,
     pnlLabel: "Net P&L",
-    pnlValue: formatMoney(position.netRealizedPnl),
-    pnlTone: pnlTone(position.netRealizedPnl),
+    pnlValue: formatPaperMoney(position.netRealizedPnl),
+    pnlTone: paperPnlTone(position.netRealizedPnl),
     marketDataNote: null
   };
 }
@@ -204,7 +174,7 @@ export function createPaperTradeDetailPresentation(
     symbol: trade.request.symbol,
     market: trade.request.market,
     side: trade.request.side === "buy" ? "BUY" : "SELL",
-    quantity: formatNumber(trade.request.quantity),
+    quantity: formatPaperNumber(trade.request.quantity),
     ...status,
     requestId: trade.request.requestId,
     setupTitle:
@@ -216,21 +186,23 @@ export function createPaperTradeDetailPresentation(
         ? "Source details unavailable"
         : setup.source.sourceLabel ?? setup.source.displayName,
     setupCapturedAt:
-      setup === null ? null : formatIst(setup.capturedAt),
+      setup === null ? null : formatPaperIst(setup.capturedAt),
     setupVersion:
       setup === null ? null : setup.opportunityVersionId,
     ...position,
     journalLabel:
       trade.journal.status === "not_created"
         ? "No notes yet"
-        : `${trade.journal.entries.length} trade note${trade.journal.entries.length === 1 ? "" : "s"}`,
+        : `${trade.journal.entries.length} trade note${
+            trade.journal.entries.length === 1 ? "" : "s"
+          }`,
     journal: Object.freeze(
       trade.journal.entries.map((entry) =>
         Object.freeze({
           id: entry.id,
           label: journalLabel(entry.kind),
           note: entry.note,
-          time: formatIst(entry.createdAt)
+          time: formatPaperIst(entry.createdAt)
         })
       )
     )
