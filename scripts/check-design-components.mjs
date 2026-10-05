@@ -23,6 +23,8 @@ const compliance = read("src/components/trust/compliance-status-panel.tsx");
 const audit = read("src/components/trust/audit-event-timeline.tsx");
 const paperTradeDetail = read("src/components/paper-trading/paper-trade-detail-view.tsx");
 const paperTradeDetailStyles = read("src/components/paper-trading/paper-trade-detail-view.module.css");
+const paperPortfolio = read("src/components/paper-trading/paper-portfolio-view.tsx");
+const paperPortfolioStyles = read("src/components/paper-trading/paper-portfolio-view.module.css");
 const expertsPage = read("src/app/experts/page.tsx");
 const opportunitiesPage = read("src/app/opportunities/page.tsx");
 const publicReadModel = read("src/modules/marketplace/public-read-model.ts");
@@ -66,6 +68,13 @@ assert(paperTradeDetail.includes("Current P&L") || paperTradeDetail.includes("pn
 assert(paperTradeDetailStyles.includes("@media (max-width: 760px)"), "Paper Trade detail view must preserve a dedicated mobile layout.");
 assert(!/Evidence passport|Expert provenance|Decision intelligence|Opportunity engine|Request failed/i.test(paperTradeDetail), "Paper Trade detail view must not expose jargon or raw failure text.");
 
+assert(paperPortfolio.includes("Positions & History") && paperPortfolio.includes("Current paper positions") && paperPortfolio.includes("Paper trade history"), "Paper portfolio must use familiar positions/history hierarchy.");
+assert(paperPortfolio.includes("PAPER / SIMULATED — NO BROKER EXECUTION"), "Paper portfolio must preserve the exact paper-only boundary.");
+assert(paperPortfolio.includes("Current P&L is incomplete."), "Paper portfolio must visibly explain incomplete fresh-market P&L.");
+assert(paperPortfolioStyles.includes("@media (max-width: 760px)"), "Paper portfolio must preserve a dedicated mobile layout.");
+assert(paperPortfolioStyles.includes('.table td:nth-child(4)::before { content: "Net P&L"; }'), "Paper portfolio closed-trade table must transform into labelled mobile cards.");
+assert(!/Evidence passport|Expert provenance|Decision intelligence|Opportunity engine|Request failed/i.test(paperPortfolio), "Paper portfolio must not expose jargon or raw failure text.");
+
 assert(expertsPage.includes("EvidenceTag"), "Experts directory must use clear record labels rather than inventing badges.");
 for (const kind of ["regulatory", "broker", "paper", "simulation", "insufficient"]) {
   assert(expertsPage.includes(`kind=\"${kind}\"`), `Experts directory evidence legend missing ${kind}.`);
@@ -84,9 +93,9 @@ assert(!homePage.includes("Evidence before execution"), "Homepage must not reuse
 assert(!siteFooter.includes("Evidence before execution"), "Shared site footer must not reuse the prohibited cross-project signature phrase.");
 assert(homePage.includes("Trade options with a cleaner, simpler screen."), "Homepage must retain the current NIVEDGE options-first descriptive hero statement.");
 
-const combined = [evidenceTag, metric, risk, orderStatus, opportunityHeader, brokerCard, executionTicket, consentGate, registration, coverage, stress, compliance, audit, paperTradeDetail, expertsPage, opportunitiesPage, homePage, siteFooter].join("\n");
+const combined = [evidenceTag, metric, risk, orderStatus, opportunityHeader, brokerCard, executionTicket, consentGate, registration, coverage, stress, compliance, audit, paperTradeDetail, paperPortfolio, expertsPage, opportunitiesPage, homePage, siteFooter].join("\n");
 for (const banned of [/guaranteed return/i, /risk[- ]?free/i, /sure[- ]?shot/i, /SEBI verified/i]) {
   assert(!banned.test(combined), `Component source contains prohibited unsupported claim ${banned}.`);
 }
 
-console.log("Design component checks passed: simple trader language, risk, registration, record coverage, paper-trade detail, what-if testing, consent, execution safety and controlled marketplace semantics are intact.");
+console.log("Design component checks passed: simple trader language, risk, registration, record coverage, paper-trade detail/portfolio, what-if testing, consent, execution safety and controlled marketplace semantics are intact.");
