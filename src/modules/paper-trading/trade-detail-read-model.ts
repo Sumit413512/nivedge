@@ -84,7 +84,7 @@ export type PaperTradeDetailPosition =
 export interface PaperTradeDetailJournalUnavailable {
   readonly status: "not_created";
   readonly revision: null;
-  readonly entries: readonly [];
+  readonly entries: readonly PaperJournalEntry[];
 }
 
 export interface PaperTradeDetailJournalAvailable {
