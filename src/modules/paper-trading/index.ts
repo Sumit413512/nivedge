@@ -11,3 +11,8 @@ export * from "./exit-market-evaluation";
 export * from "./close-proposal";
 export * from "./execution-friction";
 export * from "./accounting";
+export * from "./journal-repository";
+export * from "./journal-aggregate";
+export * from "./journal-commands";
+export * from "./journal-service";
+export * from "./in-memory-journal-repository";
