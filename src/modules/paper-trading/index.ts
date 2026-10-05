@@ -20,3 +20,4 @@ export * from "./trade-detail-read-model";
 export * from "./presentation-format";
 export * from "./trade-detail-presentation";
 export * from "./portfolio-presentation";
+export * from "./read-loader";
