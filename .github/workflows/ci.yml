@@ -64,6 +64,7 @@ jobs:
       - run: node scripts/test-paper-journal-repository.mjs
       - run: node scripts/test-paper-journal-service.mjs
       - run: node scripts/test-paper-trade-detail-read-model.mjs
+      - run: node scripts/test-paper-trade-detail-presentation.mjs
       - run: npm run test:paper-trading
       - run: npm run test:paper-trading-repository
       - run: npm run test:paper-trading-commands
