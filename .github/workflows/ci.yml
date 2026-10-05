@@ -81,6 +81,7 @@ jobs:
       - run: npm run test:paper-accounting
       - run: npm run test:paper-portfolio-accounting
       - run: npm run test:paper-portfolio-freshness
+      - run: node scripts/test-paper-portfolio-presentation.mjs
       - run: npm run test:project-isolation
       - run: npm run test:execution-reality-delta
       - run: npm run typecheck
