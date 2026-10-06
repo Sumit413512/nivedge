@@ -129,6 +129,14 @@ assert(
   "Primary navigation must keep familiar trading labels."
 );
 
+const footer = sources["src/components/site-footer.tsx"];
+assert(
+  !footer.includes("Paper trading is available now.") &&
+    footer.includes("You can plan paper trades now.") &&
+    footer.includes("Saved Paper Trades history"),
+  "Footer must distinguish currently available paper planning from unavailable durable Paper Trades history."
+);
+
 for (const phrase of [
   "guaranteed profit",
   "guaranteed return",
@@ -144,5 +152,5 @@ for (const phrase of [
 }
 
 console.log(
-  "India-language checks passed: public NIVEDGE copy uses familiar trading terms, removes unnecessary compliance jargon, covers mounted Paper Trades routes and preserves no-hype boundaries."
+  "India-language checks passed: public NIVEDGE copy uses familiar trading terms, distinguishes paper planning from saved Paper Trade availability, covers mounted Paper Trades routes and preserves no-hype boundaries."
 );
