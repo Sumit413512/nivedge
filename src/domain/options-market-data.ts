@@ -268,6 +268,11 @@ export function validateOptionChainObservation(
   if (!Array.isArray(input.strikes)) {
     throw new TypeError("strikes must be an array.");
   }
+  if (input.strikes.length === 0) {
+    throw new TypeError(
+      "strikes must contain at least one option strike."
+    );
+  }
 
   const seen = new Set<number>();
   const strikes = input.strikes.map((row, index) => {
