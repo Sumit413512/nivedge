@@ -1,0 +1,3 @@
+{
+  "buildCommand": "npm run typecheck && npm run cloudflare:prepare && npm run cloudflare:build:prepared"
+}
