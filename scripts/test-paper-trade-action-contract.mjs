@@ -235,7 +235,6 @@ try {
   );
 
   let blockedIdentityCalls = 0;
-  let blockedRepositoryCalls = 0;
   const blockedResult = await resolvePaperTradeUserAction(
     {
       source: {
@@ -251,8 +250,7 @@ try {
   );
   assert(
     blockedResult.status === "persistence_unavailable" &&
-      blockedIdentityCalls === 0 &&
-      blockedRepositoryCalls === 0,
+      blockedIdentityCalls === 0,
     "Persistence gate must return before Auth or repository work."
   );
 
@@ -424,7 +422,7 @@ try {
     "Active Close resolution must stop before quote evaluation or state mutation."
   );
 
-  const corruptRepository = {
+  const corruptOwnerRepository = {
     ...repositoryFor(draftAggregate),
     async findByRequestId() {
       return {
@@ -436,13 +434,13 @@ try {
       };
     }
   };
-  let corruptError = null;
+  let corruptOwnerError = null;
   try {
     await resolvePaperTradeUserAction(
       {
         source: {
           status: "ready",
-          repository: corruptRepository
+          repository: corruptOwnerRepository
         },
         async loadVerifiedIdentity() {
           return verifiedIdentity;
@@ -451,14 +449,43 @@ try {
       baseEnvelope
     );
   } catch (error) {
-    corruptError = error;
+    corruptOwnerError = error;
   }
   assert(
-    corruptError instanceof TypeError &&
+    corruptOwnerError instanceof TypeError &&
       /outside the verified owner\/request scope/.test(
-        corruptError.message
+        corruptOwnerError.message
       ),
     "Resolver must reject a repository that violates verified owner scope."
+  );
+
+  const corruptRevisionRepository = repositoryFor({
+    ...draftAggregate,
+    revision: 0
+  });
+  let corruptRevisionError = null;
+  try {
+    await resolvePaperTradeUserAction(
+      {
+        source: {
+          status: "ready",
+          repository: corruptRevisionRepository
+        },
+        async loadVerifiedIdentity() {
+          return verifiedIdentity;
+        }
+      },
+      baseEnvelope
+    );
+  } catch (error) {
+    corruptRevisionError = error;
+  }
+  assert(
+    corruptRevisionError instanceof TypeError &&
+      /revision must be a positive safe integer/.test(
+        corruptRevisionError.message
+      ),
+    "Resolver must fail closed on an invalid repository aggregate revision."
   );
 
   const policySource = readFileSync(
@@ -489,7 +516,7 @@ try {
   }
 
   console.log(
-    "Paper Trade action contract tests passed: deterministic envelopes, state-based user actions, persistence-first gating, verified owner scope, non-leaky lookup and non-applying manual-close resolution verified."
+    "Paper Trade action contract tests passed: deterministic envelopes, state-based user actions, persistence-first gating, verified owner scope, revision validation, non-leaky lookup and non-applying manual-close resolution verified."
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });
