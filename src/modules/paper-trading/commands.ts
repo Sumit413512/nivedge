@@ -35,11 +35,13 @@ export interface CreatePaperTradingMutationInput {
 export interface PreparePaperTradingMutationInput {
   readonly mutationId: string;
   readonly preparedAt: string;
+  readonly actionFingerprint?: string;
 }
 
 export interface CancelPaperTradingMutationInput {
   readonly mutationId: string;
   readonly cancelledAt: string;
+  readonly actionFingerprint?: string;
 }
 
 export interface ExpirePaperTradingMutationInput {
@@ -58,6 +60,7 @@ export interface ClosePaperTradingMutationInput {
   readonly mutationId: string;
   readonly exitEvidence: PaperFillEvidence;
   readonly exitReason: PaperExitReason;
+  readonly actionFingerprint?: string;
 }
 
 export interface MarkPaperTradingResult {
@@ -142,6 +145,15 @@ function requireRevision(value: number): number {
   return value;
 }
 
+function optionalFingerprint(
+  value: string | undefined,
+  name: string
+): string | undefined {
+  return value === undefined
+    ? undefined
+    : requireNonEmptyText(value, name);
+}
+
 function validateAggregate(
   aggregate: PaperTradingAggregate
 ): PaperTradingAggregate {
@@ -162,9 +174,14 @@ function mutationFrom(
   mutationIdInput: string,
   operationFingerprint: string,
   nextRequest: PaperTradingMutation["nextRequest"],
-  nextPosition: PaperTradingMutation["nextPosition"]
+  nextPosition: PaperTradingMutation["nextPosition"],
+  actionFingerprintInput?: string
 ): PaperTradingMutation {
   const aggregate = validateAggregate(aggregateInput);
+  const actionFingerprint = optionalFingerprint(
+    actionFingerprintInput,
+    "actionFingerprint"
+  );
 
   return {
     mutationId: requireNonEmptyText(
@@ -177,6 +194,7 @@ function mutationFrom(
       operationFingerprint,
       "operationFingerprint"
     ),
+    actionFingerprint,
     expectedRevision: aggregate.revision,
     nextRequest,
     nextPosition
@@ -227,7 +245,8 @@ export function planPreparePaperTradingMutation(
       { preparedAt: input.preparedAt }
     ),
     nextRequest,
-    null
+    null,
+    input.actionFingerprint
   );
 }
 
@@ -251,7 +270,8 @@ export function planCancelPaperTradingMutation(
       { cancelledAt: input.cancelledAt }
     ),
     nextRequest,
-    null
+    null,
+    input.actionFingerprint
   );
 }
 
@@ -349,7 +369,8 @@ export function planClosePaperTradingMutation(
       }
     ),
     closed.request,
-    closed.position
+    closed.position,
+    input.actionFingerprint
   );
 }
 
