@@ -74,14 +74,14 @@ export interface PaperTradeDetailLoadedResult {
   readonly trade: PaperTradeDetailReadModel;
 }
 
-export interface PaperTradeDetailNotFoundResult {
+export interface PaperTradeDetailLoadNotFoundResult {
   readonly status: "not_found";
 }
 
 export type PaperTradeDetailLoadResult =
   | PaperTradeReadUnavailableResult
   | PaperTradeDetailLoadedResult
-  | PaperTradeDetailNotFoundResult;
+  | PaperTradeDetailLoadNotFoundResult;
 
 const unavailableMarketQuoteProvider: MarketQuoteProvider = Object.freeze({
   async readQuote() {
