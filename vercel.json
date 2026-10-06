@@ -1,0 +1,3 @@
+{
+  "buildCommand": "node scripts/test-paper-trade-routes.mjs && next build"
+}
