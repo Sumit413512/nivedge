@@ -57,16 +57,16 @@ export type PaperTradeUserActionPlan =
   | PaperTradeManualCloseActionPlan
   | PaperTradeActionNotAllowedPlan;
 
-const actionsByStatus: Readonly<
+const actionsByStatus = {
+  draft: ["start", "cancel"],
+  awaiting_market_data: ["cancel"],
+  active: ["close"],
+  completed: [],
+  cancelled: [],
+  expired: []
+} as const satisfies Readonly<
   Record<PaperFollowStatus, readonly PaperTradeUserAction[]>
-> = Object.freeze({
-  draft: Object.freeze(["start", "cancel"]),
-  awaiting_market_data: Object.freeze(["cancel"]),
-  active: Object.freeze(["close"]),
-  completed: Object.freeze([]),
-  cancelled: Object.freeze([]),
-  expired: Object.freeze([])
-});
+>;
 
 export function createPaperTradeActionEnvelope(
   input: PaperTradeActionEnvelope
