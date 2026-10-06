@@ -14,7 +14,7 @@ export function SiteFooter() {
           <Link href="/security">Account Safety</Link>
         </div>
         <p className="footer-note">
-          Paper trading is available now. Live broker features will be enabled only after supported broker connections and safety checks are ready.
+          You can plan paper trades now. Saved Paper Trades history and live broker features will be enabled only after secure storage, supported broker connections and safety checks are ready.
         </p>
       </div>
     </footer>
