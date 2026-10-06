@@ -44,7 +44,7 @@ try {
 
   const require = createRequire(import.meta.url);
   const { validateOptionChainObservation } = require(
-    join(tempDir, "domain", "options-market-data.js")
+    join(tempDir, "options-market-data.js")
   );
 
   let thrown = null;
