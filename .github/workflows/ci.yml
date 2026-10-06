@@ -50,6 +50,7 @@ jobs:
       - run: npm run test:product-shell
       - run: npm run test:india-language
       - run: npm run test:options-workspace
+      - run: node scripts/test-options-market-data.mjs
       - run: npm run check:documentation-set
       - run: npm run check:auth-foundation
       - run: npm run test:step-up-policy
