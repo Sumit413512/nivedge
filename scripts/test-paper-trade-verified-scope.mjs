@@ -44,9 +44,10 @@ try {
   const outputDir = join(tempDir, "out");
   const testTsconfig = join(tempDir, "tsconfig.json");
 
-  // Compile through the real NIVEDGE TypeScript configuration so @/* path
-  // aliases are resolved exactly as they are in CI/Next.js. The focused child
-  // config only enables emit for this one module and its transitive type graph.
+  // Extend the real NIVEDGE TypeScript configuration so strictness and @/*
+  // path aliases match the application. For this focused runtime test only,
+  // switch emit/module resolution to the supported NodeNext pair; production
+  // continues to use the project's bundler/noEmit configuration unchanged.
   writeFileSync(
     testTsconfig,
     JSON.stringify(
@@ -55,8 +56,8 @@ try {
         compilerOptions: {
           noEmit: false,
           incremental: false,
-          module: "commonjs",
-          moduleResolution: "node",
+          module: "nodenext",
+          moduleResolution: "nodenext",
           outDir: outputDir,
           rootDir: resolve("src"),
           plugins: []
@@ -184,7 +185,7 @@ try {
   );
 
   console.log(
-    "Paper Trade verified-scope tests passed: only verified subject userId crosses into the read loader, unrelated claims are dropped, invalid subjects fail closed, real project path aliases compile, and no Supabase/Auth runtime is activated by the adapter."
+    "Paper Trade verified-scope tests passed: only verified subject userId crosses into the read loader, unrelated claims are dropped, invalid subjects fail closed, strict project aliases compile, and no Supabase/Auth runtime is activated by the adapter."
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });
