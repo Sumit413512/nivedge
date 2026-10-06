@@ -14,6 +14,8 @@ This slice mounts the first real user-facing Paper Trades routes on top of the e
 
 The routes are intentionally useful without pretending that durable storage is ready.
 
+Mounting the route does **not** mean durable Paper Trades storage has been enabled. Route availability and persistence availability remain separate states.
+
 ## Current production behavior
 
 NIVEDGE does not yet have a verified dedicated persistence environment for durable paper-trade data.
