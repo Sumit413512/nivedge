@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import type { PaperPortfolioReadModel } from "@/modules/paper-trading/portfolio-read-model";
 import {
   createPaperTradePortfolioPresentation,
@@ -37,6 +39,14 @@ function TradeRow({ trade }: { readonly trade: PaperTradeListItemPresentation })
         <strong>{trade.pnlValue ?? "—"}</strong>
         <small>{trade.timeLabel}: {trade.timeValue}</small>
       </div>
+
+      <Link
+        className={styles.detailLink}
+        href={`/paper-trades/${encodeURIComponent(trade.requestId)}`}
+        aria-label={`View ${trade.symbol} paper trade details`}
+      >
+        View details →
+      </Link>
 
       {trade.note ? <p className={styles.note}>{trade.note}</p> : null}
     </article>
