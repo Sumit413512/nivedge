@@ -9,7 +9,8 @@ const header = readFileSync("src/components/site-header.tsx", "utf8");
 const optionsPage = readFileSync("src/app/options/page.tsx", "utf8");
 const optionsWorkspace = readFileSync("src/app/options/options-workspace.tsx", "utf8");
 const optionsReadModel = readFileSync("src/modules/options/option-chain-read-model.ts", "utf8");
-const options = `${optionsPage}\n${optionsWorkspace}\n${optionsReadModel}`;
+const optionsMarketData = readFileSync("src/domain/options-market-data.ts", "utf8");
+const options = `${optionsPage}\n${optionsWorkspace}\n${optionsReadModel}\n${optionsMarketData}`;
 const brokers = readFileSync("src/app/brokers/page.tsx", "utf8");
 const roadmap = readFileSync(
   "docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md",
