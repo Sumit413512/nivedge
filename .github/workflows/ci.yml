@@ -69,6 +69,7 @@ jobs:
       - run: node scripts/test-paper-trade-read-loader.mjs
       - run: node scripts/test-paper-trade-route-state.mjs
       - run: node scripts/test-paper-trade-verified-scope.mjs
+      - run: node scripts/test-paper-trade-routes.mjs
       - run: npm run test:paper-trading
       - run: npm run test:paper-trading-repository
       - run: npm run test:paper-trading-commands
