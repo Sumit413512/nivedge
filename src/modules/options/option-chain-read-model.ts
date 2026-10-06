@@ -1,21 +1,12 @@
-export type OptionsUnderlying =
-  | "NIFTY"
-  | "BANKNIFTY"
-  | "FINNIFTY";
+import {
+  indianOptionsUnderlyings,
+  type FreshOptionChainPermit,
+  type IndianOptionsUnderlying,
+  type OptionChainLegObservation
+} from "../../domain/options-market-data";
 
-export interface OptionLegQuote {
-  readonly ltp: number | null;
-  readonly bid: number | null;
-  readonly ask: number | null;
-  readonly volume: number | null;
-  readonly openInterest: number | null;
-  readonly changeInOpenInterest: number | null;
-  readonly impliedVolatility: number | null;
-  readonly delta: number | null;
-  readonly gamma: number | null;
-  readonly theta: number | null;
-  readonly vega: number | null;
-}
+export type OptionsUnderlying = IndianOptionsUnderlying;
+export type OptionLegQuote = OptionChainLegObservation;
 
 export interface OptionChainStrike {
   readonly strike: number;
@@ -45,16 +36,190 @@ export interface OptionsWorkspaceReadModel {
   readonly brokerConnected: boolean;
 }
 
+const DAY_MS = 86_400_000;
+
+function indiaDateParts(timestamp: string): {
+  readonly year: number;
+  readonly month: number;
+  readonly day: number;
+} {
+  const formatter = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  });
+  const parts = formatter.formatToParts(new Date(timestamp));
+  const read = (type: "year" | "month" | "day"): number => {
+    const value = parts.find((part) => part.type === type)?.value;
+    if (value === undefined) {
+      throw new TypeError(
+        "Unable to derive the India calendar date from market data timestamp."
+      );
+    }
+    return Number(value);
+  };
+
+  return {
+    year: read("year"),
+    month: read("month"),
+    day: read("day")
+  };
+}
+
+function daysUntilExpiry(
+  expiry: string,
+  evaluatedAt: string
+): number {
+  const [year, month, day] = expiry.split("-").map(Number);
+  const current = indiaDateParts(evaluatedAt);
+  const difference =
+    Date.UTC(year, month - 1, day) -
+    Date.UTC(current.year, current.month - 1, current.day);
+  const days = Math.round(difference / DAY_MS);
+
+  if (days < 0) {
+    throw new TypeError(
+      "Fresh Option Chain expiry cannot be earlier than the current India calendar date."
+    );
+  }
+  return days;
+}
+
+function findAtmStrikeIndex(
+  strikes: readonly { readonly strike: number }[],
+  underlyingPrice: number
+): number {
+  if (strikes.length === 0) return -1;
+
+  let selected = 0;
+  let selectedDistance = Math.abs(
+    strikes[0].strike - underlyingPrice
+  );
+
+  for (let index = 1; index < strikes.length; index += 1) {
+    const distance = Math.abs(
+      strikes[index].strike - underlyingPrice
+    );
+    if (
+      distance < selectedDistance ||
+      (distance === selectedDistance &&
+        strikes[index].strike < strikes[selected].strike)
+    ) {
+      selected = index;
+      selectedDistance = distance;
+    }
+  }
+
+  return selected;
+}
+
+function derivePutCallRatio(
+  strikes: readonly OptionChainStrike[]
+): number | null {
+  if (strikes.length === 0) return null;
+  if (
+    strikes.some(
+      (row) =>
+        row.call.openInterest === null ||
+        row.put.openInterest === null
+    )
+  ) {
+    return null;
+  }
+
+  const callOi = strikes.reduce(
+    (sum, row) => sum + (row.call.openInterest ?? 0),
+    0
+  );
+  const putOi = strikes.reduce(
+    (sum, row) => sum + (row.put.openInterest ?? 0),
+    0
+  );
+
+  return callOi > 0 ? putOi / callOi : null;
+}
+
+function deriveAtmImpliedVolatility(
+  strikes: readonly OptionChainStrike[]
+): number | null {
+  const atm = strikes.find((row) => row.isAtm);
+  if (
+    !atm ||
+    atm.call.impliedVolatility === null ||
+    atm.put.impliedVolatility === null
+  ) {
+    return null;
+  }
+
+  return (
+    (atm.call.impliedVolatility + atm.put.impliedVolatility) /
+    2
+  );
+}
+
 /**
- * Provider-neutral options workspace projection.
+ * Converts an already validated, fresh provider-neutral Option Chain permit
+ * into the UI projection. This function performs no provider read and no I/O.
  *
- * Until an approved market-data adapter is connected, this read model stays
- * deliberately empty. It exposes supported instrument choices and null market
- * fields rather than generating sample premiums, Greeks, OI, IV or index values.
+ * PCR is derived only when every row has both call/put OI. ATM IV is derived
+ * only when both ATM call and put IV exist. Max Pain remains unavailable until
+ * chain-completeness semantics are modeled explicitly; it is never guessed from
+ * a possibly partial chain.
+ */
+export function createOptionsWorkspaceFromFreshChain(
+  permit: FreshOptionChainPermit,
+  brokerConnected = false
+): OptionsWorkspaceReadModel {
+  const { observation } = permit;
+  const atmIndex = findAtmStrikeIndex(
+    observation.strikes,
+    observation.underlyingPrice
+  );
+  const strikes: readonly OptionChainStrike[] =
+    observation.strikes.map((row, index) => ({
+      strike: row.strike,
+      call: row.call,
+      put: row.put,
+      isAtm: index === atmIndex
+    }));
+
+  return {
+    supportedUnderlyings: indianOptionsUnderlyings,
+    marketDataConnected: true,
+    brokerConnected,
+    snapshot: {
+      underlying: observation.underlying,
+      underlyingPrice: observation.underlyingPrice,
+      expiry: observation.expiry,
+      daysToExpiry: daysUntilExpiry(
+        observation.expiry,
+        permit.evaluatedAt
+      ),
+      indiaVix: observation.indiaVix,
+      putCallRatio: derivePutCallRatio(strikes),
+      // Max Pain is intentionally not inferred from an observation that does
+      // not yet prove complete strike coverage.
+      maxPain: null,
+      atmImpliedVolatility: deriveAtmImpliedVolatility(strikes),
+      sourceLabel: observation.sourceLabel,
+      asOf: observation.observedAt,
+      strikes
+    }
+  };
+}
+
+/**
+ * Current production projection.
+ *
+ * Until issue #7 is resolved with an approved/licensed market-data source and a
+ * concrete adapter is reviewed, the Options workspace stays deliberately
+ * disconnected. It never generates sample premiums, Greeks, OI, IV or index
+ * values to make the UI look populated.
  */
 export async function readOptionsWorkspace(): Promise<OptionsWorkspaceReadModel> {
   return {
-    supportedUnderlyings: ["NIFTY", "BANKNIFTY", "FINNIFTY"],
+    supportedUnderlyings: indianOptionsUnderlyings,
     marketDataConnected: false,
     brokerConnected: false,
     snapshot: {

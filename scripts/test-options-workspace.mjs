@@ -17,6 +17,10 @@ const readModel = readFileSync(
   "src/modules/options/option-chain-read-model.ts",
   "utf8"
 );
+const optionsMarketData = readFileSync(
+  "src/domain/options-market-data.ts",
+  "utf8"
+);
 
 assert(
   page.includes("readOptionsWorkspace") &&
@@ -26,15 +30,16 @@ assert(
 
 for (const underlying of ["NIFTY", "BANKNIFTY", "FINNIFTY"]) {
   assert(
-    readModel.includes(`"${underlying}"`),
-    `Options read model is missing supported underlying ${underlying}.`
+    optionsMarketData.includes(`"${underlying}"`),
+    `Canonical Options domain is missing supported underlying ${underlying}.`
   );
 }
 
 assert(
-  workspace.includes("model.supportedUnderlyings.map") &&
+  readModel.includes("indianOptionsUnderlyings") &&
+    workspace.includes("model.supportedUnderlyings.map") &&
     workspace.includes("setUnderlying(item)"),
-  "Options client must render underlyings from the server-supplied contract instead of duplicating a separate client list."
+  "Options UI/read model must consume the centralized supported-underlying registry instead of duplicating a client list."
 );
 
 for (const field of [
@@ -61,8 +66,8 @@ for (const field of [
   "vega"
 ]) {
   assert(
-    readModel.includes(`readonly ${field}`),
-    `Option leg quote contract is missing ${field}.`
+    optionsMarketData.includes(`readonly ${field}`),
+    `Canonical option leg contract is missing ${field}.`
   );
 }
 
@@ -127,5 +132,5 @@ assert(
 );
 
 console.log(
-  "Options workspace tests passed: normalized read model, India-first chain structure, disconnected-data honesty and provider isolation verified."
+  "Options workspace tests passed: centralized India-first underlyings, normalized read model, chain structure, disconnected-data honesty and provider isolation verified."
 );
