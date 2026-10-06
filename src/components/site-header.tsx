@@ -2,6 +2,7 @@ import Link from "next/link";
 
 const navItems = [
   ["Trade", "/trader"],
+  ["Paper Trades", "/paper-trades"],
   ["Options", "/options"],
   ["Brokers", "/brokers"],
   ["Experts", "/experts"],
