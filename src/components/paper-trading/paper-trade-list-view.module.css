@@ -147,6 +147,23 @@
   opacity: .66;
 }
 
+.detailsLink {
+  display: inline-flex;
+  margin-top: 8px;
+  color: currentColor;
+  font-size: .66rem;
+  font-weight: 760;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  opacity: .78;
+}
+
+.detailsLink:hover,
+.detailsLink:focus-visible {
+  opacity: 1;
+}
+
 .titleRow {
   display: flex;
   flex-wrap: wrap;
