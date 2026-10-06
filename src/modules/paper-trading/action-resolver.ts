@@ -64,6 +64,15 @@ export type PaperTradeActionResolution =
   | PaperTradeActionNotFoundResult
   | PaperTradeActionResolvedResult;
 
+function requireAggregateRevision(value: number): number {
+  if (!Number.isSafeInteger(value) || value <= 0) {
+    throw new TypeError(
+      "Paper trading aggregate revision must be a positive safe integer."
+    );
+  }
+  return value;
+}
+
 /**
  * Resolves one user Paper Trade action against owner-scoped persisted state.
  *
@@ -120,7 +129,9 @@ export async function resolvePaperTradeUserAction(
   const aggregate: PaperTradingAggregate = Object.freeze({
     request: state.request,
     position: state.position,
-    revision: aggregateInput.revision
+    revision: requireAggregateRevision(
+      aggregateInput.revision
+    )
   });
 
   return {
