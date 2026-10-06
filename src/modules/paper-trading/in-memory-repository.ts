@@ -16,6 +16,7 @@ interface AppliedMutationRecord {
   readonly fingerprint: string;
   readonly requestId: string;
   readonly operationFingerprint: string;
+  readonly actionFingerprint?: string;
   readonly aggregate: PaperTradingAggregate;
 }
 
@@ -88,10 +89,18 @@ function normalizeMutation(
           mutation.operationFingerprint,
           "operationFingerprint"
         );
+  const actionFingerprint =
+    mutation.actionFingerprint === undefined
+      ? undefined
+      : requireNonEmptyText(
+          mutation.actionFingerprint,
+          "actionFingerprint"
+        );
 
   return {
     ...normalizedBase,
-    operationFingerprint
+    operationFingerprint,
+    actionFingerprint
   };
 }
 
@@ -219,6 +228,7 @@ export class InMemoryPaperTradingRepository
       mutationId,
       requestId: record.requestId,
       operationFingerprint: record.operationFingerprint,
+      actionFingerprint: record.actionFingerprint,
       aggregate: clone(record.aggregate)
     };
   }
@@ -274,6 +284,7 @@ export class InMemoryPaperTradingRepository
         fingerprint,
         requestId: mutation.requestId,
         operationFingerprint: mutation.operationFingerprint,
+        actionFingerprint: mutation.actionFingerprint,
         aggregate: clone(aggregate)
       });
 
@@ -333,6 +344,7 @@ export class InMemoryPaperTradingRepository
       fingerprint,
       requestId: mutation.requestId,
       operationFingerprint: mutation.operationFingerprint,
+      actionFingerprint: mutation.actionFingerprint,
       aggregate: clone(aggregate)
     });
 
