@@ -1,0 +1,3 @@
+{
+  "buildCommand": "npm run verify:foundation && npm run check:secrets && npm run check:dependency-coherence && npm run check:cloudflare-deployment && npm run check:product-gate && npm run check:supabase-change-control && npm run check:m001-draft && npm run check:m001-rls-plan && npm run check:domain-invariants && npm run check:documentation-set && npm run check:auth-foundation && npm run check:read-model-foundation && npm run check:broker-foundation && npm run check:paper-follow && npm run test:project-isolation && next build"
+}
