@@ -93,6 +93,28 @@ export function createPaperTradeActionEnvelope(
   });
 }
 
+/**
+ * Stable semantic identity of one user-requested Paper Trade action.
+ *
+ * The actionId is deliberately excluded because it is the mutation lookup key,
+ * not part of the semantic payload. A retry with the same actionId must carry
+ * the same verified owner, request, action and requestedAt to be accepted.
+ */
+export function createPaperTradeActionFingerprint(
+  userIdInput: string,
+  envelopeInput: PaperTradeActionEnvelope
+): string {
+  const userId = requireNonEmptyText(userIdInput, "userId");
+  const envelope = createPaperTradeActionEnvelope(envelopeInput);
+
+  return `paper-trade-action-v1:${JSON.stringify({
+    userId,
+    requestId: envelope.requestId,
+    action: envelope.action,
+    requestedAt: envelope.requestedAt
+  })}`;
+}
+
 export function availablePaperTradeUserActions(
   status: PaperFollowStatus
 ): readonly PaperTradeUserAction[] {
