@@ -21,3 +21,4 @@ export * from "./presentation-format";
 export * from "./trade-detail-presentation";
 export * from "./portfolio-presentation";
 export * from "./read-loader";
+export * from "./verified-read-scope";
