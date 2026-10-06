@@ -68,6 +68,29 @@ function MarketDataUnavailableNotice() {
   );
 }
 
+export function PaperTradeAuthenticationRequiredState() {
+  return (
+    <section
+      className={styles.stateCard}
+      data-state="authentication-required"
+      role="status"
+      aria-labelledby="paper-auth-title"
+    >
+      <p className={styles.eyebrow}>Paper Trades</p>
+      <h1 id="paper-auth-title">Sign in to view your Paper Trades.</h1>
+      <p className={styles.copy}>
+        Paper Trades are private to your NIVEDGE account. Once verified Paper
+        Trade storage is available, sign in to view your own simulated trades
+        and history.
+      </p>
+      <div className={styles.boundary}>
+        <strong>PAPER / SIMULATED — NO BROKER EXECUTION</strong>
+        <span>Signing in does not place a broker order.</span>
+      </div>
+    </section>
+  );
+}
+
 export function PaperTradePortfolioRouteState({
   result
 }: PaperTradePortfolioRouteStateProps) {

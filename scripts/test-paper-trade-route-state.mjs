@@ -16,11 +16,24 @@ const barrel = readFileSync(
   "src/components/paper-trading/index.ts",
   "utf8"
 );
+const listPage = readFileSync(
+  "src/app/paper-trades/page.tsx",
+  "utf8"
+);
+const detailPage = readFileSync(
+  "src/app/paper-trades/[requestId]/page.tsx",
+  "utf8"
+);
+const routeRuntime = readFileSync(
+  "src/modules/paper-trading/route-runtime.ts",
+  "utf8"
+);
 
 assert(
   component.includes("PaperTradePortfolioRouteState") &&
-    component.includes("PaperTradeDetailRouteState"),
-  "Paper Trade route-state layer must expose list and detail state renderers."
+    component.includes("PaperTradeDetailRouteState") &&
+    component.includes("PaperTradeAuthenticationRequiredState"),
+  "Paper Trade route-state layer must expose list, detail and authentication-required renderers."
 );
 
 assert(
@@ -38,6 +51,12 @@ assert(
       "No sample trades or made-up P&L are shown instead."
     ),
   "Persistence failure UI must fail closed without fake portfolio data."
+);
+
+assert(
+  component.includes("Sign in to view your Paper Trades.") &&
+    component.includes("Signing in does not place a broker order."),
+  "Future ready-but-unauthenticated state must stay simple and preserve the no-broker boundary."
 );
 
 assert(
@@ -65,8 +84,8 @@ assert(
 
 const exactBoundary = "PAPER / SIMULATED — NO BROKER EXECUTION";
 assert(
-  component.split(exactBoundary).length >= 3,
-  "Paper Trade blocked/not-found states must preserve the exact simulation boundary."
+  component.split(exactBoundary).length >= 4,
+  "Paper Trade blocked/auth/not-found states must preserve the exact simulation boundary."
 );
 
 assert(
@@ -104,11 +123,19 @@ for (const forbidden of [
 }
 
 assert(
-  !existsSync("src/app/paper-trades") &&
-    !existsSync("src/app/paper-trades/page.tsx"),
-  "Paper Trades production route must remain unmounted until the persistence/auth gate is satisfied."
+  existsSync("src/app/paper-trades/page.tsx") &&
+    existsSync("src/app/paper-trades/[requestId]/page.tsx") &&
+    listPage.includes("PaperTradePortfolioRouteState") &&
+    detailPage.includes("PaperTradeDetailRouteState"),
+  "Paper Trades list/detail routes must be mounted and reuse the shared fail-closed presentation."
+);
+
+assert(
+  routeRuntime.includes('status: "persistence_unavailable"') &&
+    routeRuntime.includes('reason: "environment_unverified"'),
+  "Mounted Paper Trades routes must remain fail-closed until a verified persistence environment exists."
 );
 
 console.log(
-  "Paper Trade route-state tests passed: storage gates, market-data fallback, non-leaky not-found state, responsive presentation, paper-only boundary and unmounted-route safety verified."
+  "Paper Trade route-state tests passed: storage gates, authentication state, market-data fallback, non-leaky not-found state, responsive presentation, paper-only boundary and fail-closed mounted routes verified."
 );

@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import type { PaperPortfolioReadModel } from "@/modules/paper-trading/portfolio-read-model";
 import {
   createPaperTradePortfolioPresentation,
@@ -21,6 +23,12 @@ function TradeRow({ trade }: { readonly trade: PaperTradeListItemPresentation })
           </span>
         </div>
         <p>{trade.market} · Qty {trade.quantity}</p>
+        <Link
+          className={styles.detailsLink}
+          href={`/paper-trades/${encodeURIComponent(trade.requestId)}`}
+        >
+          View details →
+        </Link>
       </div>
 
       <dl className={styles.metrics}>
