@@ -1,5 +1,6 @@
 import {
   evaluateOptionChainFreshness,
+  indianOptionsUnderlyings,
   requireIsoDate,
   type FreshOptionChainPermit,
   type IndianOptionsUnderlying,
@@ -41,7 +42,7 @@ function normalizeRequest(
   request: OptionChainReadRequest
 ): OptionChainReadRequest {
   const underlying = request.underlying;
-  if (!["NIFTY", "BANKNIFTY", "FINNIFTY"].includes(underlying)) {
+  if (!(indianOptionsUnderlyings as readonly string[]).includes(underlying)) {
     throw new TypeError(
       "Option Chain request underlying is not supported."
     );
