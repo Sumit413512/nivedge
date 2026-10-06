@@ -10,6 +10,13 @@ const publicFiles = [
   "src/components/site-footer.tsx",
   "src/app/trader/trader-workspace.tsx",
   "src/app/options/options-workspace.tsx",
+  "src/app/paper-trades/page.tsx",
+  "src/app/paper-trades/[requestId]/page.tsx",
+  "src/app/paper-trades/loading.tsx",
+  "src/app/paper-trades/error.tsx",
+  "src/components/paper-trading/paper-trade-list-view.tsx",
+  "src/components/paper-trading/paper-trade-detail-view.tsx",
+  "src/components/paper-trading/paper-trade-route-state.tsx",
   "src/app/brokers/page.tsx",
   "src/app/experts/page.tsx",
   "src/app/experts/[slug]/page.tsx",
@@ -44,7 +51,7 @@ const sources = Object.fromEntries(
   publicFiles.map((path) => [path, readFileSync(path, "utf8")])
 );
 const combined = Object.values(sources).join("\n");
-const normalizedPublicCopy = combined.replace(/\\s+/g, " ").toLowerCase();
+const normalizedPublicCopy = combined.replace(/\s+/g, " ").toLowerCase();
 
 for (const phrase of [
   "Evidence before influence.",
@@ -96,6 +103,8 @@ for (const phrase of [
   "Open Option Chain",
   "Find a trade. Check the risk. Plan it.",
   "Trade Ideas",
+  "Paper Trades",
+  "PAPER / SIMULATED — NO BROKER EXECUTION",
   "How We Check",
   "How It Works",
   "Account Safety",
@@ -114,6 +123,7 @@ for (const phrase of [
 
 assert(
   sources["src/components/site-header.tsx"].includes('["Trade", "/trader"]') &&
+    sources["src/components/site-header.tsx"].includes('["Paper Trades", "/paper-trades"]') &&
     sources["src/components/site-header.tsx"].includes('["Options", "/options"]') &&
     sources["src/components/site-header.tsx"].includes('["Brokers", "/brokers"]'),
   "Primary navigation must keep familiar trading labels."
@@ -134,5 +144,5 @@ for (const phrase of [
 }
 
 console.log(
-  "India-language checks passed: public NIVEDGE copy uses familiar trading terms, removes unnecessary compliance jargon and preserves no-hype boundaries."
+  "India-language checks passed: public NIVEDGE copy uses familiar trading terms, removes unnecessary compliance jargon, covers mounted Paper Trades routes and preserves no-hype boundaries."
 );
