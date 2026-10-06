@@ -1,5 +1,10 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import {
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync
+} from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -36,20 +41,41 @@ try {
     ".bin",
     process.platform === "win32" ? "tsc.cmd" : "tsc"
   );
+  const outputDir = join(tempDir, "out");
+  const testTsconfig = join(tempDir, "tsconfig.json");
+
+  // Compile through the real NIVEDGE TypeScript configuration so @/* path
+  // aliases are resolved exactly as they are in CI/Next.js. The focused child
+  // config only enables emit for this one module and its transitive type graph.
+  writeFileSync(
+    testTsconfig,
+    JSON.stringify(
+      {
+        extends: resolve("tsconfig.json"),
+        compilerOptions: {
+          noEmit: false,
+          incremental: false,
+          module: "commonjs",
+          moduleResolution: "node",
+          outDir: outputDir,
+          rootDir: resolve("src"),
+          plugins: []
+        },
+        include: [
+          resolve(
+            "src/modules/paper-trading/verified-read-scope.ts"
+          )
+        ],
+        exclude: [resolve("node_modules")]
+      },
+      null,
+      2
+    )
+  );
 
   const compile = spawnSync(
     tscBinary,
-    [
-      "src/modules/paper-trading/verified-read-scope.ts",
-      "--target",
-      "ES2022",
-      "--module",
-      "commonjs",
-      "--outDir",
-      tempDir,
-      "--skipLibCheck",
-      "--ignoreConfig"
-    ],
+    ["--project", testTsconfig],
     {
       cwd: process.cwd(),
       encoding: "utf8",
@@ -64,13 +90,14 @@ try {
   );
 
   const require = createRequire(import.meta.url);
+  const compiledModulePath = join(
+    outputDir,
+    "modules",
+    "paper-trading",
+    "verified-read-scope.js"
+  );
   const { createPaperTradeReadScopeFromVerifiedIdentity } = require(
-    join(
-      tempDir,
-      "modules",
-      "paper-trading",
-      "verified-read-scope.js"
-    )
+    compiledModulePath
   );
 
   const scope = createPaperTradeReadScopeFromVerifiedIdentity({
@@ -122,15 +149,7 @@ try {
     "src/modules/paper-trading/verified-read-scope.ts",
     "utf8"
   );
-  const compiled = readFileSync(
-    join(
-      tempDir,
-      "modules",
-      "paper-trading",
-      "verified-read-scope.js"
-    ),
-    "utf8"
-  );
+  const compiled = readFileSync(compiledModulePath, "utf8");
 
   assert(
     source.includes('import type { VerifiedIdentity }'),
@@ -165,7 +184,7 @@ try {
   );
 
   console.log(
-    "Paper Trade verified-scope tests passed: only verified subject userId crosses into the read loader, unrelated claims are dropped, invalid subjects fail closed, and no Supabase/Auth runtime is activated by the adapter."
+    "Paper Trade verified-scope tests passed: only verified subject userId crosses into the read loader, unrelated claims are dropped, invalid subjects fail closed, real project path aliases compile, and no Supabase/Auth runtime is activated by the adapter."
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });
