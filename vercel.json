@@ -1,0 +1,3 @@
+{
+  "buildCommand": "node scripts/diagnose-verify.mjs && next build"
+}
