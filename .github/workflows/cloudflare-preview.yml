@@ -145,7 +145,7 @@ jobs:
         run: npm run cloudflare:build:prepared
 
       - name: Package verified Cloudflare Worker bundle
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: cloudflare-worker-pr-${{ github.event.pull_request.number }}
           path: |
