@@ -3,13 +3,13 @@
 Date: 2026-10-16  
 Gate: 4 — Development Foundation  
 Primary product: Indian options traders  
-Status: Pure completeness-evidence and chain-metrics foundation; not mounted to production market data.
+Status: Completeness-evidence, chain-metrics and completeness-gated workspace projection foundation; not connected to production market data.
 
 ## Purpose
 
 The provider-neutral Option Chain foundation intentionally allows an adapter to return a valid but partial strike set. That is sufficient for local row presentation and ATM-derived values, but chain-wide metrics such as PCR and Max Pain must not be presented as authoritative unless NIVEDGE can prove that the observation represents the complete tradable strike set for the exact underlying and expiry.
 
-This checkpoint adds that proof boundary without activating a vendor, broker, database or live-trading path.
+This checkpoint adds that proof boundary and makes the workspace fail closed by default without activating a vendor, broker, database or live-trading path.
 
 ## Completeness evidence
 
@@ -68,11 +68,28 @@ If two strikes have exactly the same total payout, the lower strike wins determi
 
 If total OI is zero, Max Pain remains unavailable instead of returning an arbitrary strike.
 
+## Workspace projection boundary
+
+`createOptionsWorkspaceFromFreshChain(...)` accepts a normal fresh provider-neutral permit. A normal fresh permit proves freshness and identity, but it does **not** prove complete strike coverage.
+
+Therefore the generic workspace projection always keeps:
+
+- `putCallRatio: null`;
+- `maxPain: null`.
+
+This is true even when every returned row happens to contain OI. A partial chain must never gain authoritative chain-wide metrics merely because its available rows look complete internally.
+
+ATM IV remains available when both ATM call and put IV are present because that metric depends only on the selected ATM row and not on full-chain coverage.
+
+`createOptionsWorkspaceFromCompleteFreshChain(...)` is the only current workspace projection that can expose PCR and Max Pain. It accepts the same fresh permit plus `CompleteOptionChainEvidence`, re-binds that evidence to the exact observation through `deriveCompleteOptionChainMetrics(...)`, and then projects only the proven chain-wide values.
+
+Evidence from a different source observation, timestamp, underlying, expiry, strike count or strike bounds fails closed before PCR or Max Pain reaches the workspace model.
+
 ## Isolation and side effects
 
-`deriveCompleteOptionChainMetrics` is pure.
+The complete-chain metrics and workspace projection layers are pure.
 
-It performs no:
+They perform no:
 
 - provider HTTP;
 - vendor SDK call;
@@ -86,11 +103,11 @@ It performs no:
 
 ## Production boundary
 
-This checkpoint does not change the existing production Options route behavior.
+This checkpoint does not connect the production Options route to market data.
 
 `readOptionsWorkspace()` remains disconnected until issue #7 resolves an approved/licensed market-data source and reviewed provider adapter.
 
-The new complete-chain metrics module is not automatically mounted into production because no provider is currently authorized to assert completeness.
+The complete-chain projection is available as a reviewed internal boundary, but it is not automatically mounted into production because no provider is currently authorized to assert completeness.
 
 ## Verification
 
@@ -108,4 +125,12 @@ The new complete-chain metrics module is not automatically mounted into producti
 - zero-OI fail-closed behavior;
 - pure/no-external-side-effect source guards.
 
-The test is wired into the full NIVEDGE CI workflow next to the existing Option Chain market-data regression suites.
+`scripts/test-options-complete-workspace.mjs` verifies:
+
+- generic fresh-chain projection keeps PCR and Max Pain unavailable;
+- local ATM IV remains available without chain completeness;
+- exact completeness evidence unlocks PCR and Max Pain for the same observation;
+- mismatched observation evidence is rejected;
+- missing OI remains fail-closed even when completeness itself is valid.
+
+The tests are wired into the full NIVEDGE CI workflow next to the existing Option Chain market-data regression suites.
