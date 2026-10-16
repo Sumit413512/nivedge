@@ -86,7 +86,20 @@ It adds:
 
 Max Pain evaluates every returned strike as an expiry-settlement candidate and minimizes total option-holder intrinsic payout across calls and puts. It remains unavailable unless explicit complete-chain evidence and complete safe OI are present.
 
-This branch does not automatically mount the metric layer into production because no approved provider currently has permission to assert complete-chain evidence.
+## Completeness-gated workspace projection
+
+The generic `createOptionsWorkspaceFromFreshChain(...)` now treats freshness and completeness as separate facts.
+
+A normal fresh chain can expose local values such as strikes, ATM selection and ATM IV, but it always keeps:
+
+- `putCallRatio: null`;
+- `maxPain: null`.
+
+`createOptionsWorkspaceFromCompleteFreshChain(...)` is the only current projection that can expose PCR and Max Pain. It accepts the fresh permit plus `CompleteOptionChainEvidence`, re-binds the evidence to that exact observation through the metrics layer, and then projects the proven chain-wide values.
+
+Evidence from another underlying, expiry, source observation, timestamp, strike count or strike bounds fails closed before chain-wide metrics reach the workspace.
+
+This branch does not mount the complete projection into production because no approved provider currently has authority to assert complete-chain evidence.
 
 ## Verification in PR #141
 
@@ -104,7 +117,15 @@ This branch does not automatically mount the metric layer into production becaus
 - zero-OI fail-closed behavior;
 - source guards against provider/database/broker/timer/random side effects.
 
-The test is wired into the full CI chain next to the existing Option Chain regression suites.
+`scripts/test-options-complete-workspace.mjs` additionally covers:
+
+- generic fresh chains cannot expose PCR/Max Pain;
+- local ATM IV remains available without completeness;
+- exact completeness evidence unlocks PCR/Max Pain only for that observation;
+- mismatched evidence is rejected;
+- missing OI remains fail closed even when coverage is complete.
+
+Both tests are wired into the full CI chain next to the existing Option Chain regression suites.
 
 ## Safety boundaries
 
@@ -131,9 +152,9 @@ These blockers must not be silently worked around in source code.
 
 ## Next execution
 
-1. Complete PR #141 full CI, production build/runtime smoke and Cloudflare preview health.
+1. Complete PR #141 full CI, production build/runtime smoke and Cloudflare preview health on the exact final head.
 2. Fix any regression rather than bypassing a failed gate.
-3. Merge PR #141 only if the refreshed head is green.
+3. Merge PR #141 only if the final head is green.
 4. Verify post-merge main CI and Cloudflare development deployment.
-5. Continue the next independent Options hardening batch: introduce a reviewed complete-chain permit/projection boundary so the Options workspace can consume completeness-gated PCR/Max Pain in the future without weakening the current disconnected-production rule.
+5. Continue the next independent Options hardening batch: carry reviewed completeness capability through the provider-neutral read boundary so a future approved adapter can return observation plus coverage evidence atomically, while generic/partial adapters remain unable to unlock PCR or Max Pain.
 6. Keep issue #7, issue #16 and legal/broker blockers external and fail closed until they are genuinely resolved.
