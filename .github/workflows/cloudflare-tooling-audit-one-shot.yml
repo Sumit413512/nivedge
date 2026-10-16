@@ -1,0 +1,106 @@
+name: One-shot Cloudflare tooling audit
+
+on:
+  push:
+    branches:
+      - chore/security-cloudflare-tooling-audit
+    paths:
+      - .github/workflows/cloudflare-tooling-audit-one-shot.yml
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Build isolated pinned tooling lock graph
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/nivedge-cloudflare-tooling-audit
+          cd /tmp/nivedge-cloudflare-tooling-audit
+          cat > package.json <<'JSON'
+          {
+            "name": "nivedge-cloudflare-tooling-audit",
+            "private": true,
+            "version": "0.0.0",
+            "dependencies": {
+              "@opennextjs/cloudflare": "1.20.6",
+              "wrangler": "4.142.0"
+            }
+          }
+          JSON
+          npm install --package-lock-only --ignore-scripts
+      - name: Report pinned versions and current registry latest versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /tmp/nivedge-cloudflare-tooling-audit
+          echo "PINNED_OPENNEXT=1.20.6"
+          echo "PINNED_WRANGLER=4.142.0"
+          echo "LATEST_OPENNEXT=$(npm view @opennextjs/cloudflare version)"
+          echo "LATEST_WRANGLER=$(npm view wrangler version)"
+      - name: Report sanitized tooling audit findings
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /tmp/nivedge-cloudflare-tooling-audit
+          npm audit --json > /tmp/cloudflare-tooling-audit.json || true
+          node <<'NODE'
+          const fs = require('node:fs');
+          const report = JSON.parse(fs.readFileSync('/tmp/cloudflare-tooling-audit.json', 'utf8'));
+          const vulnerabilities = Object.values(report.vulnerabilities ?? {})
+            .map((item) => ({
+              name: item.name,
+              severity: item.severity,
+              isDirect: Boolean(item.isDirect),
+              range: item.range,
+              fixAvailable: typeof item.fixAvailable === 'object'
+                ? {
+                    name: item.fixAvailable.name,
+                    version: item.fixAvailable.version,
+                    isSemVerMajor: item.fixAvailable.isSemVerMajor
+                  }
+                : item.fixAvailable,
+              via: (item.via ?? []).map((entry) => typeof entry === 'string'
+                ? { dependency: entry }
+                : {
+                    source: entry.source,
+                    name: entry.name,
+                    severity: entry.severity,
+                    title: entry.title,
+                    range: entry.range,
+                    url: entry.url
+                  })
+            }))
+            .sort((a, b) => a.name.localeCompare(b.name));
+
+          console.log(`CLOUDFLARE_TOOLING_AUDIT=${JSON.stringify({
+            metadata: report.metadata?.vulnerabilities ?? null,
+            vulnerabilities
+          })}`);
+          NODE
+      - name: Explain high or critical dependency paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /tmp/nivedge-cloudflare-tooling-audit
+          node <<'NODE'
+          const fs = require('node:fs');
+          const report = JSON.parse(fs.readFileSync('/tmp/cloudflare-tooling-audit.json', 'utf8'));
+          const names = Object.values(report.vulnerabilities ?? {})
+            .filter((item) => item.severity === 'high' || item.severity === 'critical')
+            .map((item) => item.name)
+            .sort();
+          fs.writeFileSync('/tmp/high-names.txt', names.join('\n'));
+          NODE
+          while IFS= read -r package; do
+            [ -n "$package" ] || continue
+            echo "--- npm explain $package ---"
+            npm explain "$package" || true
+          done < /tmp/high-names.txt
