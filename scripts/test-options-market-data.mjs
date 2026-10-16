@@ -38,6 +38,7 @@ try {
     tscBinary,
     [
       "src/domain/options-market-data.ts",
+      "src/modules/options/complete-chain-metrics.ts",
       "src/modules/options/provider.ts",
       "src/modules/options/option-chain-read-model.ts",
       "--target",
@@ -192,16 +193,13 @@ try {
     "ATM selection must be deterministic and choose the lower strike on an exact tie."
   );
   assert(
-    model.snapshot.putCallRatio === 1.5,
-    "PCR must be derived only from complete call/put OI."
+    model.snapshot.putCallRatio === null &&
+      model.snapshot.maxPain === null,
+    "A generic fresh chain must not expose chain-wide PCR or Max Pain without explicit completeness evidence."
   );
   assert(
     model.snapshot.atmImpliedVolatility === 13,
     "ATM IV must be the mean of available ATM call and put IV."
-  );
-  assert(
-    model.snapshot.maxPain === null,
-    "Max Pain must remain unavailable until complete-strike coverage is proven."
   );
 
   const incompleteOiModel = createOptionsWorkspaceFromFreshChain({
@@ -217,8 +215,9 @@ try {
     })
   });
   assert(
-    incompleteOiModel.snapshot.putCallRatio === null,
-    "PCR must fail closed when any required OI value is missing."
+    incompleteOiModel.snapshot.putCallRatio === null &&
+      incompleteOiModel.snapshot.maxPain === null,
+    "Generic workspace projection must keep chain-wide metrics unavailable regardless of partial-row OI shape."
   );
 
   const incompleteIvModel = createOptionsWorkspaceFromFreshChain({
@@ -376,6 +375,7 @@ try {
 
   for (const path of [
     "src/domain/options-market-data.ts",
+    "src/modules/options/complete-chain-metrics.ts",
     "src/modules/options/provider.ts",
     "src/modules/options/option-chain-read-model.ts"
   ]) {
@@ -397,7 +397,7 @@ try {
   }
 
   console.log(
-    "Options market-data tests passed: canonical validation, exact provider binding, freshness, deterministic ATM/PCR/IV projection and disconnected production safety verified."
+    "Options market-data tests passed: canonical validation, exact provider binding, freshness, deterministic ATM/IV projection, completeness-gated chain metrics and disconnected production safety verified."
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });
