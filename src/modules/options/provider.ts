@@ -4,9 +4,14 @@ import {
   requireIsoDate,
   type FreshOptionChainPermit,
   type IndianOptionsUnderlying,
+  type OptionChainFreshnessEvaluation,
   type OptionChainObservation
 } from "../../domain/options-market-data";
 import type { MarketDataFreshnessPolicy } from "../../domain/market-data";
+import {
+  validateCompleteOptionChainEvidence,
+  type CompleteOptionChainEvidence
+} from "./complete-chain-metrics";
 
 export interface OptionChainReadRequest {
   readonly underlying: IndianOptionsUnderlying;
@@ -23,11 +28,47 @@ export interface OptionChainProvider {
   ): Promise<OptionChainObservation | null>;
 }
 
+/**
+ * Atomic provider-neutral snapshot returned by an adapter that can optionally
+ * prove complete strike coverage for the exact observation it just returned.
+ *
+ * `completenessEvidence: null` is the correct value for partial/unknown coverage.
+ * An adapter must never synthesize evidence merely to unlock chain-wide metrics.
+ */
+export interface OptionChainProviderSnapshot {
+  readonly observation: OptionChainObservation;
+  readonly completenessEvidence: CompleteOptionChainEvidence | null;
+}
+
+export interface OptionChainSnapshotProvider {
+  readOptionChainSnapshot(
+    request: OptionChainReadRequest
+  ): Promise<OptionChainProviderSnapshot | null>;
+}
+
 export type OptionChainReadResult =
   | {
       readonly status: "fresh";
       readonly permit: FreshOptionChainPermit;
     }
+  | {
+      readonly status: "stale" | "future";
+      readonly observation: OptionChainObservation;
+      readonly ageMs: number;
+      readonly policyReference: string;
+    }
+  | {
+      readonly status: "unavailable";
+    };
+
+export interface FreshOptionChainSnapshotReadResult {
+  readonly status: "fresh";
+  readonly permit: FreshOptionChainPermit;
+  readonly completenessEvidence: CompleteOptionChainEvidence | null;
+}
+
+export type OptionChainSnapshotReadResult =
+  | FreshOptionChainSnapshotReadResult
   | {
       readonly status: "stale" | "future";
       readonly observation: OptionChainObservation;
@@ -57,6 +98,62 @@ function normalizeRequest(
   };
 }
 
+function requireObservationMatchesRequest(
+  observation: OptionChainObservation,
+  request: OptionChainReadRequest
+): void {
+  if (observation.underlying !== request.underlying) {
+    throw new TypeError(
+      "Option Chain provider returned a different underlying than requested."
+    );
+  }
+
+  if (
+    request.expiry !== null &&
+    observation.expiry !== request.expiry
+  ) {
+    throw new TypeError(
+      "Option Chain provider returned a different expiry than requested."
+    );
+  }
+}
+
+function createFreshPermit(
+  evaluation: OptionChainFreshnessEvaluation
+): FreshOptionChainPermit {
+  if (evaluation.status !== "fresh") {
+    throw new TypeError(
+      "Fresh Option Chain permit requires a fresh evaluation."
+    );
+  }
+
+  return {
+    observation: evaluation.observation,
+    evaluatedAt: evaluation.evaluatedAt,
+    ageMs: evaluation.ageMs,
+    policyReference: evaluation.policy.policyReference,
+    maxAgeMs: evaluation.policy.maxAgeMs,
+    maxFutureSkewMs: evaluation.policy.maxFutureSkewMs
+  };
+}
+
+function createNonFreshResult(
+  evaluation: OptionChainFreshnessEvaluation
+): Extract<OptionChainReadResult, { readonly status: "stale" | "future" }> {
+  if (evaluation.status === "fresh") {
+    throw new TypeError(
+      "Non-fresh Option Chain result cannot be created from a fresh evaluation."
+    );
+  }
+
+  return {
+    status: evaluation.status,
+    observation: evaluation.observation,
+    ageMs: evaluation.ageMs,
+    policyReference: evaluation.policy.policyReference
+  };
+}
+
 /**
  * Reads exactly one Option Chain observation from an injected provider and
  * applies the shared NIVEDGE market-data freshness policy.
@@ -77,20 +174,7 @@ export async function readFreshOptionChain(
     return { status: "unavailable" };
   }
 
-  if (observation.underlying !== request.underlying) {
-    throw new TypeError(
-      "Option Chain provider returned a different underlying than requested."
-    );
-  }
-
-  if (
-    request.expiry !== null &&
-    observation.expiry !== request.expiry
-  ) {
-    throw new TypeError(
-      "Option Chain provider returned a different expiry than requested."
-    );
-  }
+  requireObservationMatchesRequest(observation, request);
 
   const evaluation = evaluateOptionChainFreshness(
     observation,
@@ -99,23 +183,64 @@ export async function readFreshOptionChain(
   );
 
   if (evaluation.status !== "fresh") {
-    return {
-      status: evaluation.status,
-      observation: evaluation.observation,
-      ageMs: evaluation.ageMs,
-      policyReference: evaluation.policy.policyReference
-    };
+    return createNonFreshResult(evaluation);
   }
 
   return {
     status: "fresh",
-    permit: {
-      observation: evaluation.observation,
-      evaluatedAt: evaluation.evaluatedAt,
-      ageMs: evaluation.ageMs,
-      policyReference: evaluation.policy.policyReference,
-      maxAgeMs: evaluation.policy.maxAgeMs,
-      maxFutureSkewMs: evaluation.policy.maxFutureSkewMs
-    }
+    permit: createFreshPermit(evaluation)
+  };
+}
+
+/**
+ * Reads one atomic provider snapshot containing the Option Chain observation and
+ * optional complete-chain evidence from the same adapter call.
+ *
+ * Freshness and completeness remain independent facts:
+ * - fresh + null evidence is a valid partial/unknown-coverage snapshot;
+ * - fresh + valid evidence can later unlock completeness-gated workspace metrics;
+ * - stale/future data never carries completeness into a fresh workspace permit;
+ * - malformed/mismatched evidence is rejected even when the observation itself
+ *   is structurally valid.
+ *
+ * No vendor transport, credential, persistence, broker execution, retry or
+ * polling behavior is implemented here.
+ */
+export async function readFreshOptionChainSnapshot(
+  provider: OptionChainSnapshotProvider,
+  requestInput: OptionChainReadRequest,
+  evaluatedAt: string,
+  policy: MarketDataFreshnessPolicy
+): Promise<OptionChainSnapshotReadResult> {
+  const request = normalizeRequest(requestInput);
+  const snapshot = await provider.readOptionChainSnapshot(request);
+
+  if (snapshot === null) {
+    return { status: "unavailable" };
+  }
+
+  requireObservationMatchesRequest(snapshot.observation, request);
+
+  const evaluation = evaluateOptionChainFreshness(
+    snapshot.observation,
+    evaluatedAt,
+    policy
+  );
+  const completenessEvidence =
+    snapshot.completenessEvidence === null
+      ? null
+      : validateCompleteOptionChainEvidence(
+          snapshot.completenessEvidence,
+          evaluation.observation
+        );
+
+  if (evaluation.status !== "fresh") {
+    return createNonFreshResult(evaluation);
+  }
+
+  return {
+    status: "fresh",
+    permit: createFreshPermit(evaluation),
+    completenessEvidence
   };
 }
