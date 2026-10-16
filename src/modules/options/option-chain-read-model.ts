@@ -4,6 +4,10 @@ import {
   type IndianOptionsUnderlying,
   type OptionChainLegObservation
 } from "../../domain/options-market-data";
+import {
+  deriveCompleteOptionChainMetrics,
+  type CompleteOptionChainEvidence
+} from "./complete-chain-metrics";
 
 export type OptionsUnderlying = IndianOptionsUnderlying;
 export type OptionLegQuote = OptionChainLegObservation;
@@ -114,32 +118,6 @@ function findAtmStrikeIndex(
   return selected;
 }
 
-function derivePutCallRatio(
-  strikes: readonly OptionChainStrike[]
-): number | null {
-  if (strikes.length === 0) return null;
-  if (
-    strikes.some(
-      (row) =>
-        row.call.openInterest === null ||
-        row.put.openInterest === null
-    )
-  ) {
-    return null;
-  }
-
-  const callOi = strikes.reduce(
-    (sum, row) => sum + (row.call.openInterest ?? 0),
-    0
-  );
-  const putOi = strikes.reduce(
-    (sum, row) => sum + (row.put.openInterest ?? 0),
-    0
-  );
-
-  return callOi > 0 ? putOi / callOi : null;
-}
-
 function deriveAtmImpliedVolatility(
   strikes: readonly OptionChainStrike[]
 ): number | null {
@@ -162,10 +140,10 @@ function deriveAtmImpliedVolatility(
  * Converts an already validated, fresh provider-neutral Option Chain permit
  * into the UI projection. This function performs no provider read and no I/O.
  *
- * PCR is derived only when every row has both call/put OI. ATM IV is derived
- * only when both ATM call and put IV exist. Max Pain remains unavailable until
- * chain-completeness semantics are modeled explicitly; it is never guessed from
- * a possibly partial chain.
+ * A generic fresh permit does not prove that the provider returned the complete
+ * tradable strike set. Therefore chain-wide PCR and Max Pain stay unavailable
+ * here even if every returned row happens to contain OI. ATM IV is safe to
+ * derive because it depends only on the selected ATM row.
  */
 export function createOptionsWorkspaceFromFreshChain(
   permit: FreshOptionChainPermit,
@@ -197,14 +175,41 @@ export function createOptionsWorkspaceFromFreshChain(
         permit.evaluatedAt
       ),
       indiaVix: observation.indiaVix,
-      putCallRatio: derivePutCallRatio(strikes),
-      // Max Pain is intentionally not inferred from an observation that does
-      // not yet prove complete strike coverage.
+      putCallRatio: null,
       maxPain: null,
       atmImpliedVolatility: deriveAtmImpliedVolatility(strikes),
       sourceLabel: observation.sourceLabel,
       asOf: observation.observedAt,
       strikes
+    }
+  };
+}
+
+/**
+ * Projects a fresh chain with explicit provider-supplied completeness evidence.
+ * The evidence is re-bound to the exact observation by the complete-chain
+ * metrics layer before PCR or Max Pain can enter the workspace model.
+ */
+export function createOptionsWorkspaceFromCompleteFreshChain(
+  permit: FreshOptionChainPermit,
+  evidence: CompleteOptionChainEvidence,
+  brokerConnected = false
+): OptionsWorkspaceReadModel {
+  const base = createOptionsWorkspaceFromFreshChain(
+    permit,
+    brokerConnected
+  );
+  const metrics = deriveCompleteOptionChainMetrics(
+    permit.observation,
+    evidence
+  );
+
+  return {
+    ...base,
+    snapshot: {
+      ...base.snapshot,
+      putCallRatio: metrics.putCallRatio,
+      maxPain: metrics.maxPain
     }
   };
 }
