@@ -53,6 +53,7 @@ jobs:
       - run: node scripts/test-options-market-data.mjs
       - run: node scripts/test-options-complete-chain-metrics.mjs
       - run: node scripts/test-options-complete-workspace.mjs
+      - run: node scripts/test-options-provider-coverage.mjs
       - run: node scripts/test-options-chain-empty.mjs
       - run: npm run check:documentation-set
       - run: npm run check:auth-foundation
