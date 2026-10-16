@@ -12,6 +12,11 @@ import {
   validateCompleteOptionChainEvidence,
   type CompleteOptionChainEvidence
 } from "./complete-chain-metrics";
+import {
+  requireReviewedCompleteCoverageCapability,
+  validateReviewedOptionChainProviderCapabilities,
+  type ReviewedOptionChainProviderCapabilities
+} from "./provider-capabilities";
 
 export interface OptionChainReadRequest {
   readonly underlying: IndianOptionsUnderlying;
@@ -65,6 +70,11 @@ export interface FreshOptionChainSnapshotReadResult {
   readonly status: "fresh";
   readonly permit: FreshOptionChainPermit;
   readonly completenessEvidence: CompleteOptionChainEvidence | null;
+  /**
+   * Normalized static capability metadata supplied separately from the provider
+   * response. null means no reviewed provider capability record was supplied.
+   */
+  readonly providerCapabilities: ReviewedOptionChainProviderCapabilities | null;
 }
 
 export type OptionChainSnapshotReadResult =
@@ -196,9 +206,16 @@ export async function readFreshOptionChain(
  * Reads one atomic provider snapshot containing the Option Chain observation and
  * optional complete-chain evidence from the same adapter call.
  *
+ * Reviewed capability metadata is supplied separately from the transient
+ * provider response. This prevents a provider response from self-authorizing its
+ * own completeness claim. When no capability metadata is supplied, the provider
+ * may still return a fresh partial/unknown snapshot, but any completeness evidence
+ * is rejected.
+ *
  * Freshness and completeness remain independent facts:
  * - fresh + null evidence is a valid partial/unknown-coverage snapshot;
- * - fresh + valid evidence can later unlock completeness-gated workspace metrics;
+ * - fresh + reviewed, versioned capability + valid evidence can later unlock
+ *   completeness-gated workspace metrics;
  * - stale/future data never carries completeness into a fresh workspace permit;
  * - malformed/mismatched evidence is rejected even when the observation itself
  *   is structurally valid.
@@ -210,9 +227,16 @@ export async function readFreshOptionChainSnapshot(
   provider: OptionChainSnapshotProvider,
   requestInput: OptionChainReadRequest,
   evaluatedAt: string,
-  policy: MarketDataFreshnessPolicy
+  policy: MarketDataFreshnessPolicy,
+  capabilitiesInput: ReviewedOptionChainProviderCapabilities | null = null
 ): Promise<OptionChainSnapshotReadResult> {
   const request = normalizeRequest(requestInput);
+  const providerCapabilities =
+    capabilitiesInput === null
+      ? null
+      : validateReviewedOptionChainProviderCapabilities(
+          capabilitiesInput
+        );
   const snapshot = await provider.readOptionChainSnapshot(request);
 
   if (snapshot === null) {
@@ -226,13 +250,18 @@ export async function readFreshOptionChainSnapshot(
     evaluatedAt,
     policy
   );
-  const completenessEvidence =
-    snapshot.completenessEvidence === null
-      ? null
-      : validateCompleteOptionChainEvidence(
-          snapshot.completenessEvidence,
-          evaluation.observation
-        );
+  let completenessEvidence: CompleteOptionChainEvidence | null = null;
+  if (snapshot.completenessEvidence !== null) {
+    requireReviewedCompleteCoverageCapability(
+      providerCapabilities,
+      evaluation.observation.underlying,
+      snapshot.completenessEvidence
+    );
+    completenessEvidence = validateCompleteOptionChainEvidence(
+      snapshot.completenessEvidence,
+      evaluation.observation
+    );
+  }
 
   if (evaluation.status !== "fresh") {
     return createNonFreshResult(evaluation);
@@ -241,6 +270,7 @@ export async function readFreshOptionChainSnapshot(
   return {
     status: "fresh",
     permit: createFreshPermit(evaluation),
-    completenessEvidence
+    completenessEvidence,
+    providerCapabilities
   };
 }
