@@ -2,75 +2,110 @@
 
 Date: 2026-10-06  
 Gate: 4 — Development Foundation  
-Primary focus: Paper Trading user workflow  
+Primary focus: Indian Option Chain data foundation  
 Project separation: NIVEDGE only; PlaceAI resources are forbidden.
 
 ## Latest merged baseline
 
-- Main includes the India-first trader/Options UX and the Paper Trading domain foundation.
-- Main includes retry-safe paper repository/CAS contracts, application service, market quote freshness, entry/exit fill decisions, single-read market evaluation, non-applying open/close proposals, execution-friction/accounting, setup snapshots, journal persistence contracts, detail/list read models, route-state presentation and the owner-scoped Paper Trade read loader.
-- PR #134 is merged as `beca0b64a7bce3cfe78e2954ee19d6d716712021` and adds the single verified server identity -> Paper Trade read-scope adapter.
-- Durable persistence remains disabled because issue #16 is unresolved.
+- Main includes the India-first trader/Options UX and the full current Paper Trading foundation.
+- Paper Trading now includes domain lifecycle, retry-safe repository/CAS, application service, market-data freshness, entry/exit fill policies and single-read evaluators, non-applying open/close proposals, friction/accounting, immutable setup snapshots, journal persistence/read models, portfolio/detail/list projections and verified owner scope.
+- PR #135 is merged as `0c5e6ac9086b06a8ca1f4c8d95bc461d742e005f` and mounts `/paper-trades` plus `/paper-trades/[requestId]` behind a persistence-first fail-closed route runtime.
+- Post-merge CI #427 and Cloudflare Development #69 passed for PR #135.
+- The exact PR #135 build passed desktop/mobile Cloudflare browser QA across Paper Trades list/detail, Trader, Options and health.
+- Stable production Cloudflare deployment health passed; the later stable browser automation attempt itself hit its browser-tool cost limit, so no false browser-pass claim is recorded for that separate attempt.
+
+## Persistence isolation blocker
+
+Issue #16 remains production-blocking for durable NIVEDGE Auth/database work.
+
+A live read-only Supabase audit on 2026-10-06 confirmed that the connected account exposes only project ref `cnpsvfpcxbrygynihlxs`, and its migration history contains PlaceAI-specific migrations and application work.
+
+Therefore:
+
+- do not apply NIVEDGE M001 or any NIVEDGE DDL to that project;
+- do not modify/delete PlaceAI data;
+- do not point NIVEDGE runtime/Auth/persistence at that project;
+- keep Paper Trades production routes at `persistence_unavailable / environment_unverified` until a dedicated NIVEDGE-only project is selected or created and safely rehearsed.
+
+No database mutation was made during the audit.
 
 ## Current branch
 
-`feature/paper-trade-routes-v2`
+`feature/options-chain-data-foundation`
 
-This branch mounts:
+This branch advances the primary Indian-options product without bypassing external issue #7 (licensed/approved market-data source).
 
-- `/paper-trades`
-- `/paper-trades/[requestId]`
+## Option Chain data foundation
 
-while keeping the current production read source fail-closed as:
+The branch adds a provider-neutral canonical data contract for:
 
-`persistence_unavailable / environment_unverified`
+- NIFTY
+- BANKNIFTY
+- FINNIFTY
+- NSE / NFO
+- exact expiry
+- underlying price
+- India VIX when supplied
+- source identity and timestamps
+- strike rows with call/put LTP, bid/ask, volume, OI, Change in OI, IV and Greeks
 
-## Route safety design
+Validation fails closed on malformed dates, invalid prices, duplicate strikes, invalid bid/ask books, unsafe OI/volume, invalid delta, non-finite Greeks and timestamp chronology errors.
 
-- Persistence availability is checked before authentication and before clock access.
-- Current unavailable routes do not activate Supabase Auth.
-- Future ready routes obtain a cryptographically verified server identity.
-- Owner scope is created only through `createPaperTradeReadScopeFromVerifiedIdentity`.
-- User ownership never comes from query strings, route parameters, client state or hard-coded IDs.
-- Unknown/cross-user detail IDs remain non-leaky `not_found` through repository/read-loader scoping.
-- No fake repositories, sample trades, fabricated P&L or broker execution are mounted.
-- Exact safety copy remains `PAPER / SIMULATED — NO BROKER EXECUTION`.
+## Freshness and provider boundary
 
-## User-facing changes in current branch
+- Option Chain reads reuse the existing NIVEDGE `MarketDataFreshnessPolicy` semantics.
+- The provider-neutral reader performs exactly one injected read.
+- Returned underlying must match the requested underlying.
+- A requested concrete expiry requires an exact expiry match.
+- Results are explicit `fresh`, `stale`, `future` or `unavailable`.
+- No vendor HTTP client, credential, SDK, retry loop, polling, database or broker call is enabled.
 
-- Primary navigation adds `Paper Trades`.
-- Paper Trades list/detail routes reuse the existing list/detail/route-state components.
-- Real list rows have a `View details` link to the owner-scoped detail route.
-- Dedicated loading/error states do not imply a fill, position mutation or broker order.
-- A future ready-but-unauthenticated state shows `Sign in to view your Paper Trades.` without changing any trade state.
+## Workspace projection
 
-## Verification added in current branch
+An already-fresh Option Chain permit can be mapped into the existing India-first Options workspace.
 
-- `scripts/test-paper-trade-routes.mjs`
-  - persistence-first gate;
-  - no Auth/clock access while storage is unverified;
-  - verified-owner scope only;
-  - authentication-required state;
-  - detail not-found masking;
-  - lazy Auth runtime loading;
-  - no fake/in-memory production persistence;
-  - no URL/query ownership;
-  - navigation and shared route-state wiring.
-- CI runs the new route test.
-- India-language guard now audits Paper Trades routes/components and fixes its whitespace-normalization regex.
+- strikes are sorted ascending;
+- ATM is deterministic, with lower strike winning an exact distance tie;
+- days-to-expiry uses the India calendar;
+- PCR is derived only when every row has both call and put OI;
+- ATM IV is derived only when both ATM call and put IV exist;
+- Max Pain remains unavailable until complete strike coverage can be proven.
 
-## Production blocker
+Production `readOptionsWorkspace()` remains disconnected and continues to show no fabricated price/OI/IV/Greeks.
 
-Issue #16: the known Supabase project previously associated with NIVEDGE contains PlaceAI artifacts and must not be used.
+## Verification in this branch
 
-Do not enable durable Paper Trade persistence/Auth until a dedicated NIVEDGE-only environment is verified and migrations/RLS/access control are rehearsed safely.
+`scripts/test-options-market-data.mjs` covers:
 
-## Next execution after this branch
+- canonical validation;
+- signed Change in OI;
+- single provider read;
+- exact underlying/expiry binding;
+- stale/future/unavailable states;
+- deterministic ATM selection;
+- PCR and ATM-IV derivation/fail-closed behavior;
+- Max Pain remaining unavailable;
+- malformed data rejection;
+- production Options workspace remaining disconnected;
+- source guards against provider/database/broker side effects.
+
+CI runs the new behavior test in addition to the existing Options workspace regression and the full NIVEDGE verification chain.
+
+## External production dependencies still unresolved
+
+- Issue #16 — dedicated NIVEDGE Supabase/Auth project.
+- Issue #7 — approved broker path and licensed/authorized market-data source with display/redistribution rights.
+- Issue #6 — SEBI/legal operating-model sign-off.
+- Issue #8 — protected main/ruleset availability under the repository plan.
+
+These blockers must not be silently worked around in source code.
+
+## Next execution for this branch
 
 1. Run full CI, TypeScript, production build and runtime smoke.
 2. Deploy Cloudflare PR preview.
-3. Browser-QA `/paper-trades`, `/paper-trades/<id>`, `/trader`, `/options`, `/healthz` on desktop/mobile.
-4. Confirm the mounted route shows the honest unavailable state and does not trigger fake Auth/persistence behavior.
-5. Merge if clean.
-6. Verify stable Cloudflare production deployment.
-7. Continue independent Stage 4 work that does not require the blocked database; do not activate persistence until issue #16 is resolved.
+3. Browser-QA `/options`, `/trader`, `/paper-trades` and `/healthz` on desktop/mobile.
+4. Confirm production remains disconnected from unapproved market data and blocked persistence.
+5. Merge only if clean.
+6. Verify post-merge CI/Cloudflare deployment.
+7. Continue the next independent Indian-options or paper-trading hardening batch without enabling blocked external integrations.
