@@ -8,6 +8,7 @@ import {
   deriveCompleteOptionChainMetrics,
   type CompleteOptionChainEvidence
 } from "./complete-chain-metrics";
+import type { FreshOptionChainSnapshotReadResult } from "./provider";
 
 export type OptionsUnderlying = IndianOptionsUnderlying;
 export type OptionLegQuote = OptionChainLegObservation;
@@ -212,6 +213,29 @@ export function createOptionsWorkspaceFromCompleteFreshChain(
       maxPain: metrics.maxPain
     }
   };
+}
+
+/**
+ * Projects the fresh result of the atomic provider-snapshot read boundary.
+ *
+ * Partial/unknown coverage uses the generic fresh projection and keeps chain-wide
+ * metrics unavailable. Only validated completeness evidence from the same atomic
+ * snapshot can select the complete-chain projection.
+ */
+export function createOptionsWorkspaceFromFreshSnapshot(
+  read: FreshOptionChainSnapshotReadResult,
+  brokerConnected = false
+): OptionsWorkspaceReadModel {
+  return read.completenessEvidence === null
+    ? createOptionsWorkspaceFromFreshChain(
+        read.permit,
+        brokerConnected
+      )
+    : createOptionsWorkspaceFromCompleteFreshChain(
+        read.permit,
+        read.completenessEvidence,
+        brokerConnected
+      );
 }
 
 /**
