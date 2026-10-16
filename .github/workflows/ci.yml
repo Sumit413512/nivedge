@@ -56,6 +56,7 @@ jobs:
       - run: node scripts/test-options-provider-coverage.mjs
       - run: node scripts/test-options-provider-capabilities.mjs
       - run: node scripts/test-options-provider-registration.mjs
+      - run: node scripts/test-options-provider-registry.mjs
       - run: node scripts/test-options-chain-empty.mjs
       - run: npm run check:documentation-set
       - run: npm run check:auth-foundation
