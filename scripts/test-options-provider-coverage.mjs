@@ -39,6 +39,7 @@ try {
     [
       "src/domain/options-market-data.ts",
       "src/modules/options/complete-chain-metrics.ts",
+      "src/modules/options/provider-capabilities.ts",
       "src/modules/options/provider.ts",
       "src/modules/options/option-chain-read-model.ts",
       "--target",
@@ -66,6 +67,12 @@ try {
   const require = createRequire(import.meta.url);
   const { readFreshOptionChainSnapshot } = require(
     join(tempDir, "modules", "options", "provider.js")
+  );
+  const {
+    optionChainProviderCapabilityContractVersion,
+    completeOptionChainEvidenceContractVersion
+  } = require(
+    join(tempDir, "modules", "options", "provider-capabilities.js")
   );
   const { createOptionsWorkspaceFromFreshSnapshot } = require(
     join(tempDir, "modules", "options", "option-chain-read-model.js")
@@ -122,6 +129,17 @@ try {
     lowestStrike: 22000,
     highestStrike: 22050
   };
+  const reviewedCompleteCapabilities = {
+    contractVersion: optionChainProviderCapabilityContractVersion,
+    providerReference: "approved-feed-adapter-v1",
+    reviewReference: "market-data-review/options-chain/2026-10-16",
+    coverage: {
+      mode: "complete_evidence",
+      evidenceContractVersion: completeOptionChainEvidenceContractVersion,
+      coverageReference: completenessEvidence.coverageReference,
+      underlyings: ["NIFTY"]
+    }
+  };
   const policy = {
     policyReference: "options-chain-freshness-v1",
     maxAgeMs: 5000,
@@ -155,8 +173,9 @@ try {
   );
   assert(
     partial.status === "fresh" &&
-      partial.completenessEvidence === null,
-    "Fresh partial/unknown coverage must remain fresh without manufacturing completeness evidence."
+      partial.completenessEvidence === null &&
+      partial.providerCapabilities === null,
+    "Fresh partial/unknown coverage must remain fresh without manufacturing completeness capability or evidence."
   );
   const partialWorkspace = createOptionsWorkspaceFromFreshSnapshot(partial);
   assert(
@@ -179,14 +198,17 @@ try {
     },
     { underlying: "NIFTY", expiry: "2026-10-22" },
     evaluatedAt,
-    policy
+    policy,
+    reviewedCompleteCapabilities
   );
   assert(
     completeReadCount === 1 &&
       complete.status === "fresh" &&
       complete.completenessEvidence?.coverageReference ===
-        "approved-feed-full-chain-contract-v1",
-    "Complete atomic snapshot must preserve validated evidence from the same single provider read."
+        "approved-feed-full-chain-contract-v1" &&
+      complete.providerCapabilities?.providerReference ===
+        "approved-feed-adapter-v1",
+    "Complete atomic snapshot must preserve validated evidence only with separately reviewed capability metadata."
   );
   const completeWorkspace = createOptionsWorkspaceFromFreshSnapshot(complete);
   assert(
@@ -229,7 +251,8 @@ try {
     },
     { underlying: "NIFTY", expiry: "2026-10-22" },
     "2026-10-16T06:30:10+00:00",
-    policy
+    policy,
+    reviewedCompleteCapabilities
   );
   assert(
     stale.status === "stale" &&
@@ -259,6 +282,23 @@ try {
         async readOptionChainSnapshot() {
           return {
             observation,
+            completenessEvidence
+          };
+        }
+      },
+      { underlying: "NIFTY", expiry: "2026-10-22" },
+      evaluatedAt,
+      policy
+    ),
+    /requires reviewed provider coverage capability metadata/
+  );
+
+  await assertTypeError(
+    () => readFreshOptionChainSnapshot(
+      {
+        async readOptionChainSnapshot() {
+          return {
+            observation,
             completenessEvidence: {
               ...completenessEvidence,
               sourceReference: "different-observation"
@@ -268,7 +308,8 @@ try {
       },
       { underlying: "NIFTY", expiry: "2026-10-22" },
       evaluatedAt,
-      policy
+      policy,
+      reviewedCompleteCapabilities
     ),
     /different source observation/
   );
@@ -309,6 +350,7 @@ try {
 
   for (const path of [
     "src/modules/options/complete-chain-metrics.ts",
+    "src/modules/options/provider-capabilities.ts",
     "src/modules/options/provider.ts",
     "src/modules/options/option-chain-read-model.ts"
   ]) {
@@ -330,7 +372,7 @@ try {
   }
 
   console.log(
-    "Option Chain provider coverage tests passed: atomic single-read snapshots, partial/complete separation, exact evidence binding, stale evidence suppression and safe workspace selection verified."
+    "Option Chain provider coverage tests passed: atomic single-read snapshots, reviewed capability gating, partial/complete separation, exact evidence binding, stale evidence suppression and safe workspace selection verified."
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });
