@@ -2,7 +2,7 @@
 
 Date: 2026-10-16  
 Gate: 4 — Development Foundation  
-Primary focus: Option Chain provider registration/activation gate  
+Primary focus: Option Chain provider registry selection/read orchestration  
 Project separation: NIVEDGE only; PlaceAI resources are forbidden.
 
 ## Latest merged baseline
@@ -14,8 +14,10 @@ Project separation: NIVEDGE only; PlaceAI resources are forbidden.
 - PR #141 is merged as `3679965ba1ae2d5f02db02e9eda63939129acf5a` and adds explicit complete-chain evidence, safe OI aggregation, completeness-bound PCR/Max Pain and completeness-gated workspace projections.
 - PR #142 is merged as `415b669c54062720ffae54ac90245fa0ad3e7993` and adds the atomic provider-neutral observation + nullable completeness-evidence read boundary.
 - PR #143 is merged as `9b4ff9986d37217940a7db2d46a597f74b6fd7e1` and adds reviewed/versioned provider capability metadata so transient responses cannot self-authorize complete-chain coverage.
-- PR #143 exact-head CI #458 and Cloudflare Preview #306 passed before merge.
-- Main post-merge CI #459 and Cloudflare Development #74 both completed successfully, including production build/runtime smoke and Cloudflare development health probing.
+- PR #144 is merged as `bfef9a877db5165610ce039f42d913b981199bee` and adds reviewed provider registration/activation, market-data-rights/compliance provenance and runtime-environment gating.
+- PR #144 exact-head CI #460 and Cloudflare Preview #308 passed before merge.
+- Main post-merge CI #461 completed successfully, including the complete regression suite, TypeScript, production build and runtime smoke.
+- Main Cloudflare Development #75 completed successfully for `bfef9a877db5165610ce039f42d913b981199bee`, including Worker build/deploy, stable workers.dev route enablement and `/healthz` verification.
 
 ## Persistence isolation blocker
 
@@ -32,9 +34,9 @@ Therefore:
 
 ## Current branch
 
-`feature/options-provider-registration`
+`feature/options-provider-registry`
 
-This branch separates reviewed provider capability from actual runtime activation.
+This branch adds an explicit, transport-free registry boundary above reviewed provider registrations.
 
 ## Merged Option Chain safety model
 
@@ -44,85 +46,74 @@ Main now separately validates:
 - freshness;
 - complete-chain evidence;
 - completeness-gated PCR/Max Pain;
-- provider capability version/provenance/scope.
+- provider capability version/provenance/scope;
+- provider registration identity;
+- activation state;
+- market-data-rights provenance;
+- compliance-review provenance;
+- runtime-environment allowlisting.
 
 The atomic provider snapshot boundary returns the canonical observation plus nullable completeness evidence from one injected read.
 
 A normal fresh chain can expose local rows/ATM IV but never PCR or Max Pain.
 
-Complete evidence requires separately supplied reviewed capability metadata with:
+Complete evidence requires separately supplied reviewed capability metadata with known contract versions, exact provider identity, review provenance, reviewed coverage reference and explicit underlying scope.
 
-- known capability/evidence contract versions;
-- exact provider reference;
-- review provenance;
-- complete-evidence coverage mode;
-- exact reviewed coverage reference;
-- explicit supported underlying scope.
+A runtime provider can be bound only when its exact reviewed registration is enabled for the requested environment and its injected provider identity matches that registration.
 
 Production `readOptionsWorkspace()` remains disconnected and fabricated-data free.
 
-## Current provider registration work
+## Current provider registry work
 
-This branch introduces a provider-registration contract pinned to:
+This branch introduces a provider-registry contract pinned to:
 
-`nivedge-option-chain-provider-registration/v1`
+`nivedge-option-chain-provider-registry/v1`
 
-A `ReviewedOptionChainProviderRegistration` binds:
+A `ReviewedOptionChainProviderRegistry` contains:
 
-- one registration reference;
-- one exact provider identity;
-- one reviewed capability record;
-- one explicit activation state.
+- one registry reference;
+- zero or more reviewed provider registrations;
+- unique registration references;
+- unique provider references.
 
-Registration provider identity must match the capability provider identity.
+An empty registry is valid and represents a deliberately disconnected configuration.
 
-Activation modes:
+`OptionChainProviderSelection` requires an exact provider reference and exact runtime environment. There is no default provider, priority ordering or implicit provider discovery.
 
-- `disabled` — requires blocker/reason provenance and cannot produce a runtime binding;
-- `enabled` — requires activation provenance, market-data-rights provenance, compliance-review provenance, and an explicit runtime-environment allowlist.
+`resolveActiveOptionChainProviderFromRegistry(...)`:
 
-Supported runtime environments are:
+- validates the reviewed registry;
+- rejects duplicate registration/provider identities;
+- validates injected provider identities;
+- rejects duplicate injected provider references;
+- requires an exact reviewed registration for the selected provider;
+- requires an exact injected implementation for the selected provider;
+- delegates activation/environment checks to the existing registration gate;
+- performs zero provider reads while resolving.
 
-- development;
-- preview;
-- production.
+`readFreshOptionChainSnapshotFromRegistry(...)` resolves one explicit provider and delegates to the existing registered snapshot read. It preserves registry, registration, provider and runtime-environment provenance.
 
-No registration is automatically enabled for production.
+If the selected provider returns `unavailable`, the result remains unavailable. The registry does not automatically try another provider.
 
-`IdentifiedOptionChainSnapshotProvider` pairs an injected provider implementation with an explicit provider reference.
-
-`bindActiveOptionChainSnapshotProvider(...)` requires:
-
-- valid reviewed registration;
-- exact injected-provider identity match;
-- enabled registration state;
-- requested environment present in the registration allowlist.
-
-Disabled, mismatched or environment-ineligible registrations fail before any provider read occurs.
-
-`readFreshRegisteredOptionChainSnapshot(...)` accepts only an active binding and delegates through the existing atomic snapshot reader with the registration's reviewed capabilities. Its result wraps registration/provider/environment provenance around the validated read.
-
-Runtime registration does not upgrade data semantics. A registered provider whose capability is `partial_or_unknown` remains unable to unlock complete-chain metrics.
+This no-fallback rule prevents an outage from silently changing source provenance, market-data rights, compliance scope or completeness capability.
 
 ## Verification in this branch
 
-`scripts/test-options-provider-registration.mjs` covers:
+`scripts/test-options-provider-registry.mjs` covers:
 
-- registration contract version pinning;
-- disabled blocker provenance;
-- disabled fail-before-read behavior;
-- exact provider identity binding;
-- registration/capability provider consistency;
-- activation-reference validation;
-- market-data-rights provenance requirement;
-- compliance-review provenance requirement;
-- environment allowlisting;
-- duplicate/unsupported environment rejection;
-- production rejection for a development/preview-only registration;
-- registered read provenance;
-- exactly one underlying provider call;
-- complete metrics remaining capability/evidence gated;
-- registered partial providers remaining partial;
+- registry contract version pinning;
+- registry/reference validation;
+- unique registration/provider identities;
+- duplicate injected-provider rejection;
+- explicit exact-provider selection;
+- zero reads during resolution;
+- exactly one selected-provider read;
+- non-selected provider remaining untouched;
+- unavailable result not triggering fallback;
+- missing registration/implementation failing before read;
+- disabled registration failing before read;
+- production/environment-ineligible selection failing before read;
+- empty registry remaining safely disconnected;
 - source guards against transport, persistence, broker execution, timers and randomness.
 
 The regression is wired into full NIVEDGE CI.
@@ -135,13 +126,15 @@ No current branch work enables:
 - market-data HTTP/SDK transport;
 - market-data credentials;
 - endpoint URLs;
-- retries or polling;
+- retries, polling or provider failover;
+- a populated production provider registry;
 - Supabase/database writes;
 - PlaceAI resources;
 - broker order submission;
 - live trading;
 - automatic paper execution;
-- fabricated market values.
+- fabricated market values;
+- advertising integration.
 
 ## External production dependencies still unresolved
 
@@ -154,10 +147,11 @@ These blockers must not be silently worked around in source code.
 
 ## Next execution
 
-1. Run full CI, TypeScript, production build/runtime smoke for `feature/options-provider-registration`.
-2. Deploy and health-probe the Cloudflare PR preview.
-3. Fix any regression instead of bypassing a failed gate.
-4. Merge only if the exact final head is green.
-5. Verify post-merge main CI and Cloudflare Development.
-6. Continue with an independent provider-registry selection/read-orchestration boundary only if it can remain transport-free and production-disconnected; otherwise stop at the external issue #7 gate rather than inventing a vendor path.
-7. Keep issue #7, issue #16 and legal/broker blockers fail closed until genuinely resolved.
+1. Run the exact branch regression/full CI for `feature/options-provider-registry`.
+2. Run TypeScript, production build and runtime smoke through CI.
+3. Deploy and health-probe the Cloudflare PR preview.
+4. Fix any regression instead of bypassing a failed gate.
+5. Merge only if the exact final head is green.
+6. Verify post-merge main CI and Cloudflare Development.
+7. After this transport-free orchestration boundary is complete, stop provider integration at issue #7 unless a further independent safety-only boundary is clearly useful without inventing a vendor, transport, credential or licensing path.
+8. Keep issue #7, issue #16 and legal/broker blockers fail closed until genuinely resolved.
