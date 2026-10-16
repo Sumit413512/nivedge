@@ -1,95 +1,124 @@
 # NIVEDGE Current Working Checkpoint
 
-Date: 2026-10-06  
+Date: 2026-10-16  
 Gate: 4 — Development Foundation  
-Primary focus: Indian Option Chain data foundation  
+Primary focus: Indian Option Chain completeness and chain-wide metrics  
 Project separation: NIVEDGE only; PlaceAI resources are forbidden.
 
 ## Latest merged baseline
 
-- Main includes the India-first trader/Options UX and the full current Paper Trading foundation.
-- Paper Trading now includes domain lifecycle, retry-safe repository/CAS, application service, market-data freshness, entry/exit fill policies and single-read evaluators, non-applying open/close proposals, friction/accounting, immutable setup snapshots, journal persistence/read models, portfolio/detail/list projections and verified owner scope.
-- PR #135 is merged as `0c5e6ac9086b06a8ca1f4c8d95bc461d742e005f` and mounts `/paper-trades` plus `/paper-trades/[requestId]` behind a persistence-first fail-closed route runtime.
-- Post-merge CI #427 and Cloudflare Development #69 passed for PR #135.
-- The exact PR #135 build passed desktop/mobile Cloudflare browser QA across Paper Trades list/detail, Trader, Options and health.
-- Stable production Cloudflare deployment health passed; the later stable browser automation attempt itself hit its browser-tool cost limit, so no false browser-pass claim is recorded for that separate attempt.
+- Main includes the India-first trader/Options UX and the current Paper Trading foundation.
+- Paper Trading includes lifecycle/domain rules, retry-safe repository/CAS contracts, application service, market-data freshness, entry/exit fill policies and evaluators, non-applying open/close proposals, execution-friction/accounting, immutable setup snapshots, journal persistence/read models, portfolio/detail/list projections, mounted fail-closed user routes, verified owner scope and the verified user action contract.
+- PR #136 is merged as `25d06732eb58d9e2f08b1c28b604ae90922e3184` and adds deterministic Start/Cancel/Close user action envelopes plus the verified non-applying action resolver. Close still requires market evaluation; no paper mutation is automatically executed.
+- PR #137 is merged as `a4e17207db863be72e1924c74397ef99ca5abaeb` and adds the provider-neutral Indian Option Chain data foundation.
+- PR #137 verification passed full CI, TypeScript, production build, runtime smoke and Cloudflare preview health. Its Vercel preview was protected by Vercel Authentication, so no false browser-application pass was claimed from that protected preview.
 
 ## Persistence isolation blocker
 
 Issue #16 remains production-blocking for durable NIVEDGE Auth/database work.
 
-A live read-only Supabase audit on 2026-10-06 confirmed that the connected account exposes only project ref `cnpsvfpcxbrygynihlxs`, and its migration history contains PlaceAI-specific migrations and application work.
+The previously audited connected Supabase project contains PlaceAI-specific migrations/application work and must not be used by NIVEDGE.
 
 Therefore:
 
 - do not apply NIVEDGE M001 or any NIVEDGE DDL to that project;
-- do not modify/delete PlaceAI data;
+- do not modify or delete PlaceAI data;
 - do not point NIVEDGE runtime/Auth/persistence at that project;
 - keep Paper Trades production routes at `persistence_unavailable / environment_unverified` until a dedicated NIVEDGE-only project is selected or created and safely rehearsed.
 
-No database mutation was made during the audit.
-
 ## Current branch
 
-`feature/options-chain-data-foundation`
+`feature/options-chain-coverage-metrics`
 
-This branch advances the primary Indian-options product without bypassing external issue #7 (licensed/approved market-data source).
+Open PR: #141 — `feat(options): add completeness-bound chain metrics`.
 
-## Option Chain data foundation
+This branch hardens the provider-neutral Option Chain layer without bypassing issue #7 or activating any external market-data vendor.
 
-The branch adds a provider-neutral canonical data contract for:
+## Merged Option Chain data foundation
 
-- NIFTY
-- BANKNIFTY
-- FINNIFTY
-- NSE / NFO
-- exact expiry
-- underlying price
-- India VIX when supplied
-- source identity and timestamps
-- strike rows with call/put LTP, bid/ask, volume, OI, Change in OI, IV and Greeks
+Main now contains a canonical provider-neutral observation contract for:
 
-Validation fails closed on malformed dates, invalid prices, duplicate strikes, invalid bid/ask books, unsafe OI/volume, invalid delta, non-finite Greeks and timestamp chronology errors.
+- NIFTY;
+- BANKNIFTY;
+- FINNIFTY;
+- NSE / NFO;
+- exact expiry;
+- underlying price;
+- optional India VIX;
+- source identity and observation/receipt timestamps;
+- strike rows with call/put LTP, bid/ask, volume, OI, Change in OI, IV and Greeks.
 
-## Freshness and provider boundary
+The boundary fails closed on malformed dates, invalid prices, duplicate strikes, invalid books, unsafe OI/volume, invalid delta, non-finite Greeks and invalid timestamp chronology.
 
-- Option Chain reads reuse the existing NIVEDGE `MarketDataFreshnessPolicy` semantics.
-- The provider-neutral reader performs exactly one injected read.
-- Returned underlying must match the requested underlying.
-- A requested concrete expiry requires an exact expiry match.
-- Results are explicit `fresh`, `stale`, `future` or `unavailable`.
-- No vendor HTTP client, credential, SDK, retry loop, polling, database or broker call is enabled.
+Option Chain reads reuse the shared NIVEDGE market-data freshness policy and perform exactly one injected provider read. Returned underlying and requested concrete expiry are bound exactly. Results are explicit `fresh`, `stale`, `future` or `unavailable`.
 
-## Workspace projection
+Production `readOptionsWorkspace()` remains deliberately disconnected and fabricated-data free until an approved/licensed adapter is reviewed.
 
-An already-fresh Option Chain permit can be mapped into the existing India-first Options workspace.
+## Current completeness-evidence work
 
-- strikes are sorted ascending;
-- ATM is deterministic, with lower strike winning an exact distance tie;
-- days-to-expiry uses the India calendar;
-- PCR is derived only when every row has both call and put OI;
-- ATM IV is derived only when both ATM call and put IV exist;
-- Max Pain remains unavailable until complete strike coverage can be proven.
+A raw Option Chain observation may be valid while still containing only part of the tradable strike set. NIVEDGE must not treat chain-wide metrics as authoritative merely because a partial response looks contiguous.
 
-Production `readOptionsWorkspace()` remains disconnected and continues to show no fabricated price/OI/IV/Greeks.
+PR #141 therefore adds a separate `CompleteOptionChainEvidence` contract. A future reviewed provider adapter must explicitly bind completeness to:
 
-## Verification in this branch
+- exact underlying;
+- exact expiry;
+- exact provider/source observation reference;
+- exact observed timestamp;
+- exact strike count;
+- exact lowest/highest strike bounds;
+- a reviewed non-empty coverage contract reference.
 
-`scripts/test-options-market-data.mjs` covers:
+Completeness is never inferred from strike spacing.
 
-- canonical validation;
-- signed Change in OI;
-- single provider read;
-- exact underlying/expiry binding;
-- stale/future/unavailable states;
-- deterministic ATM selection;
-- PCR and ATM-IV derivation/fail-closed behavior;
-- Max Pain remaining unavailable;
-- malformed data rejection;
-- production Options workspace remaining disconnected;
-- source guards against provider/database/broker side effects.
+## Completeness-bound metrics
 
-CI runs the new behavior test in addition to the existing Options workspace regression and the full NIVEDGE verification chain.
+`deriveCompleteOptionChainMetrics` is a pure, side-effect-free layer.
+
+It adds:
+
+- safe aggregate call OI;
+- safe aggregate put OI;
+- aggregate safe-integer overflow protection;
+- completeness-bound PCR;
+- completeness-bound Max Pain;
+- deterministic lower-strike tie breaking for equal Max Pain payout;
+- missing-OI and zero-OI fail-closed behavior.
+
+Max Pain evaluates every returned strike as an expiry-settlement candidate and minimizes total option-holder intrinsic payout across calls and puts. It remains unavailable unless explicit complete-chain evidence and complete safe OI are present.
+
+This branch does not automatically mount the metric layer into production because no approved provider currently has permission to assert complete-chain evidence.
+
+## Verification in PR #141
+
+`scripts/test-options-complete-chain-metrics.mjs` covers:
+
+- evidence/observation binding;
+- underlying/expiry/source/timestamp isolation;
+- strike-count and strike-bound binding;
+- safe call/put OI aggregation;
+- completeness-bound PCR;
+- deterministic Max Pain;
+- lower-strike tie behavior;
+- missing-OI fail-closed behavior;
+- aggregate safe-integer overflow protection;
+- zero-OI fail-closed behavior;
+- source guards against provider/database/broker/timer/random side effects.
+
+The test is wired into the full CI chain next to the existing Option Chain regression suites.
+
+## Safety boundaries
+
+No current branch work enables:
+
+- market-data vendor HTTP or SDK calls;
+- external credentials;
+- Supabase/database writes;
+- PlaceAI resources;
+- broker order submission;
+- live trading;
+- automatic paper execution;
+- polling/retry loops;
+- fabricated market values.
 
 ## External production dependencies still unresolved
 
@@ -100,12 +129,11 @@ CI runs the new behavior test in addition to the existing Options workspace regr
 
 These blockers must not be silently worked around in source code.
 
-## Next execution for this branch
+## Next execution
 
-1. Run full CI, TypeScript, production build and runtime smoke.
-2. Deploy Cloudflare PR preview.
-3. Browser-QA `/options`, `/trader`, `/paper-trades` and `/healthz` on desktop/mobile.
-4. Confirm production remains disconnected from unapproved market data and blocked persistence.
-5. Merge only if clean.
-6. Verify post-merge CI/Cloudflare deployment.
-7. Continue the next independent Indian-options or paper-trading hardening batch without enabling blocked external integrations.
+1. Complete PR #141 full CI, production build/runtime smoke and Cloudflare preview health.
+2. Fix any regression rather than bypassing a failed gate.
+3. Merge PR #141 only if the refreshed head is green.
+4. Verify post-merge main CI and Cloudflare development deployment.
+5. Continue the next independent Options hardening batch: introduce a reviewed complete-chain permit/projection boundary so the Options workspace can consume completeness-gated PCR/Max Pain in the future without weakening the current disconnected-production rule.
+6. Keep issue #7, issue #16 and legal/broker blockers external and fail closed until they are genuinely resolved.
