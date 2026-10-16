@@ -2,7 +2,7 @@
 
 Date: 2026-10-16  
 Gate: 4 — Development Foundation  
-Primary focus: reviewed/versioned Option Chain provider capabilities  
+Primary focus: Option Chain provider registration/activation gate  
 Project separation: NIVEDGE only; PlaceAI resources are forbidden.
 
 ## Latest merged baseline
@@ -13,8 +13,9 @@ Project separation: NIVEDGE only; PlaceAI resources are forbidden.
 - PR #137 is merged as `a4e17207db863be72e1924c74397ef99ca5abaeb` and adds the provider-neutral Indian Option Chain observation/freshness foundation.
 - PR #141 is merged as `3679965ba1ae2d5f02db02e9eda63939129acf5a` and adds explicit complete-chain evidence, safe OI aggregation, completeness-bound PCR/Max Pain and completeness-gated workspace projections.
 - PR #142 is merged as `415b669c54062720ffae54ac90245fa0ad3e7993` and adds the atomic provider-neutral observation + nullable completeness-evidence read boundary.
-- PR #142 exact-head CI #456 and Cloudflare Preview #304 passed before merge.
-- Main post-merge CI #457 and Cloudflare Development #73 both completed successfully, including production build/runtime smoke and Cloudflare development health probing.
+- PR #143 is merged as `9b4ff9986d37217940a7db2d46a597f74b6fd7e1` and adds reviewed/versioned provider capability metadata so transient responses cannot self-authorize complete-chain coverage.
+- PR #143 exact-head CI #458 and Cloudflare Preview #306 passed before merge.
+- Main post-merge CI #459 and Cloudflare Development #74 both completed successfully, including production build/runtime smoke and Cloudflare development health probing.
 
 ## Persistence isolation blocker
 
@@ -31,100 +32,109 @@ Therefore:
 
 ## Current branch
 
-`feature/options-provider-capabilities`
+`feature/options-provider-registration`
 
-This branch prevents a transient provider response from self-authorizing a complete-chain claim.
+This branch separates reviewed provider capability from actual runtime activation.
 
 ## Merged Option Chain safety model
 
-Main now enforces separate facts for:
+Main now separately validates:
 
-- canonical observation validity;
+- canonical Option Chain observation shape;
 - freshness;
 - complete-chain evidence;
-- workspace projection.
+- completeness-gated PCR/Max Pain;
+- provider capability version/provenance/scope.
+
+The atomic provider snapshot boundary returns the canonical observation plus nullable completeness evidence from one injected read.
 
 A normal fresh chain can expose local rows/ATM IV but never PCR or Max Pain.
 
-Complete-chain evidence is bound to exact underlying, expiry, source observation, timestamp, strike count and strike bounds.
+Complete evidence requires separately supplied reviewed capability metadata with:
 
-The atomic provider snapshot boundary returns:
-
-- canonical `observation`;
-- `completenessEvidence`, where `null` explicitly means partial/unknown coverage.
-
-`readFreshOptionChainSnapshot(...)` performs one injected provider read, validates request identity/freshness and carries complete evidence only on the fresh path.
+- known capability/evidence contract versions;
+- exact provider reference;
+- review provenance;
+- complete-evidence coverage mode;
+- exact reviewed coverage reference;
+- explicit supported underlying scope.
 
 Production `readOptionsWorkspace()` remains disconnected and fabricated-data free.
 
-## Current provider capability work
+## Current provider registration work
 
-This branch adds a separate static provider-capability contract owned by NIVEDGE review/configuration rather than by the transient provider response.
+This branch introduces a provider-registration contract pinned to:
 
-Supported versions are pinned to:
+`nivedge-option-chain-provider-registration/v1`
 
-- `nivedge-option-chain-provider-capabilities/v1`;
-- `nivedge-complete-option-chain-evidence/v1`.
+A `ReviewedOptionChainProviderRegistration` binds:
 
-Unknown versions fail closed.
+- one registration reference;
+- one exact provider identity;
+- one reviewed capability record;
+- one explicit activation state.
 
-`ReviewedOptionChainProviderCapabilities` contains:
+Registration provider identity must match the capability provider identity.
 
-- exact capability contract version;
-- non-empty provider reference;
-- non-empty review reference;
-- explicit coverage mode.
+Activation modes:
 
-Coverage modes:
+- `disabled` — requires blocker/reason provenance and cannot produce a runtime binding;
+- `enabled` — requires activation provenance, market-data-rights provenance, compliance-review provenance, and an explicit runtime-environment allowlist.
 
-- `partial_or_unknown` — cannot authorize complete evidence;
-- `complete_evidence` — pins the evidence contract version, exact reviewed `coverageReference`, and the supported Indian-options underlyings for which full-chain assertions are allowed.
+Supported runtime environments are:
 
-Complete evidence is accepted only when:
+- development;
+- preview;
+- production.
 
-- capability metadata is supplied separately from the provider response;
-- capability mode is `complete_evidence`;
-- the observation underlying is inside the reviewed capability scope;
-- evidence `coverageReference` exactly matches the reviewed capability;
-- evidence independently binds to the exact normalized observation.
+No registration is automatically enabled for production.
 
-No capability metadata is the safe default. Partial snapshots with `completenessEvidence: null` continue to work without any capability record.
+`IdentifiedOptionChainSnapshotProvider` pairs an injected provider implementation with an explicit provider reference.
 
-A provider response that includes completeness evidence without separately supplied reviewed capability metadata now fails closed.
+`bindActiveOptionChainSnapshotProvider(...)` requires:
 
-Fresh atomic results preserve normalized `providerCapabilities` for future audit/provenance use.
+- valid reviewed registration;
+- exact injected-provider identity match;
+- enabled registration state;
+- requested environment present in the registration allowlist.
+
+Disabled, mismatched or environment-ineligible registrations fail before any provider read occurs.
+
+`readFreshRegisteredOptionChainSnapshot(...)` accepts only an active binding and delegates through the existing atomic snapshot reader with the registration's reviewed capabilities. Its result wraps registration/provider/environment provenance around the validated read.
+
+Runtime registration does not upgrade data semantics. A registered provider whose capability is `partial_or_unknown` remains unable to unlock complete-chain metrics.
 
 ## Verification in this branch
 
-`scripts/test-options-provider-capabilities.mjs` covers:
+`scripts/test-options-provider-registration.mjs` covers:
 
-- provider capability version pinning;
-- complete-evidence contract version pinning;
-- provider/review provenance requirements;
-- explicit partial/unknown mode;
-- complete-coverage underlying scope;
-- duplicate/unsupported underlying rejection;
-- exact coverage-reference matching;
-- no-capability rejection;
-- partial-capability rejection;
-- unknown capability mode rejection.
+- registration contract version pinning;
+- disabled blocker provenance;
+- disabled fail-before-read behavior;
+- exact provider identity binding;
+- registration/capability provider consistency;
+- activation-reference validation;
+- market-data-rights provenance requirement;
+- compliance-review provenance requirement;
+- environment allowlisting;
+- duplicate/unsupported environment rejection;
+- production rejection for a development/preview-only registration;
+- registered read provenance;
+- exactly one underlying provider call;
+- complete metrics remaining capability/evidence gated;
+- registered partial providers remaining partial;
+- source guards against transport, persistence, broker execution, timers and randomness.
 
-`scripts/test-options-provider-coverage.mjs` is hardened to verify:
-
-- partial snapshots remain valid with no capability metadata;
-- complete snapshots require a separately supplied reviewed capability record;
-- normalized capability provenance is preserved on fresh results;
-- stale complete observations still do not carry completeness into a fresh workspace projection;
-- exact observation/evidence binding remains enforced after capability authorization.
-
-Both regressions are wired into the full CI chain.
+The regression is wired into full NIVEDGE CI.
 
 ## Safety boundaries
 
 No current branch work enables:
 
-- market-data vendor HTTP or SDK calls;
+- a real market-data vendor;
+- market-data HTTP/SDK transport;
 - market-data credentials;
+- endpoint URLs;
 - retries or polling;
 - Supabase/database writes;
 - PlaceAI resources;
@@ -144,10 +154,10 @@ These blockers must not be silently worked around in source code.
 
 ## Next execution
 
-1. Run full CI, TypeScript, production build/runtime smoke for `feature/options-provider-capabilities`.
+1. Run full CI, TypeScript, production build/runtime smoke for `feature/options-provider-registration`.
 2. Deploy and health-probe the Cloudflare PR preview.
 3. Fix any regression instead of bypassing a failed gate.
 4. Merge only if the exact final head is green.
 5. Verify post-merge main CI and Cloudflare Development.
-6. Continue the next independent hardening batch by defining an explicit provider-registration/activation gate that can bind reviewed capability metadata to a future approved adapter without adding transport, secrets or vendor selection.
+6. Continue with an independent provider-registry selection/read-orchestration boundary only if it can remain transport-free and production-disconnected; otherwise stop at the external issue #7 gate rather than inventing a vendor path.
 7. Keep issue #7, issue #16 and legal/broker blockers fail closed until genuinely resolved.
