@@ -2,7 +2,7 @@
 
 Date: 2026-10-16  
 Gate: 4 — Development Foundation  
-Primary focus: dependency security baseline and permanent CI audit gate  
+Primary focus: Cloudflare build-tooling security patch  
 Project separation: NIVEDGE only; PlaceAI resources are forbidden.
 
 ## Latest merged baseline
@@ -16,45 +16,58 @@ Project separation: NIVEDGE only; PlaceAI resources are forbidden.
 - PR #144 added reviewed provider registration/activation, rights/compliance provenance and runtime-environment gating.
 - PR #145 merged as `dc225274aabe1e91f270a27f088954c690fc1b3a` and added the explicit provider registry/read-orchestration boundary. Provider integration is intentionally stopped at issue #7; there is no real vendor, transport, credential, retry/failover path or populated production registry.
 - PR #146 merged as `8c5e6f377dcaa8510616156e452daddde0b1e19d` and patched Next.js from 16.3.6 to 16.3.8 while remaining on the existing 16.3.x line.
-- PR #147 merged as `1c8b13d800b29a3a7feb2c5428937c6b8189129f` and refreshed only the vulnerable transitive lock entries for Sharp and source-map-js.
-- After PR #147, both the full dependency audit and production-only dependency audit reported zero vulnerabilities.
-- Main CI #470 passed for `1c8b13d800b29a3a7feb2c5428937c6b8189129f`, including the complete regression suite, TypeScript, production build and runtime smoke.
-- Cloudflare Development #78 passed for the same exact commit, including Worker build/deploy, stable workers.dev route enablement and development health verification.
+- PR #147 merged as `1c8b13d800b29a3a7feb2c5428937c6b8189129f` and refreshed only vulnerable transitive application lock entries for Sharp and source-map-js.
+- PR #148 merged as `0d78864815581e42f47dc31b045ac99297305c76` and made high/critical full-graph and production dependency audits permanent CI gates.
+- Main CI #473 passed for `0d78864815581e42f47dc31b045ac99297305c76`, including the permanent audit gate, complete regression suite, TypeScript, production build and runtime smoke.
+- Cloudflare Development #79 passed for the same exact commit, including Worker build/deploy, stable workers.dev route enablement and development health verification.
 
 ## Current branch
 
-`chore/security-audit-gate`
+`chore/security-wrangler-4-151-0`
 
-This branch converts the current zero-high/critical dependency state into a permanent CI requirement.
+This branch applies the smallest reviewed fix to the separately installed Cloudflare build-tooling graph.
 
-## Dependency security baseline
+## Application dependency security baseline
 
-The security hardening sequence established the following reviewed state:
+The committed NIVEDGE application dependency graph remains unchanged by this branch:
 
 - Next.js is pinned to `16.3.8`.
-- Sharp is resolved to the fixed `0.35.5` line through Next.js's compatible optional dependency range, with matching fixed Sharp/libvips packages in the lockfile.
+- Sharp is resolved to the fixed `0.35.5` line in the committed application lockfile.
 - source-map-js is resolved to its fixed compatible release through Next.js -> PostCSS.
 - no direct override or forced semver-major update was introduced.
-- `package.json` remains exact-pinned for NIVEDGE direct dependencies.
 - manifest/lock parity, React pairing and Supabase peer compatibility remain enforced by `scripts/check-dependency-coherence.mjs`.
-- the base committed dependency graph currently has zero vulnerabilities in both full and production-only npm audits.
+- `scripts/check-dependency-audit.mjs` permanently rejects high or critical findings in both full and production committed dependency graphs.
 
-## Permanent audit gate in this branch
+## Cloudflare tooling audit
 
-`scripts/check-dependency-audit.mjs` performs two independent fail-closed checks:
+Cloudflare tooling is deliberately installed outside the application lockfile by `cloudflare:prepare` with `--no-save --package-lock=false`. The previously reviewed pins were:
 
-1. full dependency graph: `npm audit --audit-level=high`;
-2. production dependency graph: `npm audit --omit=dev --audit-level=high`.
+- `@opennextjs/cloudflare@1.20.6`;
+- `wrangler@4.142.0`.
 
-The script:
+An isolated audit of exactly those two tooling pins found four high-severity findings and zero critical findings. The affected graph was attributable to the Wrangler/Miniflare stack:
 
-- uses the committed dependency graph;
-- rejects any high or critical audit finding;
-- rejects npm-audit execution failures or abnormal termination;
-- applies a bounded execution timeout;
-- does not mutate dependencies or run install scripts.
+- Wrangler itself was within the affected `4.16.0 - 4.148.0` range;
+- Miniflare inherited vulnerable Sharp and Undici paths;
+- Sharp was below the fixed `0.35.5` line;
+- Undici was within the affected `7.0.0 - 7.29.0` range.
 
-The main CI workflow invokes this audit immediately after dependency-coherence validation so vulnerable dependency changes fail before the long application regression suite.
+npm reported a non-semver-major remediation through Wrangler `4.151.0`.
+
+OpenNext was not required to change to remediate these findings, so this branch intentionally keeps `@opennextjs/cloudflare@1.20.6`.
+
+## Wrangler patch in this branch
+
+`cloudflare:prepare` now exact-pins:
+
+- `@opennextjs/cloudflare@1.20.6`;
+- `wrangler@4.151.0`.
+
+`scripts/check-cloudflare-deployment.mjs` requires that exact security-reviewed pair and retains all existing preview/deployment/routing/credential invariants.
+
+The application `package-lock.json` is intentionally unchanged because Cloudflare tooling remains no-save and lockfile-neutral.
+
+A one-shot isolated candidate audit built a temporary lock graph for OpenNext `1.20.6` + Wrangler `4.151.0` and passed `npm audit --audit-level=high`, confirming zero high/critical findings for that exact pair. The temporary workflow was removed before PR creation.
 
 ## Persistence isolation blocker
 
@@ -103,11 +116,11 @@ These blockers must not be silently worked around in source code.
 
 ## Next execution
 
-1. Run the new dependency-audit gate on the exact branch head.
-2. Run the full NIVEDGE CI/typecheck/build/runtime-smoke suite.
-3. Deploy and health-probe the Cloudflare PR preview.
-4. Fix any failed gate rather than bypassing it.
-5. Merge only if the exact final branch head is green.
-6. Verify post-merge main CI and Cloudflare Development on the exact merge commit.
-7. After the permanent base dependency gate is verified, inspect the separately installed pinned Cloudflare build-tooling dependency graph before considering any tooling version change. Do not blindly upgrade `@opennextjs/cloudflare` or Wrangler.
+1. Run the full NIVEDGE CI/typecheck/build/runtime-smoke suite on the exact Wrangler patch head.
+2. Run the Cloudflare PR preview with the new Wrangler pin, including Worker build, preview creation and `/healthz` probe.
+3. Treat any Wrangler command/behavior change as a regression and fix it rather than bypassing a gate.
+4. Merge only if the exact final branch head is green.
+5. Verify post-merge main CI and Cloudflare Development deployment/route/health on the exact merge commit.
+6. After the patch is fully verified, consider a permanent audit gate for the transient Cloudflare tooling graph so its no-save installation cannot silently accumulate high/critical findings again.
+7. Do not upgrade OpenNext merely because a newer release exists; require a reviewed security/compatibility reason.
 8. Keep issue #7, issue #16 and legal/broker blockers fail closed until genuinely resolved.

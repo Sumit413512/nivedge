@@ -42,7 +42,7 @@
     "cloudflare:build": "npm run cloudflare:prepare && npm run cloudflare:build:prepared",
     "cloudflare:preview": "npm run cloudflare:build && wrangler preview",
     "cloudflare:deploy": "npm run cloudflare:build && wrangler deploy",
-    "cloudflare:prepare": "npm install --no-save --package-lock=false @opennextjs/cloudflare@1.20.6 wrangler@4.142.0",
+    "cloudflare:prepare": "npm install --no-save --package-lock=false @opennextjs/cloudflare@1.20.6 wrangler@4.151.0",
     "cloudflare:build:prepared": "next build --webpack && opennextjs-cloudflare build --skipNextBuild",
     "test:provider-order-compatibility": "node scripts/test-provider-order-compatibility.mjs",
     "check:cloudflare-development": "node scripts/check-cloudflare-development.mjs",
