@@ -51,7 +51,15 @@ function requirePositiveSafeInteger(value: number, name: string): number {
   return value;
 }
 
-function requireEvidenceForObservation(
+/**
+ * Normalizes and binds provider-supplied completeness evidence to one exact,
+ * already validated Option Chain observation.
+ *
+ * This helper intentionally proves only that the evidence is internally bound
+ * to the returned observation. The provider adapter is still responsible for
+ * earning the coverage claim from reviewed/licensed provider semantics.
+ */
+export function validateCompleteOptionChainEvidence(
   input: CompleteOptionChainEvidence,
   observation: OptionChainObservation
 ): CompleteOptionChainEvidence {
@@ -219,7 +227,7 @@ export function deriveCompleteOptionChainMetrics(
   evidenceInput: CompleteOptionChainEvidence
 ): CompleteOptionChainMetrics {
   const observation = validateOptionChainObservation(observationInput);
-  const evidence = requireEvidenceForObservation(
+  const evidence = validateCompleteOptionChainEvidence(
     evidenceInput,
     observation
   );
