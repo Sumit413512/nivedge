@@ -451,8 +451,14 @@ export function TraderWorkspace({
   function scrollTo(
     ref: RefObject<HTMLElement | null>
   ) {
-    ref.current?.scrollIntoView({
-      behavior: "smooth",
+    const section = ref.current;
+    if (!section) return;
+
+    section.focus({ preventScroll: true });
+    section.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
       block: "start"
     });
   }
@@ -650,6 +656,7 @@ export function TraderWorkspace({
           className={styles.opportunityPane}
           id="setups"
           ref={opportunitiesRef}
+          tabIndex={-1}
           aria-labelledby="opportunities-title"
         >
           <div className={styles.sectionHeading}>
@@ -996,6 +1003,7 @@ export function TraderWorkspace({
         className={styles.evidenceSection}
         id="setup-details"
         ref={evidenceRef}
+        tabIndex={-1}
         aria-labelledby="evidence-title"
       >
         <div className={styles.sectionHeading}>
@@ -1108,6 +1116,7 @@ export function TraderWorkspace({
         className={styles.paperSection}
         id="paper-trade"
         ref={paperRef}
+        tabIndex={-1}
         aria-labelledby="paper-title"
       >
         <div className={styles.paperBanner}>
@@ -1452,6 +1461,7 @@ export function TraderWorkspace({
           className={styles.paperPositionsState}
           id="paper-positions"
           ref={positionsRef}
+          tabIndex={-1}
           aria-labelledby="paper-positions-title"
         >
           <div>
@@ -1471,6 +1481,7 @@ export function TraderWorkspace({
         className={styles.timelineSection}
         id="journal"
         ref={timelineRef}
+        tabIndex={-1}
         aria-labelledby="timeline-title"
       >
         <div className={styles.sectionHeading}>
