@@ -2,15 +2,15 @@
 
 Date: 2026-10-18
 Gate: 4 — Development Foundation
-Primary focus: trader section-navigation focus and reduced-motion repair
+Primary focus: Options underlying selection and metric/provenance isolation
 Project separation: NIVEDGE only; PlaceAI resources are forbidden.
 
 ## Verified merged baseline
 
-- Main commit: `4b637cd35f9353f0098c971c7e843b4c99a06c0c` (PR #153).
-- [Main CI #483](https://github.com/Sumit413512/nivedge/actions/runs/39103923228) succeeded, including both Cloudflare workflow guards, full regressions, audits, TypeScript, production build and runtime smoke.
-- [Cloudflare Development #82](https://github.com/Sumit413512/nivedge/actions/runs/39103923213) succeeded, including tooling audit, Worker build/deploy, stable route enablement and health verification.
-- [PR #153 close-event cleanup](https://github.com/Sumit413512/nivedge/actions/runs/39103923345) succeeded using Wrangler `4.151.0`.
+- Main commit: `bd0674a92eef45456bb1189b627ad3ad15f41bf6` (PR #154).
+- [Main CI #485](https://github.com/Sumit413512/nivedge/actions/runs/39104853824) succeeded, including both Cloudflare workflow guards, full regressions, audits, TypeScript, production build and runtime smoke.
+- [Cloudflare Development #83](https://github.com/Sumit413512/nivedge/actions/runs/39104853839) succeeded, including tooling audit, Worker build/deploy, stable route enablement and health verification.
+- [PR #154 close-event cleanup](https://github.com/Sumit413512/nivedge/actions/runs/39104854002) succeeded using Wrangler `4.151.0`.
 - A separate stable-site probe returned HTTP 200 and the expected `nivedge-web` JSON at `/healthz`. Homepage, `/options`, `/trader`, `/paper-trades` and `/security` returned HTTP 200 with the checked `DENY`/`nosniff` headers. This is route/health verification, not new interactive browser QA or production-launch acceptance.
 - PR #145 already implemented explicit provider registry selection and single-read orchestration. Do not rebuild the chat-only design.
 - PRs #146–#148 patched application dependencies and established permanent high/critical application dependency audit gates.
@@ -45,9 +45,9 @@ Local Next.js compilation and TypeScript completed, but Windows denied a prerend
 
 The missing development-workflow guard is now part of GitHub CI. README/status/index/roadmap point to the current verified checkpoint, and the older PR #105 implementation record is explicitly historical. Full PR/main CI, preview/development deployment, cleanup and stable health/route checks passed.
 
-## Current batch — trader section-navigation accessibility
+## Completed navigation batch — PR #154
 
-Branch: `fix/trader-section-focus`
+PR #154 is merged and verified. All six quick actions focused their named sections at both 390 by 844 and 1440 by 900 on the deployed main build (12 destination checks). Tab from the paper section advanced to the following How We Check link rather than returning to the action bar. The browser warning/error log was empty. The actual browser reduced-motion preference was active during the tested walkthrough.
 
 Live browser QA reproduced a keyboard-navigation defect: activating Paper Trade scrolls to the form while focus remains on the action-bar button. The next Tab focuses Paper positions in the action bar and scrolls the user back away from the form.
 
@@ -56,7 +56,23 @@ Live browser QA reproduced a keyboard-navigation defect: activating Paper Trade 
 - Respect the existing reduced-motion preference instead of forcing smooth scrolling.
 - Preserve disabled paper controls, unavailable market data and all execution/persistence boundaries.
 
-Trader/product-shell checks and TypeScript pass locally. Verify full CI, immutable preview deployment/health, all six quick actions, keyboard continuation and responsive layout on the exact new PR head before merge. See [the regression procedure](../09-testing/10_TRADER_SECTION_NAVIGATION_QA.md).
+Full PR/main CI, preview/development deployment, cleanup, stable health/routes and direct keyboard regression checks passed. See [the regression procedure](../09-testing/10_TRADER_SECTION_NAVIGATION_QA.md).
+
+## Current batch — underlying-bound Options display
+
+Branch: `fix/options-underlying-isolation`
+
+The Options UI previously cleared spot, expiry and rows when changing the selected underlying but retained the old snapshot's VIX, PCR, Max Pain, ATM IV, source and timestamp. A populated test-only NIFTY fixture reproduced the leak when selecting BANKNIFTY. The production feed remains disconnected, so this is a latent data-integrity repair, not activation of market data.
+
+- Use a small pure workspace-selection module with type-only dependencies on the broader read model.
+- An exact underlying match preserves the original snapshot and its reviewed metrics/provenance.
+- An unmatched selection clears every snapshot value and source/timestamp, returns an empty chain and marks selected-chain market data unavailable.
+- Preserve independent broker state and the source model; switching back recovers the unchanged matching snapshot.
+- Reject unsupported or non-canonical selections. Do not fetch, retry, generate data or infer another provider.
+- Reuse the disconnected snapshot constructor for the production empty model.
+- Run behavioral regression tests for all six cross-underlying combinations, matching/restored snapshots, provenance clearing, broker-state preservation and invalid selections in local verification and CI.
+
+The selector tests, existing Options UI checks and TypeScript pass locally. Full regression, exact-head CI, preview build/deployment/health and browser checks remain required before review readiness. Fixture values stay in test code only; no production values or provider configuration are added.
 
 ## Persistence isolation blocker
 
