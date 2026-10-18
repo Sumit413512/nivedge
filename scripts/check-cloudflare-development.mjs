@@ -9,6 +9,7 @@ const required = [
   "user/tokens/verify",
   "accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/verify",
   "npm run cloudflare:prepare",
+  "npm run check:cloudflare-tooling-audit",
   "npm run cloudflare:build:prepared",
   "Enable stable workers.dev script route",
   '"enabled":true',
@@ -44,6 +45,11 @@ for (const marker of forbidden) {
 }
 
 const buildIndex = workflow.indexOf("npm run cloudflare:build:prepared");
+const toolingAuditIndex = workflow.indexOf("npm run check:cloudflare-tooling-audit");
+const toolingPrepareIndex = workflow.indexOf("npm run cloudflare:prepare");
+if (!(toolingAuditIndex >= 0 && toolingPrepareIndex > toolingAuditIndex && buildIndex > toolingPrepareIndex)) {
+  throw new Error("Cloudflare development must audit tooling before preparation and build.");
+}
 const deployIndex = workflow.indexOf("npx --no-install wrangler deploy --name nivedge");
 const routeEnableIndex = workflow.indexOf("Enable stable workers.dev script route");
 const scriptSubdomainApiIndex = workflow.indexOf("/workers/scripts/nivedge/subdomain");

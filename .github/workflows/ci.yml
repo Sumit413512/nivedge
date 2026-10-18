@@ -21,6 +21,9 @@ jobs:
       - run: npm run check:dependency-coherence
       - name: Audit dependency graph for high/critical vulnerabilities
         run: node scripts/check-dependency-audit.mjs
+      - run: npm run test:cloudflare-tooling-audit
+      - name: Audit Cloudflare tooling graph for high/critical vulnerabilities
+        run: npm run check:cloudflare-tooling-audit
       - run: npm run check:cloudflare-deployment
       - run: npm run check:product-gate
       - run: npm run check:supabase-change-control

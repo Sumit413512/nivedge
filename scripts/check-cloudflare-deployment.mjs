@@ -41,8 +41,8 @@ assert(
 );
 assert(
   pkg.scripts["cloudflare:build"] ===
-    "npm run cloudflare:prepare && npm run cloudflare:build:prepared",
-  "Cloudflare build must prepare pinned tooling before the prepared worker build."
+    "npm run check:cloudflare-tooling-audit && npm run cloudflare:prepare && npm run cloudflare:build:prepared",
+  "Cloudflare build must audit and prepare pinned tooling before the prepared worker build."
 );
 assert(
   pkg.scripts["cloudflare:preview"] ===
@@ -57,6 +57,7 @@ for (const required of [
   "CLOUDFLARE_API_TOKEN",
   "CLOUDFLARE_ACCOUNT_ID",
   "npm run cloudflare:prepare",
+  "npm run check:cloudflare-tooling-audit",
   "user/tokens/verify",
   "accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/verify",
   "Ensure undeployed Cloudflare Worker identity exists",
@@ -91,6 +92,12 @@ assert(gitignore.includes(".wrangler/"), "Wrangler local state must stay ignored
 console.log("Cloudflare deployment checks passed: pinned OpenNext/Wrangler build, immutable preview URL verification, stable workers.dev route preservation, same-repo secret boundary and health probe are intact.");
 
 const credentialCheckIndex = workflow.indexOf("id: cloudflare_auth");
+const toolingAuditIndex = workflow.indexOf("npm run check:cloudflare-tooling-audit");
+const toolingPrepareIndex = workflow.indexOf("npm run cloudflare:prepare");
+assert(
+  toolingAuditIndex >= 0 && toolingPrepareIndex > toolingAuditIndex,
+  "Cloudflare preview must audit tooling before preparation."
+);
 const authValidationIndex = workflow.indexOf("Validate Cloudflare API token");
 const workerBuildIndex = workflow.indexOf("Build Cloudflare Worker bundle");
 assert(
