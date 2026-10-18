@@ -25,6 +25,7 @@ jobs:
       - name: Audit Cloudflare tooling graph for high/critical vulnerabilities
         run: npm run check:cloudflare-tooling-audit
       - run: npm run check:cloudflare-deployment
+      - run: npm run check:cloudflare-development
       - run: npm run check:product-gate
       - run: npm run check:supabase-change-control
       - run: npm run check:m001-draft

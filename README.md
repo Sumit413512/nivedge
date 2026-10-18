@@ -1,21 +1,37 @@
-# Nivedge
+# NIVEDGE
 
-Status: **Phase 0 — Discovery / Pre-Build Foundation**
+Status: **Gate 4 — Development Foundation / In Progress**
 
-This repository is the documentation-as-code control plane for Nivedge. Product feature implementation is intentionally gated until the product purpose, primary users, jobs-to-be-done, data sensitivity, geographic scope, and launch scope are established from authoritative project evidence.
+NIVEDGE is an India-first trading intelligence and expert-marketplace project. The deployed development application includes the trader workspace, Options screen and simulation-only Paper Trading foundation. Production sign-in, persistence, licensed market data and broker execution remain gated.
+
+## Start here
+
+- [Current working checkpoint](docs/00-project/CURRENT_WORKING_CHECKPOINT.md): exact verified commit, CI/deployment evidence, current batch and remaining blockers.
+- [Project status](PROJECT_STATUS.md): accepted gates and implemented foundation.
+- [Documentation index](docs/INDEX.md): product, requirements, architecture, security and operating records.
+- [Security policy](SECURITY.md): continuing safety and isolation requirements.
+- [Contributing](CONTRIBUTING.md): traced changes and verification expectations.
+
+Dated audits and older implementation checkpoints are historical evidence. Use the current working checkpoint before resuming work; do not infer current deployment or implementation state from an older chat or document.
 
 ## Current operating state
-- Project classification: provisional greenfield.
-- Official logo: not provided; no permanent logo may be invented.
-- GitHub remote: connected to `Sumit413512/nivedge`.
-- Supabase: one visible healthy project exists but is not designated as Nivedge and must not be mutated without explicit designation.
-- Vercel: connector is available, but no team/project is exposed yet.
-- Cloudflare: intentionally excluded from the deployment architecture.
-- Gmail: connector is available, but no Nivedge production sender identity has been designated.
-- Application code: product-neutral foundation only; product-specific implementation remains gated.
 
-## Gate sequence
-Discovery → Product Spec → Design Direction → Architecture → Development Foundation → Feature Complete → Security + QA → Production Deploy → Live Verification → Post-Deploy Repair → Final Acceptance.
+- Repository: `Sumit413512/nivedge`.
+- Cloudflare Workers is the verified preview/development deployment path. Development deployment is not production-launch acceptance.
+- CI verifies domain and UI contracts, security controls, dependency audits, both Cloudflare workflow guards, TypeScript, production build and runtime smoke.
+- OpenNext/Wrangler tooling receives a separate high/critical vulnerability audit before build/deployment preparation.
+- The known PlaceAI-associated backend is explicitly rejected. NIVEDGE requires a dedicated, verified backend before Auth/persistence activation.
+- Real market-data and broker integrations require the external approvals tracked in issue #7; legal operating-model sign-off is tracked in issue #6.
+- Private-repository branch protection remains tracked in issue #8. Backend isolation/rehearsal remains tracked in issue #16.
+- Advertising remains postponed.
 
-## Source of truth
-The `/docs` tree is the source of truth for requirements, decisions, architecture, risk, QA evidence, deployment history, and handover.
+## Verification
+
+Use Node.js 22 or newer and install the committed application graph with `npm ci --ignore-scripts`.
+
+- `npm run verify` runs the local foundation/regression chain.
+- `npm run check:cloudflare-tooling-audit` resolves and audits the isolated application/tooling graph without changing the committed application lockfile.
+- `npm run typecheck`, `npm run build` and `npm run smoke:foundation` verify the application build/runtime.
+- GitHub CI is the complete deployment gate; it also runs additional Options/Paper Trading tests and full/production application dependency audits.
+
+See the current working checkpoint for the verification results of the exact commit being reviewed.

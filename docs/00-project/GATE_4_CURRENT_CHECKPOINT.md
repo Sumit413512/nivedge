@@ -1,4 +1,6 @@
-# Gate 4 Current Checkpoint
+# Gate 4 Implementation Baseline — 2026-10-03
+
+This file retains the historical PR #105 implementation baseline. For current work, use [CURRENT_WORKING_CHECKPOINT.md](CURRENT_WORKING_CHECKPOINT.md), which records subsequent Options/Paper Trading/security work and exact verified CI/deployment commits. The older CI, tooling and preview observations below do not describe today's deployment state.
 
 Date: 2026-10-03  
 Status: IN PROGRESS — controlled implementation foundation  

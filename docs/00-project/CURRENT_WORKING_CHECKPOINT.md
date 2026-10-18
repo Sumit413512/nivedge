@@ -2,21 +2,23 @@
 
 Date: 2026-10-18
 Gate: 4 — Development Foundation
-Primary focus: permanent Cloudflare build-tooling vulnerability audit
+Primary focus: development CI guard coverage and reliable continuation records
 Project separation: NIVEDGE only; PlaceAI resources are forbidden.
 
 ## Verified merged baseline
 
-- Main commit: `7a92375e11b4a9dfc23d83f773f2803bf254f932` (PR #149).
-- Main CI #475, run `38872746227`, succeeded.
-- Cloudflare Development #80, run `38872746211`, succeeded, including Worker build/deploy, stable workers.dev route enablement and health verification.
+- Main commit: `7d6ea2f5b8021e0213ad858991bf8e166ef55822` (PR #152).
+- [Main CI #480](https://github.com/Sumit413512/nivedge/actions/runs/39103137047) succeeded, including the full regression suite, dependency/tooling audits, TypeScript, production build and runtime smoke.
+- [Cloudflare Development #81](https://github.com/Sumit413512/nivedge/actions/runs/39103137091) succeeded, including tooling audit, Worker build/deploy, stable workers.dev route enablement and health verification.
+- [PR #152 close-event cleanup](https://github.com/Sumit413512/nivedge/actions/runs/39103137477) succeeded using Wrangler `4.151.0`.
+- A separate stable-site probe returned HTTP 200 and the expected `nivedge-web` JSON at `/healthz`. Homepage, `/options`, `/trader`, `/paper-trades` and `/security` returned HTTP 200 with the checked `DENY`/`nosniff` headers. This is route/health verification, not new interactive browser QA or production-launch acceptance.
 - PR #145 already implemented explicit provider registry selection and single-read orchestration. Do not rebuild the chat-only design.
 - PRs #146–#148 patched application dependencies and established permanent high/critical application dependency audit gates.
 - PR #149 exact-pinned OpenNext `1.20.6` and Wrangler `4.151.0`; the committed application graph remained unchanged.
 
-## Current batch
+## Completed security batch — PR #152
 
-Branch: `chore/cloudflare-tooling-audit-gate`
+The security batch is merged and verified on the exact main commit above.
 
 The separately installed Cloudflare tools now receive their own fail-closed audit before preparation/build in CI, previews, development deployments and manual Cloudflare builds.
 
@@ -33,11 +35,23 @@ The separately installed Cloudflare tools now receive their own fail-closed audi
 
 The gate audits a newly resolved temporary graph. Tooling transitive dependencies remain unlocked between audit and the existing no-save preparation, so this does not claim reproducible or byte-identical tooling installations.
 
-## Verification for this batch
+## Security-batch verification
 
-Local focused tests, Cloudflare workflow guards, dependency coherence and TypeScript checks pass. The initial real combined-graph audit returned zero high/critical findings.
+All 83 local CI regression/guard checks passed. Final real tooling and full/production application audits passed with zero vulnerabilities. Exact PR-head CI and Cloudflare preview deployment/health also passed before merge.
 
-Full regression, final CI and preview/development deployment verification must be checked on the final committed head before the batch is considered complete. Do not carry the verified baseline's success forward as proof for a new commit.
+Local Next.js compilation and TypeScript completed, but Windows denied a prerender output-directory creation. The canonical Linux CI production build and runtime smoke passed on both the exact PR head and merged main commit. Generated local build edits were discarded.
+
+## Current batch — CI coverage and continuation records
+
+Branch: `chore/development-ci-checkpoint`
+
+- Add the existing `check:cloudflare-development` command to GitHub CI. It was present in local `verify` but omitted from the individually listed CI steps, leaving changes to development route/deployment ordering without that CI guard.
+- Point the README and documentation index to this checkpoint.
+- Correct stale discovery/design/deployment state in current status and roadmap entry points.
+- Clearly label the older PR #105 Gate 4 record as historical.
+- Retain the distinction between verified development deployments and unresolved production acceptance.
+
+Run the existing deployment, development, product-gate and documentation checks; then verify complete CI and the Cloudflare preview on the new PR head. Do not inherit PR #152's verification as proof for a new commit.
 
 ## Persistence isolation blocker
 

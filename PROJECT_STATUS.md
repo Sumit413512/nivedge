@@ -1,7 +1,9 @@
 # Nivedge Project Status
 
-Version: 1.0.31 — Gate 4 paper trading domain foundation
-Date: 2026-10-03
+Version: 1.0.32 — verified development checkpoint and CI coverage
+Date: 2026-10-18
+
+For the exact verified commit, deployment evidence and current branch, start with [the current working checkpoint](docs/00-project/CURRENT_WORKING_CHECKPOINT.md). Older dated implementation records retain their historical scope.
 
 ## Gates
 - Gate 0 Discovery: PASS.
@@ -60,23 +62,25 @@ Date: 2026-10-03
 - Reconciliation persistence now also has a provider-neutral adapter execution-result trust boundary: commands are canonically rehashed before adapter invocation so altered semantic preconditions/writes cannot retain an old command identity; `applied` requires exact receipt binding, non-empty transaction identity, full-command atomic scope and exact evaluated-precondition/committed-write counts; `already_applied` requires the deterministic receipt and explicitly forbids replaying writes; conflicts must confirm receipt absence and identify only current-command non-receipt preconditions; malformed/partial observations and thrown adapter exceptions normalize to unknown-effect adapter errors that require receipt + durable-state reload before any retry. No concrete database adapter is enabled.
 - A dedicated `/trader` workspace now implements the evidence-first Indian-trader decision loop without fabricating unavailable market data: compact NIFTY 50/BANK NIFTY/INDIA VIX context fails closed when feeds are unavailable; a Trader Action Bar exposes search, opportunity, watchlist, evidence, paper-trade, paper-position and journal/timeline navigation; the opportunity stream reuses the controlled public marketplace read model; expert provenance remains explicit; signal-level evidence gaps stay marked insufficient; paper planning uses only user-entered values and retains the exact `PAPER / SIMULATED — NO BROKER EXECUTION` boundary; watchlist/drafts are session-local; route-specific loading/error/empty states avoid raw failure text and admin/operations leakage. Mobile controls were browser-QA corrected to wrapped/grid layouts at 390px with no outer horizontal overflow.
 - Trader paper planning now retains one structured page-session draft per immutable opportunity version without creating a fill or position: whole-number quantity and direction-aware stop/target validation fail closed with visible feedback; switching setups cannot leak another setup's values; saved drafts expose only user-entered levels, deterministic notional/risk calculations, source/version provenance and journal text; removal clears selected draft inputs; the review surface and timeline retain explicit `PLAN ONLY — NO SIMULATED FILL / NO BROKER EXECUTION` semantics. No database, paper-engine or broker side effect is introduced.
-- Cloudflare Workers deployment is verified for development: PR previews build through Next.js 16.3.6 + Webpack + OpenNext 1.20.6, and the stable `nivedge` workers.dev development target is deployed from `main`, script-route enabled, API-resolved and exact-JSON health-probed.
+- Cloudflare Workers deployment is verified for development: PR previews build through Next.js 16.3.8 + Webpack + OpenNext 1.20.6, and the stable `nivedge` workers.dev development target is deployed from `main`, script-route enabled, API-resolved and exact-JSON health-probed.
 - Cloudflare PR preview setup now preserves the already-deployed stable `nivedge` workers.dev script route while enabling Preview URLs; CI rejects preview workflow logic that disables the stable route or mutates the beta Worker subdomain endpoint instead of using the documented Worker script subdomain API.
-- Cloudflare PR-preview cleanup now uses Wrangler 4.142.0's supported non-interactive `--skip-confirmation` flag instead of the unsupported `--force`; CI explicitly requires the supported flag and rejects `--force`, and a real merged-PR close event successfully deleted the preview without disturbing the stable development Worker.
+- Cloudflare PR-preview cleanup now uses Wrangler 4.151.0's supported non-interactive `--skip-confirmation` flag instead of the unsupported `--force`; CI explicitly requires the supported flag and rejects `--force`, and a real merged-PR close event successfully deleted the preview without disturbing the stable development Worker.
 - Dependency coherence is CI-enforced: exact pins, manifest/lock parity, React/ReactDOM pairing, React type-line compatibility and Supabase SSR peer compatibility.
-- Current pinned runtime stack includes Next.js 16.3.6, `@supabase/ssr` 0.12.7 and `@supabase/supabase-js` 2.117.1.
+- Current pinned runtime stack includes Next.js 16.3.8, `@supabase/ssr` 0.12.7 and `@supabase/supabase-js` 2.117.1.
 - Production runtime smoke verifies the complete approved header baseline, including `Permissions-Policy`, HSTS and suppression of `X-Powered-By`.
 
 ## Latest verified implementation checkpoint
-- PR #105 — Stage 4 paper trading domain foundation.
-- Implementation checkpoint `41fdcc2c8b71982bbfbedb6751e2f753f8105457`: GitHub Actions CI #348 PASS across the complete verification chain, including the new `test:paper-trading`, paper-follow validation, project isolation, TypeScript, production build and runtime smoke.
-- Cloudflare Preview #192: PASS for pinned tooling, Worker build, preview publication and exact health verification at `https://pr-105-nivedge.jagtapsumit192005.workers.dev`.
-- Browser QA on the PR #105 Cloudflare preview: PASS at desktop 1440×900 and mobile 390×844; `/trader` retained the India-first workflow and exact `PAPER / SIMULATED — NO BROKER EXECUTION` boundary, showed no page-level horizontal overflow, raw failure text, console/runtime errors or failed network requests, and the empty paper-position state did not claim a fill.
-- `/healthz` on the PR preview returned HTTP 200 with `{"status":"ok","service":"nivedge-web"}`.
-- The paper-trading domain remains deliberately non-executable against external systems: no market-data HTTP, automatic simulated fills, Supabase/database mutation, broker credentials, live provider HTTP, live trading, automatic resubmission or PlaceAI change is enabled.
-- Durable paper accounts/orders/positions and RLS-backed persistence remain blocked until issue #16 is resolved with a dedicated NIVEDGE-only Supabase environment.
-- Vercel preview is currently unavailable because the connected project exceeded its daily deployment quota; Cloudflare remains the verified preview/development path.
-- Preceding product checkpoint: India-first UX release `f25522b5e64e4eab1838763023cb9873c22d7d0f`.
+
+- PR #152 merged as `7d6ea2f5b8021e0213ad858991bf8e166ef55822` on 2026-10-18.
+- [Main CI #480](https://github.com/Sumit413512/nivedge/actions/runs/39103137047) passed the full regression suite, application and Cloudflare tooling dependency audits, TypeScript, production build and runtime smoke on that commit.
+- [Cloudflare Development #81](https://github.com/Sumit413512/nivedge/actions/runs/39103137091) passed audit, Worker build/deploy, stable route enablement and health verification on the same commit.
+- [Close-event preview cleanup](https://github.com/Sumit413512/nivedge/actions/runs/39103137477) succeeded using the corrected Wrangler `4.151.0` pin.
+- A separate stable endpoint probe verified HTTP 200 with the expected minimal health JSON. Homepage, Options, Trader, Paper Trades and Security routes returned HTTP 200 and the checked frame/content-type security headers.
+- The provider registry and one-read orchestration already landed in PR #145. Production Options remains disconnected until issue #7 is resolved.
+- PRs #146–#149 patched application/tooling security; PR #152 makes the isolated Cloudflare tooling graph audit a permanent prerequisite for build/deployment preparation. It preserves the committed application lockfile and fails closed on high/critical findings or audit errors.
+- The tooling audit is a vulnerability gate; temporary resolution and no-save installation do not guarantee byte-identical transitive tooling installations.
+- Earlier browser QA and the PR #105 implementation baseline are retained in [the historical Gate 4 record](docs/00-project/GATE_4_CURRENT_CHECKPOINT.md). No new interactive browser QA is claimed for this CI/security-only batch.
+- Cloudflare Workers is the verified preview/development path. Production-domain acceptance, dedicated backend/Auth, licensed market data, legal/broker approvals and protected-main availability remain unresolved.
 
 ## Database state and isolation boundary
 The Supabase project ref previously recorded for Nivedge, `cnpsvfpcxbrygynihlxs`, is no longer a clean Nivedge baseline. A live re-audit on 2026-09-26 found PlaceAI schema/data/migration artifacts in that project.
