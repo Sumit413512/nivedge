@@ -1,18 +1,20 @@
 # Nivedge Execution Roadmap
 
-## Phase 0 — Discovery [IN PROGRESS]
-Complete cross-source audit, correct ledger, resolve product-definition input and live-site access. Gate 0 cannot pass until purpose/users/JTBD are authoritative.
+Current state: Gate 4 development foundation is in progress. Read [the working checkpoint](CURRENT_WORKING_CHECKPOINT.md) for the exact verified commit and remaining blockers. Later gates are not accepted merely because a development deployment passes.
 
-## Gate 1 — Product specification
+## Phase 0 — Discovery [PASS]
+The authoritative product definition and discovery gate are accepted. Dated discovery audits retain their original historical findings.
+
+## Gate 1 — Product specification [CONDITIONAL PASS]
 Create Project Charter, Product Vision, PRD, actors/personas, JTBD, user journeys, feature inventory, MVP/post-MVP scope, functional/NFR acceptance criteria, market/compliance/data classifications.
 
-## Gate 2 — Design direction
+## Gate 2 — Design direction [PASS]
 Freeze IA/navigation/page/screen inventories, Figma-ready responsive flows, design tokens, component behavior, content model, empty/loading/error states and accessibility annotations.
 
-## Gate 3 — Architecture
+## Gate 3 — Architecture [CONDITIONAL PASS]
 Freeze system/data/auth/API/email/deployment/observability architecture; create ADRs; define Supabase schema/RLS/storage and environment contracts.
 
-## Gate 4 — Development foundation
+## Gate 4 — Development foundation [IN PROGRESS]
 Commit lockfile, lint/type/build/test setup, env validation, auth/session boundaries, migration workflow, CI protections, preview deployment and observability baseline.
 
 ## Gate 5 — Feature build

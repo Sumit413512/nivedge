@@ -1,5 +1,7 @@
 # Nivedge Documentation Index
 
+Start with the [current working checkpoint](00-project/CURRENT_WORKING_CHECKPOINT.md) and [project status](../PROJECT_STATUS.md). They describe the current verified implementation and deployment state; dated audit and acceptance records below retain their historical scope.
+
 ## 00 — Project control
 Project Control Ledger, Current-State Audit, Gap Analysis, Risk Register, Assumption Register, Decision Log, Requirements Traceability Matrix, Execution Roadmap, Master Prompt Audit, Issue Register, 50-Document Completeness Matrix, Gate 0 and Gate 1 acceptance records.
 
@@ -36,7 +38,10 @@ Deployment baseline, GitHub/Vercel evidence, Connected Platform Re-Audit, Vercel
 ## Current gates
 - Gate 0: PASS.
 - Gate 1: CONDITIONAL PASS.
-- Gate 2: IN PROGRESS.
-- Production live verification: BLOCKED by Vercel integration scope, not falsely claimed.
+- Gate 2: PASS.
+- Gate 3: CONDITIONAL PASS.
+- Gate 4: IN PROGRESS.
+- Cloudflare preview/development deployment and health verification: verified for the exact commit recorded in the current working checkpoint.
+- Production launch/acceptance remains incomplete; backend isolation, broker/market-data approval, legal sign-off and protected-main availability remain tracked blockers.
 
 Use `docs/00-project/10_DOCUMENTATION_COMPLETENESS_MATRIX.md` to map the master constitution's 50 required documentation items to source files.
