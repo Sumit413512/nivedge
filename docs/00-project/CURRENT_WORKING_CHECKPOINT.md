@@ -2,15 +2,15 @@
 
 Date: 2026-10-18
 Gate: 4 — Development Foundation
-Primary focus: development CI guard coverage and reliable continuation records
+Primary focus: trader section-navigation focus and reduced-motion repair
 Project separation: NIVEDGE only; PlaceAI resources are forbidden.
 
 ## Verified merged baseline
 
-- Main commit: `7d6ea2f5b8021e0213ad858991bf8e166ef55822` (PR #152).
-- [Main CI #480](https://github.com/Sumit413512/nivedge/actions/runs/39103137047) succeeded, including the full regression suite, dependency/tooling audits, TypeScript, production build and runtime smoke.
-- [Cloudflare Development #81](https://github.com/Sumit413512/nivedge/actions/runs/39103137091) succeeded, including tooling audit, Worker build/deploy, stable workers.dev route enablement and health verification.
-- [PR #152 close-event cleanup](https://github.com/Sumit413512/nivedge/actions/runs/39103137477) succeeded using Wrangler `4.151.0`.
+- Main commit: `4b637cd35f9353f0098c971c7e843b4c99a06c0c` (PR #153).
+- [Main CI #483](https://github.com/Sumit413512/nivedge/actions/runs/39103923228) succeeded, including both Cloudflare workflow guards, full regressions, audits, TypeScript, production build and runtime smoke.
+- [Cloudflare Development #82](https://github.com/Sumit413512/nivedge/actions/runs/39103923213) succeeded, including tooling audit, Worker build/deploy, stable route enablement and health verification.
+- [PR #153 close-event cleanup](https://github.com/Sumit413512/nivedge/actions/runs/39103923345) succeeded using Wrangler `4.151.0`.
 - A separate stable-site probe returned HTTP 200 and the expected `nivedge-web` JSON at `/healthz`. Homepage, `/options`, `/trader`, `/paper-trades` and `/security` returned HTTP 200 with the checked `DENY`/`nosniff` headers. This is route/health verification, not new interactive browser QA or production-launch acceptance.
 - PR #145 already implemented explicit provider registry selection and single-read orchestration. Do not rebuild the chat-only design.
 - PRs #146–#148 patched application dependencies and established permanent high/critical application dependency audit gates.
@@ -41,17 +41,22 @@ All 83 local CI regression/guard checks passed. Final real tooling and full/prod
 
 Local Next.js compilation and TypeScript completed, but Windows denied a prerender output-directory creation. The canonical Linux CI production build and runtime smoke passed on both the exact PR head and merged main commit. Generated local build edits were discarded.
 
-## Current batch — CI coverage and continuation records
+## Completed CI/handoff batch — PR #153
 
-Branch: `chore/development-ci-checkpoint`
+The missing development-workflow guard is now part of GitHub CI. README/status/index/roadmap point to the current verified checkpoint, and the older PR #105 implementation record is explicitly historical. Full PR/main CI, preview/development deployment, cleanup and stable health/route checks passed.
 
-- Add the existing `check:cloudflare-development` command to GitHub CI. It was present in local `verify` but omitted from the individually listed CI steps, leaving changes to development route/deployment ordering without that CI guard.
-- Point the README and documentation index to this checkpoint.
-- Correct stale discovery/design/deployment state in current status and roadmap entry points.
-- Clearly label the older PR #105 Gate 4 record as historical.
-- Retain the distinction between verified development deployments and unresolved production acceptance.
+## Current batch — trader section-navigation accessibility
 
-Run the existing deployment, development, product-gate and documentation checks; then verify complete CI and the Cloudflare preview on the new PR head. Do not inherit PR #152's verification as proof for a new commit.
+Branch: `fix/trader-section-focus`
+
+Live browser QA reproduced a keyboard-navigation defect: activating Paper Trade scrolls to the form while focus remains on the action-bar button. The next Tab focuses Paper positions in the action bar and scrolls the user back away from the form.
+
+- Make the five section destinations programmatically focusable without adding them to the normal Tab order.
+- Move focus to the selected destination without a second automatic scroll, then preserve the existing section-scroll offset.
+- Respect the existing reduced-motion preference instead of forcing smooth scrolling.
+- Preserve disabled paper controls, unavailable market data and all execution/persistence boundaries.
+
+Trader/product-shell checks and TypeScript pass locally. Verify full CI, immutable preview deployment/health, all six quick actions, keyboard continuation and responsive layout on the exact new PR head before merge. See [the regression procedure](../09-testing/10_TRADER_SECTION_NAVIGATION_QA.md).
 
 ## Persistence isolation blocker
 
