@@ -22,21 +22,21 @@ function formatMetric(value: number | null, suffix = ""): string {
 }
 
 const chainColumns = [
-  "OI",
-  "Chg OI",
-  "Volume",
-  "IV",
-  "Delta",
-  "Bid",
-  "LTP",
-  "Strike",
-  "LTP",
-  "Ask",
-  "Delta",
-  "IV",
-  "Volume",
-  "Chg OI",
-  "OI"
+  ["OI", "Calls open interest"],
+  ["Chg OI", "Calls change in open interest"],
+  ["Volume", "Calls volume"],
+  ["IV", "Calls implied volatility"],
+  ["Delta", "Calls delta"],
+  ["Bid", "Calls bid"],
+  ["LTP", "Calls last traded price"],
+  ["Strike", "Strike price"],
+  ["LTP", "Puts last traded price"],
+  ["Ask", "Puts ask"],
+  ["Delta", "Puts delta"],
+  ["IV", "Puts implied volatility"],
+  ["Volume", "Puts volume"],
+  ["Chg OI", "Puts change in open interest"],
+  ["OI", "Puts open interest"]
 ] as const;
 
 export function OptionsWorkspace({ model }: OptionsWorkspaceProps) {
@@ -147,13 +147,14 @@ export function OptionsWorkspace({ model }: OptionsWorkspaceProps) {
         </div>
 
         <div className={styles.tableViewport} aria-label="Option Chain table">
-          <table className={styles.chainTable}>
+          <table className={styles.chainTable} aria-label={`${underlying} option chain`}>
             <thead>
               <tr>
-                {chainColumns.map((column, index) => (
+                {chainColumns.map(([column, accessibleName]) => (
                   <th
-                    key={`${column}-${index}`}
+                    key={accessibleName}
                     scope="col"
+                    aria-label={accessibleName}
                     className={column === "Strike" ? styles.strikeColumn : undefined}
                   >
                     {column}
