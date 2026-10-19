@@ -146,7 +146,12 @@ export function OptionsWorkspace({ model }: OptionsWorkspaceProps) {
           <span>PUTS</span>
         </div>
 
-        <div className={styles.tableViewport} aria-label="Option Chain table">
+        <div
+          className={styles.tableViewport}
+          role="region"
+          aria-label="Option Chain table"
+          tabIndex={0}
+        >
           <table className={styles.chainTable} aria-label={`${underlying} option chain`}>
             <thead>
               <tr>
