@@ -2,15 +2,15 @@
 
 Date: 2026-10-19
 Gate: 4 — Development Foundation
-Primary focus: Market quote request and freshness-policy binding
+Primary focus: Dedicated backend preflight and executable M001 rehearsal preparation
 Project separation: NIVEDGE only; PlaceAI resources are forbidden.
 
 ## Verified merged baseline
 
-- Main commit: `2b479ac7a36420238292db63b1768248be2cd1d1` (PR #160).
-- [Main CI #498](https://github.com/Sumit413512/nivedge/actions/runs/39255741821) succeeded, including journal isolation regressions, audits, TypeScript, production build and runtime smoke.
-- [Cloudflare Development #89](https://github.com/Sumit413512/nivedge/actions/runs/39255741828) succeeded, including tooling audit, Worker build/deploy, stable route enablement and health verification.
-- [PR #160 close-event cleanup](https://github.com/Sumit413512/nivedge/actions/runs/39255741984) succeeded using Wrangler `4.151.0`.
+- Main commit: `51ce8685fe76eebfa8c459e0cdf2dacd1531021a` (PR #161).
+- [Main CI #500](https://github.com/Sumit413512/nivedge/actions/runs/39257774471) succeeded, including quote request/policy isolation regressions, audits, TypeScript, production build and runtime smoke.
+- [Cloudflare Development #90](https://github.com/Sumit413512/nivedge/actions/runs/39257774530) succeeded, including tooling audit, Worker build/deploy, stable route enablement and health verification.
+- [PR #161 close-event cleanup](https://github.com/Sumit413512/nivedge/actions/runs/39257774729) succeeded using Wrangler `4.151.0`.
 - A separate stable-site probe returned HTTP 200 and the expected `nivedge-web` JSON at `/healthz`. Homepage, `/options`, `/trader`, `/paper-trades` and `/security` returned HTTP 200 with the checked `DENY`/`nosniff` headers. This is route/health verification, not new interactive browser QA or production-launch acceptance.
 - PR #145 already implemented explicit provider registry selection and single-read orchestration. Do not rebuild the chat-only design.
 - PRs #146–#148 patched application dependencies and established permanent high/critical application dependency audit gates.
@@ -124,13 +124,19 @@ A regression reproduced journal mutation ID and note details changing during rec
 
 All 85 local checks, exact-head/main CI, preview/development deployment and cleanup passed. Strict direct stable health and all five route/security-header probes passed after deployment. No journal write route, persistence adapter, provider read or broker behavior was enabled.
 
-## Current batch — Market quote request and policy binding
+## Completed quote request/policy batch — PR #161
 
 Branch: `fix/market-quote-request-binding`
 
 A provider could mutate the canonical instrument object passed to it and then return that changed instrument, bypassing the later comparison against the same object. A regression reproduced the bypass. The reader now retains its private canonical reference and gives the provider a separate flat copy. The validated freshness policy is captured before the await so caller changes cannot widen age/future-skew limits while the quote is loading.
 
-Tests cover drift in all four instrument fields, a correct quote despite provider-local argument mutation, stale/future policy drift, invalid policy before provider access, exact cutoffs and single-read behavior. All 85 local checks passed. Exact-head CI, preview health and post-merge verification are required for release. No real provider transport, feed, credentials, retries, fallback or simulated execution is enabled.
+Tests cover drift in all four instrument fields, a correct quote despite provider-local argument mutation, stale/future policy drift, invalid policy before provider access, exact cutoffs and single-read behavior. All 85 local checks, exact-head/main CI, preview/development and cleanup passed. Strict post-deployment health and five route/header checks passed. No real provider transport, feed, credentials, retries, fallback or simulated execution was enabled.
+
+## Dedicated backend preflight — verified 2026-10-19
+
+The user selected Sumit413512's Org. A separate NIVEDGE Development project `pnnnujpxugsuiqmcatcz` was created in the existing Free organization, region `ap-south-1` (Mumbai). It reports healthy; read-only product-schema table and migration inventories are empty, and security/performance advisor findings are empty. See [the complete preflight record](../09-testing/12_NIVEDGE_DEVELOPMENT_PREFLIGHT_2026-10-19.md).
+
+Project provisioning/identity preflight is complete. No product SQL, Auth settings, application keys, runtime/deployment environment or persistence activation changed. Next: review M001 and build/execute its 39-case non-production RLS harness under the [updated rehearsal plan](../09-testing/08_M001_NONPRODUCTION_REHEARSAL_PLAN.md). The current JSON matrix is a specification; it has not been executed against the database.
 
 ## Persistence isolation blocker
 
@@ -138,7 +144,7 @@ Issue #16 remains production-blocking for durable NIVEDGE Auth/database work.
 
 The previously audited connected Supabase project contains PlaceAI schema/data/migration artifacts. Do not apply NIVEDGE M001 or any NIVEDGE DDL, modify PlaceAI data, or point NIVEDGE runtime/Auth/persistence at that project.
 
-Paper Trades production routes remain at `persistence_unavailable / environment_unverified` until a dedicated NIVEDGE-only project is selected, isolated and safely rehearsed.
+Dedicated project selection/isolation preflight is now complete. Paper Trades production routes remain at `persistence_unavailable / environment_unverified` until safe rehearsal, policy/grant/advisor verification and controlled runtime activation are complete.
 
 ## Provider and market-data boundary
 
@@ -148,7 +154,7 @@ Production `readOptionsWorkspace()` remains disconnected and fabricated-data fre
 
 ## External production dependencies
 
-- Issue #16 — dedicated NIVEDGE Supabase/Auth project and non-production rehearsal.
+- Issue #16 — dedicated project provisioned; non-production M001/RLS rehearsal and controlled Auth/persistence activation remain.
 - Issue #7 — approved broker path and licensed/authorized market-data source with display/redistribution rights.
 - Issue #6 — legal operating-model sign-off.
 - Issue #8 — protected main/ruleset availability under the private repository plan.
@@ -159,4 +165,4 @@ These blockers must not be silently worked around in source code.
 
 Ads remain postponed. This batch does not enable real vendor transport, credentials, a populated production provider registry, broker submission, live trading, automatic paper execution, fabricated market values or production persistence.
 
-After this gate passes all checks and deployment verification, return to useful independent trader-facing Options or Paper Trading functionality while keeping unresolved integrations disconnected.
+Prioritize the executable M001 non-production rehearsal and persistence prerequisites for the paper workflow, keeping all unresolved integrations and production promotion gated.
