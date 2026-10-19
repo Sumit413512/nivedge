@@ -3,6 +3,7 @@ import {
   type CanonicalInstrumentRef
 } from "../../domain/broker";
 import {
+  createMarketDataFreshnessPolicy,
   evaluateMarketQuoteFreshness,
   sameCanonicalInstrumentRef,
   type FreshMarketQuotePermit,
@@ -38,7 +39,8 @@ export async function readFreshMarketQuote(
   policy: MarketDataFreshnessPolicy
 ): Promise<MarketQuoteReadResult> {
   const instrument = createCanonicalInstrumentRef(instrumentInput);
-  const observation = await provider.readQuote(instrument);
+  const freshnessPolicy = createMarketDataFreshnessPolicy(policy);
+  const observation = await provider.readQuote({ ...instrument });
 
   if (observation === null) {
     return { status: "unavailable" };
@@ -53,7 +55,7 @@ export async function readFreshMarketQuote(
   const evaluation = evaluateMarketQuoteFreshness(
     observation,
     evaluatedAt,
-    policy
+    freshnessPolicy
   );
 
   if (evaluation.status !== "fresh") {

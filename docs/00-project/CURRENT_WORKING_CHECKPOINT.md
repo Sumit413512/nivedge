@@ -2,15 +2,15 @@
 
 Date: 2026-10-19
 Gate: 4 — Development Foundation
-Primary focus: Paper Journal input and owner/request isolation
+Primary focus: Market quote request and freshness-policy binding
 Project separation: NIVEDGE only; PlaceAI resources are forbidden.
 
 ## Verified merged baseline
 
-- Main commit: `a879d41308870b1aa6bfbfba46de244c17a7859e` (PR #159).
-- [Main CI #496](https://github.com/Sumit413512/nivedge/actions/runs/39245109553) succeeded, including expanded service isolation regressions, audits, TypeScript, production build and runtime smoke.
-- [Cloudflare Development #88](https://github.com/Sumit413512/nivedge/actions/runs/39245109470) succeeded, including tooling audit, Worker build/deploy, stable route enablement and health verification.
-- [PR #159 close-event cleanup](https://github.com/Sumit413512/nivedge/actions/runs/39245108877) succeeded using Wrangler `4.151.0`.
+- Main commit: `2b479ac7a36420238292db63b1768248be2cd1d1` (PR #160).
+- [Main CI #498](https://github.com/Sumit413512/nivedge/actions/runs/39255741821) succeeded, including journal isolation regressions, audits, TypeScript, production build and runtime smoke.
+- [Cloudflare Development #89](https://github.com/Sumit413512/nivedge/actions/runs/39255741828) succeeded, including tooling audit, Worker build/deploy, stable route enablement and health verification.
+- [PR #160 close-event cleanup](https://github.com/Sumit413512/nivedge/actions/runs/39255741984) succeeded using Wrangler `4.151.0`.
 - A separate stable-site probe returned HTTP 200 and the expected `nivedge-web` JSON at `/healthz`. Homepage, `/options`, `/trader`, `/paper-trades` and `/security` returned HTTP 200 with the checked `DENY`/`nosniff` headers. This is route/health verification, not new interactive browser QA or production-launch acceptance.
 - PR #145 already implemented explicit provider registry selection and single-read orchestration. Do not rebuild the chat-only design.
 - PRs #146–#148 patched application dependencies and established permanent high/critical application dependency audit gates.
@@ -116,13 +116,21 @@ Further review reproduced mutable operation details changing during receipt look
 
 The service tests cover all five asynchronous scope cases, ten payload-mutation cases across both waits, nested fill/plan data, mark evidence, corrupt aggregate and receipt identities, unchanged caller ownership, exact retries, missing records and single-attempt conflicts. All 85 local checks, revised-head/main CI, preview/development and cleanup passed. A route probe received Cloudflare 1042 while deployment was still running; strict direct health and all five route/header probes passed after deployment completed. No mounted UI or runtime activation was introduced.
 
-## Current batch — Paper Journal input and identity isolation
+## Completed Paper Journal isolation batch — PR #160
 
 Branch: `fix/paper-journal-input-isolation`
 
 A regression reproduced journal mutation ID and note details changing during receipt lookup. Append now snapshots its data-only input before either repository wait, preserving original note ID/kind/text/time and fingerprint semantics. Scoped append/read results and retry receipt metadata/embedded contexts must match the captured owner/request. Invalid adapter results fail before returning data or writing; exact retries, missing-record masking, chronology and single-attempt conflicts remain intact.
 
-Targeted service tests and TypeScript passed. Full local CI checks, exact-head CI and preview health are required before review readiness. No journal write route, persistence adapter, provider read or broker behavior is enabled.
+All 85 local checks, exact-head/main CI, preview/development deployment and cleanup passed. Strict direct stable health and all five route/security-header probes passed after deployment. No journal write route, persistence adapter, provider read or broker behavior was enabled.
+
+## Current batch — Market quote request and policy binding
+
+Branch: `fix/market-quote-request-binding`
+
+A provider could mutate the canonical instrument object passed to it and then return that changed instrument, bypassing the later comparison against the same object. A regression reproduced the bypass. The reader now retains its private canonical reference and gives the provider a separate flat copy. The validated freshness policy is captured before the await so caller changes cannot widen age/future-skew limits while the quote is loading.
+
+Tests cover drift in all four instrument fields, a correct quote despite provider-local argument mutation, stale/future policy drift, invalid policy before provider access, exact cutoffs and single-read behavior. All 85 local checks passed. Exact-head CI, preview health and post-merge verification are required for release. No real provider transport, feed, credentials, retries, fallback or simulated execution is enabled.
 
 ## Persistence isolation blocker
 
