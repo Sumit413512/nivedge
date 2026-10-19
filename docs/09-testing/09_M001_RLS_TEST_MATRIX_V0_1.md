@@ -1,7 +1,7 @@
 # M001 RLS Test Matrix v0.1
 
-Date: 2026-09-04
-Status: TEST SPECIFICATION — NOT YET EXECUTED AGAINST A DATABASE
+Date: 2026-09-04; execution evidence updated 2026-10-19
+Status: EXECUTED IN DEDICATED DEVELOPMENT — 39/39 CASES PASSED
 Source of machine-readable cases: `supabase/tests/m001_rls_cases.json`.
 
 ## Purpose
@@ -14,7 +14,7 @@ Before M001 can become an executable migration, Nivedge must prove both positive
 - `organization_member`: authenticated user who has an M001 membership in the target organization.
 - `authenticated_nonmember`: signed-in user with no membership in the target organization.
 - `authenticated`: ordinary API role without a qualifying ownership/member policy.
-- privileged server/service path: tested separately after non-production apply; its existence must not weaken normal-role RLS.
+- privileged server/service path: seven positive controls passed during the non-production rehearsal; its existence must not weaken normal-role RLS.
 
 ## Required resource coverage
 ### Profiles
@@ -48,4 +48,4 @@ An owner may read their own rows and append one acceptance for an active/effecti
 10. Record migration checksum, forward-fix and rollback plan before production consideration.
 
 ## Current evidence boundary
-The matrix is complete as a specification and CI-validated for coverage, but no RLS case is marked executed or passed yet because a non-production Supabase database has not been authorized/created. Production remains untouched.
+All 39 cases executed successfully in the dedicated NIVEDGE Development project `pnnnujpxugsuiqmcatcz`. The final repaired draft passed two identical complete setup/test/cleanup cycles: 49 matrix assertions and 17 additional controls per cycle. See [the execution evidence and limitations](13_M001_DATABASE_REHEARSAL_2026-10-19.md). Production remains untouched. The database has been restored to its empty product baseline; source migration promotion and application Auth/API integration remain separate work.

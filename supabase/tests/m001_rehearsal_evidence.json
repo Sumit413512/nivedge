@@ -1,0 +1,1161 @@
+{
+  "date": "2026-10-19",
+  "project_ref": "pnnnujpxugsuiqmcatcz",
+  "organization_id": "eozsadswklquykxkviia",
+  "environment": "dedicated-development",
+  "postgres_version": "17.11.0.003",
+  "source_draft": "supabase/drafts/001_core_identity_compliance.sql",
+  "source_sha256_lf": {
+    "supabase/drafts/001_core_identity_compliance.sql": "661aef7f72cdd15006bd2bbce967e888ca158cd9a78b7884f96e11ef3713cdfe",
+    "scripts/m001-rehearsal.mjs": "c3f8864c8dee68f901c035fd3175243f3d0eb093f9eb43bb86a6f6798407a4e9",
+    "supabase/tests/m001_rls_cases.json": "e5212d3455d1947e2b06a6c92b07dcf4c160ed2157bb22a11e396feba45ebc23"
+  },
+  "harness_source": "scripts/m001-rehearsal.mjs",
+  "cycles": [
+    {
+      "cycle": 1,
+      "cases": 39,
+      "assertions": 66,
+      "passed": true,
+      "draft": "original",
+      "cleanup": "passed after explicit policy dependency repair"
+    },
+    {
+      "cycle": 2,
+      "cases": 39,
+      "assertions": 66,
+      "passed": true,
+      "draft": "repaired",
+      "cleanup": "passed"
+    },
+    {
+      "cycle": 3,
+      "cases": 39,
+      "assertions": 66,
+      "passed": true,
+      "draft": "repaired",
+      "cleanup": "passed",
+      "identical_results_to_cycle": 2
+    }
+  ],
+  "results": {
+    "cases": 39,
+    "passed": true,
+    "results": [
+      {
+        "id": "PROF-ANON-READ",
+        "role": "anon",
+        "rows": null,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "42501"
+      },
+      {
+        "id": "PROF-OWNER-READ",
+        "role": "authenticated",
+        "rows": 1,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "00000"
+      },
+      {
+        "id": "PROF-CROSS-READ",
+        "role": "authenticated",
+        "rows": 0,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "00000"
+      },
+      {
+        "id": "PROF-OWNER-INSERT",
+        "role": "authenticated",
+        "rows": 1,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "00000"
+      },
+      {
+        "id": "PROF-CROSS-INSERT",
+        "role": "authenticated",
+        "rows": null,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "42501"
+      },
+      {
+        "id": "PROF-OWNER-UPDATE",
+        "role": "authenticated",
+        "rows": 1,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "00000"
+      },
+      {
+        "id": "PROF-CROSS-UPDATE",
+        "role": "authenticated",
+        "rows": 0,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "00000"
+      },
+      {
+        "id": "PROF-OWNER-DELETE",
+        "role": "authenticated",
+        "rows": null,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "42501"
+      },
+      {
+        "id": "MEM-ANON-READ",
+        "role": "anon",
+        "rows": null,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "42501"
+      },
+      {
+        "id": "MEM-OWNER-READ",
+        "role": "authenticated",
+        "rows": 1,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "00000"
+      },
+      {
+        "id": "MEM-CROSS-READ",
+        "role": "authenticated",
+        "rows": 0,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "00000"
+      },
+      {
+        "id": "MEM-AUTH-WRITE",
+        "role": "authenticated",
+        "rows": null,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "42501"
+      },
+      {
+        "id": "MEM-AUTH-WRITE",
+        "role": "authenticated",
+        "rows": null,
+        "passed": true,
+        "subtest": 2,
+        "sqlstate": "42501"
+      },
+      {
+        "id": "MEM-AUTH-WRITE",
+        "role": "authenticated",
+        "rows": null,
+        "passed": true,
+        "subtest": 3,
+        "sqlstate": "42501"
+      },
+      {
+        "id": "ORG-ANON-READ",
+        "role": "anon",
+        "rows": null,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "42501"
+      },
+      {
+        "id": "ORG-MEMBER-READ",
+        "role": "authenticated",
+        "rows": 1,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "00000"
+      },
+      {
+        "id": "ORG-NONMEMBER-READ",
+        "role": "authenticated",
+        "rows": 0,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "00000"
+      },
+      {
+        "id": "ORG-AUTH-WRITE",
+        "role": "authenticated",
+        "rows": null,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "42501"
+      },
+      {
+        "id": "ORG-AUTH-WRITE",
+        "role": "authenticated",
+        "rows": null,
+        "passed": true,
+        "subtest": 2,
+        "sqlstate": "42501"
+      },
+      {
+        "id": "ORG-AUTH-WRITE",
+        "role": "authenticated",
+        "rows": null,
+        "passed": true,
+        "subtest": 3,
+        "sqlstate": "42501"
+      },
+      {
+        "id": "EXP-ANON-READ",
+        "role": "anon",
+        "rows": null,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "42501"
+      },
+      {
+        "id": "EXP-MEMBER-READ",
+        "role": "authenticated",
+        "rows": 1,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "00000"
+      },
+      {
+        "id": "EXP-NONMEMBER-READ",
+        "role": "authenticated",
+        "rows": 0,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "00000"
+      },
+      {
+        "id": "EXP-AUTH-WRITE",
+        "role": "authenticated",
+        "rows": null,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "42501"
+      },
+      {
+        "id": "EXP-AUTH-WRITE",
+        "role": "authenticated",
+        "rows": null,
+        "passed": true,
+        "subtest": 2,
+        "sqlstate": "42501"
+      },
+      {
+        "id": "EXP-AUTH-WRITE",
+        "role": "authenticated",
+        "rows": null,
+        "passed": true,
+        "subtest": 3,
+        "sqlstate": "42501"
+      },
+      {
+        "id": "REG-ANON-READ",
+        "role": "anon",
+        "rows": null,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "42501"
+      },
+      {
+        "id": "REG-MEMBER-READ",
+        "role": "authenticated",
+        "rows": 1,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "00000"
+      },
+      {
+        "id": "REG-NONMEMBER-READ",
+        "role": "authenticated",
+        "rows": 0,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "00000"
+      },
+      {
+        "id": "REG-AUTH-WRITE",
+        "role": "authenticated",
+        "rows": null,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "42501"
+      },
+      {
+        "id": "REG-AUTH-WRITE",
+        "role": "authenticated",
+        "rows": null,
+        "passed": true,
+        "subtest": 2,
+        "sqlstate": "42501"
+      },
+      {
+        "id": "REG-AUTH-WRITE",
+        "role": "authenticated",
+        "rows": null,
+        "passed": true,
+        "subtest": 3,
+        "sqlstate": "42501"
+      },
+      {
+        "id": "TERMS-ANON-ACTIVE",
+        "role": "anon",
+        "rows": 1,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "00000"
+      },
+      {
+        "id": "TERMS-ANON-DRAFT",
+        "role": "anon",
+        "rows": 0,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "00000"
+      },
+      {
+        "id": "TERMS-ANON-FUTURE",
+        "role": "anon",
+        "rows": 0,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "00000"
+      },
+      {
+        "id": "TERMS-AUTH-ACTIVE",
+        "role": "authenticated",
+        "rows": 1,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "00000"
+      },
+      {
+        "id": "TERMS-AUTH-WRITE",
+        "role": "authenticated",
+        "rows": null,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "42501"
+      },
+      {
+        "id": "TERMS-AUTH-WRITE",
+        "role": "authenticated",
+        "rows": null,
+        "passed": true,
+        "subtest": 2,
+        "sqlstate": "42501"
+      },
+      {
+        "id": "TERMS-AUTH-WRITE",
+        "role": "authenticated",
+        "rows": null,
+        "passed": true,
+        "subtest": 3,
+        "sqlstate": "42501"
+      },
+      {
+        "id": "CONS-ANON-READ",
+        "role": "anon",
+        "rows": null,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "42501"
+      },
+      {
+        "id": "CONS-OWNER-READ",
+        "role": "authenticated",
+        "rows": 1,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "00000"
+      },
+      {
+        "id": "CONS-CROSS-READ",
+        "role": "authenticated",
+        "rows": 0,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "00000"
+      },
+      {
+        "id": "CONS-OWNER-ACTIVE-INSERT",
+        "role": "authenticated",
+        "rows": 1,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "00000"
+      },
+      {
+        "id": "CONS-CROSS-INSERT",
+        "role": "authenticated",
+        "rows": null,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "42501"
+      },
+      {
+        "id": "CONS-DRAFT-INSERT",
+        "role": "authenticated",
+        "rows": null,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "42501"
+      },
+      {
+        "id": "CONS-FUTURE-INSERT",
+        "role": "authenticated",
+        "rows": null,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "42501"
+      },
+      {
+        "id": "CONS-DUPLICATE-INSERT",
+        "role": "authenticated",
+        "rows": null,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "23505"
+      },
+      {
+        "id": "CONS-OWNER-UPDATE",
+        "role": "authenticated",
+        "rows": null,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "42501"
+      },
+      {
+        "id": "CONS-OWNER-DELETE",
+        "role": "authenticated",
+        "rows": null,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "42501"
+      },
+      {
+        "id": "CONTROL-SERVICE-profiles",
+        "role": "service_role",
+        "rows": 2,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "00000"
+      },
+      {
+        "id": "CONTROL-SERVICE-organizations",
+        "role": "service_role",
+        "rows": 2,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "00000"
+      },
+      {
+        "id": "CONTROL-SERVICE-organization_memberships",
+        "role": "service_role",
+        "rows": 2,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "00000"
+      },
+      {
+        "id": "CONTROL-SERVICE-expert_profiles",
+        "role": "service_role",
+        "rows": 2,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "00000"
+      },
+      {
+        "id": "CONTROL-SERVICE-regulatory_registrations",
+        "role": "service_role",
+        "rows": 2,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "00000"
+      },
+      {
+        "id": "CONTROL-SERVICE-terms_versions",
+        "role": "service_role",
+        "rows": 4,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "00000"
+      },
+      {
+        "id": "CONTROL-SERVICE-user_consents",
+        "role": "service_role",
+        "rows": 1,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "00000"
+      },
+      {
+        "id": "CONTROL-OWNER-profiles",
+        "role": "authenticated",
+        "rows": 1,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "00000"
+      },
+      {
+        "id": "CONTROL-OWNER-organizations",
+        "role": "authenticated",
+        "rows": 1,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "00000"
+      },
+      {
+        "id": "CONTROL-OWNER-organization_memberships",
+        "role": "authenticated",
+        "rows": 1,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "00000"
+      },
+      {
+        "id": "CONTROL-OWNER-expert_profiles",
+        "role": "authenticated",
+        "rows": 1,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "00000"
+      },
+      {
+        "id": "CONTROL-OWNER-regulatory_registrations",
+        "role": "authenticated",
+        "rows": 1,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "00000"
+      },
+      {
+        "id": "CONTROL-OTHER-profiles",
+        "role": "authenticated",
+        "rows": 1,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "00000"
+      },
+      {
+        "id": "CONTROL-OTHER-organizations",
+        "role": "authenticated",
+        "rows": 1,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "00000"
+      },
+      {
+        "id": "CONTROL-OTHER-organization_memberships",
+        "role": "authenticated",
+        "rows": 1,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "00000"
+      },
+      {
+        "id": "CONTROL-OTHER-expert_profiles",
+        "role": "authenticated",
+        "rows": 1,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "00000"
+      },
+      {
+        "id": "CONTROL-OTHER-regulatory_registrations",
+        "role": "authenticated",
+        "rows": 1,
+        "passed": true,
+        "subtest": 1,
+        "sqlstate": "00000"
+      }
+    ],
+    "matrix_assertions": 49,
+    "control_assertions": 17
+  },
+  "inventory": {
+    "tables": [
+      {
+        "rls": true,
+        "name": "expert_profiles"
+      },
+      {
+        "rls": true,
+        "name": "organization_memberships"
+      },
+      {
+        "rls": true,
+        "name": "organizations"
+      },
+      {
+        "rls": true,
+        "name": "profiles"
+      },
+      {
+        "rls": true,
+        "name": "regulatory_registrations"
+      },
+      {
+        "rls": true,
+        "name": "terms_versions"
+      },
+      {
+        "rls": true,
+        "name": "user_consents"
+      }
+    ],
+    "indexes": [
+      {
+        "name": "expert_profiles_organization_id_key",
+        "table": "expert_profiles",
+        "definition": "CREATE UNIQUE INDEX expert_profiles_organization_id_key ON public.expert_profiles USING btree (organization_id)"
+      },
+      {
+        "name": "expert_profiles_pkey",
+        "table": "expert_profiles",
+        "definition": "CREATE UNIQUE INDEX expert_profiles_pkey ON public.expert_profiles USING btree (id)"
+      },
+      {
+        "name": "organization_memberships_pkey",
+        "table": "organization_memberships",
+        "definition": "CREATE UNIQUE INDEX organization_memberships_pkey ON public.organization_memberships USING btree (organization_id, user_id)"
+      },
+      {
+        "name": "organization_memberships_user_id_idx",
+        "table": "organization_memberships",
+        "definition": "CREATE INDEX organization_memberships_user_id_idx ON public.organization_memberships USING btree (user_id)"
+      },
+      {
+        "name": "organizations_created_by_idx",
+        "table": "organizations",
+        "definition": "CREATE INDEX organizations_created_by_idx ON public.organizations USING btree (created_by)"
+      },
+      {
+        "name": "organizations_pkey",
+        "table": "organizations",
+        "definition": "CREATE UNIQUE INDEX organizations_pkey ON public.organizations USING btree (id)"
+      },
+      {
+        "name": "organizations_slug_key",
+        "table": "organizations",
+        "definition": "CREATE UNIQUE INDEX organizations_slug_key ON public.organizations USING btree (slug)"
+      },
+      {
+        "name": "profiles_pkey",
+        "table": "profiles",
+        "definition": "CREATE UNIQUE INDEX profiles_pkey ON public.profiles USING btree (id)"
+      },
+      {
+        "name": "regulatory_registrations_expert_profile_id_idx",
+        "table": "regulatory_registrations",
+        "definition": "CREATE INDEX regulatory_registrations_expert_profile_id_idx ON public.regulatory_registrations USING btree (expert_profile_id)"
+      },
+      {
+        "name": "regulatory_registrations_pkey",
+        "table": "regulatory_registrations",
+        "definition": "CREATE UNIQUE INDEX regulatory_registrations_pkey ON public.regulatory_registrations USING btree (id)"
+      },
+      {
+        "name": "regulatory_registrations_registration_type_registration_num_key",
+        "table": "regulatory_registrations",
+        "definition": "CREATE UNIQUE INDEX regulatory_registrations_registration_type_registration_num_key ON public.regulatory_registrations USING btree (registration_type, registration_number)"
+      },
+      {
+        "name": "terms_versions_document_type_version_key",
+        "table": "terms_versions",
+        "definition": "CREATE UNIQUE INDEX terms_versions_document_type_version_key ON public.terms_versions USING btree (document_type, version)"
+      },
+      {
+        "name": "terms_versions_pkey",
+        "table": "terms_versions",
+        "definition": "CREATE UNIQUE INDEX terms_versions_pkey ON public.terms_versions USING btree (id)"
+      },
+      {
+        "name": "user_consents_pkey",
+        "table": "user_consents",
+        "definition": "CREATE UNIQUE INDEX user_consents_pkey ON public.user_consents USING btree (id)"
+      },
+      {
+        "name": "user_consents_terms_version_id_idx",
+        "table": "user_consents",
+        "definition": "CREATE INDEX user_consents_terms_version_id_idx ON public.user_consents USING btree (terms_version_id)"
+      },
+      {
+        "name": "user_consents_user_id_terms_version_id_key",
+        "table": "user_consents",
+        "definition": "CREATE UNIQUE INDEX user_consents_user_id_terms_version_id_key ON public.user_consents USING btree (user_id, terms_version_id)"
+      }
+    ],
+    "policies": [
+      {
+        "cmd": "SELECT",
+        "qual": "((( SELECT auth.uid() AS uid) IS NOT NULL) AND (EXISTS ( SELECT 1\n   FROM organization_memberships membership\n  WHERE ((membership.organization_id = expert_profiles.organization_id) AND (membership.user_id = ( SELECT auth.uid() AS uid))))))",
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "expert_profiles",
+        "permissive": "PERMISSIVE",
+        "policyname": "expert_profiles_select_member",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "SELECT",
+        "qual": "((( SELECT auth.uid() AS uid) IS NOT NULL) AND (( SELECT auth.uid() AS uid) = user_id))",
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "organization_memberships",
+        "permissive": "PERMISSIVE",
+        "policyname": "memberships_select_own",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "SELECT",
+        "qual": "((( SELECT auth.uid() AS uid) IS NOT NULL) AND (EXISTS ( SELECT 1\n   FROM organization_memberships membership\n  WHERE ((membership.organization_id = organizations.id) AND (membership.user_id = ( SELECT auth.uid() AS uid))))))",
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "organizations",
+        "permissive": "PERMISSIVE",
+        "policyname": "organizations_select_member",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "INSERT",
+        "qual": null,
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "profiles",
+        "permissive": "PERMISSIVE",
+        "policyname": "profiles_insert_own",
+        "schemaname": "public",
+        "with_check": "((( SELECT auth.uid() AS uid) IS NOT NULL) AND (( SELECT auth.uid() AS uid) = id))"
+      },
+      {
+        "cmd": "SELECT",
+        "qual": "((( SELECT auth.uid() AS uid) IS NOT NULL) AND (( SELECT auth.uid() AS uid) = id))",
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "profiles",
+        "permissive": "PERMISSIVE",
+        "policyname": "profiles_select_own",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "UPDATE",
+        "qual": "((( SELECT auth.uid() AS uid) IS NOT NULL) AND (( SELECT auth.uid() AS uid) = id))",
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "profiles",
+        "permissive": "PERMISSIVE",
+        "policyname": "profiles_update_own",
+        "schemaname": "public",
+        "with_check": "((( SELECT auth.uid() AS uid) IS NOT NULL) AND (( SELECT auth.uid() AS uid) = id))"
+      },
+      {
+        "cmd": "SELECT",
+        "qual": "((( SELECT auth.uid() AS uid) IS NOT NULL) AND (EXISTS ( SELECT 1\n   FROM (expert_profiles expert\n     JOIN organization_memberships membership ON ((membership.organization_id = expert.organization_id)))\n  WHERE ((expert.id = regulatory_registrations.expert_profile_id) AND (membership.user_id = ( SELECT auth.uid() AS uid))))))",
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "regulatory_registrations",
+        "permissive": "PERMISSIVE",
+        "policyname": "regulatory_registrations_select_member",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "SELECT",
+        "qual": "((status = 'active'::text) AND (effective_at IS NOT NULL) AND (effective_at <= now()))",
+        "roles": [
+          "anon",
+          "authenticated"
+        ],
+        "tablename": "terms_versions",
+        "permissive": "PERMISSIVE",
+        "policyname": "terms_versions_select_active",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "INSERT",
+        "qual": null,
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "user_consents",
+        "permissive": "PERMISSIVE",
+        "policyname": "user_consents_insert_own_active",
+        "schemaname": "public",
+        "with_check": "((( SELECT auth.uid() AS uid) IS NOT NULL) AND (( SELECT auth.uid() AS uid) = user_id) AND (EXISTS ( SELECT 1\n   FROM terms_versions terms\n  WHERE ((terms.id = user_consents.terms_version_id) AND (terms.status = 'active'::text) AND (terms.effective_at IS NOT NULL) AND (terms.effective_at <= now())))))"
+      },
+      {
+        "cmd": "SELECT",
+        "qual": "((( SELECT auth.uid() AS uid) IS NOT NULL) AND (( SELECT auth.uid() AS uid) = user_id))",
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "user_consents",
+        "permissive": "PERMISSIVE",
+        "policyname": "user_consents_select_own",
+        "schemaname": "public",
+        "with_check": null
+      }
+    ],
+    "triggers": [
+      {
+        "name": "expert_profiles_set_updated_at",
+        "table": "expert_profiles"
+      },
+      {
+        "name": "organizations_set_updated_at",
+        "table": "organizations"
+      },
+      {
+        "name": "profiles_set_updated_at",
+        "table": "profiles"
+      },
+      {
+        "name": "regulatory_registrations_set_updated_at",
+        "table": "regulatory_registrations"
+      }
+    ],
+    "auth_users": 0,
+    "product_rows": 0,
+    "table_grants": [
+      {
+        "role": "authenticated",
+        "table": "expert_profiles",
+        "privilege": "SELECT"
+      },
+      {
+        "role": "service_role",
+        "table": "expert_profiles",
+        "privilege": "DELETE"
+      },
+      {
+        "role": "service_role",
+        "table": "expert_profiles",
+        "privilege": "INSERT"
+      },
+      {
+        "role": "service_role",
+        "table": "expert_profiles",
+        "privilege": "SELECT"
+      },
+      {
+        "role": "service_role",
+        "table": "expert_profiles",
+        "privilege": "UPDATE"
+      },
+      {
+        "role": "authenticated",
+        "table": "organization_memberships",
+        "privilege": "SELECT"
+      },
+      {
+        "role": "service_role",
+        "table": "organization_memberships",
+        "privilege": "DELETE"
+      },
+      {
+        "role": "service_role",
+        "table": "organization_memberships",
+        "privilege": "INSERT"
+      },
+      {
+        "role": "service_role",
+        "table": "organization_memberships",
+        "privilege": "SELECT"
+      },
+      {
+        "role": "service_role",
+        "table": "organization_memberships",
+        "privilege": "UPDATE"
+      },
+      {
+        "role": "authenticated",
+        "table": "organizations",
+        "privilege": "SELECT"
+      },
+      {
+        "role": "service_role",
+        "table": "organizations",
+        "privilege": "DELETE"
+      },
+      {
+        "role": "service_role",
+        "table": "organizations",
+        "privilege": "INSERT"
+      },
+      {
+        "role": "service_role",
+        "table": "organizations",
+        "privilege": "SELECT"
+      },
+      {
+        "role": "service_role",
+        "table": "organizations",
+        "privilege": "UPDATE"
+      },
+      {
+        "role": "authenticated",
+        "table": "profiles",
+        "privilege": "SELECT"
+      },
+      {
+        "role": "service_role",
+        "table": "profiles",
+        "privilege": "DELETE"
+      },
+      {
+        "role": "service_role",
+        "table": "profiles",
+        "privilege": "INSERT"
+      },
+      {
+        "role": "service_role",
+        "table": "profiles",
+        "privilege": "SELECT"
+      },
+      {
+        "role": "service_role",
+        "table": "profiles",
+        "privilege": "UPDATE"
+      },
+      {
+        "role": "authenticated",
+        "table": "regulatory_registrations",
+        "privilege": "SELECT"
+      },
+      {
+        "role": "service_role",
+        "table": "regulatory_registrations",
+        "privilege": "DELETE"
+      },
+      {
+        "role": "service_role",
+        "table": "regulatory_registrations",
+        "privilege": "INSERT"
+      },
+      {
+        "role": "service_role",
+        "table": "regulatory_registrations",
+        "privilege": "SELECT"
+      },
+      {
+        "role": "service_role",
+        "table": "regulatory_registrations",
+        "privilege": "UPDATE"
+      },
+      {
+        "role": "anon",
+        "table": "terms_versions",
+        "privilege": "SELECT"
+      },
+      {
+        "role": "authenticated",
+        "table": "terms_versions",
+        "privilege": "SELECT"
+      },
+      {
+        "role": "service_role",
+        "table": "terms_versions",
+        "privilege": "DELETE"
+      },
+      {
+        "role": "service_role",
+        "table": "terms_versions",
+        "privilege": "INSERT"
+      },
+      {
+        "role": "service_role",
+        "table": "terms_versions",
+        "privilege": "SELECT"
+      },
+      {
+        "role": "service_role",
+        "table": "terms_versions",
+        "privilege": "UPDATE"
+      },
+      {
+        "role": "authenticated",
+        "table": "user_consents",
+        "privilege": "SELECT"
+      },
+      {
+        "role": "service_role",
+        "table": "user_consents",
+        "privilege": "DELETE"
+      },
+      {
+        "role": "service_role",
+        "table": "user_consents",
+        "privilege": "INSERT"
+      },
+      {
+        "role": "service_role",
+        "table": "user_consents",
+        "privilege": "SELECT"
+      },
+      {
+        "role": "service_role",
+        "table": "user_consents",
+        "privilege": "UPDATE"
+      }
+    ],
+    "column_grants": [
+      {
+        "table": "profiles",
+        "column": "display_name",
+        "privilege": "INSERT"
+      },
+      {
+        "table": "profiles",
+        "column": "display_name",
+        "privilege": "UPDATE"
+      },
+      {
+        "table": "profiles",
+        "column": "id",
+        "privilege": "INSERT"
+      },
+      {
+        "table": "user_consents",
+        "column": "accepted_via",
+        "privilege": "INSERT"
+      },
+      {
+        "table": "user_consents",
+        "column": "terms_version_id",
+        "privilege": "INSERT"
+      },
+      {
+        "table": "user_consents",
+        "column": "user_id",
+        "privilege": "INSERT"
+      }
+    ],
+    "private_function": {
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon_execute": false,
+      "security_definer": false,
+      "authenticated_execute": false
+    }
+  },
+  "security_advisors": {
+    "result": {
+      "lints": []
+    }
+  },
+  "performance_advisors": {
+    "result": {
+      "lints": [
+        {
+          "name": "unused_index",
+          "title": "Unused Index",
+          "level": "INFO",
+          "facing": "EXTERNAL",
+          "categories": [
+            "PERFORMANCE"
+          ],
+          "description": "Detects if an index has never been used and may be a candidate for removal.",
+          "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0005_unused_index",
+          "count": 3,
+          "findings": [
+            {
+              "detail": "Index \\`organizations_created_by_idx\\` on table \\`public.organizations\\` has not been used",
+              "metadata": {
+                "name": "organizations",
+                "type": "table",
+                "schema": "public"
+              },
+              "observed_at": "2026-10-19T18:10:08.967Z"
+            },
+            {
+              "detail": "Index \\`regulatory_registrations_expert_profile_id_idx\\` on table \\`public.regulatory_registrations\\` has not been used",
+              "metadata": {
+                "name": "regulatory_registrations",
+                "type": "table",
+                "schema": "public"
+              },
+              "observed_at": "2026-10-19T18:10:08.967Z"
+            },
+            {
+              "detail": "Index \\`user_consents_terms_version_id_idx\\` on table \\`public.user_consents\\` has not been used",
+              "metadata": {
+                "name": "user_consents",
+                "type": "table",
+                "schema": "public"
+              },
+              "observed_at": "2026-10-19T18:10:08.967Z"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "accepted_findings": [
+    {
+      "name": "unused_index",
+      "level": "INFO",
+      "count": 3,
+      "rationale": "Empty transaction-only fixtures do not establish representative workload statistics. Retain the three nonredundant covering indexes for foreign-key checks and joins; reassess with real workload plans before production."
+    }
+  ],
+  "final_baseline": {
+    "auth_users": 0,
+    "private_schema": 0,
+    "public_objects": 0
+  },
+  "development_migration_receipts": [
+    {
+      "version": "20261019180658",
+      "name": "m001_rehearsal_cycle_1_setup"
+    },
+    {
+      "version": "20261019180810",
+      "name": "m001_rehearsal_cycle_1_cleanup"
+    },
+    {
+      "version": "20261019180828",
+      "name": "m001_rehearsal_cycle_2_setup"
+    },
+    {
+      "version": "20261019180957",
+      "name": "m001_rehearsal_cycle_2_cleanup"
+    },
+    {
+      "version": "20261019180958",
+      "name": "m001_rehearsal_cycle_3_setup"
+    },
+    {
+      "version": "20261019181021",
+      "name": "m001_rehearsal_cycle_3_cleanup"
+    }
+  ],
+  "repairs": [
+    "Added organizations.created_by covering index",
+    "Removed redundant expert_profiles.organization_id and user_consents.user_id indexes covered by unique keys",
+    "Revoked inherited service_role ALL before granting explicit DML",
+    "Cleanup explicitly drops organizations_select_member before membership table; initial RESTRICT dependency failure rolled back atomically"
+  ],
+  "boundaries": {
+    "production_untouched": true,
+    "placeai_untouched": true,
+    "source_migration_promoted": false,
+    "application_connection_enabled": false,
+    "http_auth_verified": false
+  }
+}
+

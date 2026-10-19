@@ -1,11 +1,13 @@
 # M001 Non-Production Rehearsal Plan
 
 Updated: 2026-10-19
-Status: DEDICATED DEVELOPMENT PROJECT VERIFIED — REHEARSAL NOT EXECUTED
+Status: REHEARSAL EXECUTED — FINAL CANDIDATE REPEATED AND CLEANED UP
 Target: NIVEDGE Development `pnnnujpxugsuiqmcatcz`, region `ap-south-1`
 Forbidden target: PlaceAI-associated `cnpsvfpcxbrygynihlxs` remains untouched
 
 The original 2026-09-04 plan assumed a paid development branch. The user-selected organization now has a separate NIVEDGE development project with an empty verified baseline. Use that isolated target; do not infer that the older project is a NIVEDGE production environment. See [the preflight evidence](12_NIVEDGE_DEVELOPMENT_PREFLIGHT_2026-10-19.md).
+
+Execution completed on 2026-10-19: all 39 cases passed, the repaired candidate passed two matching setup/test/cleanup cycles, and the empty baseline was restored. See [the rehearsal report](13_M001_DATABASE_REHEARSAL_2026-10-19.md). The procedure below remains the repeatable operator plan; completion does not automatically promote the source migration or enable application persistence.
 
 ## Purpose
 Prove that the M001 identity/legal/expert-compliance tranche is repeatable, least-privilege and RLS-safe before it becomes an executable production migration.

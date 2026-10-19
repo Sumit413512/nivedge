@@ -19,6 +19,6 @@ A draft may move to `migrations/` only after:
 8. post-apply Supabase security + performance advisors are scheduled.
 
 ## Current status
-`001_core_identity_compliance.sql` remains a source-only draft. It has **not** been applied to the dedicated development project. No application schema, Auth configuration, runtime environment or deployment secrets were changed during provisioning.
+`001_core_identity_compliance.sql` remains outside executable source migration state. It was temporarily applied only to the dedicated development project for the authorized rehearsal, then explicitly removed. All 39 cases passed; the repaired candidate completed two matching setup/test/cleanup cycles. The project is back to zero product objects and Auth users, with six development setup/cleanup receipts retained. See [the execution report](../docs/09-testing/13_M001_DATABASE_REHEARSAL_2026-10-19.md).
 
-Project selection/provisioning is resolved; [issue #16](https://github.com/Sumit413512/nivedge/issues/16) remains open for the M001 rehearsal, 39 positive/negative RLS cases and controlled activation. Follow the [updated non-production rehearsal plan](../docs/09-testing/08_M001_NONPRODUCTION_REHEARSAL_PLAN.md). An empty healthy project does not establish RLS or production readiness.
+Project selection and database rehearsal are resolved; [issue #16](https://github.com/Sumit413512/nivedge/issues/16) remains open for migration promotion and controlled application activation. Auth configuration, runtime environment and deployment secrets remain unchanged. Follow the [updated non-production rehearsal plan](../docs/09-testing/08_M001_NONPRODUCTION_REHEARSAL_PLAN.md). Database-role evidence does not establish HTTP Auth or production readiness.

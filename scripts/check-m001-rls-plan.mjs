@@ -48,7 +48,8 @@ for (const id of [
   assert(testCase?.expected === "deny", `critical negative case ${id} must remain deny`);
 }
 
-assert(/NOT YET EXECUTED AGAINST A DATABASE/.test(doc), "test specification must not claim execution before a non-production apply");
+assert(/EXECUTED IN DEDICATED DEVELOPMENT/.test(doc), "matrix must identify its verified non-production execution boundary");
+assert(/13_M001_DATABASE_REHEARSAL_2026-10-19\.md/.test(doc), "execution claims must link to database evidence");
 assert(/Production remains untouched/.test(doc), "test specification must preserve production safety boundary");
 
 console.log(`M001 RLS test-plan checks passed: ${cases.length} cases cover all seven M001 resources with critical negative paths intact.`);

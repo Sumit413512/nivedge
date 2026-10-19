@@ -37,6 +37,9 @@ for (const table of expectedTables) {
 
 assert(/revoke\s+all\s+on\s+schema\s+private\s+from\s+anon\s*,\s*authenticated/i.test(sql), "private schema must remain inaccessible to API roles");
 assert(!/security\s+definer/i.test(sql), "M001 must not introduce SECURITY DEFINER helpers without a separate review");
+assert(/revoke\s+all\s+on\s+public\.profiles,[\s\S]*?public\.user_consents\s+from\s+service_role/i.test(sql), "service-role ambient ALL grants must be replaced before explicit DML grants");
+assert(/create index organizations_created_by_idx on public\.organizations\(created_by\)/i.test(sql), "organization creator foreign key must have a covering index");
+assert(!/create index (?:expert_profiles_organization_id_idx|user_consents_user_id_idx)/i.test(sql), "unique-key prefixes already cover these redundant indexes");
 
 const anonGrants = [...sql.matchAll(/grant\s+([^;]+?)\s+on\s+public\.([a-z0-9_]+)\s+to\s+anon/gi)];
 assert(anonGrants.length === 1 && anonGrants[0][2].toLowerCase() === "terms_versions", "anonymous access must remain limited to active legal-version reads");
