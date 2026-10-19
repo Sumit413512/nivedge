@@ -1,16 +1,16 @@
 # NIVEDGE Current Working Checkpoint
 
-Date: 2026-10-18
+Date: 2026-10-19
 Gate: 4 — Development Foundation
-Primary focus: Options underlying selection and metric/provenance isolation
+Primary focus: Accessible Options table names and Call/Put column headers
 Project separation: NIVEDGE only; PlaceAI resources are forbidden.
 
 ## Verified merged baseline
 
-- Main commit: `bd0674a92eef45456bb1189b627ad3ad15f41bf6` (PR #154).
-- [Main CI #485](https://github.com/Sumit413512/nivedge/actions/runs/39104853824) succeeded, including both Cloudflare workflow guards, full regressions, audits, TypeScript, production build and runtime smoke.
-- [Cloudflare Development #83](https://github.com/Sumit413512/nivedge/actions/runs/39104853839) succeeded, including tooling audit, Worker build/deploy, stable route enablement and health verification.
-- [PR #154 close-event cleanup](https://github.com/Sumit413512/nivedge/actions/runs/39104854002) succeeded using Wrangler `4.151.0`.
+- Main commit: `36c489e4262fa272e55ccb89fc36bbdb3ce6f406` (PR #155).
+- [Main CI](https://github.com/Sumit413512/nivedge/actions/runs/39225729378) succeeded, including both Cloudflare workflow guards, full regressions, audits, TypeScript, production build and runtime smoke.
+- [Cloudflare Development](https://github.com/Sumit413512/nivedge/actions/runs/39225729401) succeeded, including tooling audit, Worker build/deploy, stable route enablement and health verification.
+- [PR #155 close-event cleanup](https://github.com/Sumit413512/nivedge/actions/runs/39225731142) succeeded using Wrangler `4.151.0`.
 - A separate stable-site probe returned HTTP 200 and the expected `nivedge-web` JSON at `/healthz`. Homepage, `/options`, `/trader`, `/paper-trades` and `/security` returned HTTP 200 with the checked `DENY`/`nosniff` headers. This is route/health verification, not new interactive browser QA or production-launch acceptance.
 - PR #145 already implemented explicit provider registry selection and single-read orchestration. Do not rebuild the chat-only design.
 - PRs #146–#148 patched application dependencies and established permanent high/critical application dependency audit gates.
@@ -58,7 +58,7 @@ Live browser QA reproduced a keyboard-navigation defect: activating Paper Trade 
 
 Full PR/main CI, preview/development deployment, cleanup, stable health/routes and direct keyboard regression checks passed. See [the regression procedure](../09-testing/10_TRADER_SECTION_NAVIGATION_QA.md).
 
-## Current batch — underlying-bound Options display
+## Completed integrity batch — PR #155
 
 Branch: `fix/options-underlying-isolation`
 
@@ -72,7 +72,21 @@ The Options UI previously cleared spot, expiry and rows when changing the select
 - Reuse the disconnected snapshot constructor for the production empty model.
 - Run behavioral regression tests for all six cross-underlying combinations, matching/restored snapshots, provenance clearing, broker-state preservation and invalid selections in local verification and CI.
 
-The selector tests, existing Options UI checks and TypeScript pass locally. Full regression, exact-head CI, preview build/deployment/health and browser checks remain required before review readiness. Fixture values stay in test code only; no production values or provider configuration are added.
+All 85 local CI checks passed. Exact PR-head and merged-main CI, preview/development deployment and close-event cleanup passed. Direct stable health/routes/security headers passed. Keyboard switching across all three underlyings passed at 390 by 844 and 1440 by 900 (six checks): the selected heading updated, all metrics stayed unavailable, rows stayed empty and no page overflow appeared. Browser warning/error logs were empty. Populated-data behavior is verified by test-only regression fixtures; the live feed remains disconnected.
+
+## Current batch — Options table accessibility
+
+Branch: `fix/options-table-accessibility`
+
+The existing visual Calls/Puts legend is hidden from assistive technology. Repeated OI, IV, Delta and LTP column names therefore do not identify which side of the chain they describe. The table also lacks an accessible name tied to the selected underlying.
+
+- Name the table for its selected underlying.
+- Give each column a unique Call/Put name and expand abbreviated metrics for assistive technology while preserving familiar visible labels.
+- Retain native table semantics, column scopes, row headers and layout.
+- Trace to the screen-reader naming requirement in [the product test strategy](../09-testing/07_PRODUCT_TEST_STRATEGY_V0_1.md#7-accessibilityresponsive).
+- Verify rendered table/header names and underlying switching at mobile and desktop sizes using [the QA procedure](../09-testing/11_OPTIONS_TABLE_ACCESSIBILITY_QA.md).
+
+Existing Options regressions and TypeScript passed locally. Full CI, preview and rendered browser verification remain required before merge review. No provider, order, persistence, dependency or market-value behavior changes.
 
 ## Persistence isolation blocker
 
