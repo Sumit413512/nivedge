@@ -1,3 +1,4 @@
+import { deepStrictEqual } from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -31,15 +32,12 @@ const tempDir = mkdtempSync(
 );
 
 try {
-  const tscBinary = resolve(
-    "node_modules",
-    ".bin",
-    process.platform === "win32" ? "tsc.cmd" : "tsc"
-  );
+  const tscBinary = resolve("node_modules/typescript/bin/tsc");
 
   const compile = spawnSync(
-    tscBinary,
+    process.execPath,
     [
+      tscBinary,
       "src/modules/paper-trading/service.ts",
       "src/modules/paper-trading/in-memory-repository.ts",
       "--target",
@@ -54,7 +52,8 @@ try {
     {
       cwd: process.cwd(),
       encoding: "utf8",
-      shell: process.platform === "win32"
+      timeout: 60_000,
+      windowsHide: true
     }
   );
 
@@ -68,6 +67,8 @@ try {
   const {
     executeCreatePaperTrading,
     executePreparePaperTrading,
+    executeCancelPaperTrading,
+    executeExpirePaperTrading,
     executeOpenPaperTrading,
     executeClosePaperTrading,
     readPaperTradingMark
@@ -377,6 +378,175 @@ try {
     "Service must never auto-retry a CAS conflict."
   );
 
+  for (const [operation, execute, input] of [
+    ["prepare", executePreparePaperTrading, prepareInput],
+    ["cancel", executeCancelPaperTrading, {
+      mutationId: "scope-cancel", cancelledAt: "2026-10-03T09:18:00+05:30"
+    }],
+    ["expire", executeExpirePaperTrading, {
+      mutationId: "scope-expire", expiredAt: "2026-10-03T15:30:00+05:30"
+    }],
+    ["open", executeOpenPaperTrading, openInput],
+    ["close", executeClosePaperTrading, closeInput]
+  ]) {
+    const mutableScope = { ...scope };
+    let reads = 0;
+    const scopedRepository = {
+      ...conflictRepository,
+      async findMutationReceipt() {
+        await Promise.resolve();
+        mutableScope.userId = "different-owner";
+        mutableScope.requestId = "different-request";
+        return null;
+      },
+      async findByRequestId(userId, requestId) {
+        reads += 1;
+        assert(userId === scope.userId && requestId === scope.requestId,
+          `${operation} must retain the original owner/request scope across receipt lookup.`);
+        return null;
+      },
+      async compareAndSet() { throw new Error("Missing scoped request must not write."); }
+    };
+    const result = await execute(scopedRepository, mutableScope, input);
+    assert(result.status === "not_found" && reads === 1,
+      `${operation} must perform one lookup and preserve the missing-record result.`);
+    assert(mutableScope.userId === "different-owner",
+      "Service must not freeze or overwrite caller-owned scope.");
+  }
+
+  const planners = require(join(tempDir, "modules", "paper-trading", "commands.js"));
+  const snapshotCases = [
+    ["prepare", executePreparePaperTrading, planners.planPreparePaperTradingMutation,
+      created.aggregate, prepareInput,
+      input => { input.preparedAt = "2026-10-03T09:19:00+05:30"; }],
+    ["cancel", executeCancelPaperTrading, planners.planCancelPaperTradingMutation,
+      created.aggregate, { mutationId: "snapshot-cancel", cancelledAt: "2026-10-03T09:18:00+05:30" },
+      input => { input.cancelledAt = "2026-10-03T09:19:00+05:30"; }],
+    ["expire", executeExpirePaperTrading, planners.planExpirePaperTradingMutation,
+      created.aggregate, { mutationId: "snapshot-expire", expiredAt: "2026-10-03T15:30:00+05:30" },
+      input => { input.expiredAt = "2026-10-03T15:31:00+05:30"; }],
+    ["open", executeOpenPaperTrading, planners.planOpenPaperTradingMutation,
+      prepared.aggregate, openInput,
+      input => {
+        input.positionId = "changed-position";
+        input.plan.intendedEntry = 101;
+        input.entryEvidence.simulatedFillPrice = 101;
+        input.entryEvidence.assumptions.push("Changed while awaiting.");
+      }],
+    ["close", executeClosePaperTrading, planners.planClosePaperTradingMutation,
+      opened.aggregate, closeInput,
+      input => {
+        input.exitEvidence.simulatedFillPrice = 108;
+        input.exitEvidence.assumptions.push("Changed while awaiting.");
+      }]
+  ];
+  for (const [operation, execute, plan, aggregate, input, mutatePayload] of snapshotCases) {
+    for (const waitPhase of ["receipt", "aggregate"]) {
+      const mutableInput = structuredClone(input);
+      const expectedMutation = plan(aggregate, structuredClone(mutableInput));
+      let committed = null;
+      let writes = 0;
+      const mutate = () => {
+        mutableInput.mutationId = "changed-during-await";
+        mutatePayload(mutableInput);
+      };
+      const result = await execute({
+        ...conflictRepository,
+        async findMutationReceipt() {
+          await Promise.resolve();
+          if (waitPhase === "receipt") mutate();
+          return null;
+        },
+        async findByRequestId() {
+          await Promise.resolve();
+          if (waitPhase === "aggregate") mutate();
+          return aggregate;
+        },
+        async compareAndSet(mutation) {
+          writes += 1;
+          committed = mutation;
+          return { status: "conflict", currentRevision: aggregate.revision };
+        }
+      }, scope, mutableInput);
+      deepStrictEqual(committed, expectedMutation,
+        `${operation} must plan the original payload across ${waitPhase} await.`);
+      assert(result.status === "conflict" && writes === 1,
+        "Input isolation must preserve single-attempt conflict behavior.");
+      assert(mutableInput.mutationId === "changed-during-await",
+        "Input capture must not freeze or overwrite caller-owned data.");
+    }
+  }
+
+  const mutableMark = {
+    positionId: openInput.positionId,
+    methodologyVersion: "paper-mark-v1",
+    marketDataSourceReference: "fixture:mark",
+    markedAt: "2026-10-03T09:20:00+05:30",
+    markPrice: 104
+  };
+  const isolatedMark = await readPaperTradingMark({
+    ...conflictRepository,
+    async findByRequestId() {
+      await Promise.resolve();
+      mutableMark.markPrice = 110;
+      mutableMark.marketDataSourceReference = "changed-source";
+      return opened.aggregate;
+    },
+    async compareAndSet() { throw new Error("Mark must remain read-only."); }
+  }, scope, mutableMark);
+  assert(isolatedMark.status === "ok" && isolatedMark.result.mark.markPrice === 104 &&
+    isolatedMark.result.mark.marketDataSourceReference === "fixture:mark" &&
+    mutableMark.markPrice === 110,
+  "Mark price and provenance must retain the original evidence across lookup.");
+
+  let forbiddenWrites = 0;
+  for (const request of [
+    { ...created.aggregate.request, userId: "wrong-owner" },
+    { ...created.aggregate.request, id: "wrong-request" }
+  ]) {
+    const corruptRepository = {
+      ...conflictRepository,
+      async findByRequestId() { return { ...created.aggregate, request }; },
+      async compareAndSet() {
+        forbiddenWrites += 1;
+        throw new Error("Out-of-scope aggregate must never reach persistence.");
+      }
+    };
+    await assertTypeError(
+      () => executePreparePaperTrading(corruptRepository, scope, prepareInput),
+      /outside the requested owner\/request scope/
+    );
+    await assertTypeError(
+      () => readPaperTradingMark(corruptRepository, scope, {}),
+      /outside the requested owner\/request scope/
+    );
+  }
+  assert(forbiddenWrites === 0, "Corrupt aggregate identity must be rejected before writes.");
+
+  const validReceipt = await repository.findMutationReceipt(scope.userId, createInput.mutationId);
+  assert(validReceipt !== null, "Fixture must contain the successful create receipt.");
+  for (const corruptReceipt of [
+    { ...validReceipt, userId: "wrong-owner" },
+    { ...validReceipt, mutationId: "wrong-mutation" },
+    { ...validReceipt, requestId: "wrong-request" },
+    { ...validReceipt, operationFingerprint: "wrong-operation" },
+    { ...validReceipt, aggregate: {
+      ...validReceipt.aggregate,
+      request: { ...validReceipt.aggregate.request, userId: "wrong-owner" }
+    } },
+    { ...validReceipt, aggregate: {
+      ...validReceipt.aggregate,
+      request: { ...validReceipt.aggregate.request, id: "wrong-request" }
+    } }
+  ]) {
+    await assertTypeError(() => executeCreatePaperTrading({
+      ...conflictRepository,
+      async findMutationReceipt() { return corruptReceipt; },
+      async findByRequestId() { throw new Error("Invalid receipt must stop before lookup."); },
+      async compareAndSet() { throw new Error("Invalid receipt must stop before writes."); }
+    }, createInput), /outside the requested|different paper trading operation/);
+  }
+
   const source = readFileSync(
     "src/modules/paper-trading/service.ts",
     "utf8"
@@ -398,7 +568,7 @@ try {
   }
 
   console.log(
-    "Paper trading service tests passed: owner-scoped loading, receipt-first idempotent retries, payload-mismatch rejection, read-only marks and single-attempt CAS conflicts verified."
+    "Paper trading service tests passed: stable scope/payload across awaits, nested fill/plan and mark isolation, aggregate/receipt identity validation, idempotent retries and single-attempt conflicts verified."
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });

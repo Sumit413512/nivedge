@@ -80,6 +80,16 @@ The in-memory reference implementation returns defensive clones and does not exp
 
 A future durable adapter must store the mutation receipt atomically with the aggregate transition.
 
+## Owner/request binding across asynchronous reads
+
+Each scoped mutation captures a normalized owner/request scope before its first receipt read and reuses that private snapshot for aggregate lookup. Caller mutation while a receipt is loading cannot redirect prepare, cancel, expire, open or close to a different owner/request. The service does not freeze or overwrite caller-owned scope objects.
+
+Every aggregate returned by a scoped lookup, including read-only mark lookup, must match the captured owner and request before planning or returning data. Replay receipts must also match the requested owner, mutation ID, request ID and operation fingerprint; the embedded aggregate must match the owner/request. A malformed adapter result fails with a TypeError before state planning or persistence. Legitimate missing-record reads remain `not_found` and exact retries remain `already_applied`.
+
+Each of the five scoped mutations also captures a private deep copy of its data-only input before the first await. Receipt fingerprinting and later command planning consume that same copy, including nested plan, fill, friction and assumption fields. This prevents a changed caller payload from passing the receipt check for one operation and persisting another. Raw input values are preserved, so the existing operation-fingerprint format and exact-retry semantics remain unchanged. Create already constructs its domain mutation before awaiting the receipt.
+
+Read-only marking captures its price, time and provenance evidence before aggregate lookup. Copying does not freeze or overwrite caller-owned data. Existing domain validation still runs; non-cloneable inputs fail before repository access. This adds no persistence or provider activation.
+
 ## Service result behavior
 
 Mutating service calls can return:
@@ -133,6 +143,11 @@ The dedicated service test covers:
 - close + exact retry;
 - conflict propagation;
 - proof that a CAS conflict causes exactly one repository mutation attempt.
+- scope mutation during receipt lookup across all five scoped mutations;
+- incorrect aggregate owner/request rejection before writes or mark calculation;
+- incorrect receipt owner/mutation/request/fingerprint and embedded aggregate identity rejection.
+- payload changes across both receipt and aggregate waits for all five mutations, including nested open/close evidence and assumptions;
+- mark price/source changes during lookup without modifying the caller or introducing writes.
 
 Repository and command tests additionally cover:
 

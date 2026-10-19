@@ -2,15 +2,15 @@
 
 Date: 2026-10-19
 Gate: 4 — Development Foundation
-Primary focus: Explicit keyboard access to the Options table scroll area
+Primary focus: Paper Trading service scope and payload isolation
 Project separation: NIVEDGE only; PlaceAI resources are forbidden.
 
 ## Verified merged baseline
 
-- Main commit: `2397c7b69027a094d915cda7bbe51f8b074470e9` (PR #156).
-- [Main CI #489](https://github.com/Sumit413512/nivedge/actions/runs/39227623269) succeeded, including both Cloudflare workflow guards, full regressions, audits, TypeScript, production build and runtime smoke.
-- [Cloudflare Development #85](https://github.com/Sumit413512/nivedge/actions/runs/39227623254) succeeded, including tooling audit, Worker build/deploy, stable route enablement and health verification.
-- [PR #156 close-event cleanup](https://github.com/Sumit413512/nivedge/actions/runs/39227623554) succeeded using Wrangler `4.151.0`.
+- Main commit: `c82f1085f8b1cdf7726e33988be8c3c773fbefae` (PR #158).
+- [Main CI #493](https://github.com/Sumit413512/nivedge/actions/runs/39240701387) succeeded, including the action-snapshot regression, full regressions, audits, TypeScript, production build and runtime smoke.
+- [Cloudflare Development #87](https://github.com/Sumit413512/nivedge/actions/runs/39240701416) succeeded, including tooling audit, Worker build/deploy, stable route enablement and health verification.
+- [PR #158 close-event cleanup](https://github.com/Sumit413512/nivedge/actions/runs/39240701604) succeeded using Wrangler `4.151.0`.
 - A separate stable-site probe returned HTTP 200 and the expected `nivedge-web` JSON at `/healthz`. Homepage, `/options`, `/trader`, `/paper-trades` and `/security` returned HTTP 200 with the checked `DENY`/`nosniff` headers. This is route/health verification, not new interactive browser QA or production-launch acceptance.
 - PR #145 already implemented explicit provider registry selection and single-read orchestration. Do not rebuild the chat-only design.
 - PRs #146–#148 patched application dependencies and established permanent high/critical application dependency audit gates.
@@ -88,7 +88,7 @@ The existing visual Calls/Puts legend is hidden from assistive technology. Repea
 
 All 85 local checks, exact-head/main CI, preview/development deployment and cleanup passed. The deployed accessibility tree exposes the named table and all 15 explicit column names. Six keyboard selection cases at mobile and desktop sizes passed; no page overflow or browser warnings/errors appeared. Direct stable health/routes/security headers passed. This verifies rendered semantics, not full assistive-technology/device certification.
 
-## Current batch — Options table keyboard scrolling
+## Completed keyboard scrolling batch — PR #157
 
 Branch: `fix/options-keyboard-scroll`
 
@@ -100,7 +100,21 @@ The wide table's scrolling container has no explicit keyboard tab stop or region
 - Verify arrow-key scrolling, forward/reverse focus order and a visible focus ring on the deployed preview, at mobile and desktop sizes.
 - Follow the expanded [Options table QA procedure](../09-testing/11_OPTIONS_TABLE_ACCESSIBILITY_QA.md#keyboard-access-to-the-wide-table).
 
-Options regression and TypeScript passed locally. Full CI, preview health and browser verification remain required before merge review. No provider, order, persistence, dependency or market-value behavior changes.
+PR #157 merged as `96ed264ad03285df27fa6f0889b5ff7538463c29`. Main CI #492, Development #86 and cleanup passed before PR #158 was merged. Stable health/routes/security headers passed. Six deployed selection/viewport checks passed; mobile arrow scrolling moved 0 to 40 and back to 0. Both sizes passed forward/reverse Tab order and visible inset focus. Browser warning/error logs were empty. Viewport reset.
+
+## Completed Paper action snapshot batch — PR #158
+
+The resolver now copies, validates and freezes action details after the persistence/authentication gates and before repository lookup. Lookup and planning use the same snapshot. A regression reproduced Start changing to Cancel during the repository wait; Start/Close mutation, caller preservation, normalized ID and malformed-input tests pass. All 85 local checks, full PR/main CI, preview/development deployment, cleanup and direct stable health/routes/security headers passed. No mounted UI or runtime activation was introduced.
+
+## Current batch — Paper service scope and payload isolation
+
+Branch: `fix/paper-service-owner-scope`
+
+The service normalized scope for receipt lookup but reread the caller-owned scope for later aggregate lookup. A regression reproduced owner/request drift during the receipt wait. Scoped prepare/cancel/expire/open/close now reuse the private normalized scope. Scoped aggregate results and replay receipt metadata/embedded aggregates must bind the requested owner and request; invalid adapter results fail before planning or writes.
+
+Further review reproduced mutable operation details changing during receipt lookup. Each scoped mutation now captures a private deep input copy before awaiting either repository read, so fingerprinting and planning share the same values, including nested plan/fill data and assumptions. Mark reads also capture price/time/source evidence before lookup. Fingerprint format and raw input values remain unchanged.
+
+The service tests cover all five asynchronous scope cases, ten payload-mutation cases across both waits, nested fill/plan data, mark evidence, corrupt aggregate and receipt identities, unchanged caller ownership, exact retries, missing records and single-attempt conflicts. Targeted tests and TypeScript passed. Full local regressions, exact-head CI and preview health must be rerun on this expanded PR before merge review. Persistence, provider and broker activation remain disabled.
 
 ## Persistence isolation blocker
 

@@ -61,7 +61,18 @@ async function findOwnedAggregate(
   scopeInput: PaperTradingRequestScope
 ): Promise<PaperTradingAggregate | null> {
   const scope = normalizeScope(scopeInput);
-  return repository.findByRequestId(scope.userId, scope.requestId);
+  const aggregate = await repository.findByRequestId(scope.userId, scope.requestId);
+  if (aggregate !== null) requireOwnedAggregate(aggregate, scope);
+  return aggregate;
+}
+
+function requireOwnedAggregate(
+  aggregate: PaperTradingAggregate,
+  scope: PaperTradingRequestScope
+): void {
+  if (aggregate.request.userId !== scope.userId || aggregate.request.id !== scope.requestId) {
+    throw new TypeError("Paper trading aggregate is outside the requested owner/request scope.");
+  }
 }
 
 async function resolveAppliedReplay(
@@ -82,6 +93,10 @@ async function resolveAppliedReplay(
 
   if (receipt === null) return null;
 
+  if (receipt.userId !== scope.userId || receipt.mutationId !== mutationId) {
+    throw new TypeError("Paper trading receipt is outside the requested owner/mutation scope.");
+  }
+
   if (
     receipt.requestId !== scope.requestId ||
     receipt.operationFingerprint !== operationFingerprint
@@ -91,6 +106,7 @@ async function resolveAppliedReplay(
     );
   }
 
+  requireOwnedAggregate(receipt.aggregate, scope);
   return {
     status: "already_applied",
     aggregate: receipt.aggregate
@@ -122,8 +138,9 @@ export async function executeCreatePaperTrading(
 export async function executePreparePaperTrading(
   repository: PaperTradingRepository,
   scope: PaperTradingRequestScope,
-  input: PreparePaperTradingMutationInput
+  inputSource: PreparePaperTradingMutationInput
 ): Promise<PaperTradingServiceMutationResult> {
+  const input = structuredClone(inputSource);
   const normalizedScope = normalizeScope(scope);
   const operationFingerprint = createPaperTradingOperationFingerprint(
     "prepare",
@@ -139,7 +156,7 @@ export async function executePreparePaperTrading(
   );
   if (replay !== null) return replay;
 
-  const aggregate = await findOwnedAggregate(repository, scope);
+  const aggregate = await findOwnedAggregate(repository, normalizedScope);
   if (aggregate === null) return { status: "not_found" };
 
   const mutation = planPreparePaperTradingMutation(aggregate, input);
@@ -149,8 +166,9 @@ export async function executePreparePaperTrading(
 export async function executeCancelPaperTrading(
   repository: PaperTradingRepository,
   scope: PaperTradingRequestScope,
-  input: CancelPaperTradingMutationInput
+  inputSource: CancelPaperTradingMutationInput
 ): Promise<PaperTradingServiceMutationResult> {
+  const input = structuredClone(inputSource);
   const normalizedScope = normalizeScope(scope);
   const operationFingerprint = createPaperTradingOperationFingerprint(
     "cancel",
@@ -166,7 +184,7 @@ export async function executeCancelPaperTrading(
   );
   if (replay !== null) return replay;
 
-  const aggregate = await findOwnedAggregate(repository, scope);
+  const aggregate = await findOwnedAggregate(repository, normalizedScope);
   if (aggregate === null) return { status: "not_found" };
 
   const mutation = planCancelPaperTradingMutation(aggregate, input);
@@ -176,8 +194,9 @@ export async function executeCancelPaperTrading(
 export async function executeExpirePaperTrading(
   repository: PaperTradingRepository,
   scope: PaperTradingRequestScope,
-  input: ExpirePaperTradingMutationInput
+  inputSource: ExpirePaperTradingMutationInput
 ): Promise<PaperTradingServiceMutationResult> {
+  const input = structuredClone(inputSource);
   const normalizedScope = normalizeScope(scope);
   const operationFingerprint = createPaperTradingOperationFingerprint(
     "expire",
@@ -193,7 +212,7 @@ export async function executeExpirePaperTrading(
   );
   if (replay !== null) return replay;
 
-  const aggregate = await findOwnedAggregate(repository, scope);
+  const aggregate = await findOwnedAggregate(repository, normalizedScope);
   if (aggregate === null) return { status: "not_found" };
 
   const mutation = planExpirePaperTradingMutation(aggregate, input);
@@ -203,8 +222,9 @@ export async function executeExpirePaperTrading(
 export async function executeOpenPaperTrading(
   repository: PaperTradingRepository,
   scope: PaperTradingRequestScope,
-  input: OpenPaperTradingMutationInput
+  inputSource: OpenPaperTradingMutationInput
 ): Promise<PaperTradingServiceMutationResult> {
+  const input = structuredClone(inputSource);
   const normalizedScope = normalizeScope(scope);
   const operationFingerprint = createPaperTradingOperationFingerprint(
     "open",
@@ -224,7 +244,7 @@ export async function executeOpenPaperTrading(
   );
   if (replay !== null) return replay;
 
-  const aggregate = await findOwnedAggregate(repository, scope);
+  const aggregate = await findOwnedAggregate(repository, normalizedScope);
   if (aggregate === null) return { status: "not_found" };
 
   const mutation = planOpenPaperTradingMutation(aggregate, input);
@@ -234,8 +254,9 @@ export async function executeOpenPaperTrading(
 export async function executeClosePaperTrading(
   repository: PaperTradingRepository,
   scope: PaperTradingRequestScope,
-  input: ClosePaperTradingMutationInput
+  inputSource: ClosePaperTradingMutationInput
 ): Promise<PaperTradingServiceMutationResult> {
+  const input = structuredClone(inputSource);
   const normalizedScope = normalizeScope(scope);
   const operationFingerprint = createPaperTradingOperationFingerprint(
     "close",
@@ -254,7 +275,7 @@ export async function executeClosePaperTrading(
   );
   if (replay !== null) return replay;
 
-  const aggregate = await findOwnedAggregate(repository, scope);
+  const aggregate = await findOwnedAggregate(repository, normalizedScope);
   if (aggregate === null) return { status: "not_found" };
 
   const mutation = planClosePaperTradingMutation(aggregate, input);
@@ -264,8 +285,9 @@ export async function executeClosePaperTrading(
 export async function readPaperTradingMark(
   repository: PaperTradingRepository,
   scope: PaperTradingRequestScope,
-  evidence: PaperMarkEvidence
+  evidenceSource: PaperMarkEvidence
 ): Promise<PaperTradingServiceMarkResult> {
+  const evidence = structuredClone(evidenceSource);
   const aggregate = await findOwnedAggregate(repository, scope);
   if (aggregate === null) return { status: "not_found" };
 
