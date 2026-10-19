@@ -51,7 +51,7 @@ Every action is represented by:
 
 `requestedAt` is part of the semantic operation. It must remain stable across retries. A route/action layer must not generate a new timestamp for the same retry because prepare/cancel operation fingerprints already include their timestamps.
 
-The contract therefore validates and freezes the envelope before planning.
+The resolver copies, validates and freezes the envelope after the persistence/authentication gates and before the asynchronous aggregate lookup. Lookup scope and action planning use that same snapshot. Caller mutation during repository work cannot change the action, request, timestamp or retry identity. Caller-owned input remains mutable and is not overwritten.
 
 ## Action mapping
 
@@ -108,13 +108,16 @@ The request ID is a lookup key, not an authorization source.
 
 1. persistence availability gate;
 2. verified identity;
-3. owner-scoped aggregate lookup;
-4. runtime aggregate validation;
-5. state-based action planning.
+3. validated immutable action snapshot;
+4. owner-scoped aggregate lookup using the snapshot request ID;
+5. runtime aggregate validation;
+6. state-based action planning from the same snapshot.
 
 While persistence remains `environment_unverified`, the resolver returns before Auth or repository access.
 
 When authentication is absent, it returns before repository access.
+
+For an authenticated ready source, malformed actions fail before repository lookup, including when the requested record would be missing. This does not activate a mutation or market-data read.
 
 Unknown and cross-user request IDs remain non-leaky `not_found` results.
 
