@@ -61,7 +61,18 @@ async function findOwnedAggregate(
   scopeInput: PaperTradingRequestScope
 ): Promise<PaperTradingAggregate | null> {
   const scope = normalizeScope(scopeInput);
-  return repository.findByRequestId(scope.userId, scope.requestId);
+  const aggregate = await repository.findByRequestId(scope.userId, scope.requestId);
+  if (aggregate !== null) requireOwnedAggregate(aggregate, scope);
+  return aggregate;
+}
+
+function requireOwnedAggregate(
+  aggregate: PaperTradingAggregate,
+  scope: PaperTradingRequestScope
+): void {
+  if (aggregate.request.userId !== scope.userId || aggregate.request.id !== scope.requestId) {
+    throw new TypeError("Paper trading aggregate is outside the requested owner/request scope.");
+  }
 }
 
 async function resolveAppliedReplay(
@@ -82,6 +93,10 @@ async function resolveAppliedReplay(
 
   if (receipt === null) return null;
 
+  if (receipt.userId !== scope.userId || receipt.mutationId !== mutationId) {
+    throw new TypeError("Paper trading receipt is outside the requested owner/mutation scope.");
+  }
+
   if (
     receipt.requestId !== scope.requestId ||
     receipt.operationFingerprint !== operationFingerprint
@@ -91,6 +106,7 @@ async function resolveAppliedReplay(
     );
   }
 
+  requireOwnedAggregate(receipt.aggregate, scope);
   return {
     status: "already_applied",
     aggregate: receipt.aggregate
@@ -139,7 +155,7 @@ export async function executePreparePaperTrading(
   );
   if (replay !== null) return replay;
 
-  const aggregate = await findOwnedAggregate(repository, scope);
+  const aggregate = await findOwnedAggregate(repository, normalizedScope);
   if (aggregate === null) return { status: "not_found" };
 
   const mutation = planPreparePaperTradingMutation(aggregate, input);
@@ -166,7 +182,7 @@ export async function executeCancelPaperTrading(
   );
   if (replay !== null) return replay;
 
-  const aggregate = await findOwnedAggregate(repository, scope);
+  const aggregate = await findOwnedAggregate(repository, normalizedScope);
   if (aggregate === null) return { status: "not_found" };
 
   const mutation = planCancelPaperTradingMutation(aggregate, input);
@@ -193,7 +209,7 @@ export async function executeExpirePaperTrading(
   );
   if (replay !== null) return replay;
 
-  const aggregate = await findOwnedAggregate(repository, scope);
+  const aggregate = await findOwnedAggregate(repository, normalizedScope);
   if (aggregate === null) return { status: "not_found" };
 
   const mutation = planExpirePaperTradingMutation(aggregate, input);
@@ -224,7 +240,7 @@ export async function executeOpenPaperTrading(
   );
   if (replay !== null) return replay;
 
-  const aggregate = await findOwnedAggregate(repository, scope);
+  const aggregate = await findOwnedAggregate(repository, normalizedScope);
   if (aggregate === null) return { status: "not_found" };
 
   const mutation = planOpenPaperTradingMutation(aggregate, input);
@@ -254,7 +270,7 @@ export async function executeClosePaperTrading(
   );
   if (replay !== null) return replay;
 
-  const aggregate = await findOwnedAggregate(repository, scope);
+  const aggregate = await findOwnedAggregate(repository, normalizedScope);
   if (aggregate === null) return { status: "not_found" };
 
   const mutation = planClosePaperTradingMutation(aggregate, input);
