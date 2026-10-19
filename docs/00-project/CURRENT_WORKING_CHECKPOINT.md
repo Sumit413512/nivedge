@@ -2,15 +2,15 @@
 
 Date: 2026-10-19
 Gate: 4 — Development Foundation
-Primary focus: Accessible Options table names and Call/Put column headers
+Primary focus: Explicit keyboard access to the Options table scroll area
 Project separation: NIVEDGE only; PlaceAI resources are forbidden.
 
 ## Verified merged baseline
 
-- Main commit: `36c489e4262fa272e55ccb89fc36bbdb3ce6f406` (PR #155).
-- [Main CI](https://github.com/Sumit413512/nivedge/actions/runs/39225729378) succeeded, including both Cloudflare workflow guards, full regressions, audits, TypeScript, production build and runtime smoke.
-- [Cloudflare Development](https://github.com/Sumit413512/nivedge/actions/runs/39225729401) succeeded, including tooling audit, Worker build/deploy, stable route enablement and health verification.
-- [PR #155 close-event cleanup](https://github.com/Sumit413512/nivedge/actions/runs/39225731142) succeeded using Wrangler `4.151.0`.
+- Main commit: `2397c7b69027a094d915cda7bbe51f8b074470e9` (PR #156).
+- [Main CI #489](https://github.com/Sumit413512/nivedge/actions/runs/39227623269) succeeded, including both Cloudflare workflow guards, full regressions, audits, TypeScript, production build and runtime smoke.
+- [Cloudflare Development #85](https://github.com/Sumit413512/nivedge/actions/runs/39227623254) succeeded, including tooling audit, Worker build/deploy, stable route enablement and health verification.
+- [PR #156 close-event cleanup](https://github.com/Sumit413512/nivedge/actions/runs/39227623554) succeeded using Wrangler `4.151.0`.
 - A separate stable-site probe returned HTTP 200 and the expected `nivedge-web` JSON at `/healthz`. Homepage, `/options`, `/trader`, `/paper-trades` and `/security` returned HTTP 200 with the checked `DENY`/`nosniff` headers. This is route/health verification, not new interactive browser QA or production-launch acceptance.
 - PR #145 already implemented explicit provider registry selection and single-read orchestration. Do not rebuild the chat-only design.
 - PRs #146–#148 patched application dependencies and established permanent high/critical application dependency audit gates.
@@ -74,7 +74,7 @@ The Options UI previously cleared spot, expiry and rows when changing the select
 
 All 85 local CI checks passed. Exact PR-head and merged-main CI, preview/development deployment and close-event cleanup passed. Direct stable health/routes/security headers passed. Keyboard switching across all three underlyings passed at 390 by 844 and 1440 by 900 (six checks): the selected heading updated, all metrics stayed unavailable, rows stayed empty and no page overflow appeared. Browser warning/error logs were empty. Populated-data behavior is verified by test-only regression fixtures; the live feed remains disconnected.
 
-## Current batch — Options table accessibility
+## Completed table accessibility batch — PR #156
 
 Branch: `fix/options-table-accessibility`
 
@@ -86,7 +86,21 @@ The existing visual Calls/Puts legend is hidden from assistive technology. Repea
 - Trace to the screen-reader naming requirement in [the product test strategy](../09-testing/07_PRODUCT_TEST_STRATEGY_V0_1.md#7-accessibilityresponsive).
 - Verify rendered table/header names and underlying switching at mobile and desktop sizes using [the QA procedure](../09-testing/11_OPTIONS_TABLE_ACCESSIBILITY_QA.md).
 
-Existing Options regressions and TypeScript passed locally. Full CI, preview and rendered browser verification remain required before merge review. No provider, order, persistence, dependency or market-value behavior changes.
+All 85 local checks, exact-head/main CI, preview/development deployment and cleanup passed. The deployed accessibility tree exposes the named table and all 15 explicit column names. Six keyboard selection cases at mobile and desktop sizes passed; no page overflow or browser warnings/errors appeared. Direct stable health/routes/security headers passed. This verifies rendered semantics, not full assistive-technology/device certification.
+
+## Current batch — Options table keyboard scrolling
+
+Branch: `fix/options-keyboard-scroll`
+
+The wide table's scrolling container has no explicit keyboard tab stop or region role. The inspected browser focuses it automatically, so this batch does not claim a reproduced failure in that browser. Other browsers may require explicit focusability; [MDN's guidance](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/overflow#accessibility) recommends a zero tabindex, region role and accessible name.
+
+- Add a native keyboard stop and named region to the existing horizontal scroll container.
+- Keep its focus outline inside the container so panel clipping cannot hide it.
+- Preserve table/header semantics, native scrolling and normal Tab/Shift+Tab exit. Add no key handlers or JavaScript scroll logic.
+- Verify arrow-key scrolling, forward/reverse focus order and a visible focus ring on the deployed preview, at mobile and desktop sizes.
+- Follow the expanded [Options table QA procedure](../09-testing/11_OPTIONS_TABLE_ACCESSIBILITY_QA.md#keyboard-access-to-the-wide-table).
+
+Options regression and TypeScript passed locally. Full CI, preview health and browser verification remain required before merge review. No provider, order, persistence, dependency or market-value behavior changes.
 
 ## Persistence isolation blocker
 

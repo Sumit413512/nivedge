@@ -238,6 +238,10 @@
   overflow-x: auto;
 }
 
+.tableViewport:focus-visible {
+  outline-offset: -3px;
+}
+
 .chainTable {
   width: 100%;
   min-width: 1180px;
