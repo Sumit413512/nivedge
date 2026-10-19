@@ -2,15 +2,15 @@
 
 Date: 2026-10-19
 Gate: 4 — Development Foundation
-Primary focus: Paper Trading service scope and payload isolation
+Primary focus: Paper Journal input and owner/request isolation
 Project separation: NIVEDGE only; PlaceAI resources are forbidden.
 
 ## Verified merged baseline
 
-- Main commit: `c82f1085f8b1cdf7726e33988be8c3c773fbefae` (PR #158).
-- [Main CI #493](https://github.com/Sumit413512/nivedge/actions/runs/39240701387) succeeded, including the action-snapshot regression, full regressions, audits, TypeScript, production build and runtime smoke.
-- [Cloudflare Development #87](https://github.com/Sumit413512/nivedge/actions/runs/39240701416) succeeded, including tooling audit, Worker build/deploy, stable route enablement and health verification.
-- [PR #158 close-event cleanup](https://github.com/Sumit413512/nivedge/actions/runs/39240701604) succeeded using Wrangler `4.151.0`.
+- Main commit: `a879d41308870b1aa6bfbfba46de244c17a7859e` (PR #159).
+- [Main CI #496](https://github.com/Sumit413512/nivedge/actions/runs/39245109553) succeeded, including expanded service isolation regressions, audits, TypeScript, production build and runtime smoke.
+- [Cloudflare Development #88](https://github.com/Sumit413512/nivedge/actions/runs/39245109470) succeeded, including tooling audit, Worker build/deploy, stable route enablement and health verification.
+- [PR #159 close-event cleanup](https://github.com/Sumit413512/nivedge/actions/runs/39245108877) succeeded using Wrangler `4.151.0`.
 - A separate stable-site probe returned HTTP 200 and the expected `nivedge-web` JSON at `/healthz`. Homepage, `/options`, `/trader`, `/paper-trades` and `/security` returned HTTP 200 with the checked `DENY`/`nosniff` headers. This is route/health verification, not new interactive browser QA or production-launch acceptance.
 - PR #145 already implemented explicit provider registry selection and single-read orchestration. Do not rebuild the chat-only design.
 - PRs #146–#148 patched application dependencies and established permanent high/critical application dependency audit gates.
@@ -106,7 +106,7 @@ PR #157 merged as `96ed264ad03285df27fa6f0889b5ff7538463c29`. Main CI #492, Deve
 
 The resolver now copies, validates and freezes action details after the persistence/authentication gates and before repository lookup. Lookup and planning use the same snapshot. A regression reproduced Start changing to Cancel during the repository wait; Start/Close mutation, caller preservation, normalized ID and malformed-input tests pass. All 85 local checks, full PR/main CI, preview/development deployment, cleanup and direct stable health/routes/security headers passed. No mounted UI or runtime activation was introduced.
 
-## Current batch — Paper service scope and payload isolation
+## Completed Paper service isolation batch — PR #159
 
 Branch: `fix/paper-service-owner-scope`
 
@@ -114,7 +114,15 @@ The service normalized scope for receipt lookup but reread the caller-owned scop
 
 Further review reproduced mutable operation details changing during receipt lookup. Each scoped mutation now captures a private deep input copy before awaiting either repository read, so fingerprinting and planning share the same values, including nested plan/fill data and assumptions. Mark reads also capture price/time/source evidence before lookup. Fingerprint format and raw input values remain unchanged.
 
-The service tests cover all five asynchronous scope cases, ten payload-mutation cases across both waits, nested fill/plan data, mark evidence, corrupt aggregate and receipt identities, unchanged caller ownership, exact retries, missing records and single-attempt conflicts. Targeted tests and TypeScript passed. Full local regressions, exact-head CI and preview health must be rerun on this expanded PR before merge review. Persistence, provider and broker activation remain disabled.
+The service tests cover all five asynchronous scope cases, ten payload-mutation cases across both waits, nested fill/plan data, mark evidence, corrupt aggregate and receipt identities, unchanged caller ownership, exact retries, missing records and single-attempt conflicts. All 85 local checks, revised-head/main CI, preview/development and cleanup passed. A route probe received Cloudflare 1042 while deployment was still running; strict direct health and all five route/header probes passed after deployment completed. No mounted UI or runtime activation was introduced.
+
+## Current batch — Paper Journal input and identity isolation
+
+Branch: `fix/paper-journal-input-isolation`
+
+A regression reproduced journal mutation ID and note details changing during receipt lookup. Append now snapshots its data-only input before either repository wait, preserving original note ID/kind/text/time and fingerprint semantics. Scoped append/read results and retry receipt metadata/embedded contexts must match the captured owner/request. Invalid adapter results fail before returning data or writing; exact retries, missing-record masking, chronology and single-attempt conflicts remain intact.
+
+Targeted service tests and TypeScript passed. Full local CI checks, exact-head CI and preview health are required before review readiness. No journal write route, persistence adapter, provider read or broker behavior is enabled.
 
 ## Persistence isolation blocker
 

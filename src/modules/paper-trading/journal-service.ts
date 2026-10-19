@@ -65,6 +65,18 @@ function normalizeScope(
   };
 }
 
+function requireOwnedJournal(
+  aggregate: PaperJournalAggregate,
+  scope: PaperJournalRequestScope
+): void {
+  if (
+    aggregate.context.userId !== scope.userId ||
+    aggregate.context.paperFollowRequestId !== scope.requestId
+  ) {
+    throw new TypeError("Paper journal aggregate is outside the requested owner/request scope.");
+  }
+}
+
 async function resolveAppliedReplay(
   repository: PaperJournalRepository,
   scopeInput: PaperJournalRequestScope,
@@ -84,6 +96,10 @@ async function resolveAppliedReplay(
 
   if (receipt === null) return null;
 
+  if (receipt.userId !== scope.userId || receipt.mutationId !== mutationId) {
+    throw new TypeError("Paper journal receipt is outside the requested owner/mutation scope.");
+  }
+
   if (
     receipt.requestId !== scope.requestId ||
     receipt.operationFingerprint !==
@@ -94,6 +110,7 @@ async function resolveAppliedReplay(
     );
   }
 
+  requireOwnedJournal(receipt.aggregate, scope);
   return {
     status: "already_applied",
     aggregate: receipt.aggregate
@@ -134,9 +151,10 @@ export async function executeCreatePaperJournal(
 export async function executeAppendPaperJournal(
   repository: PaperJournalRepository,
   scopeInput: PaperJournalRequestScope,
-  input: AppendPaperJournalServiceInput
+  inputSource: AppendPaperJournalServiceInput
 ): Promise<PaperJournalServiceMutationResult> {
   const scope = normalizeScope(scopeInput);
+  const input = structuredClone(inputSource);
   const operationFingerprint =
     createPaperJournalOperationFingerprint(
       "append_entry",
@@ -162,6 +180,7 @@ export async function executeAppendPaperJournal(
     return { status: "not_found" };
   }
 
+  requireOwnedJournal(aggregate, scope);
   const commandInput:
     AppendPaperJournalMutationInput = {
       mutationId: input.mutationId,
@@ -195,6 +214,7 @@ export async function readPaperJournal(
     return { status: "not_found" };
   }
 
+  requireOwnedJournal(aggregate, scope);
   return {
     status: "ok",
     aggregate,
