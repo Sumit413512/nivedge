@@ -1,5 +1,5 @@
-# Approved migrations only
+# Reviewed development migrations
 
-This directory intentionally contains no `.sql` migration yet.
+M001 and six inert rehearsal-history baseline markers are approved in source for the dedicated NIVEDGE Development project only. See the [promotion package](../../docs/09-testing/14_M001_DEVELOPMENT_PROMOTION_2026-10-20.md).
 
-Do not copy files here from `../drafts/` until the migration promotion checklist in `supabase/README.md` is complete and the corresponding gate/ADR is updated. CI currently fails if executable migration SQL appears here without deliberately advancing that control.
+The exact allowlist/checksum guard replaces the former zero-executable-migration rule. Unknown migrations, altered M001 SQL/types and executable history markers fail verification. Production application remains gated.

@@ -1,0 +1,48 @@
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve, sep } from "node:path";
+import { spawnSync } from "node:child_process";
+
+const temp = mkdtempSync(join(tmpdir(), "nivedge-m001-promotion-"));
+const migration = "supabase/migrations/20261019185554_core_identity_compliance.sql";
+const receipt = "supabase/migrations/20261019180658_m001_rehearsal_cycle_1_setup.sql";
+const files = ["scripts/check-supabase-change-control.mjs", "supabase/m001-promotion.json", "supabase/tests/m001_rehearsal_evidence.json", "supabase/drafts/001_core_identity_compliance.sql", "src/lib/supabase/database.types.ts", ...readdirSync("supabase/migrations").filter((p) => p.endsWith(".sql")).map((p) => `supabase/migrations/${p}`)];
+const originals = new Map(files.map((p) => [p, readFileSync(p, "utf8")]));
+function reset() {
+  for (const [path, text] of originals) {
+    mkdirSync(dirname(join(temp, path)), { recursive: true });
+    writeFileSync(join(temp, path), text);
+  }
+}
+function check() {
+  const result = spawnSync(process.execPath, ["scripts/check-supabase-change-control.mjs"], { cwd: temp, encoding: "utf8", timeout: 10000, windowsHide: true });
+  if (result.error) throw result.error;
+  return result;
+}
+try {
+  reset();
+  assert.equal(check().status, 0, "reviewed promotion must pass");
+  for (const [path, text] of [
+    [migration, originals.get(migration) + "\ndrop table public.profiles;\n"],
+    [receipt, originals.get(receipt) + "select 1;\n"],
+    ["src/lib/supabase/database.types.ts", originals.get("src/lib/supabase/database.types.ts") + "// drift\n"],
+    ["supabase/m001-promotion.json", originals.get("supabase/m001-promotion.json").replace('"production_approved": false', '"production_approved": true')]
+  ]) {
+    reset();
+    writeFileSync(join(temp, path), text);
+    assert.notEqual(check().status, 0, `must reject drift in ${path}`);
+  }
+  reset();
+  const extra = join(temp, "supabase/migrations/99999999999999_unreviewed.sql");
+  writeFileSync(extra, "select 1;\n");
+  assert.notEqual(check().status, 0, "unreviewed migration must fail");
+  rmSync(extra);
+  reset();
+  rmSync(join(temp, migration));
+  assert.notEqual(check().status, 0, "missing approved migration must fail");
+  console.log("M001 promotion guard tests passed: reviewed baseline accepted; SQL/type drift, executable receipts, production approval, extra and missing migrations rejected.");
+} finally {
+  assert.ok(resolve(temp).startsWith(resolve(tmpdir()) + sep), "cleanup must stay inside the temporary root");
+  rmSync(temp, { recursive: true, force: true });
+}

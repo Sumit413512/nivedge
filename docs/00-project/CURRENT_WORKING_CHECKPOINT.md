@@ -2,7 +2,7 @@
 
 Date: 2026-10-19
 Gate: 4 — Development Foundation
-Primary focus: M001 database rehearsal completed; source migration promotion and controlled Auth/API integration next
+Primary focus: M001 development migration and generated types complete; controlled development Auth/API testing next
 Project separation: NIVEDGE only; PlaceAI resources are forbidden.
 
 ## Verified merged baseline
@@ -140,6 +140,8 @@ The user selected Sumit413512's Org. A separate NIVEDGE Development project `pnn
 That record describes the original empty preflight. The subsequent authorized rehearsal below temporarily created and removed M001 objects; Auth settings, application keys, runtime/deployment environment and persistence activation remain unchanged.
 
 ## Completed M001 harness and database rehearsal — 2026-10-19
+
+Subsequent 2026-10-20 checkpoint: [M001 development promotion](../09-testing/14_M001_DEVELOPMENT_PROMOTION_2026-10-20.md) applied the exact rehearsed migration to the dedicated database, generated types, typed all Supabase clients and passed the compile-only compatibility contract. All 39/66 database checks passed again. The development schema is now retained; the empty cleanup baseline described below is historical. Source controls allow only the reviewed migration and six inert history markers. Controlled development sign-in/API testing is next; production remains gated.
 
 All 39 access cases now execute under actual API roles, with 49 matrix assertions and 17 additional controls. Three database cycles passed (198 assertions); two matching final-candidate setup/test/cleanup cycles prove repeatability. Review found and repaired a missing creator foreign-key index, redundant indexes and inherited service-role privileges beyond the four intended DML verbs. An initial RESTRICT cleanup dependency failure rolled back atomically; explicit policy removal corrected the cleanup order.
 

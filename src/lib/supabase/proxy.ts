@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSupabasePublicConfig } from "@/lib/config/env";
+import type { Database } from "./database.types";
 
 /**
  * Refreshes Supabase SSR auth cookies for routes that will eventually host
@@ -12,7 +13,7 @@ export async function updateSupabaseSession(request: NextRequest) {
   const { url, publishableKey } = getSupabasePublicConfig();
   let response = NextResponse.next({ request });
 
-  const supabase = createServerClient(url, publishableKey, {
+  const supabase = createServerClient<Database>(url, publishableKey, {
     cookies: {
       getAll() {
         return request.cookies.getAll();

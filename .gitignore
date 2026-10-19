@@ -18,6 +18,8 @@ coverage/
 .open-next/
 .wrangler/
 cloudflare-env.d.ts
+supabase/.temp/
+.supabase/
 # OS/editor
 .DS_Store
 Thumbs.db
