@@ -117,9 +117,9 @@ revoke all on function private.set_updated_at() from public;
 revoke all on function private.set_updated_at() from anon, authenticated;
 
 create index organization_memberships_user_id_idx on public.organization_memberships(user_id);
-create index expert_profiles_organization_id_idx on public.expert_profiles(organization_id);
+create index organizations_created_by_idx on public.organizations(created_by);
+-- organization_id already has a unique index; consent user_id is the leading unique-key column.
 create index regulatory_registrations_expert_profile_id_idx on public.regulatory_registrations(expert_profile_id);
-create index user_consents_user_id_idx on public.user_consents(user_id);
 create index user_consents_terms_version_id_idx on public.user_consents(terms_version_id);
 
 alter table public.profiles enable row level security;
@@ -149,6 +149,10 @@ grant select on public.terms_versions to anon, authenticated;
 grant select on public.user_consents to authenticated;
 grant insert (user_id, terms_version_id, accepted_via) on public.user_consents to authenticated;
 
+-- Supabase default privileges may already grant ALL to service_role; replace them explicitly.
+revoke all on public.profiles, public.organizations, public.organization_memberships,
+  public.expert_profiles, public.regulatory_registrations, public.terms_versions,
+  public.user_consents from service_role;
 grant select, insert, update, delete on public.profiles to service_role;
 grant select, insert, update, delete on public.organizations to service_role;
 grant select, insert, update, delete on public.organization_memberships to service_role;

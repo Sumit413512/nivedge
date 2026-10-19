@@ -2,12 +2,13 @@
 
 Date: 2026-10-19
 Gate: 4 — Development Foundation
-Primary focus: Dedicated backend preflight and executable M001 rehearsal preparation
+Primary focus: M001 database rehearsal completed; source migration promotion and controlled Auth/API integration next
 Project separation: NIVEDGE only; PlaceAI resources are forbidden.
 
 ## Verified merged baseline
 
-- Main commit: `51ce8685fe76eebfa8c459e0cdf2dacd1531021a` (PR #161).
+- Released baseline before this batch: `a02182fc4744c86136a260627342c811ce2a61cf` (PR #162). PR #162 main CI #502 and Development #91 passed; stable health/routes passed.
+- Previous application baseline: `51ce8685fe76eebfa8c459e0cdf2dacd1531021a` (PR #161).
 - [Main CI #500](https://github.com/Sumit413512/nivedge/actions/runs/39257774471) succeeded, including quote request/policy isolation regressions, audits, TypeScript, production build and runtime smoke.
 - [Cloudflare Development #90](https://github.com/Sumit413512/nivedge/actions/runs/39257774530) succeeded, including tooling audit, Worker build/deploy, stable route enablement and health verification.
 - [PR #161 close-event cleanup](https://github.com/Sumit413512/nivedge/actions/runs/39257774729) succeeded using Wrangler `4.151.0`.
@@ -136,7 +137,15 @@ Tests cover drift in all four instrument fields, a correct quote despite provide
 
 The user selected Sumit413512's Org. A separate NIVEDGE Development project `pnnnujpxugsuiqmcatcz` was created in the existing Free organization, region `ap-south-1` (Mumbai). It reports healthy; read-only product-schema table and migration inventories are empty, and security/performance advisor findings are empty. See [the complete preflight record](../09-testing/12_NIVEDGE_DEVELOPMENT_PREFLIGHT_2026-10-19.md).
 
-Project provisioning/identity preflight is complete. No product SQL, Auth settings, application keys, runtime/deployment environment or persistence activation changed. Next: review M001 and build/execute its 39-case non-production RLS harness under the [updated rehearsal plan](../09-testing/08_M001_NONPRODUCTION_REHEARSAL_PLAN.md). The current JSON matrix is a specification; it has not been executed against the database.
+That record describes the original empty preflight. The subsequent authorized rehearsal below temporarily created and removed M001 objects; Auth settings, application keys, runtime/deployment environment and persistence activation remain unchanged.
+
+## Completed M001 harness and database rehearsal — 2026-10-19
+
+All 39 access cases now execute under actual API roles, with 49 matrix assertions and 17 additional controls. Three database cycles passed (198 assertions); two matching final-candidate setup/test/cleanup cycles prove repeatability. Review found and repaired a missing creator foreign-key index, redundant indexes and inherited service-role privileges beyond the four intended DML verbs. An initial RESTRICT cleanup dependency failure rolled back atomically; explicit policy removal corrected the cleanup order.
+
+Final inventory matched seven RLS tables, ten policies, four triggers, sixteen indexes and exact grants. Security advisors are clean. Three informational unused-index notices on the empty candidate are accepted with foreign-key coverage rationale. Final cleanup restored zero product objects, private schema and Auth users. Six development setup/cleanup receipts remain as audit history. Source fingerprints and observed per-assertion results are committed and CI-checked; the CI check validates saved evidence rather than claiming a fresh database run.
+
+See [the rehearsal evidence and remaining gate work](../09-testing/13_M001_DATABASE_REHEARSAL_2026-10-19.md). This batch's harness/database rehearsal is 100% complete. Source migration promotion, generated types/application compatibility and controlled development HTTP Auth/API acceptance remain; Gate 4 is still open.
 
 ## Persistence isolation blocker
 
@@ -154,7 +163,7 @@ Production `readOptionsWorkspace()` remains disconnected and fabricated-data fre
 
 ## External production dependencies
 
-- Issue #16 — dedicated project provisioned; non-production M001/RLS rehearsal and controlled Auth/persistence activation remain.
+- Issue #16 — dedicated project and M001/RLS rehearsal complete; source migration promotion, compatibility and controlled Auth/persistence activation remain.
 - Issue #7 — approved broker path and licensed/authorized market-data source with display/redistribution rights.
 - Issue #6 — legal operating-model sign-off.
 - Issue #8 — protected main/ruleset availability under the private repository plan.
@@ -165,4 +174,4 @@ These blockers must not be silently worked around in source code.
 
 Ads remain postponed. This batch does not enable real vendor transport, credentials, a populated production provider registry, broker submission, live trading, automatic paper execution, fabricated market values or production persistence.
 
-Prioritize the executable M001 non-production rehearsal and persistence prerequisites for the paper workflow, keeping all unresolved integrations and production promotion gated.
+Next: prepare the reviewed source migration promotion package and database types/application compatibility checks, then controlled development Auth/API acceptance. Keep unresolved integrations and production promotion gated.

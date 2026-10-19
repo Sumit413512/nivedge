@@ -30,6 +30,8 @@ jobs:
       - run: npm run check:supabase-change-control
       - run: npm run check:m001-draft
       - run: npm run check:m001-rls-plan
+      - run: npm run test:m001-rehearsal
+      - run: npm run check:m001-rehearsal-evidence
       - run: npm run check:domain-invariants
       - run: npm run test:canonical-order-draft
       - run: npm run test:execution-confirmation-lifecycle
