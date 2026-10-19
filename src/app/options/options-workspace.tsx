@@ -7,6 +7,7 @@ import type {
   OptionsUnderlying,
   OptionsWorkspaceReadModel
 } from "@/modules/options/option-chain-read-model";
+import { selectOptionsWorkspaceUnderlying } from "@/modules/options/workspace-selection";
 import styles from "./options-workspace.module.css";
 
 interface OptionsWorkspaceProps {
@@ -42,17 +43,8 @@ export function OptionsWorkspace({ model }: OptionsWorkspaceProps) {
   const [underlying, setUnderlying] =
     useState<OptionsUnderlying>(model.snapshot.underlying);
 
-  const activeSnapshot =
-    underlying === model.snapshot.underlying
-      ? model.snapshot
-      : {
-          ...model.snapshot,
-          underlying,
-          underlyingPrice: null,
-          expiry: null,
-          daysToExpiry: null,
-          strikes: []
-        };
+  const activeModel = selectOptionsWorkspaceUnderlying(model, underlying);
+  const activeSnapshot = activeModel.snapshot;
 
   return (
     <div className={styles.workspace}>
@@ -70,7 +62,7 @@ export function OptionsWorkspace({ model }: OptionsWorkspaceProps) {
           <Link href="/trader">Trade</Link>
           <Link href="/brokers">Brokers</Link>
           <span>
-            {model.marketDataConnected ? "Market data connected" : "Market data unavailable"}
+            {activeModel.marketDataConnected ? "Market data connected" : "Market data unavailable"}
           </span>
         </div>
       </section>

@@ -9,6 +9,7 @@ import {
   type CompleteOptionChainEvidence
 } from "./complete-chain-metrics";
 import type { FreshOptionChainSnapshotReadResult } from "./provider";
+import { createDisconnectedOptionsSnapshot } from "./workspace-selection";
 
 export type OptionsUnderlying = IndianOptionsUnderlying;
 export type OptionLegQuote = OptionChainLegObservation;
@@ -251,18 +252,6 @@ export async function readOptionsWorkspace(): Promise<OptionsWorkspaceReadModel>
     supportedUnderlyings: indianOptionsUnderlyings,
     marketDataConnected: false,
     brokerConnected: false,
-    snapshot: {
-      underlying: "NIFTY",
-      underlyingPrice: null,
-      expiry: null,
-      daysToExpiry: null,
-      indiaVix: null,
-      putCallRatio: null,
-      maxPain: null,
-      atmImpliedVolatility: null,
-      sourceLabel: null,
-      asOf: null,
-      strikes: []
-    }
+    snapshot: createDisconnectedOptionsSnapshot("NIFTY")
   };
 }

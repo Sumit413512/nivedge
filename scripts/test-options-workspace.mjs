@@ -21,6 +21,7 @@ const optionsMarketData = readFileSync(
   "src/domain/options-market-data.ts",
   "utf8"
 );
+const selection = readFileSync("src/modules/options/workspace-selection.ts", "utf8");
 
 assert(
   page.includes("readOptionsWorkspace") &&
@@ -74,8 +75,9 @@ for (const field of [
 assert(
   readModel.includes("marketDataConnected: false") &&
     readModel.includes("brokerConnected: false") &&
-    readModel.includes("underlyingPrice: null") &&
-    readModel.includes("strikes: []"),
+    readModel.includes('createDisconnectedOptionsSnapshot("NIFTY")') &&
+    selection.includes("underlyingPrice: null") &&
+    selection.includes("strikes: []"),
   "Disconnected options read model must fail closed with null market fields and an empty chain."
 );
 
@@ -116,7 +118,8 @@ for (const forbidden of [
   assert(
     !workspace.includes(forbidden) &&
       !page.includes(forbidden) &&
-      !readModel.includes(forbidden),
+      !readModel.includes(forbidden) &&
+      !selection.includes(forbidden),
     `Options presentation/read-model boundary must not activate provider/database behavior or generate fake data: ${forbidden}`
   );
 }
