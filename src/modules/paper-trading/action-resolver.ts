@@ -1,6 +1,7 @@
 import type { VerifiedIdentity } from "../identity/auth-context";
 import { validatePaperTradingState } from "./aggregate";
 import {
+  createPaperTradeActionEnvelope,
   planPaperTradeUserAction,
   type PaperTradeActionEnvelope,
   type PaperTradeUserActionPlan
@@ -83,7 +84,7 @@ function requireAggregateRevision(value: number): number {
  */
 export async function resolvePaperTradeUserAction(
   runtime: PaperTradeActionRuntime,
-  envelope: PaperTradeActionEnvelope
+  envelopeInput: PaperTradeActionEnvelope
 ): Promise<PaperTradeActionResolution> {
   if (runtime.source.status === "persistence_unavailable") {
     return {
@@ -97,6 +98,7 @@ export async function resolvePaperTradeUserAction(
     return { status: "authentication_required" };
   }
 
+  const envelope = createPaperTradeActionEnvelope(envelopeInput);
   const scope =
     createPaperTradeMutationScopeFromVerifiedIdentity(
       identity,

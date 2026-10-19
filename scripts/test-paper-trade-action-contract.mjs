@@ -1,3 +1,4 @@
+import { rejects } from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
   mkdtempSync,
@@ -35,11 +36,7 @@ const tempDir = mkdtempSync(
 );
 
 try {
-  const tscBinary = resolve(
-    "node_modules",
-    ".bin",
-    process.platform === "win32" ? "tsc.cmd" : "tsc"
-  );
+  const tscBinary = resolve("node_modules/typescript/bin/tsc");
   const outputDir = join(tempDir, "out");
   const testTsconfig = join(tempDir, "tsconfig.json");
 
@@ -70,12 +67,13 @@ try {
   );
 
   const compile = spawnSync(
-    tscBinary,
-    ["--project", testTsconfig],
+    process.execPath,
+    [tscBinary, "--project", testTsconfig],
     {
       cwd: process.cwd(),
       encoding: "utf8",
-      shell: process.platform === "win32"
+      timeout: 60_000,
+      windowsHide: true
     }
   );
 
@@ -348,6 +346,84 @@ try {
     "Ready draft resolution must preserve owner scope and return the deterministic prepare plan."
   );
 
+  const mutableEnvelope = { ...baseEnvelope };
+  const snapshotResolved = await resolvePaperTradeUserAction(
+    {
+      source: {
+        status: "ready",
+        repository: {
+          ...repositoryFor(draftAggregate),
+          async findByRequestId(userId, requestId) {
+            await Promise.resolve();
+            Object.assign(mutableEnvelope, {
+              requestId: "different-request",
+              actionId: "different-action",
+              action: "cancel",
+              requestedAt: "2026-10-06T18:25:00+05:30"
+            });
+            return repositoryFor(draftAggregate).findByRequestId(userId, requestId);
+          }
+        }
+      },
+      async loadVerifiedIdentity() { return verifiedIdentity; }
+    },
+    mutableEnvelope
+  );
+  assert(
+    snapshotResolved.status === "resolved" &&
+      snapshotResolved.scope.requestId === baseEnvelope.requestId &&
+      snapshotResolved.plan.status === "ready" &&
+      snapshotResolved.plan.kind === "prepare" &&
+      snapshotResolved.plan.input.mutationId === baseEnvelope.actionId &&
+      snapshotResolved.plan.input.preparedAt === baseEnvelope.requestedAt,
+    "Repository awaits must not let caller mutation change the checked action or retry identity."
+  );
+  assert(
+    !Object.isFrozen(mutableEnvelope) && mutableEnvelope.actionId === "different-action",
+    "Resolver must copy the action rather than freeze or overwrite caller-owned input."
+  );
+
+  let malformedRepositoryCalls = 0;
+  const validationRuntime = {
+    source: {
+      status: "ready",
+      repository: {
+        ...repositoryFor(draftAggregate),
+        async findByRequestId() {
+          malformedRepositoryCalls += 1;
+          return null;
+        }
+      }
+    },
+    async loadVerifiedIdentity() { return verifiedIdentity; }
+  };
+  for (const invalid of [
+    { ...baseEnvelope, action: "submit_live" },
+    { ...baseEnvelope, actionId: " " },
+    { ...baseEnvelope, requestId: " " },
+    { ...baseEnvelope, requestedAt: "not-a-time" }
+  ]) {
+    await rejects(() => resolvePaperTradeUserAction(validationRuntime, invalid), TypeError);
+  }
+  assert(malformedRepositoryCalls === 0,
+    "Malformed actions must be rejected before any aggregate lookup, including missing requests.");
+
+  const normalizedEnvelope = {
+    ...baseEnvelope,
+    requestId: ` ${baseEnvelope.requestId} `,
+    actionId: ` ${baseEnvelope.actionId} `
+  };
+  const normalizedResolution = await resolvePaperTradeUserAction({
+    ...validationRuntime,
+    source: { status: "ready", repository: repositoryFor(draftAggregate) }
+  }, normalizedEnvelope);
+  assert(normalizedResolution.status === "resolved" &&
+    normalizedResolution.scope.requestId === baseEnvelope.requestId &&
+    normalizedResolution.plan.status === "ready" &&
+    normalizedResolution.plan.kind === "prepare" &&
+    normalizedResolution.plan.input.mutationId === baseEnvelope.actionId,
+  "Lookup and action planning must share normalized request and retry identity.");
+
   const missingOwner = await resolvePaperTradeUserAction(
     {
       source: {
@@ -421,6 +497,31 @@ try {
       closeResolved.aggregate.position?.status === "open",
     "Active Close resolution must stop before quote evaluation or state mutation."
   );
+
+  const mutableClose = { ...baseEnvelope, action: "close" };
+  const snapshottedClose = await resolvePaperTradeUserAction({
+    source: {
+      status: "ready",
+      repository: {
+        ...repositoryFor(activeAggregate),
+        async findByRequestId(userId, requestId) {
+          await Promise.resolve();
+          mutableClose.requestId = "unrelated-request";
+          mutableClose.actionId = "unrelated-action";
+          mutableClose.requestedAt = "not-a-time";
+          return repositoryFor(activeAggregate).findByRequestId(userId, requestId);
+        }
+      }
+    },
+    async loadVerifiedIdentity() { return verifiedIdentity; }
+  }, mutableClose);
+  assert(snapshottedClose.status === "resolved" &&
+    snapshottedClose.plan.status === "market_evaluation_required" &&
+    snapshottedClose.plan.requestId === snapshottedClose.scope.requestId &&
+    snapshottedClose.plan.requestId === baseEnvelope.requestId &&
+    snapshottedClose.plan.mutationId === baseEnvelope.actionId &&
+    snapshottedClose.plan.requestedAt === baseEnvelope.requestedAt,
+  "Close planning must retain the exact request, retry identity and time validated before lookup.");
 
   const corruptOwnerRepository = {
     ...repositoryFor(draftAggregate),
@@ -516,7 +617,7 @@ try {
   }
 
   console.log(
-    "Paper Trade action contract tests passed: deterministic envelopes, state-based user actions, persistence-first gating, verified owner scope, revision validation, non-leaky lookup and non-applying manual-close resolution verified."
+    "Paper Trade action contract tests passed: immutable pre-lookup action snapshots, asynchronous mutation isolation, malformed-input rejection, persistence/auth gates, owner scope, revision validation and non-applying close resolution verified."
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });
