@@ -94,8 +94,8 @@ A future simulated-fill or mark pipeline can retain this permit as the trust bou
 
 `readFreshMarketQuote`:
 
-1. normalizes the requested instrument;
-2. performs exactly one provider read;
+1. normalizes the requested instrument and snapshots the validated freshness policy;
+2. performs exactly one provider read with a separate instrument copy;
 3. returns `unavailable` when the provider has no quote;
 4. rejects a provider response for a different instrument;
 5. validates the quote;
@@ -124,6 +124,10 @@ For options this is especially important because two instruments can differ only
 - provider instrument token.
 
 Any identity drift is treated as a provider contract error.
+
+The provider's instrument argument must not be the private reference later used for identity comparison. A provider-local argument change cannot authorize a different response instrument. The caller's original instrument is untouched.
+
+Freshness evaluation uses the policy captured before the await. Changing the caller's policy reference, age limit or future-skew limit while the provider is running cannot upgrade a stale/future quote to fresh. Invalid policy input fails before provider access. Exact cutoffs, missing-quote behavior and single-read/no-retry semantics remain unchanged for valid requests.
 
 ## Current non-goals
 

@@ -49,15 +49,12 @@ const tempDir = mkdtempSync(
 );
 
 try {
-  const tscBinary = resolve(
-    "node_modules",
-    ".bin",
-    process.platform === "win32" ? "tsc.cmd" : "tsc"
-  );
+  const tscBinary = resolve("node_modules/typescript/bin/tsc");
 
   const compile = spawnSync(
-    tscBinary,
+    process.execPath,
     [
+      tscBinary,
       "src/modules/market-data/provider.ts",
       "--target",
       "ES2022",
@@ -71,7 +68,8 @@ try {
     {
       cwd: process.cwd(),
       encoding: "utf8",
-      shell: process.platform === "win32"
+      timeout: 60_000,
+      windowsHide: true
     }
   );
 
@@ -343,6 +341,67 @@ try {
     /different instrument than requested/
   );
 
+  for (const drift of [
+    { market: "NSE" },
+    { symbol: "DIFFERENT" },
+    { instrumentId: "NFO:DIFFERENT" },
+    { brokerInstrumentId: "different-provider-token" }
+  ]) {
+    let calls = 0;
+    await assertTypeErrorAsync(
+      () => readFreshMarketQuote({
+        async readQuote(requestedInstrument) {
+          calls += 1;
+          await Promise.resolve();
+          Object.assign(requestedInstrument, drift);
+          return { ...quote, instrument: { ...requestedInstrument } };
+        }
+      }, instrument, "2026-10-03T10:00:04+05:30", policy),
+      /different instrument than requested/
+    );
+    assert(calls === 1, "Identity drift must not trigger retries or alternate reads.");
+  }
+
+  const correctDespiteArgumentMutation = await readFreshMarketQuote({
+    async readQuote(requestedInstrument) {
+      requestedInstrument.instrumentId = "provider-local-change";
+      return quote;
+    }
+  }, instrument, "2026-10-03T10:00:04+05:30", policy);
+  assert(correctDespiteArgumentMutation.status === "fresh" &&
+    instrument.instrumentId === "NFO:NIFTY26OCT22000CE",
+  "Provider-local argument mutation must not corrupt original identity or reject a correct quote.");
+
+  for (const [evaluatedAt, expectedStatus] of [
+    ["2026-10-03T10:00:06+05:30", "stale"],
+    ["2026-10-03T09:59:58+05:30", "future"]
+  ]) {
+    const mutablePolicy = { ...policy };
+    let calls = 0;
+    const result = await readFreshMarketQuote({
+      async readQuote() {
+        calls += 1;
+        await Promise.resolve();
+        mutablePolicy.policyReference = "changed-policy";
+        mutablePolicy.maxAgeMs = 60_000;
+        mutablePolicy.maxFutureSkewMs = 60_000;
+        return quote;
+      }
+    }, instrument, evaluatedAt, mutablePolicy);
+    assert(result.status === expectedStatus &&
+      result.policyReference === policy.policyReference && calls === 1,
+    "Changing policy during provider wait must not upgrade stale/future quotes to fresh.");
+    assert(mutablePolicy.policyReference === "changed-policy",
+      "Capturing policy must not freeze or overwrite caller-owned objects.");
+  }
+
+  let invalidPolicyReads = 0;
+  await assertTypeErrorAsync(() => readFreshMarketQuote({
+    async readQuote() { invalidPolicyReads += 1; return quote; }
+  }, instrument, "2026-10-03T10:00:04+05:30", { ...policy, maxAgeMs: 0 }),
+  /maxAgeMs must be a positive safe integer/);
+  assert(invalidPolicyReads === 0, "Invalid freshness policy must fail before provider access.");
+
   const domainSource = readFileSync(
     "src/domain/market-data.ts",
     "utf8"
@@ -371,7 +430,7 @@ try {
   }
 
   console.log(
-    "Market data tests passed: quote validation, exact freshness cutoffs, future-skew handling, typed stale errors, policy-bound permit revalidation, provider identity binding, unavailable state and single-read behavior verified."
+    "Market data tests passed: quote/freshness validation, immutable request and policy binding across provider waits, no retry on identity drift, permit revalidation and unavailable states verified."
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });
