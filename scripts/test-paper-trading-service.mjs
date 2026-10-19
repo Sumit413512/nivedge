@@ -1,3 +1,4 @@
+import { deepStrictEqual } from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -413,6 +414,91 @@ try {
       "Service must not freeze or overwrite caller-owned scope.");
   }
 
+  const planners = require(join(tempDir, "modules", "paper-trading", "commands.js"));
+  const snapshotCases = [
+    ["prepare", executePreparePaperTrading, planners.planPreparePaperTradingMutation,
+      created.aggregate, prepareInput,
+      input => { input.preparedAt = "2026-10-03T09:19:00+05:30"; }],
+    ["cancel", executeCancelPaperTrading, planners.planCancelPaperTradingMutation,
+      created.aggregate, { mutationId: "snapshot-cancel", cancelledAt: "2026-10-03T09:18:00+05:30" },
+      input => { input.cancelledAt = "2026-10-03T09:19:00+05:30"; }],
+    ["expire", executeExpirePaperTrading, planners.planExpirePaperTradingMutation,
+      created.aggregate, { mutationId: "snapshot-expire", expiredAt: "2026-10-03T15:30:00+05:30" },
+      input => { input.expiredAt = "2026-10-03T15:31:00+05:30"; }],
+    ["open", executeOpenPaperTrading, planners.planOpenPaperTradingMutation,
+      prepared.aggregate, openInput,
+      input => {
+        input.positionId = "changed-position";
+        input.plan.intendedEntry = 101;
+        input.entryEvidence.simulatedFillPrice = 101;
+        input.entryEvidence.assumptions.push("Changed while awaiting.");
+      }],
+    ["close", executeClosePaperTrading, planners.planClosePaperTradingMutation,
+      opened.aggregate, closeInput,
+      input => {
+        input.exitEvidence.simulatedFillPrice = 108;
+        input.exitEvidence.assumptions.push("Changed while awaiting.");
+      }]
+  ];
+  for (const [operation, execute, plan, aggregate, input, mutatePayload] of snapshotCases) {
+    for (const waitPhase of ["receipt", "aggregate"]) {
+      const mutableInput = structuredClone(input);
+      const expectedMutation = plan(aggregate, structuredClone(mutableInput));
+      let committed = null;
+      let writes = 0;
+      const mutate = () => {
+        mutableInput.mutationId = "changed-during-await";
+        mutatePayload(mutableInput);
+      };
+      const result = await execute({
+        ...conflictRepository,
+        async findMutationReceipt() {
+          await Promise.resolve();
+          if (waitPhase === "receipt") mutate();
+          return null;
+        },
+        async findByRequestId() {
+          await Promise.resolve();
+          if (waitPhase === "aggregate") mutate();
+          return aggregate;
+        },
+        async compareAndSet(mutation) {
+          writes += 1;
+          committed = mutation;
+          return { status: "conflict", currentRevision: aggregate.revision };
+        }
+      }, scope, mutableInput);
+      deepStrictEqual(committed, expectedMutation,
+        `${operation} must plan the original payload across ${waitPhase} await.`);
+      assert(result.status === "conflict" && writes === 1,
+        "Input isolation must preserve single-attempt conflict behavior.");
+      assert(mutableInput.mutationId === "changed-during-await",
+        "Input capture must not freeze or overwrite caller-owned data.");
+    }
+  }
+
+  const mutableMark = {
+    positionId: openInput.positionId,
+    methodologyVersion: "paper-mark-v1",
+    marketDataSourceReference: "fixture:mark",
+    markedAt: "2026-10-03T09:20:00+05:30",
+    markPrice: 104
+  };
+  const isolatedMark = await readPaperTradingMark({
+    ...conflictRepository,
+    async findByRequestId() {
+      await Promise.resolve();
+      mutableMark.markPrice = 110;
+      mutableMark.marketDataSourceReference = "changed-source";
+      return opened.aggregate;
+    },
+    async compareAndSet() { throw new Error("Mark must remain read-only."); }
+  }, scope, mutableMark);
+  assert(isolatedMark.status === "ok" && isolatedMark.result.mark.markPrice === 104 &&
+    isolatedMark.result.mark.marketDataSourceReference === "fixture:mark" &&
+    mutableMark.markPrice === 110,
+  "Mark price and provenance must retain the original evidence across lookup.");
+
   let forbiddenWrites = 0;
   for (const request of [
     { ...created.aggregate.request, userId: "wrong-owner" },
@@ -482,7 +568,7 @@ try {
   }
 
   console.log(
-    "Paper trading service tests passed: stable owner scope across five async operations, aggregate/receipt identity validation, idempotent retries, read-only marks and single-attempt conflicts verified."
+    "Paper trading service tests passed: stable scope/payload across awaits, nested fill/plan and mark isolation, aggregate/receipt identity validation, idempotent retries and single-attempt conflicts verified."
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });

@@ -138,8 +138,9 @@ export async function executeCreatePaperTrading(
 export async function executePreparePaperTrading(
   repository: PaperTradingRepository,
   scope: PaperTradingRequestScope,
-  input: PreparePaperTradingMutationInput
+  inputSource: PreparePaperTradingMutationInput
 ): Promise<PaperTradingServiceMutationResult> {
+  const input = structuredClone(inputSource);
   const normalizedScope = normalizeScope(scope);
   const operationFingerprint = createPaperTradingOperationFingerprint(
     "prepare",
@@ -165,8 +166,9 @@ export async function executePreparePaperTrading(
 export async function executeCancelPaperTrading(
   repository: PaperTradingRepository,
   scope: PaperTradingRequestScope,
-  input: CancelPaperTradingMutationInput
+  inputSource: CancelPaperTradingMutationInput
 ): Promise<PaperTradingServiceMutationResult> {
+  const input = structuredClone(inputSource);
   const normalizedScope = normalizeScope(scope);
   const operationFingerprint = createPaperTradingOperationFingerprint(
     "cancel",
@@ -192,8 +194,9 @@ export async function executeCancelPaperTrading(
 export async function executeExpirePaperTrading(
   repository: PaperTradingRepository,
   scope: PaperTradingRequestScope,
-  input: ExpirePaperTradingMutationInput
+  inputSource: ExpirePaperTradingMutationInput
 ): Promise<PaperTradingServiceMutationResult> {
+  const input = structuredClone(inputSource);
   const normalizedScope = normalizeScope(scope);
   const operationFingerprint = createPaperTradingOperationFingerprint(
     "expire",
@@ -219,8 +222,9 @@ export async function executeExpirePaperTrading(
 export async function executeOpenPaperTrading(
   repository: PaperTradingRepository,
   scope: PaperTradingRequestScope,
-  input: OpenPaperTradingMutationInput
+  inputSource: OpenPaperTradingMutationInput
 ): Promise<PaperTradingServiceMutationResult> {
+  const input = structuredClone(inputSource);
   const normalizedScope = normalizeScope(scope);
   const operationFingerprint = createPaperTradingOperationFingerprint(
     "open",
@@ -250,8 +254,9 @@ export async function executeOpenPaperTrading(
 export async function executeClosePaperTrading(
   repository: PaperTradingRepository,
   scope: PaperTradingRequestScope,
-  input: ClosePaperTradingMutationInput
+  inputSource: ClosePaperTradingMutationInput
 ): Promise<PaperTradingServiceMutationResult> {
+  const input = structuredClone(inputSource);
   const normalizedScope = normalizeScope(scope);
   const operationFingerprint = createPaperTradingOperationFingerprint(
     "close",
@@ -280,8 +285,9 @@ export async function executeClosePaperTrading(
 export async function readPaperTradingMark(
   repository: PaperTradingRepository,
   scope: PaperTradingRequestScope,
-  evidence: PaperMarkEvidence
+  evidenceSource: PaperMarkEvidence
 ): Promise<PaperTradingServiceMarkResult> {
+  const evidence = structuredClone(evidenceSource);
   const aggregate = await findOwnedAggregate(repository, scope);
   if (aggregate === null) return { status: "not_found" };
 

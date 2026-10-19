@@ -2,7 +2,7 @@
 
 Date: 2026-10-19
 Gate: 4 — Development Foundation
-Primary focus: Paper Trading service owner/request isolation
+Primary focus: Paper Trading service scope and payload isolation
 Project separation: NIVEDGE only; PlaceAI resources are forbidden.
 
 ## Verified merged baseline
@@ -106,13 +106,15 @@ PR #157 merged as `96ed264ad03285df27fa6f0889b5ff7538463c29`. Main CI #492, Deve
 
 The resolver now copies, validates and freezes action details after the persistence/authentication gates and before repository lookup. Lookup and planning use the same snapshot. A regression reproduced Start changing to Cancel during the repository wait; Start/Close mutation, caller preservation, normalized ID and malformed-input tests pass. All 85 local checks, full PR/main CI, preview/development deployment, cleanup and direct stable health/routes/security headers passed. No mounted UI or runtime activation was introduced.
 
-## Current batch — Paper service owner/request isolation
+## Current batch — Paper service scope and payload isolation
 
 Branch: `fix/paper-service-owner-scope`
 
 The service normalized scope for receipt lookup but reread the caller-owned scope for later aggregate lookup. A regression reproduced owner/request drift during the receipt wait. Scoped prepare/cancel/expire/open/close now reuse the private normalized scope. Scoped aggregate results and replay receipt metadata/embedded aggregates must bind the requested owner and request; invalid adapter results fail before planning or writes.
 
-The service tests cover all five asynchronous scope cases, corrupt aggregate and receipt identities, unchanged caller ownership, exact retries, missing records, read-only marks and single-attempt conflicts. Targeted tests and TypeScript passed. Full local regressions, exact-head CI and preview health remain required before merge review. Persistence, provider and broker activation remain disabled.
+Further review reproduced mutable operation details changing during receipt lookup. Each scoped mutation now captures a private deep input copy before awaiting either repository read, so fingerprinting and planning share the same values, including nested plan/fill data and assumptions. Mark reads also capture price/time/source evidence before lookup. Fingerprint format and raw input values remain unchanged.
+
+The service tests cover all five asynchronous scope cases, ten payload-mutation cases across both waits, nested fill/plan data, mark evidence, corrupt aggregate and receipt identities, unchanged caller ownership, exact retries, missing records and single-attempt conflicts. Targeted tests and TypeScript passed. Full local regressions, exact-head CI and preview health must be rerun on this expanded PR before merge review. Persistence, provider and broker activation remain disabled.
 
 ## Persistence isolation blocker
 
