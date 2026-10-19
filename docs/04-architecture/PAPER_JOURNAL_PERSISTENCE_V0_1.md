@@ -115,6 +115,12 @@ It does not invent IDs, timestamps or note text.
 
 It does not retry CAS conflicts automatically.
 
+### Stable input and owner binding
+
+Append captures a private deep copy of the data-only mutation input before the first repository await. Receipt fingerprinting and later append planning consume the same note ID, kind, text, timestamp and mutation ID. Caller changes during either receipt or aggregate lookup cannot rewrite the pending operation. Caller-owned input remains untouched; existing fingerprint format, chronological rules and exact retries remain unchanged. Create already constructs its domain mutation before awaiting a receipt.
+
+Append and read validate that returned journal context belongs to the captured user and paper request. Retry receipts must match owner, mutation ID, request ID and operation fingerprint; their embedded journal must also match owner/request. Invalid adapter observations fail before returning data or attempting a write. Legitimate missing/foreign lookups remain `not_found` when the repository returns no record.
+
 ## Side-effect boundary
 
 This slice adds no:
@@ -155,6 +161,9 @@ Dedicated tests cover:
 - retry-safe service create/append behavior;
 - `not_found` masking for foreign/unknown requests;
 - one-attempt CAS conflict propagation;
+- note payload mutation across receipt and aggregate waits without changing the planned operation;
+- wrong-owner/request journal contexts rejected before reads return or writes occur;
+- invalid receipt metadata and embedded journal identity rejected;
 - absence of database/provider/broker side effects.
 
-The full NIVEDGE CI, TypeScript, production build, runtime smoke, Cloudflare preview and browser regression gates must pass before merge.
+The full NIVEDGE CI, TypeScript, production build, runtime smoke and Cloudflare preview/health gates must pass before merge. Apply browser regression checks when mounted UI behavior changes; this service-only boundary does not mount a journal mutation route or enable persistence.

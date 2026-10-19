@@ -31,15 +31,12 @@ const tempDir = mkdtempSync(
 );
 
 try {
-  const tscBinary = resolve(
-    "node_modules",
-    ".bin",
-    process.platform === "win32" ? "tsc.cmd" : "tsc"
-  );
+  const tscBinary = resolve("node_modules/typescript/bin/tsc");
 
   const compile = spawnSync(
-    tscBinary,
+    process.execPath,
     [
+      tscBinary,
       "src/modules/paper-trading/journal-service.ts",
       "src/modules/paper-trading/in-memory-journal-repository.ts",
       "--target",
@@ -54,7 +51,8 @@ try {
     {
       cwd: process.cwd(),
       encoding: "utf8",
-      shell: process.platform === "win32"
+      timeout: 60_000,
+      windowsHide: true
     }
   );
 
@@ -384,6 +382,91 @@ try {
     "Journal service must never auto-retry a CAS conflict."
   );
 
+  for (const waitPhase of ["receipt", "aggregate"]) {
+    const mutableInput = structuredClone(firstAppendInput);
+    let committed = null;
+    let writes = 0;
+    const mutate = () => {
+      mutableInput.mutationId = "changed-mutation";
+      mutableInput.entry.id = "changed-entry";
+      mutableInput.entry.note = "Changed during repository wait.";
+      mutableInput.entry.kind = "review_note";
+      mutableInput.entry.createdAt = "2026-10-04T10:00:00+05:30";
+    };
+    const result = await executeAppendPaperJournal({
+      ...conflictRepository,
+      async findMutationReceipt() {
+        await Promise.resolve();
+        if (waitPhase === "receipt") mutate();
+        return null;
+      },
+      async findByRequestId() {
+        await Promise.resolve();
+        if (waitPhase === "aggregate") mutate();
+        return created.aggregate;
+      },
+      async compareAndSet(mutation) {
+        writes += 1;
+        committed = mutation;
+        return { status: "conflict", currentRevision: 2 };
+      }
+    }, scope, mutableInput);
+    assert(result.status === "conflict" &&
+      writes === 1 &&
+      committed?.mutationId === firstAppendInput.mutationId &&
+      committed?.nextContext.journal[0]?.note === firstAppendInput.entry.note &&
+      committed?.nextContext.journal[0]?.id === firstAppendInput.entry.id &&
+      committed?.nextContext.journal[0]?.createdAt === firstAppendInput.entry.createdAt &&
+      committed?.nextContext.journal[0]?.kind === firstAppendInput.entry.kind,
+    `Journal append must retain its original payload across ${waitPhase} wait.`);
+    assert(mutableInput.entry.note === "Changed during repository wait.",
+      "Snapshotting must not freeze or overwrite caller-owned journal input.");
+  }
+
+  let forbiddenWrites = 0;
+  for (const context of [
+    { ...created.aggregate.context, userId: "wrong-owner" },
+    { ...created.aggregate.context, paperFollowRequestId: "wrong-request" }
+  ]) {
+    const corruptRepository = {
+      ...conflictRepository,
+      async findByRequestId() { return { ...created.aggregate, context }; },
+      async compareAndSet() {
+        forbiddenWrites += 1;
+        throw new Error("Out-of-scope journal must never reach persistence.");
+      }
+    };
+    await assertTypeError(
+      () => executeAppendPaperJournal(corruptRepository, scope, firstAppendInput),
+      /outside the requested owner\/request scope/
+    );
+    await assertTypeError(() => readPaperJournal(corruptRepository, scope),
+      /outside the requested owner\/request scope/);
+  }
+  assert(forbiddenWrites === 0, "Invalid journal owner/request must stop before writes.");
+
+  const validReceipt = await repository.findMutationReceipt(scope.userId, createInput.mutationId);
+  assert(validReceipt !== null, "Fixture must have the create journal receipt.");
+  for (const corruptReceipt of [
+    { ...validReceipt, userId: "wrong-owner" },
+    { ...validReceipt, mutationId: "wrong-mutation" },
+    { ...validReceipt, requestId: "wrong-request" },
+    { ...validReceipt, operationFingerprint: "wrong-operation" },
+    { ...validReceipt, aggregate: { ...validReceipt.aggregate, context: {
+      ...validReceipt.aggregate.context, userId: "wrong-owner"
+    } } },
+    { ...validReceipt, aggregate: { ...validReceipt.aggregate, context: {
+      ...validReceipt.aggregate.context, paperFollowRequestId: "wrong-request"
+    } } }
+  ]) {
+    await assertTypeError(() => executeCreatePaperJournal({
+      ...conflictRepository,
+      async findMutationReceipt() { return corruptReceipt; },
+      async findByRequestId() { throw new Error("Invalid receipt must stop before lookup."); },
+      async compareAndSet() { throw new Error("Invalid receipt must stop before writes."); }
+    }, createInput), /outside the requested|different paper journal operation/);
+  }
+
   const source = readFileSync(
     "src/modules/paper-trading/journal-service.ts",
     "utf8"
@@ -405,7 +488,7 @@ try {
   }
 
   console.log(
-    "Paper journal service tests passed: receipt-first retries, no duplicate notes, owner masking, semantic mutation mismatch rejection, chronology validation and single-attempt CAS conflicts verified."
+    "Paper journal service tests passed: immutable append inputs across awaits, aggregate/receipt identity checks, retries without duplicates, owner masking, chronology and single-attempt conflicts verified."
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });
