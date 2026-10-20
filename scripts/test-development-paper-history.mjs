@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {mkdtempSync,rmSync,readFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join,resolve} from 'node:path';
+import {createRequire} from 'node:module';
+const temp=mkdtempSync(join(tmpdir(),'nivedge-paper-history-'));let checks=0;
+const check=fn=>{fn();checks++;};
+try{
+  const compile=spawnSync(process.execPath,[resolve('node_modules/typescript/bin/tsc'),'src/modules/paper-trading/development-history.ts','--target','ES2022','--module','commonjs','--strict','--skipLibCheck','--ignoreConfig','--outDir',temp],{encoding:'utf8'});
+  assert.equal(compile.status,0,compile.stdout+compile.stderr);
+  const {encodePaperHistoryCursor:encode,decodePaperHistoryCursor:decode,validateDevelopmentPaperHistory:validate,parseDevelopmentPaperHistoryResponse:parse}=createRequire(import.meta.url)(join(temp,'modules/paper-trading/development-history.js'));
+  const owner='60000000-0000-4000-8000-000000000001';
+  const item=i=>({userId:owner,requestId:`70000000-0000-4000-8000-${String(i).padStart(12,'0')}`,status:'draft',symbol:'NIVEDGE-FIXTURE',market:'NFO',side:'buy',quantity:50,createdAt:'2026-10-20T12:00:00.000Z',expiresAt:'2026-10-20T13:00:00.000Z',revision:1,journalRevision:1,noteCount:0,cursorCreatedAt:'2026-10-20T12:00:00.123456Z'});
+  const rows=Array.from({length:20},(_,i)=>item(30-i));
+  const next={createdAt:rows.at(-1).cursorCreatedAt,requestId:rows.at(-1).requestId};
+  check(()=>assert.deepEqual(decode(encode(next)),next));
+  check(()=>assert.equal(validate({status:'ok',items:rows,next},owner).items.length,20));
+  const response=validate({status:'ok',items:rows,next},owner);
+  check(()=>assert.deepEqual(parse(response,owner),response));
+  check(()=>assert.deepEqual(validate({status:'ok',items:[],next:null},owner),{items:[],nextCursor:null}));
+  check(()=>assert.equal(validate({status:'ok',items:[item(10)],next:null},owner,next).items.length,1));
+  for(const input of ['', 'not-json','a'.repeat(257),'====',encode(next)+'=',btoa(JSON.stringify({...next,extra:true})),btoa(JSON.stringify({...next,createdAt:'2026-10-20T12:00:00.123Z'})),btoa(JSON.stringify({...next,createdAt:'2026-02-30T12:00:00.123456Z'}))]) check(()=>assert.throws(()=>decode(input),TypeError));
+  for(const patch of [{userId:'other'},{requestId:'bad'},{status:'active'},{quantity:0},{quantity:1.5},{revision:Number.MAX_SAFE_INTEGER+1},{journalRevision:null},{noteCount:-1},{symbol:''},{market:'bad'},{side:'long'},{createdAt:'invalid'},{cursorCreatedAt:'2026-10-20T12:00:00.123Z'}]) check(()=>assert.throws(()=>validate({status:'ok',items:[{...item(1),...patch}],next:null},owner),TypeError));
+  for(const bad of [{status:'ok',items:[item(1),item(2)],next:null},{status:'ok',items:[item(1),item(1)],next:null},{status:'ok',items:[item(1)],next},{status:'ok',items:rows,next:{...next,requestId:item(1).requestId}},{status:'ok',items:[...rows,item(1)],next:null},{status:'ok',items:[],next:undefined},{status:'bad',items:[],next:null}]) check(()=>assert.throws(()=>validate(bad,owner),TypeError));
+  check(()=>assert.throws(()=>validate({status:'ok',items:[item(30)],next:null},owner,next),TypeError));
+  const micro={...item(10),cursorCreatedAt:'2026-10-20T12:00:00.123455Z'};
+  check(()=>assert.equal(validate({status:'ok',items:[micro],next:null},owner,next).items[0].cursorCreatedAt,micro.cursorCreatedAt));
+  const sql=readFileSync('supabase/migrations/20261020124737_development_paper_history.sql','utf8');
+  check(()=>assert.ok(sql.includes('created_at desc,request_id desc')));
+  check(()=>assert.ok(sql.includes('private.require_development_paper_user()')));
+  check(()=>assert.ok(sql.includes('p_limit not between 1 and 50')));
+  check(()=>assert.ok(sql.includes('HH24:MI:SS.US')));
+  console.log(`Paper history: ${checks} contract/cursor assertions passed.`);
+}finally{rmSync(temp,{recursive:true,force:true});}

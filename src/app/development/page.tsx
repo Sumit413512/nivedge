@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isDevelopmentAuthEnabled } from "@/modules/identity/development-auth-server";
 import { isApprovedDevelopmentUser } from "@/modules/identity/development-auth";
@@ -24,6 +25,7 @@ export default async function DevelopmentPage({ searchParams }: { searchParams: 
         <>
           <p>Signed in as {data.user.email ?? "your development account"}.</p>
           <DevelopmentProfile />
+          <p><Link href="/development/paper">Open saved paper plans and journal</Link></p>
           <form action={developmentSignOut}><button type="submit">Confirm sign out of this device</button></form>
         </>
       ) : (

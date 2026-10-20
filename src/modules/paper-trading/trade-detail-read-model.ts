@@ -18,10 +18,10 @@ import {
   paperFillSimulatedCharges
 } from "./accounting";
 import type {
-  PaperJournalRepository
+  PaperJournalRepository, PaperJournalAggregate
 } from "./journal-repository";
 import type {
-  PaperTradingRepository
+  PaperTradingRepository, PaperTradingAggregate
 } from "./repository";
 
 export interface PaperTradeDetailRequest {
@@ -279,30 +279,15 @@ export async function readPaperTradeDetail(
       requestId
     );
 
-  let journal: PaperTradeDetailJournal;
-  if (journalAggregate === null) {
-    journal = Object.freeze({
+  if (journalAggregate !== null) {
+    return { status: "ok", trade: projectPaperTradeDetailSnapshot(aggregateInput, journalAggregate, userId, requestId) };
+  }
+
+  const journal: PaperTradeDetailJournal = Object.freeze({
       status: "not_created",
       revision: null,
       entries: Object.freeze([])
     });
-  } else {
-    const journalRevision = requireRevision(
-      journalAggregate.revision,
-      "journalRevision"
-    );
-    const context =
-      validatePaperTradeContextForRequest(
-        journalAggregate.context,
-        state.request
-      );
-
-    journal = Object.freeze({
-      status: "available",
-      revision: journalRevision,
-      entries: Object.freeze([...context.journal])
-    });
-  }
 
   return {
     status: "ok",
@@ -318,4 +303,24 @@ export async function readPaperTradeDetail(
       journal
     })
   };
+}
+
+/** Shared pure projection for an already-loaded, owner-bound persisted pair. */
+export function projectPaperTradeDetailSnapshot(
+  aggregate: PaperTradingAggregate,
+  journal: PaperJournalAggregate,
+  userId: string,
+  requestId: string
+): PaperTradeDetailReadModel {
+  const state = validatePaperTradingState(aggregate.request, aggregate.position);
+  if (state.request.userId !== requireNonEmptyText(userId, "userId") || state.request.id !== requireNonEmptyText(requestId, "requestId")) {
+    throw new TypeError("Paper trade snapshot is outside the requested owner/request scope.");
+  }
+  const context = validatePaperTradeContextForRequest(journal.context, state.request);
+  return Object.freeze({
+    userId, tradingRevision: requireRevision(aggregate.revision, "tradingRevision"), request: projectRequest(state.request),
+    setupSnapshot: state.request.setupSnapshot === undefined ? null : createPaperSetupSnapshot(state.request.setupSnapshot),
+    position: state.position === null ? null : projectPosition(state.position),
+    journal: Object.freeze({ status: "available", revision: requireRevision(journal.revision, "journalRevision"), entries: Object.freeze([...context.journal]) })
+  });
 }

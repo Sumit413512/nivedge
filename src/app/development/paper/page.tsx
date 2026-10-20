@@ -1,0 +1,24 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { isDevelopmentAuthEnabled } from "@/modules/identity/development-auth-server";
+import { isApprovedDevelopmentUser } from "@/modules/identity/development-auth";
+import { DevelopmentPaperWorkspace } from "./workspace";
+import styles from "./paper.module.css";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Saved paper plans", robots: { index: false, follow: false } };
+export default async function DevelopmentPaperPage({ searchParams }: { searchParams: Promise<{ requestId?: string | string[] }> }) {
+  if (!isDevelopmentAuthEnabled()) notFound();
+  const client = await createSupabaseServerClient();
+  const { data } = await client.auth.getUser();
+  if (!data.user || !isApprovedDevelopmentUser(data.user)) redirect("/development");
+  const query = await searchParams;
+  return <main id="main-content" className={styles.page}>
+    <Link href="/development">← Development account</Link>
+    <p className={styles.eyebrow}>Paper · Development environment</p>
+    <h1>Saved paper plans</h1>
+    <p>Review your plans and keep a journal. These plans do not place orders or create simulated fills.</p>
+    <DevelopmentPaperWorkspace key={data.user.id} userId={data.user.id} requestId={typeof query.requestId === "string" ? query.requestId : undefined} />
+  </main>;
+}
