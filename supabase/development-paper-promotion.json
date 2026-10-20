@@ -1,0 +1,22 @@
+{
+  "date": "2026-10-20",
+  "project_ref": "pnnnujpxugsuiqmcatcz",
+  "production_approved": false,
+  "migrations": [
+    {
+      "file": "20261020073838_development_paper_storage.sql",
+      "sha256_lf": "72af5212cec9505b7ed569455d2403ae904e80e7c2cdb34f8d04ea54514c459e"
+    },
+    {
+      "file": "20261020074825_development_paper_input_hardening.sql",
+      "sha256_lf": "ade967da49d738f01773161c3663a61e593a6e1c569d0a8d0721b0c5f4b23795"
+    },
+    {
+      "file": "20261020082932_development_paper_access_hardening.sql",
+      "sha256_lf": "db745980e72a060a3e23663125deeeda001e14604cecd7ec005468d5adc6a0c0"
+    }
+  ],
+  "types_sha256_lf": "0ba8831bad0afb42dea708ffc83af83c999f65889f4f69ca691c7361d75a60e0",
+  "m001_types_archive": "supabase/types/m001.database.types.ts",
+  "database_assertions_passed": 48
+}

@@ -2,14 +2,16 @@
 
 Date: 2026-10-20
 Gate: 4 — Development Foundation
-Primary focus: Durable paper persistence prerequisites; production activation remains gated
+Primary focus: Durable development paper plans/journal and HTTP acceptance; production activation remains gated
 Project separation: NIVEDGE only; PlaceAI resources are forbidden.
 
 ## Latest verified release and active batch
 
 PRs #164 and #165 are merged and deployed. Verified main is `533d52bc2b82dc48dbe47b4500061864ecd242d0`: [main CI #509](https://github.com/Sumit413512/nivedge/actions/runs/39377590032) and [Development #94](https://github.com/Sumit413512/nivedge/actions/runs/39377590004) passed. M001 migration promotion, generated types/compatibility and controlled development sign-in/profile API acceptance are complete. The deployed HTTPS suite passed 53 assertions; browser sign-in/save/sign-out passed. Disposable accounts were removed. See [Auth/API verification](../09-testing/15_DEVELOPMENT_AUTH_API_2026-10-20.md).
 
-The current source batch adds the [versioned paper storage codec](../04-architecture/PAPER_STORAGE_CODEC_V0_1.md), with 70 focused assertions covering stored aggregates, historical receipts, owner binding, snapshot validation and size/version compatibility. PR/main CI and deployment verification must complete before this source batch is called released. It does not connect a database adapter or activate durable paper trading.
+PR #166 released the [versioned paper storage codec](../04-architecture/PAPER_STORAGE_CODEC_V0_1.md), with70 focused assertions and90 local checks. Verified main is `b1491e631edc7a7a4385088229facfcd02fe92c6`; PR/main CI, preview/development deployments, cleanup and direct site probes passed.
+
+The active source batch implements [durable development paper plans/journal](../04-architecture/DEVELOPMENT_PAPER_STORAGE_V0_1.md): five private RLS tables, expiring database access grants, immutable source versions, constrained atomic writes with receipts/audit and a development-only API. Real database48 assertions plus strict-boolean supplemental check passed; local API/schema62 assertions, real HTTP83 assertions, Auth/profile52 regressions and six checks after process restart passed. Full CI/deployment/deployed HTTP acceptance remain release requirements at this source checkpoint. Production, full position/fill lifecycle and mounted Paper Trades controls remain gated. Schema security findings are resolved; the Free-project leaked-password-protection Auth warning remains a production requirement.
 
 All sections below retain earlier batch history. Their older baseline commits and completed next-step suggestions do not override this latest release record.
 
