@@ -1,11 +1,19 @@
 # NIVEDGE Current Working Checkpoint
 
-Date: 2026-10-19
+Date: 2026-10-20
 Gate: 4 — Development Foundation
-Primary focus: Dedicated development sign-in and profile API acceptance; production activation remains gated
+Primary focus: Durable paper persistence prerequisites; production activation remains gated
 Project separation: NIVEDGE only; PlaceAI resources are forbidden.
 
-## Verified merged baseline
+## Latest verified release and active batch
+
+PRs #164 and #165 are merged and deployed. Verified main is `533d52bc2b82dc48dbe47b4500061864ecd242d0`: [main CI #509](https://github.com/Sumit413512/nivedge/actions/runs/39377590032) and [Development #94](https://github.com/Sumit413512/nivedge/actions/runs/39377590004) passed. M001 migration promotion, generated types/compatibility and controlled development sign-in/profile API acceptance are complete. The deployed HTTPS suite passed 53 assertions; browser sign-in/save/sign-out passed. Disposable accounts were removed. See [Auth/API verification](../09-testing/15_DEVELOPMENT_AUTH_API_2026-10-20.md).
+
+The current source batch adds the [versioned paper storage codec](../04-architecture/PAPER_STORAGE_CODEC_V0_1.md), with 70 focused assertions covering stored aggregates, historical receipts, owner binding, snapshot validation and size/version compatibility. PR/main CI and deployment verification must complete before this source batch is called released. It does not connect a database adapter or activate durable paper trading.
+
+All sections below retain earlier batch history. Their older baseline commits and completed next-step suggestions do not override this latest release record.
+
+## Earlier verified merged baseline
 
 - Released baseline before this batch: `a02182fc4744c86136a260627342c811ce2a61cf` (PR #162). PR #162 main CI #502 and Development #91 passed; stable health/routes passed.
 - Previous application baseline: `51ce8685fe76eebfa8c459e0cdf2dacd1531021a` (PR #161).
@@ -167,7 +175,7 @@ Production `readOptionsWorkspace()` remains disconnected and fabricated-data fre
 
 ## External production dependencies
 
-- Issue #16 — dedicated project and M001/RLS rehearsal complete; source migration promotion, compatibility and controlled Auth/persistence activation remain.
+- Issue #16 — dedicated development project, M001 promotion/types and controlled development Auth/API complete; production designation/onboarding and application persistence acceptance remain.
 - Issue #7 — approved broker path and licensed/authorized market-data source with display/redistribution rights.
 - Issue #6 — legal operating-model sign-off.
 - Issue #8 — protected main/ruleset availability under the private repository plan.
@@ -178,4 +186,4 @@ These blockers must not be silently worked around in source code.
 
 Ads remain postponed. This batch does not enable real vendor transport, credentials, a populated production provider registry, broker submission, live trading, automatic paper execution, fabricated market values or production persistence.
 
-Next: prepare the reviewed source migration promotion package and database types/application compatibility checks, then controlled development Auth/API acceptance. Keep unresolved integrations and production promotion gated.
+Next: review the durable paper schema with its audit/opportunity dependencies, rehearse owner policies and atomic CAS/replay behavior in development, then implement the database adapter and controlled API/browser acceptance. Follow the migration sequence; the codec does not promote M006 or bypass earlier prerequisites. Keep unresolved integrations and production promotion gated.

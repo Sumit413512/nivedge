@@ -94,6 +94,7 @@ jobs:
       - run: npm run test:paper-trading-repository
       - run: npm run test:paper-trading-commands
       - run: npm run test:paper-trading-service
+      - run: npm run test:paper-storage-codec
       - run: npm run test:market-data
       - run: npm run test:paper-fill-decision
       - run: npm run test:paper-entry-market-evaluation
