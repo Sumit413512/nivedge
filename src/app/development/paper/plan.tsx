@@ -1,0 +1,109 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { PaperTradeDetailView } from "@/components/paper-trading/paper-trade-detail-view";
+import { projectPaperTradeDetailSnapshot } from "@/modules/paper-trading/trade-detail-read-model";
+import { validateDevelopmentPaperResult, type DevelopmentPaperCommand } from "@/modules/paper-trading/development-api";
+import type { PaperTradingAggregate } from "@/modules/paper-trading/repository";
+import type { PaperJournalAggregate } from "@/modules/paper-trading/journal-repository";
+import type { PaperJournalKind } from "@/domain/paper-trade-context";
+import styles from "./paper.module.css";
+
+interface PlanState { trading: PaperTradingAggregate; journal: PaperJournalAggregate }
+export function DevelopmentPaperPlan({ userId, requestId, onChange }: { userId: string; requestId: string; onChange: (trading: PaperTradingAggregate, journal: PaperJournalAggregate) => void }) {
+  const [record, setRecord] = useState<PlanState | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [note, setNote] = useState("");
+  const [kind, setKind] = useState<PaperJournalKind>("plan_note");
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [uncertain, setUncertain] = useState(false);
+  const pending = useRef<DevelopmentPaperCommand | null>(null);
+  const locked = useRef(false);
+  const lifetime = useRef<AbortController | null>(null);
+  const focus = useRef<HTMLDivElement>(null);
+  const load = useCallback(async (signal: AbortSignal) => {
+    const response = await fetch(`/api/development/paper?requestId=${requestId}`, { cache: "no-store", signal });
+    if (!response.ok) {
+      if ([401, 403, 404].includes(response.status)) setRecord(null);
+      throw new Error(response.status === 404 ? "This paper plan was not found for your account." : response.status === 401 ? "Your session ended. Sign in again." : response.status === 403 ? "Paper-plan access is unavailable for this account." : "Unable to load this plan. Try again.");
+    }
+    const value = validateDevelopmentPaperResult(await response.json(), userId, requestId);
+    if (!value.trading || !value.journal) throw new Error("The saved plan could not be verified.");
+    if (!signal.aborted) { setRecord({ trading: value.trading, journal: value.journal }); onChange(value.trading, value.journal); }
+  }, [userId, requestId, onChange]);
+  useEffect(() => {
+    const controller = new AbortController(); lifetime.current = controller;
+    void load(controller.signal).catch(cause => { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Unable to load this plan."); }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [load]);
+  const model = useMemo(() => record ? projectPaperTradeDetailSnapshot(record.trading, record.journal, userId, requestId) : null, [record, userId, requestId]);
+  const focusedRequestId = model?.request.requestId;
+  useEffect(() => { if (focusedRequestId) focus.current?.focus(); }, [focusedRequestId]);
+  async function refresh() {
+    if (!lifetime.current || locked.current) return;
+    setLoading(true); setError("");
+    try { await load(lifetime.current.signal); } catch (cause) { if (!lifetime.current.signal.aborted) setError(cause instanceof Error ? cause.message : "Unable to reload plan."); }
+    finally { if (!lifetime.current.signal.aborted) setLoading(false); }
+  }
+  async function submit(command: DevelopmentPaperCommand) {
+    const controller = lifetime.current;
+    if (!controller || locked.current) return;
+    locked.current = true; setBusy(true); setError(""); setMessage(""); pending.current = command;
+    try {
+      const response = await fetch("/api/development/paper", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(command), signal: controller.signal });
+      if (response.status >= 500) throw new Error("The change could not be confirmed. Retry the same change before making another.");
+      if (!response.ok) {
+        pending.current = null; setUncertain(false);
+        if (response.status === 401 || response.status === 403) setRecord(null);
+        if (response.status === 409) { await load(controller.signal); setError("The plan changed or this action is no longer available. Review the latest plan before trying again."); }
+        else setError(response.status === 401 ? "Your session ended. Sign in again." : response.status === 403 ? "You no longer have access to change this plan." : "This change could not be saved. Check the note and try again.");
+        return;
+      }
+      const value = validateDevelopmentPaperResult(await response.json(), userId, requestId);
+      if (!value.trading || !value.journal) throw new Error("The change could not be confirmed. Retry the same change.");
+      pending.current = null; setUncertain(false); setConfirmCancel(false);
+      if (command.operation === "append_note") setNote("");
+      setMessage(command.operation === "append_note" ? "Journal note saved." : command.operation === "cancel" ? "Paper plan cancelled." : "Paper plan marked expired.");
+      // An idempotency receipt may be historical. Always reload current state.
+      try { await load(controller.signal); }
+      catch { if (!controller.signal.aborted) setError("Your change was saved, but the latest plan could not be loaded. Reload the plan."); }
+    } catch (cause) {
+      if (!controller.signal.aborted) { setUncertain(pending.current !== null); setError(cause instanceof Error ? cause.message : "The change could not be confirmed. Retry the same change."); }
+    } finally { locked.current = false; if (!controller.signal.aborted) setBusy(false); }
+  }
+  function addNote(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!record || pending.current || !note.trim() || new TextEncoder().encode(note.trim()).length > 4000) return;
+    void submit({ operation: "append_note", requestId, mutationId: crypto.randomUUID(), expectedRevision: record.journal.revision, details: { id: crypto.randomUUID(), kind, note: note.trim() } });
+  }
+  function transition(operation: "cancel" | "expire") {
+    if (!record || pending.current) return;
+    void submit({ operation, requestId, mutationId: crypto.randomUUID(), expectedRevision: record.trading.revision, details: {} });
+  }
+  const tooLong = new TextEncoder().encode(note.trim()).length > 4000;
+  const windowEnded = record ? Date.now() >= Date.parse(record.trading.request.expiresAt) : false;
+  return <section className={styles.detail} aria-label="Selected paper plan" aria-busy={busy || loading}>
+    <div className={styles.sectionHead}><h2>Selected plan</h2><button type="button" onClick={() => void refresh()} disabled={busy || loading}>Reload plan</button></div>
+    {loading && <p role="status">Loading paper plan…</p>}
+    {error && <p role="alert" className={styles.notice}>{error}</p>}
+    <p role="status" aria-live="polite">{message}</p>
+    {uncertain && <button type="button" disabled={busy} onClick={() => { if (pending.current) void submit(pending.current); }}>Retry last change</button>}
+    {model && record && <>
+      <div ref={focus} tabIndex={-1} aria-label="Paper plan details"><PaperTradeDetailView trade={model} /></div>
+      <section aria-labelledby="paper-note-heading" className={styles.actions}><h3 id="paper-note-heading">Add a journal note</h3>
+        <form onSubmit={addNote}>
+          <label htmlFor="paper-note-kind">Note type</label><select id="paper-note-kind" value={kind} disabled={busy || uncertain} onChange={event => setKind(event.target.value === "review_note" ? "review_note" : event.target.value === "management_note" ? "management_note" : "plan_note")}><option value="plan_note">Plan note</option><option value="management_note">Management note</option><option value="review_note">Review note</option></select>
+          <label htmlFor="paper-journal-note">Your note</label><textarea id="paper-journal-note" value={note} onChange={event => setNote(event.target.value)} maxLength={4000} rows={4} disabled={busy || uncertain} aria-describedby="paper-note-hint" />
+          <p id="paper-note-hint">{tooLong ? "Shorten this note before saving." : "Notes are saved to this plan and cannot be edited."}</p>
+          <button type="submit" disabled={busy || uncertain || !note.trim() || tooLong}>{busy ? "Saving…" : "Save journal note"}</button>
+        </form>
+      </section>
+      {record.trading.request.status === "draft" && <section className={styles.actions} aria-label="Paper plan status">
+        {windowEnded ? <><p>The plan window has ended.</p><button type="button" disabled={busy || uncertain} onClick={() => transition("expire")}>Mark plan expired</button></> : confirmCancel ? <><p>Cancel this paper plan? Its history and notes will be kept.</p><button type="button" autoFocus disabled={busy || uncertain} onClick={() => transition("cancel")}>Confirm cancellation</button><button type="button" disabled={busy} onClick={() => setConfirmCancel(false)}>Keep plan</button></> : <button type="button" disabled={busy || uncertain} onClick={() => setConfirmCancel(true)}>Cancel paper plan</button>}
+      </section>}
+    </>}
+  </section>;
+}

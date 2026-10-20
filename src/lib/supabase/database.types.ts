@@ -252,6 +252,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      list_development_paper: {
+        Args: {
+          p_before_created_at: string
+          p_before_request_id: string
+          p_limit: number
+        }
+        Returns: Json
+      }
       mutate_development_paper: {
         Args: {
           p_details: Json

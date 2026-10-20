@@ -109,7 +109,7 @@ export function PaperTradeDetailView({ trade }: PaperTradeDetailViewProps) {
           </ol>
         ) : (
           <p className={styles.emptyText}>
-            Add notes when durable NIVEDGE paper-trade storage is enabled.
+            {trade.journal.status === "available" ? "No journal notes have been saved for this plan yet." : "Journal storage is not available for this plan."}
           </p>
         )}
       </section>
