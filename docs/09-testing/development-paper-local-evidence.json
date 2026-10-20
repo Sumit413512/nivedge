@@ -1,0 +1,340 @@
+{
+  "base": "http://127.0.0.1:3100",
+  "project_ref": "pnnnujpxugsuiqmcatcz",
+  "checked_at": "2026-10-20T08:27:22.977Z",
+  "assertions_passed": 83,
+  "checks": [
+    {
+      "name": "private/no-store response 0",
+      "passed": true
+    },
+    {
+      "name": "signed-out paper read denied",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 2",
+      "passed": true
+    },
+    {
+      "name": "unapproved paper access denied",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 4",
+      "passed": true
+    },
+    {
+      "name": "missing request identifier rejected",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 6",
+      "passed": true
+    },
+    {
+      "name": "query owner injection rejected",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 8",
+      "passed": true
+    },
+    {
+      "name": "create persists trading and empty journal atomically",
+      "passed": true
+    },
+    {
+      "name": "server derives owner and paper-only state",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 11",
+      "passed": true
+    },
+    {
+      "name": "independent session reads durable state",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 13",
+      "passed": true
+    },
+    {
+      "name": "upper-case UUID lookup normalized",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 15",
+      "passed": true
+    },
+    {
+      "name": "exact create retry returns receipt",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 17",
+      "passed": true
+    },
+    {
+      "name": "reused mutation with different data denied",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 19",
+      "passed": true
+    },
+    {
+      "name": "cross-user read hidden",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 21",
+      "passed": true
+    },
+    {
+      "name": "cross-user cancellation hidden",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 23",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 24",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 25",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 26",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 27",
+      "passed": true
+    },
+    {
+      "name": "simultaneous identical create applies exactly once",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 29",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 30",
+      "passed": true
+    },
+    {
+      "name": "simultaneous different mutations cannot duplicate a request",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 32",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 33",
+      "passed": true
+    },
+    {
+      "name": "simultaneous journal writers receive CAS conflict",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 35",
+      "passed": true
+    },
+    {
+      "name": "journal append preserves trading revision",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 37",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 38",
+      "passed": true
+    },
+    {
+      "name": "simultaneous cancellation applies once",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 40",
+      "passed": true
+    },
+    {
+      "name": "historical journal receipt survives later trading changes",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 42",
+      "passed": true
+    },
+    {
+      "name": "review note uses independent journal revision",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 44",
+      "passed": true
+    },
+    {
+      "name": "owner injection denied",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 46",
+      "passed": true
+    },
+    {
+      "name": "timestamp injection denied",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 48",
+      "passed": true
+    },
+    {
+      "name": "fill injection denied",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 50",
+      "passed": true
+    },
+    {
+      "name": "unsafe revision injection denied",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 52",
+      "passed": true
+    },
+    {
+      "name": "create owner denied",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 54",
+      "passed": true
+    },
+    {
+      "name": "create negative quantity denied",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 56",
+      "passed": true
+    },
+    {
+      "name": "create string quantity denied",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 58",
+      "passed": true
+    },
+    {
+      "name": "create non-finite price denied",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 60",
+      "passed": true
+    },
+    {
+      "name": "create invalid date denied",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 62",
+      "passed": true
+    },
+    {
+      "name": "blank Unicode journal denied",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 64",
+      "passed": true
+    },
+    {
+      "name": "UTF-8 journal limit denied",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 66",
+      "passed": true
+    },
+    {
+      "name": "cross-origin POST denied",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 68",
+      "passed": true
+    },
+    {
+      "name": "wrong media type denied",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 70",
+      "passed": true
+    },
+    {
+      "name": "oversized body denied",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 72",
+      "passed": true
+    },
+    {
+      "name": "invalid UTF-8 denied",
+      "passed": true
+    },
+    {
+      "name": "private schema not exposed through Data API",
+      "passed": true
+    },
+    {
+      "name": "anonymous direct RPC denied",
+      "passed": true
+    },
+    {
+      "name": "direct RPC cross-user read hidden",
+      "passed": true
+    },
+    {
+      "name": "direct RPC cannot bypass Unicode validation",
+      "passed": true
+    },
+    {
+      "name": "direct RPC cannot inject ownership",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 79",
+      "passed": true
+    },
+    {
+      "name": "missing source remains unavailable",
+      "passed": true
+    },
+    {
+      "name": "private/no-store response 81",
+      "passed": true
+    },
+    {
+      "name": "final persisted state has one cancel and two notes",
+      "passed": true
+    }
+  ]
+}

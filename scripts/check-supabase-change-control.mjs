@@ -39,7 +39,19 @@ if (existsSync(migrationsDir)) {
     assert.equal(promotion.production_approved, false);
     assert.equal(promotion.migration, "20261019185554_core_identity_compliance.sql");
     const receipts = evidence.development_migration_receipts;
-    const approved = [...receipts.map((r) => `${r.version}_${r.name}.sql`), promotion.migration];
+    const paper = existsSync("supabase/development-paper-promotion.json") ? JSON.parse(read("supabase/development-paper-promotion.json")) : null;
+    const paperFiles = ["20261020073838_development_paper_storage.sql", "20261020074825_development_paper_input_hardening.sql", "20261020082932_development_paper_access_hardening.sql"];
+    if (paper) {
+      assert.equal(paper.project_ref, promotion.project_ref);
+      assert.equal(paper.production_approved, false);
+      assert.deepEqual(paper.migrations.map(m => m.file), paperFiles);
+      for (const item of paper.migrations) assert.equal(hash(read(join(migrationsDir, item.file))), item.sha256_lf, "Reviewed development paper migration drift");
+      assert.equal(paper.m001_types_archive, "supabase/types/m001.database.types.ts");
+      assert.equal(hash(read(paper.m001_types_archive)), promotion.types_sha256_lf, "Archived M001 types drift");
+      assert.equal(hash(read("src/lib/supabase/database.types.ts")), paper.types_sha256_lf, "Current database types drift");
+      assert.equal(paper.database_assertions_passed, 48);
+    }
+    const approved = [...receipts.map((r) => `${r.version}_${r.name}.sql`), promotion.migration, ...(paper ? paperFiles : [])];
     assert.deepEqual(executableSql.sort(), approved.sort(), "Unreviewed or missing migration");
     for (const receipt of receipts) {
       const sql = read(join(migrationsDir, `${receipt.version}_${receipt.name}.sql`));
@@ -51,7 +63,7 @@ if (existsSync(migrationsDir)) {
     const body = (sql) => sql.slice(sql.indexOf("begin;")).trim();
     assert.equal(body(migration), body(draft), "Promoted transaction must equal the rehearsed draft");
     assert.equal(hash(migration), promotion.migration_sha256_lf);
-    assert.equal(hash(read("src/lib/supabase/database.types.ts")), promotion.types_sha256_lf);
+    if (!paper) assert.equal(hash(read("src/lib/supabase/database.types.ts")), promotion.types_sha256_lf);
     assert.equal(promotion.database_cases_passed, 39);
     assert.equal(promotion.database_assertions_passed, 66);
   }

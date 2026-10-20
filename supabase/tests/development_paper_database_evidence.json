@@ -1,0 +1,24 @@
+{
+  "date": "2026-10-20",
+  "project_ref": "pnnnujpxugsuiqmcatcz",
+  "database_rehearsal_assertions": 48,
+  "rehearsal_stage": "after input hardening, before strict boolean hardening",
+  "strict_boolean_supplement_after_access_hardening": 1,
+  "local_api_contract_assertions": 62,
+  "local_http_assertions": 83,
+  "auth_profile_regression_assertions": 52,
+  "post_process_restart_assertions": 6,
+  "local_ci_checks_passed": 91,
+  "pre_release_cleanup": {
+    "auth_users": 0,
+    "paper_records": 0,
+    "receipts": 0,
+    "audits": 0,
+    "sources": 0,
+    "migration_receipts_retained": 10
+  },
+  "schema_security_findings": 0,
+  "auth_warning": "Leaked password protection disabled on Free development project; Pro or above required",
+  "performance_unused_fk_indexes_retained": 4,
+  "production_approved": false
+}
