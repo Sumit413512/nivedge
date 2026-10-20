@@ -1,0 +1,12 @@
+{
+  "date": "2026-10-20",
+  "project_ref": "pnnnujpxugsuiqmcatcz",
+  "migration": "20261019185554_core_identity_compliance.sql",
+  "migration_sha256_lf": "98a465dd55cec77a29824084e2c74731cd28ede3f67315fb38fda0baf5c4ee89",
+  "types_sha256_lf": "aef8bb30c7b64d9b5e42626e0095fa0e308771fe1db64fabfb9650f6b0c63a41",
+  "database_cases_passed": 39,
+  "database_assertions_passed": 66,
+  "production_approved": false,
+  "cli_version": "2.121.0",
+  "history_note": "Six comment-only baseline markers align the completed development rehearsal receipts. Original setup/cleanup statements remain in the remote ledger. The net schema before M001 was verified empty. Fresh databases execute only the final M001 transaction."
+}

@@ -1,0 +1,4 @@
+-- Historical development rehearsal receipt: m001_rehearsal_cycle_3_setup.
+-- Baseline marker only; the three completed setup/cleanup cycles have net empty schema.
+-- Original statements remain in the dedicated development migration ledger.
+-- See docs/09-testing/13_M001_DATABASE_REHEARSAL_2026-10-19.md.
