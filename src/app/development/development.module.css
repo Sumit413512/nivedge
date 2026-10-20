@@ -1,0 +1,11 @@
+.page { max-width: 620px; margin: 64px auto; padding: 28px; border: 1px solid var(--line); background: var(--panel); }
+.eyebrow { color: var(--accent); font: 700 .72rem/1.3 ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; }
+.page h1 { margin: 14px 0; font-size: clamp(1.8rem, 5vw, 2.35rem); line-height: 1.1; letter-spacing: -.04em; }
+.page p { overflow-wrap: anywhere; }
+.page form { margin-top: 24px; }
+.page label { display: inline-block; margin-bottom: 6px; font-weight: 650; }
+.page input { width: 100%; min-height: 46px; padding: 9px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: white; color: var(--ink); }
+.page button { min-height: 46px; padding: 10px 16px; margin-top: 14px; border: 1px solid var(--ink); border-radius: var(--radius); background: var(--ink); color: white; cursor: pointer; }
+.page button:disabled { opacity: .55; cursor: default; }
+.page [role="alert"] { padding: 12px; border-left: 3px solid var(--accent); background: var(--accent-soft); }
+@media (max-width: 680px) { .page { margin: 28px 16px; padding: 22px; } }

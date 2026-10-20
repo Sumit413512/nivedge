@@ -62,6 +62,9 @@ jobs:
 
           printf '%s' "$account_result" | jq -e '.success == true and .result.status == "active"' >/dev/null
 
+      - name: Prepare dedicated development Auth configuration
+        run: node scripts/prepare-development-auth.mjs
+
       - name: Build Cloudflare Worker bundle
         run: npm run cloudflare:build:prepared
 

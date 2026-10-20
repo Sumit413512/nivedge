@@ -1,0 +1,217 @@
+{
+  "date": "2026-10-20T05:45:17.437Z",
+  "target": "http://127.0.0.1:3100",
+  "project_ref": "pnnnujpxugsuiqmcatcz",
+  "passed": true,
+  "assertions": 52,
+  "results": [
+    {
+      "name": "enabled sign-in page and real server-action form",
+      "passed": true
+    },
+    {
+      "name": "real server-action sign-in redirects",
+      "passed": true
+    },
+    {
+      "name": "SSR session cookies set with SameSite",
+      "passed": true
+    },
+    {
+      "name": "SSR signed-in page",
+      "passed": true
+    },
+    {
+      "name": "real server-action sign-out redirects",
+      "passed": true
+    },
+    {
+      "name": "server-action sign-out removes application session",
+      "passed": true
+    },
+    {
+      "name": "private response GET 6",
+      "passed": true
+    },
+    {
+      "name": "signed-out API denied",
+      "passed": true
+    },
+    {
+      "name": "invalid password denied by Auth",
+      "passed": true
+    },
+    {
+      "name": "Auth password sign-in 1",
+      "passed": true
+    },
+    {
+      "name": "Auth password sign-in 2",
+      "passed": true
+    },
+    {
+      "name": "Auth password sign-in 3",
+      "passed": true
+    },
+    {
+      "name": "private response GET 12",
+      "passed": true
+    },
+    {
+      "name": "unapproved account denied by application",
+      "passed": true
+    },
+    {
+      "name": "private response POST 14",
+      "passed": true
+    },
+    {
+      "name": "owner profile insert/update (HTTP 200, ok)",
+      "passed": true
+    },
+    {
+      "name": "private response POST 16",
+      "passed": true
+    },
+    {
+      "name": "owner column-limited profile update",
+      "passed": true
+    },
+    {
+      "name": "private response GET 18",
+      "passed": true
+    },
+    {
+      "name": "other account cannot read owner via application",
+      "passed": true
+    },
+    {
+      "name": "Data API cross-user read hidden",
+      "passed": true
+    },
+    {
+      "name": "Data API cross-user update affects no rows",
+      "passed": true
+    },
+    {
+      "name": "Data API anonymous profile read denied",
+      "passed": true
+    },
+    {
+      "name": "Data API legal schema cache ready",
+      "passed": true
+    },
+    {
+      "name": "private response POST 24",
+      "passed": true
+    },
+    {
+      "name": "profile owner injection rejected",
+      "passed": true
+    },
+    {
+      "name": "private response POST 26",
+      "passed": true
+    },
+    {
+      "name": "profile timestamp injection rejected",
+      "passed": true
+    },
+    {
+      "name": "private response POST 28",
+      "passed": true
+    },
+    {
+      "name": "profile invalid type rejected",
+      "passed": true
+    },
+    {
+      "name": "private response POST 30",
+      "passed": true
+    },
+    {
+      "name": "profile blank name rejected",
+      "passed": true
+    },
+    {
+      "name": "private response POST 32",
+      "passed": true
+    },
+    {
+      "name": "profile long name rejected",
+      "passed": true
+    },
+    {
+      "name": "private response POST 34",
+      "passed": true
+    },
+    {
+      "name": "cross-origin mutation denied",
+      "passed": true
+    },
+    {
+      "name": "private response POST 36",
+      "passed": true
+    },
+    {
+      "name": "missing origin denied",
+      "passed": true
+    },
+    {
+      "name": "private response POST 38",
+      "passed": true
+    },
+    {
+      "name": "oversized body rejected",
+      "passed": true
+    },
+    {
+      "name": "private response POST 40",
+      "passed": true
+    },
+    {
+      "name": "malformed JSON rejected",
+      "passed": true
+    },
+    {
+      "name": "private response POST 42",
+      "passed": true
+    },
+    {
+      "name": "non-JSON media rejected",
+      "passed": true
+    },
+    {
+      "name": "private response GET 44",
+      "passed": true
+    },
+    {
+      "name": "denial tests preserved owner record",
+      "passed": true
+    },
+    {
+      "name": "Auth session refresh",
+      "passed": true
+    },
+    {
+      "name": "private response GET 47",
+      "passed": true
+    },
+    {
+      "name": "refreshed SSR cookie accepted",
+      "passed": true
+    },
+    {
+      "name": "private response GET 49",
+      "passed": true
+    },
+    {
+      "name": "signed-out SSR cookie denied",
+      "passed": true
+    },
+    {
+      "name": "signed-out refresh token rejected",
+      "passed": true
+    }
+  ]
+}
