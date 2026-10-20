@@ -1,7 +1,7 @@
 # Nivedge Project Status
 
-Version: 1.0.32 — verified development checkpoint and CI coverage
-Date: 2026-10-18
+Version: 1.0.33 — verified development database, Auth and saved-paper workspace
+Date: 2026-10-20
 
 For the exact verified commit, deployment evidence and current branch, start with [the current working checkpoint](docs/00-project/CURRENT_WORKING_CHECKPOINT.md). Older dated implementation records retain their historical scope.
 
@@ -71,6 +71,11 @@ For the exact verified commit, deployment evidence and current branch, start wit
 
 ## Latest verified implementation checkpoint
 
+- PR #168 is merged/deployed/verified at `b1f43993a87e66db29bad2c0ee5b1e733971e172`. [Main CI](https://github.com/Sumit413512/nivedge/actions/runs/39432440322) and [Development deployment](https://github.com/Sumit413512/nivedge/actions/runs/39432440296) passed.
+- Dedicated development M001 rehearsal/promotion, current generated types, controlled sign-in/profile API and durable paper draft/journal storage are complete. `/development/paper` now provides owner-scoped history, plan details, append-only notes and cancellation/expiry controls.
+- Acceptance includes 92 local CI checks, 14 history SQL assertions, 41 deployed history HTTP assertions, 83 deployed paper API assertions and 53 deployed Auth/profile assertions. Deployed browser note/cancel/reload and local responsive/keyboard checks passed. See [workspace evidence](docs/09-testing/16_DEVELOPMENT_PAPER_WORKSPACE_2026-10-20.md).
+- The entries below retain the older PR #152 security checkpoint. Their dedicated-backend/Auth blocking language is historical and superseded by the current database state below.
+
 - PR #152 merged as `7d6ea2f5b8021e0213ad858991bf8e166ef55822` on 2026-10-18.
 - [Main CI #480](https://github.com/Sumit413512/nivedge/actions/runs/39103137047) passed the full regression suite, application and Cloudflare tooling dependency audits, TypeScript, production build and runtime smoke on that commit.
 - [Cloudflare Development #81](https://github.com/Sumit413512/nivedge/actions/runs/39103137091) passed audit, Worker build/deploy, stable route enablement and health verification on the same commit.
@@ -89,13 +94,14 @@ Therefore:
 - do not apply Nivedge M001 or any Nivedge DDL to `cnpsvfpcxbrygynihlxs`;
 - do not modify/delete the existing PlaceAI data while resolving Nivedge;
 - keep PlaceAI and Nivedge as separate persistence environments;
-- Nivedge database work is blocked until a dedicated Nivedge Supabase project is confirmed or created through the approved ownership/cost process;
-- issue #16 tracks this production-blocking isolation requirement.
+- dedicated NIVEDGE Development `pnnnujpxugsuiqmcatcz` was created in the user-selected organization, rehearsed and migrated; 11 migration receipts are retained;
+- final test cleanup left zero disposable users, profiles, access grants, paper records, receipts, audit events and source versions; development migrations remain intact;
+- issue #16 retains remaining production acceptance scope; it no longer blocks authorized dedicated-development migrations.
 
 ## Still blocked / deferred
-- Nivedge persistence/M001 rehearsal until issue #16 is resolved and a dedicated Nivedge Supabase environment is confirmed.
-- Production M001 apply until non-production rehearsal/promotion evidence exists.
-- Primary sign-in provider UX until actual enabled Supabase Auth methods are verified/frozen on the correct Nivedge project.
+- Durable full paper prepare/open/close/fill lifecycle and accounting, approved source/publication and paper-creation integration, portfolio and controlled onboarding. Existing pure contracts are foundations, not activated workflows.
+- Production schema/Auth promotion and acceptance. Development rehearsal evidence exists; it does not grant production approval.
+- Production Auth provider configuration, password protection, MFA/recovery and consent acceptance. Controlled development sign-in/profile UX is released.
 - Real broker credentials, provider HTTP clients and live-order activation until partnership/legal/deployment controls are satisfied.
 - Final expert-publication/fee legal structure, market-data redistribution rights, official logo/final legal copy.
 - Final production-domain browser/console/network/screenshot acceptance remains deferred; the Cloudflare workers.dev target is a verified development endpoint, not a production-domain approval.

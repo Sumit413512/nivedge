@@ -1,21 +1,21 @@
 # Nivedge Project Control Ledger
 
-Last updated: 2026-10-01 (Asia/Kolkata)
+Last updated: 2026-10-20 (Asia/Kolkata)
 
 | Field | Current state |
 |---|---|
 | Project | Nivedge |
 | Current Phase | Gate 4 — Development Foundation |
-| Current Iteration | Fail-closed provider reconciliation response normalization |
+| Current Iteration | Development saved-paper workspace released; full paper lifecycle and production acceptance remain |
 | Gate 0 | PASS |
 | Gate 1 | CONDITIONAL PASS |
 | Gate 2 | PASS |
 | Gate 3 | CONDITIONAL PASS — external legal/broker conditions carried |
 | Gate 4 | IN PROGRESS |
 | Repository | Private `Sumit413512/nivedge`, `main` |
-| Latest verified implementation checkpoint | `69d60d299ac13c6ba3676100b2bea706e655f7a4` — PR CI #232 PASS; Cloudflare Preview #76 PASS; post-merge stable workers.dev health independently PASS |
+| Latest verified implementation checkpoint | PR #168, `b1f43993a87e66db29bad2c0ee5b1e733971e172`; [CI](https://github.com/Sumit413512/nivedge/actions/runs/39432440322) and [development deployment](https://github.com/Sumit413512/nivedge/actions/runs/39432440296) passed; deployed API/browser acceptance passed |
 | Vercel | Secondary/legacy deployment signal; Vercel-specific connector inspection remains scope-dependent |
-| Supabase | Previously recorded ref `cnpsvfpcxbrygynihlxs` contains PlaceAI artifacts; Nivedge DB writes are hard-blocked pending dedicated project resolution (issue #16) |
+| Supabase | Dedicated NIVEDGE Development `pnnnujpxugsuiqmcatcz`: M001 and development paper migrations retained, 11 migration receipts; PlaceAI `cnpsvfpcxbrygynihlxs` remains forbidden; production activation remains gated |
 | Gmail | Human/business operations only; transactional provider TBD |
 | Cloudflare | Verified development platform: PR previews plus stable `https://nivedge.jagtapsumit192005.workers.dev`; no custom domain/DNS route yet |
 | Logo | Official asset pending; semantic design slots preserved |
@@ -73,14 +73,14 @@ Last updated: 2026-10-01 (Asia/Kolkata)
 - CI verifies foundation, secrets, dependency coherence, product gate, migration control, M001 scope/RLS plan, domain/auth/read-model/design/broker/paper-follow invariants, canonical-order runtime behavior, execution-confirmation lifecycle behavior, submission idempotency/recovery behavior, reconciliation application behavior, live-execution kill-control behavior, pre-trade safety/intent-expiry/broker-freshness behavior, provider-execution readiness behavior, provider-order compatibility/encoding/submission-normalization behavior, executable step-up behavior, Paper Follow runtime behavior, project/environment isolation, ERD behavior, TypeScript, production build and runtime smoke.
 
 ## Gate 4 next work
-1. Resolve issue #16: designate or create a dedicated Nivedge Supabase project without touching PlaceAI data.
-2. Re-audit the chosen Nivedge project before any DDL: tables, migrations, functions, auth, branches and advisors.
-3. Obtain the dedicated Nivedge Supabase branch cost quote/explicit user confirmation, then rehearse M001 only on an isolated development branch.
-4. Execute all 39 RLS cases, advisors and reset/reapply proof; repair before any M001 promotion.
-5. Replace preview in-memory repositories with durable Supabase adapters only after persistent schema gates pass.
-6. Freeze and verify actual primary Supabase Auth provider configuration before exposing sign-in UX.
-7. Implement provider-specific broker HTTP clients only after approval/credential/static-IP/legal requirements are met; the compatibility and encoding layers are ready, but live execution remains disabled until later gates.
-8. Keep Cloudflare workers.dev as development-only until a production-domain, security, observability and release-acceptance gate is explicitly approved.
+1. Extend durable paper storage from saved drafts/notes to reviewed prepare/open/close lifecycle and accounting, retaining approved market-data provenance and atomic receipts/audit. Pure domain contracts already exist; durable activation is unfinished.
+2. Connect approved source publication and user-facing paper creation to the existing immutable-source boundary. Do not expose synthetic rehearsal sources as real opportunities.
+3. Complete portfolio/history integration and controlled onboarding. `/development/paper` is released; public `/paper-trades` remains gated.
+4. Complete production Auth configuration, password security, MFA/recovery and consent acceptance. Development sign-in/profile acceptance is complete and does not constitute production Auth acceptance.
+5. Implement provider-specific HTTP/runtime integrations only after approval, credentials, static-IP, licensing and legal requirements are met. Existing pure contracts do not enable live execution.
+6. Finish production-domain, observability, backup/recovery, operational and end-to-end release acceptance before launch.
+
+Dedicated project creation, M001 rehearsal/promotion, generated types/compatibility and development Auth/API are completed prerequisites, not tasks to repeat. PR #167 added durable draft/journal storage; PR #168 added private history and the authenticated workspace. See [current checkpoint](CURRENT_WORKING_CHECKPOINT.md) and [workspace acceptance](../09-testing/16_DEVELOPMENT_PAPER_WORKSPACE_2026-10-20.md).
 
 ## External production blockers
-Issues #2, #6, #7, #8 and #16 remain active. Branch/ruleset enforcement on this private repo remains unavailable under the current GitHub plan/tooling state. Issue #16 is a hard blocker for all Nivedge database changes.
+Issues #2, #6, #7, #8 and #16 retain their unresolved production scope. Dedicated development isolation has been resolved; issue #16 is no longer a blanket block on NIVEDGE Development migrations. Production promotion remains subject to its remaining acceptance requirements. Branch/ruleset enforcement on this private repo remains unavailable under the recorded GitHub plan/tooling state. Do not infer approval for live trading, production activation or a billing change from development acceptance.

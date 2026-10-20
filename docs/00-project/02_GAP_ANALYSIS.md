@@ -1,5 +1,7 @@
 # Phase 0 Gap Analysis
 
+Historical audit from the initial discovery phase. Its Gate 0 failure and infrastructure gaps describe that phase, not the current project. For current unfinished work, use [the control ledger](00_PROJECT_CONTROL_LEDGER.md#gate-4-next-work) and [verified checkpoint](CURRENT_WORKING_CHECKPOINT.md). Gate 0 now passes; dedicated development M001, Auth and saved-paper storage/workspace have been verified.
+
 ## Gate-blocking gaps
 1. Product purpose is not defined by authoritative evidence.
 2. Primary users and jobs-to-be-done are not defined.

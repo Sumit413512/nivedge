@@ -2,10 +2,20 @@
 
 Date: 2026-10-20
 Gate: 4 — Development Foundation
-Primary focus: Durable development paper plans/journal and HTTP acceptance; production activation remains gated
+Primary focus: Development saved-paper workspace released; full paper lifecycle and production acceptance remain
 Project separation: NIVEDGE only; PlaceAI resources are forbidden.
 
 ## Latest verified release and active batch
+
+PR #168 is merged, deployed and verified at `b1f43993a87e66db29bad2c0ee5b1e733971e172`. [Main CI](https://github.com/Sumit413512/nivedge/actions/runs/39432440322) and [Development](https://github.com/Sumit413512/nivedge/actions/runs/39432440296) passed, including actual deploy/health steps. Approved development accounts can browse bounded private history, review saved setup details, append notes and confirm cancellation/expiry at `/development/paper`. See [implementation and released acceptance](../09-testing/16_DEVELOPMENT_PAPER_WORKSPACE_2026-10-20.md).
+
+Validation: 92 local CI checks, 39 history contract/cursor assertions, 14 live rollback-only SQL assertions, 41 local and 41 deployed history HTTP assertions, 83 deployed paper API regressions and 53 deployed Auth/profile regressions. Local phone/tablet/desktop and keyboard checks passed. Deployed browser sign-in/navigation/note/cancel/reload passed without console warnings/errors. Browser network-failure injection was not performed.
+
+Dedicated NIVEDGE Development is `pnnnujpxugsuiqmcatcz`, with 11 retained migration receipts. All disposable sessions were globally signed out and fixture data/private files removed; final user/profile/grant/record/receipt/audit/source counts were zero. Security advisor: zero findings; performance: one informational existing unused FK index retained. Production password security remains separately required. PlaceAI `cnpsvfpcxbrygynihlxs` is forbidden.
+
+This workspace batch is 100% complete, 0% remaining; this is not a whole-product percentage. Gate 4 remains open. Next unfinished work is durable full paper lifecycle/accounting with approved market-data provenance, approved source/publication and paper-creation integration, portfolio/onboarding and production acceptance. Existing domain contracts must be reused. Do not repeat released migration or Auth work, expose rehearsal sources as real data, or activate broker execution.
+
+The following PR #164–#167 source-stage paragraphs are retained as history; pending release wording in them has been superseded by the verified release above.
 
 PRs #164 and #165 are merged and deployed. Verified main is `533d52bc2b82dc48dbe47b4500061864ecd242d0`: [main CI #509](https://github.com/Sumit413512/nivedge/actions/runs/39377590032) and [Development #94](https://github.com/Sumit413512/nivedge/actions/runs/39377590004) passed. M001 migration promotion, generated types/compatibility and controlled development sign-in/profile API acceptance are complete. The deployed HTTPS suite passed 53 assertions; browser sign-in/save/sign-out passed. Disposable accounts were removed. See [Auth/API verification](../09-testing/15_DEVELOPMENT_AUTH_API_2026-10-20.md).
 
