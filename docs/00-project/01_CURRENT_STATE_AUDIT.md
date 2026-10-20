@@ -2,6 +2,8 @@
 
 Date: 2026-09-04
 
+Historical discovery audit. Current implementation, dedicated database and deployment evidence are recorded in [the current working checkpoint](CURRENT_WORKING_CHECKPOINT.md); do not use this dated audit as the current environment inventory.
+
 ## Master constitution
 - `NIVEDGE_1_MILLION_LINE_MASTER_PROMPT.txt` processed across all 1,000,000 lines.
 - Size: 164,739,520 bytes.

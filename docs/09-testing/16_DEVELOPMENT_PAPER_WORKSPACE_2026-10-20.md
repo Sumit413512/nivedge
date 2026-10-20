@@ -17,4 +17,10 @@ The workspace reuses the existing paper-detail projection. Mutations retain thei
 
 The responsive history list is bounded in height so the selected plan remains reachable after many pages. Empty journal wording distinguishes available storage from unavailable storage. Browser network-failure injection was not performed; retry identity is implemented explicitly and the existing durable API replay/concurrency suite remains the backend evidence.
 
-Release CI, preview gating, stable deployment acceptance and fixture cleanup are recorded in the continuation handoff after they run. This document does not claim that pending release work has passed.
+## Released acceptance
+
+PR #168 merged as `b1f43993a87e66db29bad2c0ee5b1e733971e172`. [Exact-head CI](https://github.com/Sumit413512/nivedge/actions/runs/39430381528), [Preview](https://github.com/Sumit413512/nivedge/actions/runs/39430381046), [main CI](https://github.com/Sumit413512/nivedge/actions/runs/39432440322) and [Development deployment](https://github.com/Sumit413512/nivedge/actions/runs/39432440296) passed. Actual deploy and health steps succeeded. Eleven direct preview probes included both new routes returning 404; nine stable health/header/Auth probes passed.
+
+The stable development deployment passed 41 real history HTTP assertions, 83 paper-write/API regressions and 53 Auth/profile regressions. Deployed browser sign-in, account navigation, plan selection, saved journal, cancellation and reload persistence passed; browser warning/error logs were empty. The responsive width checks above were performed locally, not repeated on the deployed tab.
+
+Disposable account sessions were globally signed out. Guarded fixture cleanup left zero Auth users, profiles, paper capabilities, saved records, receipts, audit events and source versions; 11 migration receipts were retained. Private fixture credentials and the local server/environment were removed. Final security advisor had zero findings; one existing unused FK index remained informational. Fixture removal does not resolve the separately recorded production password-protection requirement.
