@@ -14,6 +14,7 @@ export async function updateSupabaseSession(request: NextRequest) {
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient<Database>(url, publishableKey, {
+    cookieOptions: { secure: process.env.NODE_ENV === "production", sameSite: "lax" },
     cookies: {
       getAll() {
         return request.cookies.getAll();

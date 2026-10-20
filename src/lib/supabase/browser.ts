@@ -6,5 +6,7 @@ import type { Database } from "./database.types";
 
 export function createSupabaseBrowserClient() {
   const { url, publishableKey } = getSupabasePublicConfig();
-  return createBrowserClient<Database>(url, publishableKey);
+  return createBrowserClient<Database>(url, publishableKey, {
+    cookieOptions: { secure: process.env.NODE_ENV === "production", sameSite: "lax" }
+  });
 }

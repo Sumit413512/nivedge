@@ -2,7 +2,7 @@
 
 Date: 2026-10-19
 Gate: 4 — Development Foundation
-Primary focus: M001 development migration and generated types complete; controlled development Auth/API testing next
+Primary focus: Dedicated development sign-in and profile API acceptance; production activation remains gated
 Project separation: NIVEDGE only; PlaceAI resources are forbidden.
 
 ## Verified merged baseline
@@ -140,6 +140,8 @@ The user selected Sumit413512's Org. A separate NIVEDGE Development project `pnn
 That record describes the original empty preflight. The subsequent authorized rehearsal below temporarily created and removed M001 objects; Auth settings, application keys, runtime/deployment environment and persistence activation remain unchanged.
 
 ## Completed M001 harness and database rehearsal — 2026-10-19
+
+Development Auth/API batch: [the 2026-10-20 acceptance record](../09-testing/15_DEVELOPMENT_AUTH_API_2026-10-20.md) describes the exact development-only gate, trusted account approval, owner-bound API, real session tests and remaining deployment/fixture cleanup checks. Local HTTP acceptance passed 52 assertions; browser sign-in/profile save passed. No global production sign-in method or paper/broker persistence is activated.
 
 Subsequent 2026-10-20 checkpoint: [M001 development promotion](../09-testing/14_M001_DEVELOPMENT_PROMOTION_2026-10-20.md) applied the exact rehearsed migration to the dedicated database, generated types, typed all Supabase clients and passed the compile-only compatibility contract. All 39/66 database checks passed again. The development schema is now retained; the empty cleanup baseline described below is historical. Source controls allow only the reviewed migration and six inert history markers. Controlled development sign-in/API testing is next; production remains gated.
 
