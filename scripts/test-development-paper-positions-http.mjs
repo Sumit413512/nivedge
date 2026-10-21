@@ -35,7 +35,8 @@ if(phase==='prepare'){
  const current=await read(owner,state.requestId);check('waiting state persists without a position',current.trading.request.status==='awaiting_market_data'&&current.trading.position===null&&current.trading.revision===2);
  state.prepared=current.trading;
 }else if(phase==='open'){
- const calls=await Promise.all(Array.from({length:5},()=>post(owner,command('open',2,{stopLoss:90,target:120},state.openMutation))));check('one open and four exact replays',calls.filter(r=>r.body.status==='applied').length===1&&calls.filter(r=>r.body.status==='already_applied').length===4);
+ async function open(){const deadline=Date.now()+(process.env.NIVEDGE_WAIT_FOR_FIXTURE_OPEN==='1'?300000:0);let result;do{result=await post(owner,command('open',2,{stopLoss:90,target:120},state.openMutation));if(result.body.status!=='fill_unavailable'||Date.now()>=deadline)return result;await new Promise(resolve=>setTimeout(resolve,250));}while(true);}
+ const calls=await Promise.all(Array.from({length:5},open));check('one open and four exact replays: '+calls.map(r=>r.status+':'+(r.body.status??r.body.error)).join(','),calls.filter(r=>r.body.status==='applied').length===1&&calls.filter(r=>r.body.status==='already_applied').length===4);
  const current=await read(owner,state.requestId);check('open position survives independent session read',current.trading.request.status==='active'&&current.trading.position.status==='open'&&current.trading.revision===3);
  const position=current.trading.position;
  const expected=createPaperExecutionFrictionEvidence({phase:'entry',side:'buy',quantity:50,observedPrice:100},{policyReference:'fixture-friction-v1',entrySlippageBps:10,exitSlippageBps:20,fixedChargePerOrder:2,turnoverChargeBps:5,assumptions:['Configured simulation assumptions; not broker or statutory fees.']});

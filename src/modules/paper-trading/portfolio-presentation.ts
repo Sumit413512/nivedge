@@ -86,8 +86,8 @@ function openMarkPresentation(
         trade.mark.exitTrigger === "none"
           ? null
           : trade.mark.exitTrigger === "stop_loss"
-            ? "Stop Loss level has been reached in the latest fresh paper mark. No exit is automatic."
-            : "Target level has been reached in the latest fresh paper mark. No exit is automatic.",
+            ? "Stop Loss level has been reached. A completed paper exit requires approved executable quote evidence."
+            : "Target level has been reached. A completed paper exit requires approved executable quote evidence.",
       metrics: Object.freeze([
         ...base,
         { label: "Last price", value: formatPaperMoney(trade.mark.markPrice) },

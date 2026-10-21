@@ -22,9 +22,17 @@
     {
       "file": "20261020181504_development_paper_positions.sql",
       "sha256_lf": "79b60fd8b846515796cca2af5fbea5c15f8d3f7f80d16f08521c19553d659988"
+    },
+    {
+      "file": "20261021093443_development_paper_portfolio.sql",
+      "sha256_lf": "0797802fda91843bccf409788f6172db21b4f588cda936a1bb30f1c227175d50"
+    },
+    {
+      "file": "20261021115617_development_paper_automatic_exits.sql",
+      "sha256_lf": "b31e6146559c068146cc0c39edf4f0068085236b209c0a04cc868d372fb66e40"
     }
   ],
-  "types_sha256_lf": "472639b47dacb94d28a4300aa1bccb1c872624f19dfca21f4e24600d942d0fbb",
+  "types_sha256_lf": "b39aafb302418dffc24b94851314e2e3ccf2d8ede5176a5738bbcb8d61e2e494",
   "m001_types_archive": "supabase/types/m001.database.types.ts",
   "database_assertions_passed": 48
 }

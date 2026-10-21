@@ -9,9 +9,10 @@ import styles from "./paper-trade-list-view.module.css";
 
 export interface PaperTradeListViewProps {
   readonly portfolio: PaperPortfolioReadModel;
+  readonly detailBasePath?: "/paper-trades/" | "/development/paper?requestId=";
 }
 
-function TradeRow({ trade }: { readonly trade: PaperTradeListItemPresentation }) {
+function TradeRow({ trade, detailBasePath }: { readonly trade: PaperTradeListItemPresentation; readonly detailBasePath: NonNullable<PaperTradeListViewProps["detailBasePath"]> }) {
   return (
     <article className={styles.tradeRow} aria-label={`${trade.symbol} ${trade.statusLabel}`}>
       <div className={styles.tradeIdentity}>
@@ -25,7 +26,7 @@ function TradeRow({ trade }: { readonly trade: PaperTradeListItemPresentation })
         <p>{trade.market} · Qty {trade.quantity}</p>
         <Link
           className={styles.detailsLink}
-          href={`/paper-trades/${encodeURIComponent(trade.requestId)}`}
+          href={`${detailBasePath}${encodeURIComponent(trade.requestId)}`}
         >
           View details →
         </Link>
@@ -55,12 +56,14 @@ function TradeSection({
   title,
   eyebrow,
   trades,
-  emptyText
+  emptyText,
+  detailBasePath
 }: {
   readonly title: string;
   readonly eyebrow: string;
   readonly trades: readonly PaperTradeListItemPresentation[];
   readonly emptyText: string;
+  readonly detailBasePath: NonNullable<PaperTradeListViewProps["detailBasePath"]>;
 }) {
   return (
     <section className={styles.section} aria-labelledby={`paper-${eyebrow.replaceAll(" ", "-").toLowerCase()}`}>
@@ -75,7 +78,7 @@ function TradeSection({
       {trades.length ? (
         <div className={styles.tradeList}>
           {trades.map((trade) => (
-            <TradeRow key={trade.requestId} trade={trade} />
+            <TradeRow key={trade.requestId} trade={trade} detailBasePath={detailBasePath} />
           ))}
         </div>
       ) : (
@@ -85,7 +88,7 @@ function TradeSection({
   );
 }
 
-export function PaperTradeListView({ portfolio }: PaperTradeListViewProps) {
+export function PaperTradeListView({ portfolio, detailBasePath = "/paper-trades/" }: PaperTradeListViewProps) {
   const model = createPaperTradePortfolioPresentation(portfolio);
 
   return (
@@ -148,24 +151,28 @@ export function PaperTradeListView({ portfolio }: PaperTradeListViewProps) {
       ) : (
         <div className={styles.sections}>
           <TradeSection
+            detailBasePath={detailBasePath}
             eyebrow="Open Trades"
             title="Open paper trades"
             trades={model.openTrades}
             emptyText="No open paper trades."
           />
           <TradeSection
+            detailBasePath={detailBasePath}
             eyebrow="Waiting"
             title="Plans waiting to start"
             trades={model.waitingTrades}
             emptyText="No paper plans are waiting for market data."
           />
           <TradeSection
+            detailBasePath={detailBasePath}
             eyebrow="Trade History"
             title="Closed paper trades"
             trades={model.closedTrades}
             emptyText="No closed paper trades yet."
           />
           <TradeSection
+            detailBasePath={detailBasePath}
             eyebrow="Other History"
             title="Cancelled and expired plans"
             trades={model.otherHistory}
