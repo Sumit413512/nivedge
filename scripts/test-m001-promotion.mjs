@@ -31,6 +31,7 @@ try {
     ["supabase/types/m001.database.types.ts", originals.get("supabase/types/m001.database.types.ts") + "// drift\n"],
     ["supabase/migrations/20261020073838_development_paper_storage.sql", originals.get("supabase/migrations/20261020073838_development_paper_storage.sql") + "select 1;\n"],
     ["supabase/migrations/20261020124737_development_paper_history.sql", originals.get("supabase/migrations/20261020124737_development_paper_history.sql") + "select 1;\n"],
+    ["supabase/migrations/20261020181504_development_paper_positions.sql", originals.get("supabase/migrations/20261020181504_development_paper_positions.sql") + "select 1;\n"],
     ["supabase/development-paper-promotion.json", originals.get("supabase/development-paper-promotion.json").replace('"production_approved": false', '"production_approved": true')],
     ["supabase/m001-promotion.json", originals.get("supabase/m001-promotion.json").replace('"production_approved": false', '"production_approved": true')]
   ]) {

@@ -1,12 +1,13 @@
 import { requireIso8601Timestamp } from "../../domain/validation";
 import { isPaperUuid } from "./development-api";
+import { paperFollowStatuses, type PaperFollowStatus } from "../../domain/paper-follow";
 
 export const developmentHistoryPageSize = 20;
 export interface PaperHistoryCursor { readonly createdAt: string; readonly requestId: string }
 export interface DevelopmentPaperSummary {
   readonly userId: string;
   readonly requestId: string;
-  readonly status: "draft" | "cancelled" | "expired";
+  readonly status: PaperFollowStatus;
   readonly symbol: string;
   readonly market: string;
   readonly side: "buy" | "sell";
@@ -50,7 +51,7 @@ export function validateDevelopmentPaperHistory(value: unknown, userId: string, 
   let previous = before;
   const seen = new Set<string>();
   const items = value.items.map((item: unknown): DevelopmentPaperSummary => {
-    if (!object(item) || item.userId !== userId || !isPaperUuid(item.requestId) || !["draft", "cancelled", "expired"].includes(item.status as string) ||
+    if (!object(item) || item.userId !== userId || !isPaperUuid(item.requestId) || !(paperFollowStatuses as readonly string[]).includes(item.status as string) ||
       typeof item.symbol !== "string" || !item.symbol.trim() || item.symbol.length > 32768 || typeof item.market !== "string" || !["NSE", "BSE", "NFO", "BFO", "MCX", "CDS", "OTHER"].includes(item.market) ||
       !["buy", "sell"].includes(item.side as string) || !positive(item.quantity) || !positive(item.revision) || !positive(item.journalRevision) ||
       typeof item.noteCount !== "number" || !Number.isSafeInteger(item.noteCount) || item.noteCount < 0 ||

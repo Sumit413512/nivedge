@@ -42,7 +42,6 @@ export function DevelopmentPaperWorkspace({ userId, requestId }: { userId: strin
   useEffect(() => { void load(null); return () => active.current?.abort(); }, [load]);
   const updateSummary = useCallback((trading: PaperTradingAggregate, journal: PaperJournalAggregate) => {
     const status = trading.request.status;
-    if (status !== "draft" && status !== "cancelled" && status !== "expired") throw new TypeError("Unsupported saved-plan status");
     setHistory(previous => ({ ...previous, items: previous.items.map(item => item.requestId === trading.request.id ? {
       ...item, status,
       revision: trading.revision, journalRevision: journal.revision, noteCount: journal.context.journal.length
@@ -63,6 +62,6 @@ export function DevelopmentPaperWorkspace({ userId, requestId }: { userId: strin
       </li>)}</ol>
       {history.nextCursor && <button type="button" disabled={loading} onClick={() => void load(history.nextCursor)}>Load older plans</button>}
     </section>
-    {requestId ? isPaperUuid(requestId) ? <DevelopmentPaperPlan key={requestId.toLowerCase()} requestId={requestId.toLowerCase()} userId={userId} onChange={updateSummary} /> : <p role="alert">This paper-plan link is invalid. Choose a saved plan.</p> : <section className={styles.prompt}><h2>Choose a paper plan</h2><p>Open a saved plan to review its original setup, add a note or change its draft status.</p></section>}
+    {requestId ? isPaperUuid(requestId) ? <DevelopmentPaperPlan key={requestId.toLowerCase()} requestId={requestId.toLowerCase()} userId={userId} onChange={updateSummary} /> : <p role="alert">This paper-plan link is invalid. Choose a saved plan.</p> : <section className={styles.prompt}><h2>Choose a paper plan</h2><p>Open a saved plan to review its setup, manage its paper position or add a journal note.</p></section>}
   </div>;
 }

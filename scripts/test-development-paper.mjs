@@ -23,10 +23,14 @@ try {
   check(()=>assert.equal(parse(note).details.note,'जोखिम 📝'));
   for(const patch of [{id:' '},{id:'x'.repeat(129)},{kind:'fill'},{note:'\n\t\uFEFF'},{note:'क'.repeat(1500)},{note:3},{userId:ids.other}]) check(()=>assert.equal(parse({...note,details:{...note.details,...patch}}),null));
   for(const expectedRevision of [null,0,-1,1.5,Number.MAX_SAFE_INTEGER,'1']) check(()=>assert.equal(parse({...note,expectedRevision}),null));
-  for(const operation of ['cancel','expire']) {
+  for(const operation of ['cancel','expire','prepare','close']) {
     check(()=>assert.ok(parse({...note,operation,details:{}})));
     check(()=>assert.equal(parse({...note,operation,details:{owner:ids.other}}),null));
   }
+  const open={...note,operation:'open',details:{stopLoss:100,target:300}};
+  check(()=>assert.deepEqual(parse(open),open));
+  for(const details of [{},{stopLoss:0},{stopLoss:-1},{stopLoss:'100'},{stopLoss:NaN},{stopLoss:Infinity},{stopLoss:100,target:null},{stopLoss:100,target:0},{stopLoss:100,quantity:1},{stopLoss:100,fillPrice:999},{stopLoss:100,realizedPnl:999},{stopLoss:100,quote:{ask:1}}]) check(()=>assert.equal(parse({...open,details}),null));
+  for(const status of ['fill_unavailable','waiting']) check(()=>assert.deepEqual(result({status,secret:'discarded'},ids.owner,ids.request),{status}));
   const {createPaperFollowRequest}=require(join(temp,'domain/paper-follow.js'));
   const {createPaperTradeContext}=require(join(temp,'domain/paper-trade-context.js'));
   const setup=sourceSnapshot();

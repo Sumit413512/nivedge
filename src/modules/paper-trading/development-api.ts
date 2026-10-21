@@ -8,7 +8,7 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function isPaperUuid(value: unknown): value is string { return typeof value === "string" && uuid.test(value); }
 type Details = Record<string, string | number>;
 export interface DevelopmentPaperCommand {
-  operation: "create" | "cancel" | "expire" | "append_note";
+  operation: "create" | "cancel" | "expire" | "append_note" | "prepare" | "open" | "close";
   requestId: string;
   mutationId: string;
   expectedRevision: number | null;
@@ -30,7 +30,7 @@ export function parseDevelopmentPaperCommand(input: unknown): DevelopmentPaperCo
     try { requireIso8601Timestamp(details.expiresAt, "expiresAt"); } catch { return null; }
     if (Object.hasOwn(details, "limitPrice") && (typeof details.limitPrice !== "number" || !Number.isFinite(details.limitPrice) || details.limitPrice <= 0 || details.limitPrice > 1_000_000_000)) return null;
   } else {
-    if (!["cancel", "expire", "append_note"].includes(input.operation as string) || typeof input.expectedRevision !== "number" ||
+    if (!["cancel", "expire", "append_note", "prepare", "open", "close"].includes(input.operation as string) || typeof input.expectedRevision !== "number" ||
       !Number.isSafeInteger(input.expectedRevision) || input.expectedRevision < 1 || input.expectedRevision >= Number.MAX_SAFE_INTEGER) return null;
     if (input.operation === "append_note") {
       if (!keys(details, ["id", "kind", "note"]) || typeof details.id !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(details.id) ||
@@ -38,7 +38,9 @@ export function parseDevelopmentPaperCommand(input: unknown): DevelopmentPaperCo
         !details.note.trim() || new TextEncoder().encode(details.note.trim()).byteLength > 4000) return null;
       return { operation: "append_note", expectedRevision: input.expectedRevision, requestId: input.requestId.toLowerCase(), mutationId: input.mutationId.toLowerCase(), details: { id: details.id, kind: details.kind as string, note: details.note.trim() } };
     }
-    if (!keys(details, [])) return null;
+    if (input.operation === "open") {
+      if (!keys(details, ["stopLoss"], ["target"]) || ![details.stopLoss, ...(Object.hasOwn(details, "target") ? [details.target] : [])].every(value => typeof value === "number" && Number.isFinite(value) && value > 0 && value <= 1_000_000_000)) return null;
+    } else if (!keys(details, [])) return null;
   }
   // Snapshot values now; a later await cannot change the planned operation.
   const normalized = structuredClone(input) as unknown as DevelopmentPaperCommand;
@@ -57,7 +59,7 @@ export function validateDevelopmentPaperResult(value: unknown, userId: string, r
     const journal = decodePaperJournalAggregate(JSON.stringify({ version: paperStorageVersion, kind: "journal_aggregate", value: value.journal }), { ...scope, request: trading.request });
     return { status: value.status, trading, journal };
   }
-  if (["not_found", "source_unavailable", "mutation_mismatch", "invalid_transition"].includes(value.status)) return { status: value.status };
+  if (["not_found", "source_unavailable", "mutation_mismatch", "invalid_transition", "fill_unavailable", "waiting"].includes(value.status)) return { status: value.status };
   if (value.status === "conflict" && (value.currentRevision === null || (typeof value.currentRevision === "number" && Number.isSafeInteger(value.currentRevision) && value.currentRevision > 0))) return { status: "conflict", currentRevision: value.currentRevision };
   throw new TypeError("Invalid paper result status");
 }

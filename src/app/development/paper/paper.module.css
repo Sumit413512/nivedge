@@ -15,7 +15,7 @@
 .notice { padding: 12px; border-left: 3px solid var(--accent); background: var(--accent-soft); overflow-wrap: anywhere; }
 .actions { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
 .actions form { display: grid; gap: 10px; }
-.actions :is(textarea,select) { width: 100%; min-height: 44px; padding: 10px; color: var(--ink); background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--radius); font: inherit; }
+.actions :is(textarea,select,input) { width: 100%; min-height: 44px; padding: 10px; color: var(--ink); background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--radius); font: inherit; }
 .actions textarea { resize: vertical; }
 .actions button + button { margin-left: 10px; }
 .actions label { font-weight: 650; }
