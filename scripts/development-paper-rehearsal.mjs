@@ -52,7 +52,7 @@ export function buildPaperRehearsal() {
     own(name,`${call('create',ids.rollback,ids.auditFailure,null,`${fixedDetails} || ${patch}::jsonb`)} is null`,'22023');
   }
   for(const revision of ['0','-1','9007199254740991']) own(`invalid revision ${revision}`,`${call('cancel',ids.request,ids.auditFailure,revision)} is null`,'22023');
-  own('unsupported execution rejected',`${call('open',ids.request,ids.auditFailure,2)} is null`,'22023');
+  own('unsupported broker execution rejected',`${call('broker_execute',ids.request,ids.auditFailure,2)} is null`,'22023');
   own('blank journal rejected',`${call('append_note',ids.request,ids.auditFailure,2,`'{"id":"blank","kind":"plan_note","note":"  "}'::jsonb`)} is null`,'22023');
   own('duplicate note identity rejected',`${call('append_note',ids.request,ids.auditFailure,2,note)} is null`,'22023');
   own('invalid note kind rejected',`${call('append_note',ids.request,ids.auditFailure,2,`'{"id":"bad","kind":"fill","note":"bad"}'::jsonb`)} is null`,'22023');

@@ -1,7 +1,7 @@
 # Nivedge Project Status
 
-Version: 1.0.33 — verified development database, Auth and saved-paper workspace
-Date: 2026-10-20
+Version: 1.0.34 — durable development positions, simulated fills and P&L ledger
+Date: 2026-10-21
 
 For the exact verified commit, deployment evidence and current branch, start with [the current working checkpoint](docs/00-project/CURRENT_WORKING_CHECKPOINT.md). Older dated implementation records retain their historical scope.
 
@@ -13,6 +13,7 @@ For the exact verified commit, deployment evidence and current branch, start wit
 - Gate 4 Development Foundation: IN PROGRESS.
 
 ## Verified Gate 4 foundation
+- Development paper positions now persist preparation, quote-bound simulated entry, confirmed manual exit and a P&L ledger atomically with fills, receipts and audit. Real quote ingestion, automatic exits and portfolio integration remain gated; [acceptance scope](docs/09-testing/17_DEVELOPMENT_PAPER_POSITIONS_2026-10-21.md) distinguishes local verification from release evidence.
 - Request-scoped Supabase SSR refresh plus verified `getClaims()` identity boundary.
 - Deny-by-default resource/capability authorization with TOTP/AAL2 high-risk step-up; live confirmation requires fresh TOTP.
 - Provider-neutral primary-auth configuration remains intentionally empty until enabled Supabase Auth methods are verified.
@@ -99,7 +100,7 @@ Therefore:
 - issue #16 retains remaining production acceptance scope; it no longer blocks authorized dedicated-development migrations.
 
 ## Still blocked / deferred
-- Durable full paper prepare/open/close/fill lifecycle and accounting, approved source/publication and paper-creation integration, portfolio and controlled onboarding. Existing pure contracts are foundations, not activated workflows.
+- Reviewed real quote ingestion, automatic exits, fresh portfolio marks/totals, approved source/publication and paper-creation integration, portfolio and controlled onboarding. Durable development preparation, simulated entry, manual exit and P&L accounting are implemented; real feeds and production trading remain unavailable.
 - Production schema/Auth promotion and acceptance. Development rehearsal evidence exists; it does not grant production approval.
 - Production Auth provider configuration, password protection, MFA/recovery and consent acceptance. Controlled development sign-in/profile UX is released.
 - Real broker credentials, provider HTTP clients and live-order activation until partnership/legal/deployment controls are satisfied.

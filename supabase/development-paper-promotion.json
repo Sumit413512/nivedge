@@ -18,6 +18,10 @@
     {
       "file": "20261020124737_development_paper_history.sql",
       "sha256_lf": "35c1f4470c6035b4e0e399df4d8ce7699b4772fce0adffaf64588d696b7c5c8a"
+    },
+    {
+      "file": "20261020181504_development_paper_positions.sql",
+      "sha256_lf": "79b60fd8b846515796cca2af5fbea5c15f8d3f7f80d16f08521c19553d659988"
     }
   ],
   "types_sha256_lf": "472639b47dacb94d28a4300aa1bccb1c872624f19dfca21f4e24600d942d0fbb",

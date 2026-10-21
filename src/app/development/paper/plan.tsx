@@ -19,6 +19,9 @@ export function DevelopmentPaperPlan({ userId, requestId, onChange }: { userId: 
   const [note, setNote] = useState("");
   const [kind, setKind] = useState<PaperJournalKind>("plan_note");
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
+  const [stopLoss, setStopLoss] = useState("");
+  const [target, setTarget] = useState("");
   const [uncertain, setUncertain] = useState(false);
   const pending = useRef<DevelopmentPaperCommand | null>(null);
   const locked = useRef(false);
@@ -59,14 +62,19 @@ export function DevelopmentPaperPlan({ userId, requestId, onChange }: { userId: 
         pending.current = null; setUncertain(false);
         if (response.status === 401 || response.status === 403) setRecord(null);
         if (response.status === 409) { await load(controller.signal); setError("The plan changed or this action is no longer available. Review the latest plan before trying again."); }
-        else setError(response.status === 401 ? "Your session ended. Sign in again." : response.status === 403 ? "You no longer have access to change this plan." : "This change could not be saved. Check the note and try again.");
+        else setError(response.status === 401 ? "Your session ended. Sign in again." : response.status === 403 ? "You no longer have access to change this plan." : "This change could not be saved. Check the plan inputs and try again.");
         return;
       }
       const value = validateDevelopmentPaperResult(await response.json(), userId, requestId);
+      if (value.status === "fill_unavailable" || value.status === "waiting") {
+        pending.current = null; setUncertain(false);
+        setMessage(value.status === "waiting" ? "The order limit has not been reached. No fill was created." : "An approved fresh quote is unavailable for this plan. No fill was created.");
+        return;
+      }
       if (!value.trading || !value.journal) throw new Error("The change could not be confirmed. Retry the same change.");
-      pending.current = null; setUncertain(false); setConfirmCancel(false);
+      pending.current = null; setUncertain(false); setConfirmCancel(false); setConfirmClose(false);
       if (command.operation === "append_note") setNote("");
-      setMessage(command.operation === "append_note" ? "Journal note saved." : command.operation === "cancel" ? "Paper plan cancelled." : "Paper plan marked expired.");
+      setMessage(command.operation === "append_note" ? "Journal note saved." : command.operation === "cancel" ? "Paper plan cancelled." : command.operation === "expire" ? "Paper plan marked expired." : command.operation === "prepare" ? "Paper plan prepared. An approved fresh quote is required to open a position." : command.operation === "open" ? "Simulated position opened." : "Simulated position closed. P&L includes recorded simulated charges.");
       // An idempotency receipt may be historical. Always reload current state.
       try { await load(controller.signal); }
       catch { if (!controller.signal.aborted) setError("Your change was saved, but the latest plan could not be loaded. Reload the plan."); }
@@ -79,12 +87,19 @@ export function DevelopmentPaperPlan({ userId, requestId, onChange }: { userId: 
     if (!record || pending.current || !note.trim() || new TextEncoder().encode(note.trim()).length > 4000) return;
     void submit({ operation: "append_note", requestId, mutationId: crypto.randomUUID(), expectedRevision: record.journal.revision, details: { id: crypto.randomUUID(), kind, note: note.trim() } });
   }
-  function transition(operation: "cancel" | "expire") {
+  function transition(operation: "cancel" | "expire" | "prepare" | "close") {
     if (!record || pending.current) return;
     void submit({ operation, requestId, mutationId: crypto.randomUUID(), expectedRevision: record.trading.revision, details: {} });
   }
   const tooLong = new TextEncoder().encode(note.trim()).length > 4000;
   const windowEnded = record ? Date.now() >= Date.parse(record.trading.request.expiresAt) : false;
+  const price = (value: string) => value.trim() !== "" && Number.isFinite(Number(value)) && Number(value) > 0 && Number(value) <= 1_000_000_000;
+  const validRisk = price(stopLoss) && (!target.trim() || price(target));
+  function openPosition(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!record || pending.current || !validRisk) return;
+    void submit({ operation: "open", requestId, mutationId: crypto.randomUUID(), expectedRevision: record.trading.revision, details: { stopLoss: Number(stopLoss), ...(target.trim() ? { target: Number(target) } : {}) } });
+  }
   return <section className={styles.detail} aria-label="Selected paper plan" aria-busy={busy || loading}>
     <div className={styles.sectionHead}><h2>Selected plan</h2><button type="button" onClick={() => void refresh()} disabled={busy || loading}>Reload plan</button></div>
     {loading && <p role="status">Loading paper plan…</p>}
@@ -93,6 +108,13 @@ export function DevelopmentPaperPlan({ userId, requestId, onChange }: { userId: 
     {uncertain && <button type="button" disabled={busy} onClick={() => { if (pending.current) void submit(pending.current); }}>Retry last change</button>}
     {model && record && <>
       <div ref={focus} tabIndex={-1} aria-label="Paper plan details"><PaperTradeDetailView trade={model} /></div>
+      {record.trading.request.status === "draft" && !windowEnded && <section className={styles.actions} aria-label="Prepare paper plan"><p>Prepare this plan to wait for approved market data. Preparation does not create a fill.</p><button type="button" disabled={busy || uncertain} onClick={() => transition("prepare")}>Prepare paper plan</button></section>}
+      {record.trading.request.status === "awaiting_market_data" && !windowEnded && <section className={styles.actions} aria-labelledby="paper-open-heading"><h3 id="paper-open-heading">Open a simulated position</h3><p>Entry price and simulated charges come from approved fresh quote evidence. Risk levels must bound the resulting fill price.</p><form onSubmit={openPosition}>
+        <label htmlFor="paper-stop-loss">Stop loss</label><input id="paper-stop-loss" type="number" inputMode="decimal" min="0" max="1000000000" step="any" required value={stopLoss} onChange={event => setStopLoss(event.target.value)} disabled={busy || uncertain} />
+        <label htmlFor="paper-target">Target (optional)</label><input id="paper-target" type="number" inputMode="decimal" min="0" max="1000000000" step="any" value={target} onChange={event => setTarget(event.target.value)} disabled={busy || uncertain} />
+        <button type="submit" disabled={busy || uncertain || !validRisk}>Open simulated position</button>
+      </form></section>}
+      {record.trading.request.status === "active" && <section className={styles.actions} aria-label="Close simulated position">{confirmClose ? <><p>Close this simulated position using an approved fresh exit quote? Its fills and journal will be kept.</p><button type="button" autoFocus disabled={busy || uncertain} onClick={() => transition("close")}>Confirm simulated close</button><button type="button" disabled={busy} onClick={() => setConfirmClose(false)}>Keep position open</button></> : <button type="button" disabled={busy || uncertain} onClick={() => setConfirmClose(true)}>Close simulated position</button>}</section>}
       <section aria-labelledby="paper-note-heading" className={styles.actions}><h3 id="paper-note-heading">Add a journal note</h3>
         <form onSubmit={addNote}>
           <label htmlFor="paper-note-kind">Note type</label><select id="paper-note-kind" value={kind} disabled={busy || uncertain} onChange={event => setKind(event.target.value === "review_note" ? "review_note" : event.target.value === "management_note" ? "management_note" : "plan_note")}><option value="plan_note">Plan note</option><option value="management_note">Management note</option><option value="review_note">Review note</option></select>
@@ -101,7 +123,7 @@ export function DevelopmentPaperPlan({ userId, requestId, onChange }: { userId: 
           <button type="submit" disabled={busy || uncertain || !note.trim() || tooLong}>{busy ? "Saving…" : "Save journal note"}</button>
         </form>
       </section>
-      {record.trading.request.status === "draft" && <section className={styles.actions} aria-label="Paper plan status">
+      {["draft", "awaiting_market_data"].includes(record.trading.request.status) && <section className={styles.actions} aria-label="Paper plan status">
         {windowEnded ? <><p>The plan window has ended.</p><button type="button" disabled={busy || uncertain} onClick={() => transition("expire")}>Mark plan expired</button></> : confirmCancel ? <><p>Cancel this paper plan? Its history and notes will be kept.</p><button type="button" autoFocus disabled={busy || uncertain} onClick={() => transition("cancel")}>Confirm cancellation</button><button type="button" disabled={busy} onClick={() => setConfirmCancel(false)}>Keep plan</button></> : <button type="button" disabled={busy || uncertain} onClick={() => setConfirmCancel(true)}>Cancel paper plan</button>}
       </section>}
     </>}

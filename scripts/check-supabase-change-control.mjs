@@ -40,7 +40,7 @@ if (existsSync(migrationsDir)) {
     assert.equal(promotion.migration, "20261019185554_core_identity_compliance.sql");
     const receipts = evidence.development_migration_receipts;
     const paper = existsSync("supabase/development-paper-promotion.json") ? JSON.parse(read("supabase/development-paper-promotion.json")) : null;
-    const paperFiles = ["20261020073838_development_paper_storage.sql", "20261020074825_development_paper_input_hardening.sql", "20261020082932_development_paper_access_hardening.sql", "20261020124737_development_paper_history.sql"];
+    const paperFiles = ["20261020073838_development_paper_storage.sql", "20261020074825_development_paper_input_hardening.sql", "20261020082932_development_paper_access_hardening.sql", "20261020124737_development_paper_history.sql", "20261020181504_development_paper_positions.sql"];
     if (paper) {
       assert.equal(paper.project_ref, promotion.project_ref);
       assert.equal(paper.production_approved, false);

@@ -1,11 +1,13 @@
 # NIVEDGE Current Working Checkpoint
 
-Date: 2026-10-20
+Date: 2026-10-21
 Gate: 4 — Development Foundation
-Primary focus: Development saved-paper workspace released; full paper lifecycle and production acceptance remain
+Primary focus: Durable development paper positions/fills/accounting; portfolio and production acceptance remain
 Project separation: NIVEDGE only; PlaceAI resources are forbidden.
 
 ## Latest verified release and active batch
+
+The current source extends the development workspace with durable preparation, simulated opening, manual closing, immutable protected quote/fill evidence and an atomic P&L ledger. See [architecture](../04-architecture/DEVELOPMENT_PAPER_POSITIONS_V0_1.md) and [acceptance scope](../09-testing/17_DEVELOPMENT_PAPER_POSITIONS_2026-10-21.md). Forty database assertions, 61 local lifecycle HTTP assertions, domain-calculator parity, six post-restart checks and local browser/accounting verification passed. Exact release CI/deployment evidence is recorded on this change's pull request and continuation handoff. No real feed, broker execution or production route is activated. Automatic exits, fresh portfolio marks/totals and reviewed real-data ingestion remain unfinished.
 
 PR #168 is merged, deployed and verified at `b1f43993a87e66db29bad2c0ee5b1e733971e172`. [Main CI](https://github.com/Sumit413512/nivedge/actions/runs/39432440322) and [Development](https://github.com/Sumit413512/nivedge/actions/runs/39432440296) passed, including actual deploy/health steps. Approved development accounts can browse bounded private history, review saved setup details, append notes and confirm cancellation/expiry at `/development/paper`. See [implementation and released acceptance](../09-testing/16_DEVELOPMENT_PAPER_WORKSPACE_2026-10-20.md).
 

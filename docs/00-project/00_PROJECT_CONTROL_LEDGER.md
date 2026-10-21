@@ -1,6 +1,6 @@
 # Nivedge Project Control Ledger
 
-Last updated: 2026-10-20 (Asia/Kolkata)
+Last updated: 2026-10-21 (Asia/Kolkata)
 
 | Field | Current state |
 |---|---|
@@ -73,7 +73,7 @@ Last updated: 2026-10-20 (Asia/Kolkata)
 - CI verifies foundation, secrets, dependency coherence, product gate, migration control, M001 scope/RLS plan, domain/auth/read-model/design/broker/paper-follow invariants, canonical-order runtime behavior, execution-confirmation lifecycle behavior, submission idempotency/recovery behavior, reconciliation application behavior, live-execution kill-control behavior, pre-trade safety/intent-expiry/broker-freshness behavior, provider-execution readiness behavior, provider-order compatibility/encoding/submission-normalization behavior, executable step-up behavior, Paper Follow runtime behavior, project/environment isolation, ERD behavior, TypeScript, production build and runtime smoke.
 
 ## Gate 4 next work
-1. Extend durable paper storage from saved drafts/notes to reviewed prepare/open/close lifecycle and accounting, retaining approved market-data provenance and atomic receipts/audit. Pure domain contracts already exist; durable activation is unfinished.
+1. Complete reviewed real-quote ingestion, automatic exits and fresh portfolio marks/totals. The current development implementation persists preparation, simulated opening, manual closing, fills and a P&L ledger; [acceptance](../09-testing/17_DEVELOPMENT_PAPER_POSITIONS_2026-10-21.md) distinguishes verified fixture workflows from unavailable real feeds.
 2. Connect approved source publication and user-facing paper creation to the existing immutable-source boundary. Do not expose synthetic rehearsal sources as real opportunities.
 3. Complete portfolio/history integration and controlled onboarding. `/development/paper` is released; public `/paper-trades` remains gated.
 4. Complete production Auth configuration, password security, MFA/recovery and consent acceptance. Development sign-in/profile acceptance is complete and does not constitute production Auth acceptance.
