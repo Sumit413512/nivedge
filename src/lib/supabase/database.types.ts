@@ -252,6 +252,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      read_development_paper_portfolio: { Args: Record<PropertyKey, never>; Returns: Json }
       list_development_paper: {
         Args: {
           p_before_created_at: string

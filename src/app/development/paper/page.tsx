@@ -18,7 +18,8 @@ export default async function DevelopmentPaperPage({ searchParams }: { searchPar
     <Link href="/development">← Development account</Link>
     <p className={styles.eyebrow}>Paper · Development environment</p>
     <h1>Saved paper plans</h1>
-    <p>Review your plans, manage simulated positions and keep a journal. Paper fills require approved fresh market data and never place broker orders.</p>
+    <Link href="/development/paper/portfolio">View paper portfolio →</Link>
+    <p>Review your plans, manage simulated positions and keep a journal. Approved fresh quotes evaluate stops and targets automatically. Paper fills never place broker orders.</p>
     <DevelopmentPaperWorkspace key={data.user.id} userId={data.user.id} requestId={typeof query.requestId === "string" ? query.requestId : undefined} />
   </main>;
 }

@@ -2,10 +2,12 @@
 
 Date: 2026-10-21
 Gate: 4 — Development Foundation
-Primary focus: Durable development paper positions/fills/accounting; portfolio and production acceptance remain
+Primary focus: Development ingestion, automatic exits and portfolio; real provider and production acceptance remain
 Project separation: NIVEDGE only; PlaceAI resources are forbidden.
 
 ## Latest verified release and active batch
+
+Active batch: [development ingestion/automatic exits/portfolio](../04-architecture/DEVELOPMENT_PAPER_INGESTION_PORTFOLIO_V0_1.md). Two forward migrations are retained in Development (14 receipts). See [current acceptance](../09-testing/18_DEVELOPMENT_INGESTION_PORTFOLIO_2026-10-21.md). Exact release CI/deployment/acceptance evidence belongs on the PR/handoff. Real provider transport/continuous delivery remains disconnected; never manufacture entitlements or prices. The preceding durable lifecycle release is PR #170 at `ca1c1537cbdcb4e3f530b3da5f7a289d28b828cf`. Older paragraphs below retain historical scope.
 
 The current source extends the development workspace with durable preparation, simulated opening, manual closing, immutable protected quote/fill evidence and an atomic P&L ledger. See [architecture](../04-architecture/DEVELOPMENT_PAPER_POSITIONS_V0_1.md) and [acceptance scope](../09-testing/17_DEVELOPMENT_PAPER_POSITIONS_2026-10-21.md). Forty database assertions, 61 local lifecycle HTTP assertions, domain-calculator parity, six post-restart checks and local browser/accounting verification passed. Exact release CI/deployment evidence is recorded on this change's pull request and continuation handoff. No real feed, broker execution or production route is activated. Automatic exits, fresh portfolio marks/totals and reviewed real-data ingestion remain unfinished.
 

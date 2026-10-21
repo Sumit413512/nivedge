@@ -315,6 +315,19 @@ export async function readPaperPortfolioFromMarketProvider(
   evaluatedAtInput: string,
   policyInput: PaperPortfolioMarkPolicy
 ): Promise<PaperPortfolioReadModel> {
+  return projectPaperPortfolioFromMarketProvider(
+    await repository.listForUser(userIdInput), provider, userIdInput, evaluatedAtInput, policyInput
+  );
+}
+
+/** Projects one consistent storage snapshot without inventing repository write methods. */
+export async function projectPaperPortfolioFromMarketProvider(
+  aggregateInputs: readonly PaperTradingAggregate[],
+  provider: MarketQuoteProvider | ((aggregate: PaperTradingAggregate) => MarketQuoteProvider),
+  userIdInput: string,
+  evaluatedAtInput: string,
+  policyInput: PaperPortfolioMarkPolicy
+): Promise<PaperPortfolioReadModel> {
   const userId = requireNonEmptyText(userIdInput, "userId");
   const evaluatedAt = requireIso8601Timestamp(
     evaluatedAtInput,
@@ -331,8 +344,6 @@ export async function readPaperPortfolioFromMarketProvider(
   const freshnessPolicy = createMarketDataFreshnessPolicy(
     policyInput.freshnessPolicy
   );
-
-  const aggregateInputs = await repository.listForUser(userId);
 
   const openRows: Array<
     PaperPortfolioOpenTrade & { readonly sortAt: string }
@@ -506,7 +517,7 @@ export async function readPaperPortfolioFromMarketProvider(
     }
 
     const quoteRead = await readFreshMarketQuote(
-      provider,
+      typeof provider === "function" ? provider(aggregate) : provider,
       position.instrument,
       evaluatedAt,
       freshnessPolicy

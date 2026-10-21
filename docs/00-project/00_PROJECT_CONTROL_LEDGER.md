@@ -6,16 +6,16 @@ Last updated: 2026-10-21 (Asia/Kolkata)
 |---|---|
 | Project | Nivedge |
 | Current Phase | Gate 4 — Development Foundation |
-| Current Iteration | Development saved-paper workspace released; full paper lifecycle and production acceptance remain |
+| Current Iteration | Development ingestion, automatic exits and complete portfolio in release verification; real feed and production acceptance remain |
 | Gate 0 | PASS |
 | Gate 1 | CONDITIONAL PASS |
 | Gate 2 | PASS |
 | Gate 3 | CONDITIONAL PASS — external legal/broker conditions carried |
 | Gate 4 | IN PROGRESS |
 | Repository | Private `Sumit413512/nivedge`, `main` |
-| Latest verified implementation checkpoint | PR #168, `b1f43993a87e66db29bad2c0ee5b1e733971e172`; [CI](https://github.com/Sumit413512/nivedge/actions/runs/39432440322) and [development deployment](https://github.com/Sumit413512/nivedge/actions/runs/39432440296) passed; deployed API/browser acceptance passed |
+| Latest verified implementation checkpoint | Preceding lifecycle release PR #170 at `ca1c1537cbdcb4e3f530b3da5f7a289d28b828cf`; current ingestion/exit/portfolio release evidence on its PR/handoff. Historical workspace evidence: PR #168, `b1f43993a87e66db29bad2c0ee5b1e733971e172`; [CI](https://github.com/Sumit413512/nivedge/actions/runs/39432440322) and [development deployment](https://github.com/Sumit413512/nivedge/actions/runs/39432440296) passed; deployed API/browser acceptance passed |
 | Vercel | Secondary/legacy deployment signal; Vercel-specific connector inspection remains scope-dependent |
-| Supabase | Dedicated NIVEDGE Development `pnnnujpxugsuiqmcatcz`: M001 and development paper migrations retained, 11 migration receipts; PlaceAI `cnpsvfpcxbrygynihlxs` remains forbidden; production activation remains gated |
+| Supabase | Dedicated NIVEDGE Development `pnnnujpxugsuiqmcatcz`: M001 and development paper migrations retained, 14 migration receipts; PlaceAI `cnpsvfpcxbrygynihlxs` remains forbidden; production activation remains gated |
 | Gmail | Human/business operations only; transactional provider TBD |
 | Cloudflare | Verified development platform: PR previews plus stable `https://nivedge.jagtapsumit192005.workers.dev`; no custom domain/DNS route yet |
 | Logo | Official asset pending; semantic design slots preserved |
