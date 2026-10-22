@@ -1,12 +1,12 @@
 # Nivedge Project Control Ledger
 
-Last updated: 2026-10-21 (Asia/Kolkata)
+Last updated: 2026-10-23 (Asia/Kolkata)
 
 | Field | Current state |
 |---|---|
 | Project | Nivedge |
 | Current Phase | Gate 4 — Development Foundation |
-| Current Iteration | Development ingestion, automatic exits and complete portfolio in release verification; real feed and production acceptance remain |
+| Current Iteration | Automatic development paper screen updates and quote expiry in release verification; real feed and production acceptance remain |
 | Gate 0 | PASS |
 | Gate 1 | CONDITIONAL PASS |
 | Gate 2 | PASS |

@@ -6,10 +6,13 @@ import {
   type PaperTradeListItemPresentation
 } from "@/modules/paper-trading/portfolio-presentation";
 import styles from "./paper-trade-list-view.module.css";
+import {formatPaperIst} from "@/modules/paper-trading/presentation-format";
 
 export interface PaperTradeListViewProps {
   readonly portfolio: PaperPortfolioReadModel;
   readonly detailBasePath?: "/paper-trades/" | "/development/paper?requestId=";
+  readonly snapshotEvaluatedAt?: string;
+  readonly currentSnapshot?: boolean;
 }
 
 function TradeRow({ trade, detailBasePath }: { readonly trade: PaperTradeListItemPresentation; readonly detailBasePath: NonNullable<PaperTradeListViewProps["detailBasePath"]> }) {
@@ -88,7 +91,7 @@ function TradeSection({
   );
 }
 
-export function PaperTradeListView({ portfolio, detailBasePath = "/paper-trades/" }: PaperTradeListViewProps) {
+export function PaperTradeListView({ portfolio, detailBasePath = "/paper-trades/", snapshotEvaluatedAt, currentSnapshot = true }: PaperTradeListViewProps) {
   const model = createPaperTradePortfolioPresentation(portfolio);
 
   return (
@@ -103,7 +106,7 @@ export function PaperTradeListView({ portfolio, detailBasePath = "/paper-trades/
         </div>
         <div className={styles.updated}>
           <span>Updated</span>
-          <strong>{model.evaluatedAt}</strong>
+          <strong>{snapshotEvaluatedAt ? formatPaperIst(snapshotEvaluatedAt) : model.evaluatedAt}</strong>
         </div>
       </header>
 
@@ -131,8 +134,8 @@ export function PaperTradeListView({ portfolio, detailBasePath = "/paper-trades/
         </div>
         <div>
           <span>Current Net P&amp;L</span>
-          <strong>{model.summary.currentNetPnl ?? "—"}</strong>
-          {model.summary.currentPnlNote ? <small>{model.summary.currentPnlNote}</small> : null}
+          <strong>{currentSnapshot ? model.summary.currentNetPnl ?? "—" : "—"}</strong>
+          {!currentSnapshot ? <small>Refresh unavailable. Current total is unknown.</small> : model.summary.currentPnlNote ? <small>{model.summary.currentPnlNote}</small> : null}
         </div>
         <div>
           <span>Charges to date</span>

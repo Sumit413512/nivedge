@@ -1,11 +1,13 @@
 # NIVEDGE Current Working Checkpoint
 
-Date: 2026-10-21
+Date: 2026-10-23
 Gate: 4 — Development Foundation
 Primary focus: Development ingestion, automatic exits and portfolio; real provider and production acceptance remain
 Project separation: NIVEDGE only; PlaceAI resources are forbidden.
 
 ## Latest verified release and active batch
+
+Active batch: [automatic private screen updates and quote aging](../09-testing/19_DEVELOPMENT_READ_REFRESH_2026-10-23.md). Local tests/browser acceptance passed; exact release verification belongs on its PR/handoff. Preceding PR #171 is fully released at `826972969ebd1662727a1d37134bb56a14f919e3`. Its ingestion/exit/portfolio migrations are complete with fourteen receipts. No real feed/producer is connected. Earlier active-release wording below is historical.
 
 Active batch: [development ingestion/automatic exits/portfolio](../04-architecture/DEVELOPMENT_PAPER_INGESTION_PORTFOLIO_V0_1.md). Two forward migrations are retained in Development (14 receipts). See [current acceptance](../09-testing/18_DEVELOPMENT_INGESTION_PORTFOLIO_2026-10-21.md). Exact release CI/deployment/acceptance evidence belongs on the PR/handoff. Real provider transport/continuous delivery remains disconnected; never manufacture entitlements or prices. The preceding durable lifecycle release is PR #170 at `ca1c1537cbdcb4e3f530b3da5f7a289d28b828cf`. Older paragraphs below retain historical scope.
 
