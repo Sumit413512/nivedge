@@ -34,6 +34,12 @@ try {
   const marked=await project(decode(markedBody,user),user);
   check(()=>assert.equal(marked.summary.netUnrealizedPnlToDate,50));
   check(()=>assert.equal(marked.summary.freshOpenTrades,1));
+  const boundary=await project(decode(markedBody,user),user,25000);
+  check(()=>assert.equal(boundary.summary.freshOpenTrades,1));
+  const aged=await project(decode(markedBody,user),user,25001);
+  check(()=>assert.equal(aged.openTrades[0].mark.status,'market_data_stale'));
+  check(()=>assert.equal(aged.summary.netTotalPnlToDate,null));
+  for(const elapsed of [-1,NaN,Infinity,Number.MAX_VALUE])check(()=>assert.throws(()=>project(decode(markedBody,user),user,elapsed),TypeError));
   for(const patch of [{requestId:'other',quote},{requestId:id,quote:{...quote,instrument:{...quote.instrument,symbol:'OTHER'}}},{requestId:id,quote:{...quote,lastPrice:0}},{requestId:id,quote:{...quote,observedAt:'2026-10-20T09:01:00.000Z'}}]) check(()=>assert.throws(()=>decode({...markedBody,quotes:[patch]},user),TypeError));
   check(()=>assert.throws(()=>decode({...markedBody,quotes:[...markedBody.quotes,...markedBody.quotes]},user),TypeError));
   const stale=await project(decode({...markedBody,evaluatedAt:'2026-10-20T10:01:00.000Z'},user),user);
@@ -42,6 +48,9 @@ try {
   const future=await project(decode({...markedBody,quotes:[{requestId:id,quote:{...quote,observedAt:'2026-10-20T10:01:00.000Z',receivedAt:'2026-10-20T10:01:00.000Z'}}]},user),user);
   check(()=>assert.equal(future.summary.netTotalPnlToDate,null));
   check(()=>assert.equal(future.openTrades[0].mark.status,'market_data_future'));
+  const futureAged=await project(decode({...markedBody,quotes:[{requestId:id,quote:{...quote,observedAt:'2026-10-20T10:01:00.000Z',receivedAt:'2026-10-20T10:01:00.000Z'}}]},user),user,120000);
+  check(()=>assert.equal(futureAged.summary.freshOpenTrades,0));
+  check(()=>assert.equal(futureAged.summary.netTotalPnlToDate,null));
   const closed=commands.planClosePaperTradingMutation(active,{mutationId:'fixture-close',exitReason:'target',exitEvidence:{...entry,referenceTimestamp:'2026-10-20T09:03:00.000Z',simulatedFillTimestamp:'2026-10-20T09:03:00.000Z',simulatedFillPrice:111}});
   const completed={request:closed.nextRequest,position:closed.nextPosition,revision:4};
   const result=await project(decode(body([completed]),user),user);

@@ -47,6 +47,10 @@ export function DevelopmentPaperWorkspace({ userId, requestId }: { userId: strin
       revision: trading.revision, journalRevision: journal.revision, noteCount: journal.context.journal.length
     } : item) }));
   }, []);
+  const accessDenied = useCallback(() => {
+    active.current?.abort(); requestedCursor.current = null; setHistory({items: [], nextCursor: null}); setLoaded(false); setLoading(false);
+    setError("Paper-plan access ended. Return to your development account.");
+  }, []);
   return <div className={styles.workspace}>
     <section aria-labelledby="saved-paper-history" className={styles.history}>
       <div className={styles.sectionHead}><h2 id="saved-paper-history">Your saved plans</h2><button type="button" onClick={() => void load(null)} disabled={loading}>Refresh plans</button></div>
@@ -62,6 +66,6 @@ export function DevelopmentPaperWorkspace({ userId, requestId }: { userId: strin
       </li>)}</ol>
       {history.nextCursor && <button type="button" disabled={loading} onClick={() => void load(history.nextCursor)}>Load older plans</button>}
     </section>
-    {requestId ? isPaperUuid(requestId) ? <DevelopmentPaperPlan key={requestId.toLowerCase()} requestId={requestId.toLowerCase()} userId={userId} onChange={updateSummary} /> : <p role="alert">This paper-plan link is invalid. Choose a saved plan.</p> : <section className={styles.prompt}><h2>Choose a paper plan</h2><p>Open a saved plan to review its setup, manage its paper position or add a journal note.</p></section>}
+    {requestId ? isPaperUuid(requestId) ? <DevelopmentPaperPlan key={requestId.toLowerCase()} requestId={requestId.toLowerCase()} userId={userId} onChange={updateSummary} onAccessDenied={accessDenied} /> : <p role="alert">This paper-plan link is invalid. Choose a saved plan.</p> : <section className={styles.prompt}><h2>Choose a paper plan</h2><p>Open a saved plan to review its setup, manage its paper position or add a journal note.</p></section>}
   </div>;
 }

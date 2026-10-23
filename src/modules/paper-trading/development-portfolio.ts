@@ -37,10 +37,19 @@ export function decodeDevelopmentPortfolioSnapshot(value: unknown, userId: strin
   });
   return {evaluatedAt, items, quotes};
 }
-export function projectDevelopmentPortfolio(snapshot: DevelopmentPortfolioSnapshot, userId: string) {
+export function projectDevelopmentPortfolio(snapshot: DevelopmentPortfolioSnapshot, userId: string, elapsedMs = 0) {
+  if (!Number.isFinite(elapsedMs) || elapsedMs < 0) throw new TypeError("Invalid portfolio elapsed time");
+  const capturedAt = Date.parse(snapshot.evaluatedAt);
+  const evaluatedAt = new Date(capturedAt + elapsedMs);
+  if (!Number.isFinite(evaluatedAt.getTime())) throw new TypeError("Invalid portfolio evaluation time");
   // Quotes remain bound to their owner-verified request; a second position in the
   // same instrument cannot silently borrow another request's entitlement.
-  return projectPaperPortfolioFromMarketProvider(snapshot.items, aggregate => ({readQuote: async () => snapshot.quotes.find(item => item.requestId === aggregate.request.id)?.quote ?? null}), userId, snapshot.evaluatedAt, {
+  return projectPaperPortfolioFromMarketProvider(snapshot.items, aggregate => ({readQuote: async () => {
+    const quote = snapshot.quotes.find(item => item.requestId === aggregate.request.id)?.quote ?? null;
+    // A quote rejected as future at capture cannot become trusted just by waiting.
+    if (quote && elapsedMs > 0 && (Date.parse(quote.observedAt) > capturedAt || Date.parse(quote.receivedAt) > capturedAt)) return null;
+    return quote;
+  }}), userId, evaluatedAt.toISOString(), {
     methodologyVersion: "development-paper-portfolio-v1",
     freshnessPolicy: {policyReference: "development-paper-quote-30s-v1", maxAgeMs: 30_000, maxFutureSkewMs: 0}
   });

@@ -98,6 +98,7 @@ jobs:
       - run: npm run test:development-paper
       - run: npm run test:development-paper-history
       - run: npm run test:development-paper-portfolio
+      - run: npm run test:private-read-refresh
       - run: npm run test:market-data
       - run: npm run test:paper-fill-decision
       - run: npm run test:paper-entry-market-evaluation

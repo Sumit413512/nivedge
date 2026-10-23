@@ -1,7 +1,7 @@
 # Nivedge Project Status
 
-Version: 1.0.35 — development ingestion boundary, automatic exits and portfolio
-Date: 2026-10-21
+Version: 1.0.36 — automatic development paper screen updates and valuation expiry
+Date: 2026-10-23
 
 For the exact verified commit, deployment evidence and current branch, start with [the current working checkpoint](docs/00-project/CURRENT_WORKING_CHECKPOINT.md). Older dated implementation records retain their historical scope.
 
@@ -13,6 +13,7 @@ For the exact verified commit, deployment evidence and current branch, start wit
 - Gate 4 Development Foundation: IN PROGRESS.
 
 ## Verified Gate 4 foundation
+- Development portfolio and selected saved plans now receive bounded read-only background updates with pause/resume, transient-error backoff and access-denial clearing. Monotonic quote aging expires cached marks; unsaved edits and uncertain-write identities survive reads. See [verification scope](docs/09-testing/19_DEVELOPMENT_READ_REFRESH_2026-10-23.md); no real feed or production activation is introduced.
 - Development paper positions persist preparation, simulated entry, manual and automatic stop/target exits with atomic fills, charges, receipts and audit. A private entitlement-bound ingestion primitive and complete owner portfolio with freshness-bound marks are implemented; [architecture](docs/04-architecture/DEVELOPMENT_PAPER_INGESTION_PORTFOLIO_V0_1.md) and [acceptance scope](docs/09-testing/18_DEVELOPMENT_INGESTION_PORTFOLIO_2026-10-21.md) separate verified development behavior from release evidence. A real provider adapter, credentials and continuous producer remain disconnected pending issue #7.
 - Request-scoped Supabase SSR refresh plus verified `getClaims()` identity boundary.
 - Deny-by-default resource/capability authorization with TOTP/AAL2 high-risk step-up; live confirmation requires fresh TOTP.
