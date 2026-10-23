@@ -37,3 +37,5 @@ No new database schema/types or permissions are introduced. Real feed rights/pro
 The initial PR CI correctly stopped at newly reported critical Next.js advisories. Next is now pinned to 16.4.2 with a matching lockfile. Both full and production-only dependency audits report zero vulnerabilities locally. The canonical Linux audit and Cloudflare production build remain release gates.
 
 References: https://github.com/advisories/GHSA-2464-fhr4-w9xw and https://github.com/advisories/GHSA-673q-mjm6-r5xr.
+
+The first patched-Next preview built and uploaded successfully but returned Worker exceptions at health and home routes. OpenNext 1.20.6 predates Next 16.4 support. The adapter is now pinned to 1.20.13, which includes the 1.20.12 support update: https://github.com/opennextjs/opennextjs-cloudflare/releases/tag/%40opennextjs%2Fcloudflare%401.20.12. The tooling audit and preview health probe remain mandatory; the failed preview is not release evidence.
