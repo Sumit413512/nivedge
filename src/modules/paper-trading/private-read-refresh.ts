@@ -43,7 +43,11 @@ export function createPrivateReadRefresh(options: {
     options.onBusy(true);
     timeout = clock.set(() => { timedOut = true; current.abort(); }, 10_000);
     running = Promise.resolve().then<PrivateReadOutcome>(() => current.signal.aborted ? "ok" : options.read(current.signal)).then(outcome => {
-      if (disposed || current.signal.aborted) return;
+      if (disposed) return;
+      if (current.signal.aborted) {
+        if (timedOut) {failures = Math.min(failures + 1, 4); options.onError();}
+        return;
+      }
       blocked = outcome === "blocked";
       failures = 0;
     }).catch(() => {

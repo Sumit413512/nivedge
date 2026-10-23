@@ -16,9 +16,9 @@ Saved-plan updates preserve unsaved journal/risk inputs and focus. Background re
 
 | Boundary | Evidence |
 |---|---|
-| Coordinator | 39 executable single-flight/timing/backoff/timeout/pause/resume/blocked/disposal assertions passed |
+| Coordinator | 42 executable single-flight/timing/backoff/timeout/pause/resume/blocked/disposal assertions passed |
 | Quote aging | 41 portfolio assertions passed, including exact 30-second cutoff and cached-future quarantine |
-| Local regression | 94 local CI checks passed before the final small read-block reset/docs change; final release CI must pass |
+| Local regression | 94 local CI checks passed before the dependency update; the final rerun and release CI must pass |
 | API/data | Real fixture request prepared through HTTP (23 assertions), opened with exact concurrent replay/domain parity, and closed by trusted synthetic target ingestion |
 | Detail UI | Waiting → open → automatic target close appeared without reload; unsaved journal draft and focused field survived; no browser warnings/errors |
 | Portfolio UI | Newly saved 25-unit fixture plan appeared without manual refresh |
@@ -31,3 +31,9 @@ The first local HTTP attempt timed out during cold server compilation before cre
 Exact-head CI/preview and route gating, merge, main CI, actual development deployment/health and deployed browser/API acceptance must be recorded on the PR and continuation handoff. Repeat the live-screen transition on the deployed application and verify local drafts survive. Revoke fixture sessions, remove disposable records/accounts/approval evidence and private inputs, then verify zero fixture data and the unchanged fourteen migration receipts. Do not count pending release steps as passed from this source document alone.
 
 No new database schema/types or permissions are introduced. Real feed rights/provider credentials/adapter/continuous delivery remain gated under issue #7. Production Auth/onboarding, source/publication, broker/legal and operations acceptance remain separate. This development synchronization batch does not establish a whole-project completion percentage.
+
+## Dependency security update
+
+The initial PR CI correctly stopped at newly reported critical Next.js advisories. Next is now pinned to 16.4.2 with a matching lockfile. Both full and production-only dependency audits report zero vulnerabilities locally. The canonical Linux audit and Cloudflare production build remain release gates.
+
+References: https://github.com/advisories/GHSA-2464-fhr4-w9xw and https://github.com/advisories/GHSA-673q-mjm6-r5xr.

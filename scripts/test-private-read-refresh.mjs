@@ -45,5 +45,9 @@ try{
     const time=clock();let active=0,max=0,calls=0;const r=create({clock:time,read:signal=>{calls++;active++;max=Math.max(max,active);return new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(new Error('abort')),{once:true})).finally(()=>active--);},onError:()=>{},onBusy:()=>{}});
     r.setActive(true);await flush();r.setActive(false);r.setActive(true);await flush();await time.advance(0);check(()=>assert.equal(calls,2));check(()=>assert.equal(max,1));r.dispose();await flush();check(()=>assert.equal(active,0));
   }
+  {
+    const time=clock(),pending=deferred();let errors=0,calls=0;const r=create({clock:time,read:async()=>{calls++;return pending.promise;},onError:()=>errors++,onBusy:()=>{}});
+    r.setActive(true);await flush();await time.advance(10000);pending.resolve('ok');await flush();check(()=>assert.equal(errors,1));await time.advance(14999);check(()=>assert.equal(calls,1));await time.advance(1);check(()=>assert.equal(calls,2));r.dispose();
+  }
   console.log(`Private read refresh: ${checks} timing, single-flight, backoff, timeout, pause/resume, blocked-access and disposal assertions passed.`);
 }finally{rmSync(temp,{recursive:true,force:true});}
