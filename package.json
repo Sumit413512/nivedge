@@ -103,6 +103,11 @@
     "react": "19.2.8",
     "react-dom": "19.2.8"
   },
+  "overrides": {
+    "@node-minify/core": {
+      "glob": "10.5.0"
+    }
+  },
   "devDependencies": {
     "@types/node": "26.6.1",
     "@types/react": "19.2.18",

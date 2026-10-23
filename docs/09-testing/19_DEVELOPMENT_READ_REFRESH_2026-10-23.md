@@ -39,3 +39,5 @@ The initial PR CI correctly stopped at newly reported critical Next.js advisorie
 References: https://github.com/advisories/GHSA-2464-fhr4-w9xw and https://github.com/advisories/GHSA-673q-mjm6-r5xr.
 
 The first patched-Next preview built and uploaded successfully but returned Worker exceptions at health and home routes. OpenNext 1.20.6 predates Next 16.4 support. The adapter is now pinned to 1.20.13, which includes the 1.20.12 support update: https://github.com/opennextjs/opennextjs-cloudflare/releases/tag/%40opennextjs%2Fcloudflare%401.20.12. The tooling audit and preview health probe remain mandatory; the failed preview is not release evidence.
+
+The newer adapter introduces an upstream exact glob 10.3.3 dependency through @node-minify/core. The tooling audit rejected it (GHSA-5j98-mcp5-4vw2). A narrowly scoped override pins only that dependency to patched glob 10.5.0. The audit test verifies overrides reach the isolated graph, and full audit/build/runtime acceptance still must pass. Advisory: https://github.com/advisories/GHSA-5j98-mcp5-4vw2.
