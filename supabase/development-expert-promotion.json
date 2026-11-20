@@ -1,0 +1,7 @@
+{
+  "project_ref": "pnnnujpxugsuiqmcatcz",
+  "production_approved": false,
+  "migration": "20261120120509_development_expert_onboarding.sql",
+  "migration_sha256_lf": "0a645b6d95900eff3c7bd6b9a94d19241febfc17abacd0b047a2557be357b868",
+  "types_sha256_lf": "06715ec3271ce6772d5937b1413af8a882afe731a6c564e2d24dbef231e69f01"
+}

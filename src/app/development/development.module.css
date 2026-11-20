@@ -9,3 +9,7 @@
 .page button:disabled { opacity: .55; cursor: default; }
 .page [role="alert"] { padding: 12px; border-left: 3px solid var(--accent); background: var(--accent-soft); }
 @media (max-width: 680px) { .page { margin: 28px 16px; padding: 22px; } }
+.page :is(textarea, select) { width: 100%; min-width: 0; min-height: 46px; padding: 9px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--paper); color: var(--ink); font: inherit; }
+.page input[type="checkbox"] { width: auto; min-height: 0; margin-right: 6px; }
+.page section[aria-labelledby^="application-"] { margin-block: 24px; padding-top: 12px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.page dl dd { margin: 0 0 8px; overflow-wrap: anywhere; }
