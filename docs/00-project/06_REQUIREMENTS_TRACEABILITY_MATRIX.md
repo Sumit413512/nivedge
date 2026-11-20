@@ -6,7 +6,9 @@ Date: 2026-11-20
 
 Reviewed 2026-11-20 against [product requirements](../03-requirements/01_PRODUCT_REQUIREMENTS_V0_1.md) and [the working checkpoint](CURRENT_WORKING_CHECKPOINT.md). Count a requirement as accepted after its launch acceptance check has recorded evidence. This unweighted count covers the 16 named MVP product requirements. Production operations and later market expansions have separate acceptance criteria.
 
-**Recorded launch acceptance: 0/16.** Partial implementations and verified development flows are shown below so the acceptance count does not obscure delivered work.
+**Product scope approved: 16/16.** The project owner approved PR-001 through PR-016 on 2026-11-20.
+
+**Launch acceptance evidence: 0/16.** The approved requirements below each have a separate release check.
 
 | ID | Requirement | Evidence in the current baseline | Launch acceptance still required |
 |---|---|---|---|
@@ -20,7 +22,7 @@ Reviewed 2026-11-20 against [product requirements](../03-requirements/01_PRODUCT
 | PR-008 | Paper Follow | Durable development lifecycle verified in PRs #170–172 | Create a plan from an approved source under normal user identity, track it with approved data and verify the portfolio end to end. |
 | PR-009 | Confirmed live order | Confirmation, safety controls and reconciliation contracts | Verify an approved broker order through review, confirmation, fills, cancellation and uncertain-status recovery. |
 | PR-010 | Execution journal and delta | Development journal and deterministic delta calculation | Verify the delta and journal against actual reconciled broker fills. |
-| PR-011 | Versioned consent | Consent model, schema and UI foundation | Verify approved terms/disclosure acceptance and re-consent under normal user identity. |
+| PR-011 | Versioned consent | Development consent rehearsal uses the existing versioned consent schema | Verify approved terms/disclosure acceptance and re-consent under normal user identity. |
 | PR-012 | Compliance review | Authorization and compliance schema foundations | Verify reviewer queues, approval, suspension and audit history. |
 | PR-013 | Private access and secrets | Development identity and paper access policies | Verify isolation across launch modules and server-only broker secrets. |
 | PR-014 | Metric auditability | Provenance and calculation foundations | Reproduce published metrics from versioned inputs with recorded lineage. |
