@@ -9,5 +9,5 @@ export async function getApprovedDevelopmentAccount() {
   const client = await createSupabaseServerClient();
   const { data, error } = await client.auth.getUser();
   if (error || !data.user || !isApprovedDevelopmentUser(data.user)) redirect("/development");
-  return { client, userId: data.user.id };
+  return { client, user: data.user, userId: data.user.id };
 }
