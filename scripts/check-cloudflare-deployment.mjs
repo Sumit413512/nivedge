@@ -31,7 +31,7 @@ assert(config.previews && typeof config.previews === "object", "Cloudflare previ
 
 assert(
   pkg.scripts["cloudflare:prepare"] ===
-    "npm install --no-save --package-lock=false @opennextjs/cloudflare@1.20.13 wrangler@4.151.0",
+    "npm install --no-save --package-lock=false @opennextjs/cloudflare@1.20.17 wrangler@4.151.0",
   "Cloudflare tooling preparation must remain exact-pinned, security-reviewed and lockfile-neutral."
 );
 assert(

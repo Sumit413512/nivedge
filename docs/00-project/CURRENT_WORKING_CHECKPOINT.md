@@ -1,11 +1,20 @@
 # NIVEDGE Current Working Checkpoint
 
-Date: 2026-10-23
+Date: 2026-11-20
 Gate: 4 — Development Foundation
-Primary focus: Development ingestion, automatic exits and portfolio; real provider and production acceptance remain
-Project separation: NIVEDGE only; PlaceAI resources are forbidden.
+Project separation: use the dedicated NIVEDGE Development project.
 
-## Latest verified release and active batch
+## Current verified baseline
+
+- On November 20, GitHub main still pointed to PR #172 at `41029508ee4918cd048c0c1784698fa70a45c275`. Its [main CI](https://github.com/Sumit413512/nivedge/actions/runs/39912616223) and [development deployment](https://github.com/Sumit413512/nivedge/actions/runs/39912616215) passed on October 23.
+- A fresh development health probe returned HTTP 200. The anonymous portfolio API returned HTTP 401 with private, no-store caching.
+- The dedicated NIVEDGE development database was paused and was restored to ACTIVE_HEALTHY on November 20.
+- PR #172 completed automatic private detail and portfolio refresh, valuation expiry and access-denial clearing for the development paper workflow. See [verification scope](../09-testing/19_DEVELOPMENT_READ_REFRESH_2026-10-23.md).
+- [Launch acceptance](06_REQUIREMENTS_TRACEABILITY_MATRIX.md) now records the existing evidence and the remaining checks for each of the 16 product requirements. Public identity and consent, approved publication, licensed real data, and broker integration remain open.
+
+Older release notes below describe the evidence and pending work at each historical checkpoint.
+
+## October 23 handoff and earlier release history
 
 Active batch: [automatic private screen updates and quote aging](../09-testing/19_DEVELOPMENT_READ_REFRESH_2026-10-23.md). Local tests/browser acceptance passed; exact release verification belongs on its PR/handoff. Preceding PR #171 is fully released at `826972969ebd1662727a1d37134bb56a14f919e3`. Its ingestion/exit/portfolio migrations are complete with fourteen receipts. No real feed/producer is connected. Earlier active-release wording below is historical.
 

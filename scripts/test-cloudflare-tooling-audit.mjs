@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { auditCloudflareTooling, cloudflareToolingDependencies } from "./check-cloudflare-tooling-audit.mjs";
 
 const root = mkdtempSync(join(tmpdir(), "nivedge-tooling-audit-test-"));
-const prepare = "npm install --no-save --package-lock=false @opennextjs/cloudflare@1.20.13 wrangler@4.151.0";
+const prepare = "npm install --no-save --package-lock=false @opennextjs/cloudflare@1.20.17 wrangler@4.151.0";
 const clean = { status: 0, stdout: JSON.stringify({ metadata: { vulnerabilities: { high: 0, critical: 0 } } }) };
 try {
   mkdirSync(join(root, ".github/workflows"), { recursive: true });
@@ -30,7 +30,7 @@ try {
       assert.ok(options.cwd.startsWith(join(root, "temporary")));
       assert.ok(options.timeout > 0 && options.timeout <= 180_000);
       const tooling = JSON.parse(readFileSync(join(options.cwd, "package.json"), "utf8"));
-      assert.deepEqual(tooling.dependencies, { next: "16.3.8", "@opennextjs/cloudflare": "1.20.13", wrangler: "4.151.0" });
+      assert.deepEqual(tooling.dependencies, { next: "16.3.8", "@opennextjs/cloudflare": "1.20.17", wrangler: "4.151.0" });
       assert.deepEqual(tooling.devDependencies, { typescript: "7.0.2" });
       assert.deepEqual(tooling.overrides, { "@node-minify/core": { glob: "10.5.0" } });
       if (calls.length === 1) {
@@ -38,7 +38,7 @@ try {
         writeFileSync(join(options.cwd, "package-lock.json"), JSON.stringify({
           packages: {
             "": { dependencies: tooling.dependencies },
-            "node_modules/@opennextjs/cloudflare": { version: "1.20.13" },
+            "node_modules/@opennextjs/cloudflare": { version: "1.20.17" },
             "node_modules/wrangler": { version: resolvedVersion }
           }
         }));
