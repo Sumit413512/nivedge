@@ -26,6 +26,7 @@ export default async function DevelopmentPage({ searchParams }: { searchParams: 
           <p>Signed in as {data.user.email ?? "your development account"}.</p>
           <DevelopmentProfile />
           <p><Link href="/development/security" prefetch={false}>Manage account security</Link></p>
+          <p><Link href="/development/consent" prefetch={false}>Open consent rehearsal</Link></p>
           <p><Link href="/development/paper">Open saved paper plans and journal</Link></p>
           <form action={developmentSignOut}><button type="submit">Confirm sign out of this device</button></form>
         </>
