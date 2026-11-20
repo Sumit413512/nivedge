@@ -1,12 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { AccountSecurityPanel } from "./account-security-panel";
 import styles from "./account-security-manager.module.css";
-import { configuredPrimaryAuthMethods } from "@/modules/identity/auth-methods";
+import type { SupabasePublicConfig } from "@/lib/config/env";
+import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import type { PrimaryAuthMethodDescriptor } from "@/modules/identity/auth-methods";
 import {
   beginTotpEnrollment,
   createTotpChallenge,
+  discardPendingTotpEnrollment,
   getMfaAssuranceState,
   listVerifiedTotpFactors,
   unenrollTotpFactor,
@@ -32,12 +35,20 @@ function operationMessage(error: unknown): string {
   return "This security action could not be completed.";
 }
 
-export function AccountSecurityManager() {
+interface AccountSecurityManagerProps {
+  config: SupabasePublicConfig;
+  primaryMethods: readonly PrimaryAuthMethodDescriptor[];
+  signedOutPath: string;
+}
+
+export function AccountSecurityManager({ config, primaryMethods, signedOutPath }: AccountSecurityManagerProps) {
+  const client = useMemo(() => createSupabaseBrowserClient(config), [config]);
   const [loadState, setLoadState] = useState<LoadState>("idle");
   const [assurance, setAssurance] = useState<MfaAssuranceState>(emptyAssurance);
   const [totpFactors, setTotpFactors] = useState<readonly TotpFactorSummary[]>([]);
   const [friendlyName, setFriendlyName] = useState("Nivedge authenticator");
   const [enrollment, setEnrollment] = useState<TotpEnrollmentMaterial | null>(null);
+  const [stepUpFactor, setStepUpFactor] = useState<string | null>(null);
   const [verificationCode, setVerificationCode] = useState("");
   const [pendingFactorRemoval, setPendingFactorRemoval] = useState<string | null>(null);
   const [pendingRevocation, setPendingRevocation] = useState<SessionRevocationScope | null>(null);
@@ -51,17 +62,19 @@ export function AccountSecurityManager() {
 
     try {
       const [nextAssurance, nextFactors] = await Promise.all([
-        getMfaAssuranceState(),
-        listVerifiedTotpFactors()
+        getMfaAssuranceState(client),
+        listVerifiedTotpFactors(client)
       ]);
       setAssurance(nextAssurance);
       setTotpFactors(nextFactors);
       setLoadState("ready");
     } catch (error) {
+      setAssurance(emptyAssurance);
+      setTotpFactors([]);
       setLoadState("error");
       setErrorMessage(operationMessage(error));
     }
-  }, []);
+  }, [client]);
 
   useEffect(() => {
     void refreshSecurityState();
@@ -73,7 +86,7 @@ export function AccountSecurityManager() {
     setNotice(null);
 
     try {
-      const material = await beginTotpEnrollment(friendlyName);
+      const material = await beginTotpEnrollment(friendlyName, client);
       setEnrollment(material);
       setVerificationCode("");
       setNotice("Authenticator setup started. Add the code to your authenticator app, then enter the 6-digit code.");
@@ -84,28 +97,43 @@ export function AccountSecurityManager() {
     }
   }
 
-  function cancelEnrollment() {
-    setEnrollment(null);
-    setVerificationCode("");
-    setNotice("Authenticator setup cleared from this page.");
+  async function cancelAuthenticatorVerification() {
+    if (!enrollment) {
+      setStepUpFactor(null);
+      setVerificationCode("");
+      return;
+    }
+
+    setBusyAction("cancel-enrollment");
+    setErrorMessage(null);
+    setNotice(null);
+    try {
+      const outcome = await discardPendingTotpEnrollment(enrollment.factorId, client);
+      setEnrollment(null);
+      setVerificationCode("");
+      setNotice(outcome === "verified" ? "This authenticator was already verified." : "Authenticator setup canceled.");
+      if (outcome === "verified") await refreshSecurityState();
+    } catch (error) {
+      setErrorMessage(operationMessage(error));
+    } finally {
+      setBusyAction(null);
+    }
   }
 
-  async function verifyEnrollment() {
-    if (!enrollment) return;
+  async function verifyAuthenticator() {
+    const factorId = enrollment?.factorId ?? stepUpFactor;
+    if (!factorId) return;
 
     setBusyAction("verify");
     setErrorMessage(null);
     setNotice(null);
 
     try {
-      const challengeId = await createTotpChallenge(enrollment.factorId);
-      await verifyTotpChallenge({
-        factorId: enrollment.factorId,
-        challengeId,
-        code: verificationCode
-      });
+      const challengeId = await createTotpChallenge(factorId, client);
+      await verifyTotpChallenge({ factorId, challengeId, code: verificationCode }, client);
       setEnrollment(null);
       setVerificationCode("");
+      setStepUpFactor(null);
       setNotice("Authenticator verified.");
       await refreshSecurityState();
     } catch (error) {
@@ -121,7 +149,7 @@ export function AccountSecurityManager() {
     setNotice(null);
 
     try {
-      await unenrollTotpFactor(factorId);
+      await unenrollTotpFactor(factorId, client);
       setPendingFactorRemoval(null);
       setNotice("Authenticator removed.");
       await refreshSecurityState();
@@ -138,11 +166,13 @@ export function AccountSecurityManager() {
     setNotice(null);
 
     try {
-      await revokeSessions(scope);
+      await revokeSessions(scope, client);
       setPendingRevocation(null);
 
       if (scope === "others") {
         setNotice("Other devices were signed out. This device stays signed in.");
+      } else {
+        window.location.replace(signedOutPath);
       }
     } catch (error) {
       setErrorMessage(operationMessage(error));
@@ -154,7 +184,7 @@ export function AccountSecurityManager() {
   return (
     <div className={styles.manager}>
       <AccountSecurityPanel
-        primaryMethods={configuredPrimaryAuthMethods}
+        primaryMethods={primaryMethods}
         assurance={assurance}
         totpFactors={totpFactors}
       />
@@ -181,7 +211,7 @@ export function AccountSecurityManager() {
 
         <div className={styles.factorList} aria-live="polite">
           {totpFactors.length === 0 ? (
-            <p className={styles.emptyState}>No authenticator app is set up yet.</p>
+            <p className={styles.emptyState}>{loadState === "ready" ? "No authenticator app is set up yet." : "Authenticator status unavailable."}</p>
           ) : (
             totpFactors.map((factor) => (
               <div className={styles.factorRow} key={factor.factorId}>
@@ -211,14 +241,26 @@ export function AccountSecurityManager() {
                     </button>
                   </div>
                 ) : (
-                  <button
-                    className={styles.secondaryButton}
-                    type="button"
-                    onClick={() => setPendingFactorRemoval(factor.factorId)}
-                    disabled={busyAction !== null}
-                  >
-                    Remove
-                  </button>
+                  <div className={styles.actions}>
+                    {assurance.currentLevel !== "aal2" && (
+                      <button
+                        className={styles.secondaryButton}
+                        type="button"
+                        onClick={() => { setStepUpFactor(factor.factorId); setVerificationCode(""); }}
+                        disabled={busyAction !== null || enrollment !== null || stepUpFactor !== null}
+                      >
+                        Verify this session
+                      </button>
+                    )}
+                    <button
+                      className={styles.secondaryButton}
+                      type="button"
+                      onClick={() => setPendingFactorRemoval(factor.factorId)}
+                      disabled={busyAction !== null || assurance.currentLevel !== "aal2" || stepUpFactor !== null || enrollment !== null}
+                    >
+                      Remove
+                    </button>
+                  </div>
                 )}
               </div>
             ))
@@ -231,20 +273,25 @@ export function AccountSecurityManager() {
             <input
               value={friendlyName}
               onChange={(event) => setFriendlyName(event.target.value)}
-              disabled={busyAction !== null || enrollment !== null}
+              disabled={busyAction !== null || enrollment !== null || stepUpFactor !== null}
+              maxLength={64}
               autoComplete="off"
             />
           </label>
 
-          {enrollment ? (
+          {enrollment || stepUpFactor ? (
             <div className={styles.enrollmentMaterial}>
-              <p className={styles.warning}>
-                Keep this setup code private. Do not save or share it in notes, screenshots or support messages.
-              </p>
-              <div className={styles.secretBlock}>
-                <span>Authenticator setup code</span>
-                <code>{enrollment.secret}</code>
-              </div>
+              {enrollment && (
+                <>
+                  <p className={styles.warning}>
+                    Keep this setup code private. Do not save or share it in notes, screenshots or support messages.
+                  </p>
+                  <div className={styles.secretBlock}>
+                    <span>Authenticator setup code</span>
+                    <code>{enrollment.secret}</code>
+                  </div>
+                </>
+              )}
               <label className={styles.field}>
                 <span>6-digit authenticator code</span>
                 <input
@@ -260,7 +307,7 @@ export function AccountSecurityManager() {
                 <button
                   className={styles.primaryButton}
                   type="button"
-                  onClick={() => void verifyEnrollment()}
+                  onClick={() => void verifyAuthenticator()}
                   disabled={verificationCode.length !== 6 || busyAction !== null}
                 >
                   {busyAction === "verify" ? "Verifying…" : "Verify app"}
@@ -268,10 +315,10 @@ export function AccountSecurityManager() {
                 <button
                   className={styles.secondaryButton}
                   type="button"
-                  onClick={cancelEnrollment}
+                  onClick={() => void cancelAuthenticatorVerification()}
                   disabled={busyAction !== null}
                 >
-                  Cancel setup
+                  {busyAction === "cancel-enrollment" ? "Canceling…" : "Cancel"}
                 </button>
               </div>
             </div>
@@ -280,7 +327,7 @@ export function AccountSecurityManager() {
               className={styles.primaryButton}
               type="button"
               onClick={() => void startEnrollment()}
-              disabled={busyAction !== null}
+              disabled={busyAction !== null || loadState !== "ready" || (totpFactors.length > 0 && assurance.currentLevel !== "aal2")}
             >
               {busyAction === "enroll" ? "Starting…" : "Add authenticator"}
             </button>

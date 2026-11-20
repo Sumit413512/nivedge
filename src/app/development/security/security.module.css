@@ -1,0 +1,11 @@
+.page {
+  width: min(calc(100% - 32px), 920px);
+  margin: 48px auto;
+}
+
+.page h1 {
+  margin: 14px 0 24px;
+  font-size: clamp(1.8rem, 5vw, 2.35rem);
+  line-height: 1.1;
+  letter-spacing: -.04em;
+}

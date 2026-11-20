@@ -23,6 +23,7 @@ export interface MfaAssuranceState {
 
 export class MfaOperationError extends Error {
   readonly operation:
+    | "cancel_enrollment"
     | "enroll"
     | "challenge"
     | "verify"
@@ -58,43 +59,52 @@ function normalizeAssuranceLevel(value: unknown): "aal1" | "aal2" | null {
  * `secret`, `uri` and `qrCode` must stay in transient UI memory only: never log,
  * persist, add to analytics, or send to Nivedge application tables.
  */
-export async function beginTotpEnrollment(friendlyName = "Nivedge authenticator"): Promise<TotpEnrollmentMaterial> {
-  const supabase = createSupabaseBrowserClient();
+export async function beginTotpEnrollment(friendlyName = "Nivedge authenticator", supabase = createSupabaseBrowserClient()): Promise<TotpEnrollmentMaterial> {
   const { data, error } = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: friendlyName.trim() || "Nivedge authenticator" });
   if (error) throw new MfaOperationError("enroll", error);
   return { factorId: data.id, friendlyName: data.friendly_name ?? undefined, qrCode: data.totp.qr_code, secret: data.totp.secret, uri: data.totp.uri };
 }
 
-export async function createTotpChallenge(factorId: string): Promise<string> {
-  const supabase = createSupabaseBrowserClient();
+export async function createTotpChallenge(factorId: string, supabase = createSupabaseBrowserClient()): Promise<string> {
   const { data, error } = await supabase.auth.mfa.challenge({ factorId: requireIdentifier(factorId, "factorId") });
   if (error) throw new MfaOperationError("challenge", error);
   return data.id;
 }
 
 /** A successful client verification is never itself Nivedge authorization evidence. */
-export async function verifyTotpChallenge(input: { factorId: string; challengeId: string; code: string }): Promise<void> {
-  const supabase = createSupabaseBrowserClient();
+export async function verifyTotpChallenge(input: { factorId: string; challengeId: string; code: string }, supabase = createSupabaseBrowserClient()): Promise<void> {
   const { error } = await supabase.auth.mfa.verify({ factorId: requireIdentifier(input.factorId, "factorId"), challengeId: requireIdentifier(input.challengeId, "challengeId"), code: requireTotpCode(input.code) });
   if (error) throw new MfaOperationError("verify", error);
 }
 
 /** Factor removal belongs to an authenticated security-management flow and requires explicit UI confirmation. */
-export async function unenrollTotpFactor(factorId: string): Promise<void> {
-  const supabase = createSupabaseBrowserClient();
+export async function unenrollTotpFactor(factorId: string, supabase = createSupabaseBrowserClient()): Promise<void> {
   const { error } = await supabase.auth.mfa.unenroll({ factorId: requireIdentifier(factorId, "factorId") });
   if (error) throw new MfaOperationError("unenroll", error);
 }
 
-export async function listVerifiedTotpFactors(): Promise<readonly TotpFactorSummary[]> {
-  const supabase = createSupabaseBrowserClient();
+export async function discardPendingTotpEnrollment(
+  factorId: string,
+  supabase = createSupabaseBrowserClient(),
+): Promise<"discarded" | "verified"> {
+  const id = requireIdentifier(factorId, "factorId");
+  const { data, error } = await supabase.auth.mfa.listFactors();
+  if (error) throw new MfaOperationError("cancel_enrollment", error);
+  const factor = data.all.find((item) => item.id === id && item.factor_type === "totp");
+  if (!factor) return "discarded";
+  // A verification may have succeeded even when its response did not arrive.
+  if (factor.status !== "unverified") return "verified";
+  await unenrollTotpFactor(id, supabase);
+  return "discarded";
+}
+
+export async function listVerifiedTotpFactors(supabase = createSupabaseBrowserClient()): Promise<readonly TotpFactorSummary[]> {
   const { data, error } = await supabase.auth.mfa.listFactors();
   if (error) throw new MfaOperationError("list_factors", error);
   return data.totp.filter((factor) => factor.status === "verified").map((factor) => ({ factorId: factor.id, friendlyName: factor.friendly_name ?? undefined, status: factor.status }));
 }
 
-export async function getMfaAssuranceState(): Promise<MfaAssuranceState> {
-  const supabase = createSupabaseBrowserClient();
+export async function getMfaAssuranceState(supabase = createSupabaseBrowserClient()): Promise<MfaAssuranceState> {
   const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
   if (error) throw new MfaOperationError("assurance_level", error);
   return { currentLevel: normalizeAssuranceLevel(data.currentLevel), nextLevel: normalizeAssuranceLevel(data.nextLevel) };
