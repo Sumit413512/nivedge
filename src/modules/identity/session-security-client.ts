@@ -15,8 +15,10 @@ export class SessionRevocationError extends Error {
  * Revokes Supabase Auth sessions using explicit scope semantics. This helper
  * never reads, returns, logs, or persists access/refresh tokens.
  */
-export async function revokeSessions(scope: SessionRevocationScope): Promise<void> {
-  const supabase = createSupabaseBrowserClient();
+export async function revokeSessions(
+  scope: SessionRevocationScope,
+  supabase = createSupabaseBrowserClient(),
+): Promise<void> {
   const { error } = await supabase.auth.signOut({ scope });
   if (error) throw new SessionRevocationError(scope, error);
 }
