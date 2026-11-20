@@ -40,6 +40,7 @@ if (existsSync(migrationsDir)) {
     assert.equal(promotion.migration, "20261019185554_core_identity_compliance.sql");
     const receipts = evidence.development_migration_receipts;
     const paper = existsSync("supabase/development-paper-promotion.json") ? JSON.parse(read("supabase/development-paper-promotion.json")) : null;
+    const expert = existsSync("supabase/development-expert-promotion.json") ? JSON.parse(read("supabase/development-expert-promotion.json")) : null;
     const paperFiles = ["20261020073838_development_paper_storage.sql", "20261020074825_development_paper_input_hardening.sql", "20261020082932_development_paper_access_hardening.sql", "20261020124737_development_paper_history.sql", "20261020181504_development_paper_positions.sql", "20261021093443_development_paper_portfolio.sql", "20261021115617_development_paper_automatic_exits.sql"];
     if (paper) {
       assert.equal(paper.project_ref, promotion.project_ref);
@@ -48,10 +49,17 @@ if (existsSync(migrationsDir)) {
       for (const item of paper.migrations) assert.equal(hash(read(join(migrationsDir, item.file))), item.sha256_lf, "Reviewed development paper migration drift");
       assert.equal(paper.m001_types_archive, "supabase/types/m001.database.types.ts");
       assert.equal(hash(read(paper.m001_types_archive)), promotion.types_sha256_lf, "Archived M001 types drift");
-      assert.equal(hash(read("src/lib/supabase/database.types.ts")), paper.types_sha256_lf, "Current database types drift");
+      assert.equal(hash(read("src/lib/supabase/database.types.ts")), expert?.types_sha256_lf ?? paper.types_sha256_lf, "Current database types drift");
       assert.equal(paper.database_assertions_passed, 48);
     }
-    const approved = [...receipts.map((r) => `${r.version}_${r.name}.sql`), promotion.migration, ...(paper ? paperFiles : [])];
+    if (expert) {
+      assert.ok(paper, "Expert onboarding requires the prior development migrations");
+      assert.equal(expert.project_ref, promotion.project_ref);
+      assert.equal(expert.production_approved, false);
+      assert.equal(expert.migration, "20261120120509_development_expert_onboarding.sql");
+      assert.equal(hash(read(join(migrationsDir, expert.migration))), expert.migration_sha256_lf, "Reviewed expert migration drift");
+    }
+    const approved = [...receipts.map((r) => `${r.version}_${r.name}.sql`), promotion.migration, ...(paper ? paperFiles : []), ...(expert ? [expert.migration] : [])];
     assert.deepEqual(executableSql.sort(), approved.sort(), "Unreviewed or missing migration");
     for (const receipt of receipts) {
       const sql = read(join(migrationsDir, `${receipt.version}_${receipt.name}.sql`));

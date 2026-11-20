@@ -14,6 +14,74 @@ export type Database = {
   }
   public: {
     Tables: {
+      development_expert_applications: {
+        Row: {
+          applicant_id: string
+          disclosure: string
+          display_name: string
+          id: string
+          registration_number: string
+          registration_type: string
+          submitted_at: string
+        }
+        Insert: {
+          applicant_id: string
+          disclosure: string
+          display_name: string
+          id?: string
+          registration_number: string
+          registration_type: string
+          submitted_at?: string
+        }
+        Update: {
+          applicant_id?: string
+          disclosure?: string
+          display_name?: string
+          id?: string
+          registration_number?: string
+          registration_type?: string
+          submitted_at?: string
+        }
+        Relationships: []
+      }
+      development_expert_decisions: {
+        Row: {
+          application_id: string
+          decided_at: string
+          decision: string
+          id: string
+          reason: string
+          registration_checked: boolean
+          reviewer_id: string
+        }
+        Insert: {
+          application_id: string
+          decided_at?: string
+          decision: string
+          id?: string
+          reason: string
+          registration_checked?: boolean
+          reviewer_id: string
+        }
+        Update: {
+          application_id?: string
+          decided_at?: string
+          decision?: string
+          id?: string
+          reason?: string
+          registration_checked?: boolean
+          reviewer_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "development_expert_decisions_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "development_expert_applications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       expert_profiles: {
         Row: {
           bio: string | null
