@@ -24,7 +24,8 @@ export default async function DevelopmentPage({ searchParams }: { searchParams: 
       {data.user && isApprovedDevelopmentUser(data.user) ? (
         <>
           <p>Signed in as {data.user.email ?? "your development account"}.</p>
-          <DevelopmentProfile />
+          <p><Link href="/development/onboarding" prefetch={false}>View your setup checklist</Link></p>
+          <DevelopmentProfile key={data.user.id} />
           <p><Link href="/development/security" prefetch={false}>Manage account security</Link></p>
           <p><Link href="/development/consent" prefetch={false}>Open consent rehearsal</Link></p>
           <p><Link href="/development/paper">Open saved paper plans and journal</Link></p>

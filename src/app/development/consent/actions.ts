@@ -2,12 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getDevelopmentConsentContext, loadDevelopmentConsent } from "@/modules/identity/development-consent";
+import { getApprovedDevelopmentAccount } from "@/modules/identity/development-account-server";
+import { loadDevelopmentConsent } from "@/modules/identity/development-consent";
 
 const path = "/development/consent";
 
 export async function acceptDevelopmentConsent(form: FormData) {
-  const context = await getDevelopmentConsentContext();
+  const context = await getApprovedDevelopmentAccount();
   if (form.getAll("accepted").length !== 1 || form.get("accepted") !== "accepted") redirect(path + "?status=unchecked");
   const document = await loadDevelopmentConsent(context);
   if (document.status !== "ready" || form.getAll("documentId").length !== 1 || form.get("documentId") !== document.id) {

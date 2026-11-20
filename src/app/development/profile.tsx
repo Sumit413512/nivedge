@@ -36,7 +36,7 @@ export function DevelopmentProfile() {
     } finally { setSaving(false); }
   }
   return (
-    <section aria-label="Your development profile">
+    <section id="development-profile" aria-label="Your development profile">
       <h2>Your profile</h2>
       <form onSubmit={save}>
         <label htmlFor="development-name">Display name</label><br />
