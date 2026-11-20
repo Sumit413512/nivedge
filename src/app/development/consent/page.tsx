@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ConsentGate } from "@/components/workflows/consent-gate";
-import { getDevelopmentConsentContext, loadDevelopmentConsent } from "@/modules/identity/development-consent";
+import { getApprovedDevelopmentAccount } from "@/modules/identity/development-account-server";
+import { loadDevelopmentConsent } from "@/modules/identity/development-consent";
 import { acceptDevelopmentConsent } from "./actions";
 import styles from "../development.module.css";
 
@@ -14,7 +15,7 @@ const messages = {
 } as const;
 
 export default async function DevelopmentConsentPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
-  const context = await getDevelopmentConsentContext();
+  const context = await getApprovedDevelopmentAccount();
   const [document, query] = await Promise.all([loadDevelopmentConsent(context), searchParams]);
   const message = typeof query.status === "string" && Object.hasOwn(messages, query.status)
     ? messages[query.status as keyof typeof messages]

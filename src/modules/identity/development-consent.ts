@@ -1,25 +1,13 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import { notFound, redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { isApprovedDevelopmentUser } from "./development-auth";
-import { isDevelopmentAuthEnabled } from "./development-auth-server";
+import type { getApprovedDevelopmentAccount } from "./development-account-server";
 
 const documents = {
   "development-rehearsal-v1": "This document is for a NIVEDGE development consent rehearsal. Use only approved test accounts and test data.",
   "development-rehearsal-v2": "This document is for a NIVEDGE development consent rehearsal. Use only approved test accounts and test data. You are reviewing a revised rehearsal document.",
 } as const;
 
-export async function getDevelopmentConsentContext() {
-  if (!isDevelopmentAuthEnabled()) notFound();
-
-  const client = await createSupabaseServerClient();
-  const { data, error } = await client.auth.getUser();
-  if (error || !data.user || !isApprovedDevelopmentUser(data.user)) redirect("/development");
-  return { client, userId: data.user.id };
-}
-
-type ConsentContext = Awaited<ReturnType<typeof getDevelopmentConsentContext>>;
+type ConsentContext = Awaited<ReturnType<typeof getApprovedDevelopmentAccount>>;
 
 export async function loadDevelopmentConsent({ client, userId }: ConsentContext) {
   const { data: row, error } = await client.from("terms_versions")
