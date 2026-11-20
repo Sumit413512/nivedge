@@ -1,6 +1,34 @@
-# Nivedge Requirements Traceability Matrix v0.8
+# Nivedge Requirements Traceability Matrix v0.9
 
-Date: 2026-09-04
+Date: 2026-11-20
+
+## Launch acceptance baseline
+
+Reviewed 2026-11-20 against [product requirements](../03-requirements/01_PRODUCT_REQUIREMENTS_V0_1.md) and [the working checkpoint](CURRENT_WORKING_CHECKPOINT.md). Count a requirement as accepted after its launch acceptance check has recorded evidence. This unweighted count covers the 16 named MVP product requirements. Production operations and later market expansions have separate acceptance criteria.
+
+**Recorded launch acceptance: 0/16.** Partial implementations and verified development flows are shown below so the acceptance count does not obscure delivered work.
+
+| ID | Requirement | Evidence in the current baseline | Launch acceptance still required |
+|---|---|---|---|
+| PR-001 | Expert identity | Expert profile read model | Review a real application, verify registration and disclosures, then test expiry and suspension. |
+| PR-002 | Secure broker connection | Provider capability and transport contracts | Complete an approved authorization, reconnect/disconnect and verify server-only credential storage. |
+| PR-003 | Broker evidence ingestion | Normalization and reconciliation contracts | Ingest real orders and fills, deduplicate replays and reconcile corrections with source provenance. |
+| PR-004 | Immutable publication | Versioned source contracts and private paper source versions | Approve and publish a real opportunity. Verify amendments, withdrawal and immutable history. |
+| PR-005 | Evidence Passport | Passport read-model foundations | Display approved broker-derived evidence with coverage and the applicable verification layer. |
+| PR-006 | Discovery and comparison | Public expert and opportunity routes | Discover and compare approved records through the same standardized measures. |
+| PR-007 | Stress Lab | Stress-test contracts and calculations | Complete the user flow with explicit assumptions, simulation labels and insufficient-data states. |
+| PR-008 | Paper Follow | Durable development lifecycle verified in PRs #170–172 | Create a plan from an approved source under normal user identity, track it with approved data and verify the portfolio end to end. |
+| PR-009 | Confirmed live order | Confirmation, safety controls and reconciliation contracts | Verify an approved broker order through review, confirmation, fills, cancellation and uncertain-status recovery. |
+| PR-010 | Execution journal and delta | Development journal and deterministic delta calculation | Verify the delta and journal against actual reconciled broker fills. |
+| PR-011 | Versioned consent | Consent model, schema and UI foundation | Verify approved terms/disclosure acceptance and re-consent under normal user identity. |
+| PR-012 | Compliance review | Authorization and compliance schema foundations | Verify reviewer queues, approval, suspension and audit history. |
+| PR-013 | Private access and secrets | Development identity and paper access policies | Verify isolation across launch modules and server-only broker secrets. |
+| PR-014 | Metric auditability | Provenance and calculation foundations | Reproduce published metrics from versioned inputs with recorded lineage. |
+| PR-015 | Authorized market data | Provider registry and private development ingestion boundary | Verify entitlements, freshness and ingestion against an approved real feed. |
+| PR-016 | Accessible responsive journeys | Responsive shell and development paper browser evidence | Verify launch journeys on supported devices with keyboard, error, loading and empty states. |
+
+## Earlier project controls
+
 
 | ID | Requirement | Source | State | Evidence / next gate |
 |---|---|---|---|---|
@@ -18,7 +46,7 @@ Date: 2026-09-04
 | REQ-012 | No fabricated experts/returns/testimonials/claims | User/master | VERIFIED CONTROL | Public shell uses real empty states only |
 | REQ-013 | Published opportunities are versioned/immutable | Integrity requirement | VERIFIED SPEC | Domain contract/data model; implementation later |
 | REQ-014 | Evidence provenance/coverage/freshness is visible | Product requirement | VERIFIED SPEC | Evidence Passport/analytics specs |
-| REQ-015 | Every exposed Supabase product table has RLS | Supabase/security | DESIGNED / NOT APPLIED | Schema/RLS plan + guarded SQL draft |
+| REQ-015 | Every exposed Supabase product table has RLS | Supabase/security | VERIFIED FOR DEVELOPMENT SCOPE | Dedicated development migrations and isolated paper access tests; launch schema acceptance pending |
 | REQ-016 | Broker/service credentials remain server-only | Security | VERIFIED DESIGN | Env contract, threat model, ADR; runtime implementation later |
 | REQ-017 | Versioned legal documents and consent evidence | Compliance/privacy | DESIGNED | Core schema draft + legal requirements |
 | REQ-018 | Expert regulatory identity/eligibility is represented explicitly | India-first compliance | DESIGNED | Core schema draft; final rules pending counsel |
@@ -27,16 +55,16 @@ Date: 2026-09-04
 | REQ-021 | Market-data rights documented before platform redistribution | Regulatory/commercial | BLOCKED EXTERNAL | Third-party inventory / issue #7 |
 | REQ-022 | DPDP/privacy controls mapped to actual collected data | India privacy | IN PROGRESS | Privacy/data retention/data-classification specs; final implementation later |
 | REQ-023 | Accessible user-facing web product | Master/NFR | VERIFIED SPEC | WCAG 2.2 AA target; Gate 6 evidence later |
-| REQ-024 | Responsive mobile/tablet/desktop/wide QA | Master | VERIFIED SPEC / LIVE BLOCKED | Browser/device matrix; final live QA awaits Vercel access |
+| REQ-024 | Responsive mobile/tablet/desktop/wide QA | Master | DEVELOPMENT COVERAGE | Browser/device matrix and development workspace checks; production journeys pending |
 | REQ-025 | Performance budgets and production measurement | Master/NFR | VERIFIED SPEC | Performance requirements; production evidence later |
 | REQ-026 | SEO stays disabled until launch/legal readiness | Integrity/SEO | IMPLEMENTED CONTROL | noindex baseline + SEO spec |
 | REQ-027 | Structured operational/security/audit logging with redaction | Security/ops | VERIFIED SPEC | Logging requirements; implementation later |
 | REQ-028 | GitHub CI is deterministic and secret/change-control aware | Master | VERIFIED IMPLEMENTED | `npm ci`, secret scan, product/change gates, build/runtime smoke |
-| REQ-029 | Supabase migrations are reviewed before production application | Master/security | VERIFIED IMPLEMENTED CONTROL | drafts-only CI gate; database remains untouched |
+| REQ-029 | Supabase migrations are reviewed before production application | Master/security | VERIFIED IMPLEMENTED CONTROL | Reviewed migrations and guarded development promotion; production application remains pending |
 | REQ-030 | Backup/recovery/incident/rollback/release/live acceptance are documented | Master | VERIFIED SPEC | `docs/07-operations/` |
-| REQ-031 | Vercel is sole canonical deployment platform; Cloudflare excluded | User decision | VERIFIED | Deployment/DNS ADR/docs |
+| REQ-031 | Deployment environment is verified against the current release | Release records | DEVELOPMENT VERIFIED | Cloudflare Workers development release; production hosting acceptance pending |
 | REQ-032 | Gmail is human/business ops only until transactional provider is selected | Architecture decision | VERIFIED CONTROL | Email/service inventory |
-| REQ-033 | Real production must be browser/console/network/screenshot verified | Master | BLOCKED EXTERNAL | Vercel integration team-scope 403, issue #2/#7 |
+| REQ-033 | Real production must be browser/console/network/screenshot verified | Master | PENDING PRODUCTION ACCEPTANCE | Development release has browser and HTTP evidence; production pilot required |
 | REQ-034 | Master 50-document documentation set exists before full coding | Master | VERIFIED STRUCTURE | Documentation completeness matrix; final handover remains intentional skeleton |
 | REQ-035 | Product scoring must expose evidence/risk dimensions and avoid unsupported guaranteed probability | Trust/product | VERIFIED SPEC | Analytics Scoring Spec |
 | REQ-036 | Official legal pages are versioned and match real operating model | Master/compliance | REQUIREMENTS COMPLETE / COPY BLOCKED | Legal page requirements; final counsel/entity/provider facts pending |
