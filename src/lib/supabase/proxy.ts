@@ -9,12 +9,12 @@ import type { Database } from "./database.types";
  * authorization decision; protected handlers must still verify identity and
  * resource capability explicitly.
  */
-export async function updateSupabaseSession(request: NextRequest) {
+export async function updateSupabaseSession(request: NextRequest, httpOnly?: boolean) {
   const { url, publishableKey } = getSupabasePublicConfig();
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient<Database>(url, publishableKey, {
-    cookieOptions: { secure: process.env.NODE_ENV === "production", sameSite: "lax" },
+    cookieOptions: { secure: process.env.NODE_ENV === "production", sameSite: "lax", httpOnly },
     cookies: {
       getAll() {
         return request.cookies.getAll();

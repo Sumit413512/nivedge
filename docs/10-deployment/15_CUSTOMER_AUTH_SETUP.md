@@ -1,0 +1,17 @@
+# Customer registration and sign-in
+
+Register creates an account through an email code. Sign in sends a code to an existing account. These actions use Supabase passwordless Auth, with no NIVEDGE password or browser-persisted Auth token. A confirmed email opens the account page. Access to paper data, development tools, expert review and broker actions continues to require the applicable product permissions.
+
+## Activation
+
+Before enabling public registration, configure a dedicated production Supabase project with email confirmation, six-digit OTPs, rate limits and custom SMTP. Set the **Confirm signup** and **Magic link** templates to send `{{ .Token }}` instead of an authentication link. Configure the canonical website origin in Supabase and avoid wildcard redirect URLs.
+
+Create a Turnstile widget for the canonical host. Configure its secret in that Supabase project's Auth protection settings so Supabase validates the challenge. Configure the production website with its origin, Supabase URL and publishable key, `NEXT_PUBLIC_APP_ENV=nivedge-production`, and the public widget key in `NIVEDGE_TURNSTILE_SITE_KEY`. Enable `NIVEDGE_CUSTOMER_AUTH_ENABLED=true` after checking the sender, account privacy terms, and abuse controls. Keep the flag off on previews. The development Supabase project is excluded.
+
+## Acceptance
+
+Run registration with a new test address, existing-account sign-in, code resend, invalid and expired code checks, and protection against reuse. Confirm that the sign-in form cannot create a user, verification precedes account access, cookies are Secure and HttpOnly, and signing out removes access on that device. Verify that a newly registered user has no expert, broker, or development permissions. Check the form on mobile and with keyboard navigation before opening it to the public.
+
+Disable `NIVEDGE_CUSTOMER_AUTH_ENABLED` and redeploy to close the website entry points. If suspending registration itself, disable new signups in the production Supabase Auth settings as well.
+
+[Supabase email codes](https://supabase.com/docs/reference/javascript/auth-signinwithotp) · [Supabase SMTP](https://supabase.com/docs/guides/auth/auth-smtp) · [Supabase CAPTCHA protection](https://supabase.com/docs/guides/auth/auth-captcha)

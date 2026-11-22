@@ -21,7 +21,10 @@ export function SiteHeader() {
             <Link key={href} href={href}>{label}</Link>
           ))}
         </nav>
-        <span className="build-mark">Paper trading · India</span>
+        <nav className="account-nav" aria-label="Account">
+          <Link href="/sign-in" prefetch={false}>Sign in</Link>
+          <Link href="/register" prefetch={false} className="register-link">Register</Link>
+        </nav>
       </div>
     </header>
   );

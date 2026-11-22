@@ -1,0 +1,46 @@
+export type EmailCodeIntent = "register" | "sign-in";
+
+export type EmailCodeState =
+  | { step: "email"; error?: string }
+  | { step: "code"; email: string; error?: string };
+
+export function parseAccountEmail(value: FormDataEntryValue | null): string | null {
+  if (typeof value !== "string") return null;
+  const email = value.trim().toLowerCase();
+  return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
+}
+
+export function parseEmailCode(value: FormDataEntryValue | null): string | null {
+  if (typeof value !== "string") return null;
+  const code = value.trim();
+  return /^[0-9]{6}$/.test(code) ? code : null;
+}
+
+export function isVerifiedCustomer(user: {
+  email?: string;
+  email_confirmed_at?: string;
+  is_anonymous?: boolean;
+  role?: string;
+} | null | undefined): boolean {
+  return user?.role === "authenticated" && user.is_anonymous !== true &&
+    Boolean(user.email && user.email_confirmed_at);
+}
+
+export function getCustomerAuthSettings(
+  config: { appEnv: string; siteUrl: string; supabaseUrl?: string; supabasePublishableKey?: string },
+  enabled: string | undefined,
+  turnstileSiteKey: string | undefined,
+  host: string | null
+) {
+  const origin = new URL(config.siteUrl);
+  const providerHost = config.supabaseUrl && new URL(config.supabaseUrl).hostname;
+  if (enabled !== "true" || config.appEnv !== "nivedge-production" ||
+    origin.protocol !== "https:" || origin.port || !origin.hostname.includes(".") ||
+    origin.host !== host || !providerHost || !/^[a-z0-9]{20}\.supabase\.co$/.test(providerHost) ||
+    providerHost === "pnnnujpxugsuiqmcatcz.supabase.co" ||
+    !/^sb_publishable_[A-Za-z0-9_-]+$/.test(config.supabasePublishableKey ?? "") ||
+    !turnstileSiteKey || !/^[A-Za-z0-9_-]{10,100}$/.test(turnstileSiteKey)) {
+    return null;
+  }
+  return { origin: origin.origin, turnstileSiteKey };
+}
