@@ -49,8 +49,9 @@ async function getCode(email) {
     if (item) {
       sentMailIds.add(item.ID);
       const { Text, HTML } = await readMailbox(`/message/${encodeURIComponent(item.ID)}`);
-      const code = /Your NIVEDGE code is ([0-9]{6})\./.exec(Text || HTML)?.[1];
-      assert.ok(code, "Auth mail must include a six-digit code");
+      const bodies = [Text, HTML].filter((body) => typeof body === "string");
+      const code = /Your\s+NIVEDGE\s+code\s+is\s+([0-9]{6})\b/i.exec(bodies.join("\n"))?.[1];
+      assert.ok(code, `Auth mail must include a six-digit code (configured subject: ${/^NIVEDGE (registration|sign-in) code$/.test(item.Subject ?? "")}, template marker: ${bodies.some((body) => body.includes("NIVEDGE"))}, fallback link: ${bodies.some((body) => body.includes("/verify?"))})`);
       return code;
     }
     await delay(250);
