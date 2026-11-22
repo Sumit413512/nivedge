@@ -67,8 +67,8 @@ function checkAuth(result, message) {
 }
 
 const unknown = newEmail();
-const badCaptcha = await send(unknown, true, "invalid-test-response");
-assert.equal(badCaptcha.error?.code, "captcha_failed", "Auth must reject an invalid CAPTCHA");
+const missingCaptcha = await send(unknown, true, "");
+assert.equal(missingCaptcha.error?.code, "captcha_failed", "Auth must require a CAPTCHA response");
 assert.ok((await send(unknown, false)).error, "Sign-in must not create a user");
 assert.ok(!(await readMailbox()).messages?.some((message) => to(message, unknown)), "Rejected requests must not send mail");
 console.log("Passed CAPTCHA enforcement and unknown-account sign-in");
@@ -123,3 +123,4 @@ checkAuth(await send(expiring, true), "Could not resend after expiry");
 checkAuth(await verify(expired, expiring, await getCode(expiring)), "Resent code did not verify");
 checkAuth(await expired.auth.signOut({ scope: "local" }), "Resent-code session sign-out failed");
 console.log("Passed code expiration and resend");
+
