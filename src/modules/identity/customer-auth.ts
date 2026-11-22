@@ -39,7 +39,8 @@ export function getCustomerAuthSettings(
     origin.host !== host || !providerHost || !/^[a-z0-9]{20}\.supabase\.co$/.test(providerHost) ||
     providerHost === "pnnnujpxugsuiqmcatcz.supabase.co" ||
     !/^sb_publishable_[A-Za-z0-9_-]+$/.test(config.supabasePublishableKey ?? "") ||
-    !turnstileSiteKey || !/^[A-Za-z0-9_-]{10,100}$/.test(turnstileSiteKey)) {
+    !turnstileSiteKey || !/^[A-Za-z0-9_-]{10,100}$/.test(turnstileSiteKey) ||
+    /^[123]x0{20}(AA|AB|BB|FF)$/.test(turnstileSiteKey)) {
     return null;
   }
   return { origin: origin.origin, turnstileSiteKey };

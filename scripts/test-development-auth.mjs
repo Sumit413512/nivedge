@@ -43,6 +43,7 @@ try {
     [{ ...publicConfig, siteUrl: "http://nivedge.example" }, "true", "test-widget-key", "nivedge.example"],
     [publicConfig, undefined, "test-widget-key", "nivedge.example"],
     [publicConfig, "true", undefined, "nivedge.example"],
+    [publicConfig, "true", "1x00000000000000000000AA", "nivedge.example"],
     [publicConfig, "true", "test-widget-key", "preview.example"],
     [publicConfig, "true", "test-widget-key", null],
   ]) assert.equal(getCustomerAuthSettings(...candidate), null);
