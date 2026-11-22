@@ -82,6 +82,125 @@ export type Database = {
           },
         ]
       }
+      development_opportunity_drafts: {
+        Row: {
+          author_id: string
+          created_at: string
+          expert_application_id: string
+          id: string
+          review_reason: string | null
+          reviewed_at: string | null
+          reviewer_id: string | null
+          revision: number
+          risks: string
+          state: string
+          submitted_at: string | null
+          symbol: string
+          thesis: string
+          title: string
+          withdrawal_reason: string | null
+          withdrawn_at: string | null
+          withdrawn_by: string | null
+        }
+        Insert: {
+          author_id: string
+          created_at?: string
+          expert_application_id: string
+          id?: string
+          review_reason?: string | null
+          reviewed_at?: string | null
+          reviewer_id?: string | null
+          revision?: number
+          risks: string
+          state?: string
+          submitted_at?: string | null
+          symbol: string
+          thesis: string
+          title: string
+          withdrawal_reason?: string | null
+          withdrawn_at?: string | null
+          withdrawn_by?: string | null
+        }
+        Update: {
+          author_id?: string
+          created_at?: string
+          expert_application_id?: string
+          id?: string
+          review_reason?: string | null
+          reviewed_at?: string | null
+          reviewer_id?: string | null
+          revision?: number
+          risks?: string
+          state?: string
+          submitted_at?: string | null
+          symbol?: string
+          thesis?: string
+          title?: string
+          withdrawal_reason?: string | null
+          withdrawn_at?: string | null
+          withdrawn_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "development_opportunity_drafts_expert_application_id_fkey"
+            columns: ["expert_application_id"]
+            isOneToOne: false
+            referencedRelation: "development_expert_applications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      development_opportunity_publications: {
+        Row: {
+          author_name: string
+          expert_application_id: string
+          id: string
+          published_at: string
+          risks: string
+          symbol: string
+          thesis: string
+          title: string
+          withdrawn_at: string | null
+        }
+        Insert: {
+          author_name: string
+          expert_application_id: string
+          id: string
+          published_at: string
+          risks: string
+          symbol: string
+          thesis: string
+          title: string
+          withdrawn_at?: string | null
+        }
+        Update: {
+          author_name?: string
+          expert_application_id?: string
+          id?: string
+          published_at?: string
+          risks?: string
+          symbol?: string
+          thesis?: string
+          title?: string
+          withdrawn_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "development_opportunity_publications_expert_application_id_fkey"
+            columns: ["expert_application_id"]
+            isOneToOne: false
+            referencedRelation: "development_expert_applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "development_opportunity_publications_id_fkey"
+            columns: ["id"]
+            isOneToOne: true
+            referencedRelation: "development_opportunity_drafts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       expert_profiles: {
         Row: {
           bio: string | null

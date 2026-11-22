@@ -29,6 +29,7 @@ export default async function DevelopmentPage({ searchParams }: { searchParams: 
           <p><Link href="/development/security" prefetch={false}>Manage account security</Link></p>
           <p><Link href="/development/consent" prefetch={false}>Open consent rehearsal</Link></p>
           <p><Link href="/development/expert" prefetch={false}>Open expert application</Link></p>
+          <p><Link href="/development/opportunities" prefetch={false}>Open development opportunities</Link></p>
           <p><Link href="/development/paper">Open saved paper plans and journal</Link></p>
           <form action={developmentSignOut}><button type="submit">Confirm sign out of this device</button></form>
         </>
