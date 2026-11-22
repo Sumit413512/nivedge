@@ -12,6 +12,8 @@ export function SiteFooter() {
           <Link href="/verification">How We Check</Link>
           <Link href="/methodology">How It Works</Link>
           <Link href="/security">Account Safety</Link>
+          <Link href="/learn">Trading Guides</Link>
+          <Link href="/learn/privacy">Learning Pages Privacy</Link>
         </div>
         <p className="footer-note">
           You can plan paper trades now. Saved Paper Trades history and live broker features will be enabled only after secure storage, supported broker connections and safety checks are ready.
