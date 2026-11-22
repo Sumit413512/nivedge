@@ -57,6 +57,7 @@ try {
       tscBinary,
       "src/modules/market-data/provider.ts",
       "src/modules/market-data/kite-paper-quote.ts",
+      "src/modules/market-data/development-kite-paper-batch.ts",
       "--target",
       "ES2022",
       "--module",
@@ -143,6 +144,48 @@ try {
       () => clocks++ === 0 ? now() : new Date(approval.validUntil)) === "denied" && writes.length === 2,
       "Approval expiry during the provider read prevents ingestion.");
     console.log("Kite paper quote adapter checks passed with approved fixture observations.");
+
+    const { runDevelopmentKiteQuoteBatch } = require(
+      join(tempDir, "modules", "market-data", "development-kite-paper-batch.js")
+    );
+    const job = { ...approval, mapping: { instrument: equity, instrumentToken: 42 } };
+    const dbCalls = [];
+    let approved = false;
+    let writable = true;
+    let vendorResolutions = 0;
+    const database = { projectRef: "pnnnujpxugsuiqmcatcz", async query(statement, parameters) {
+      dbCalls.push({ statement, parameters });
+      if (parameters.length === 5) return approved ? [{ validUntil: approval.validUntil }] : [];
+      if (!writable) return [];
+      const { id: quoteId } = JSON.parse(parameters[5]);
+      return [{ result: { quoteId, status: "ingested" } }];
+    } };
+    const resolveProvider = () => { vendorResolutions++; return provider; };
+    const batch = (...jobs) => runDevelopmentKiteQuoteBatch(jobs, database, resolveProvider, now);
+    assert((await batch(job))[0].status === "denied" && vendorResolutions === 0, "Approval must exist in the private database before any vendor resolution.");
+    approved = true;
+    assert((await batch(job))[0].status === "ingested" && vendorResolutions === 1, "An eligible observation reaches the private writer.");
+    const { statement, parameters } = dbCalls.at(-1);
+    assert(statement.includes("private.ingest_development_paper_quote($6::jsonb)") &&
+      !statement.includes(job.requestId) && parameters[2] === job.requestId &&
+      JSON.parse(parameters[5]).requestId === job.requestId, "The scoped private SQL write binds values separately.");
+    writable = false;
+    assert((await batch(job))[0].status === "denied", "Changed eligibility suppresses a write.");
+    writable = true;
+    const invalidResult = { ...database, query: async (sql, values) => values.length === 6
+      ? [{ result: { quoteId: id(99), status: "ingested" } }] : database.query(sql, values) };
+    assert((await runDevelopmentKiteQuoteBatch([job], invalidResult, resolveProvider, now))[0].status === "failed", "A mismatched database write receipt fails closed.");
+    const readsBeforeBatch = dbCalls.length;
+    await assertTypeErrorAsync(() => batch(job, { ...job, approvalId: id(6) }), /Repeated plan phase/);
+    assert(dbCalls.length === readsBeforeBatch, "Invalid batch never reaches the database.");
+    let failedJobs = 0;
+    const results = await runDevelopmentKiteQuoteBatch([job, { ...job, requestId: id(7) }], database, () => {
+      if (failedJobs++ === 0) throw new Error("Private fixture credentials must not leak");
+      return provider;
+    }, now);
+    assert(results[0].status === "failed" && results[1].status === "ingested" &&
+      !JSON.stringify(results).includes("credentials"), "One provider error neither leaks details nor blocks a separate approved job.");
+    console.log("Private development Kite batch checks passed.");
   }
 
   const instrument = {
