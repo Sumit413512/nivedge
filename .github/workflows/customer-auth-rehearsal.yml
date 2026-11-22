@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
-      AUTH_REHEARSAL_DIR: ${{ runner.temp }}/nivedge-auth-rehearsal
+      AUTH_REHEARSAL_DIR: /tmp/nivedge-auth-rehearsal
     steps:
       - uses: actions/checkout@v7
         with:
