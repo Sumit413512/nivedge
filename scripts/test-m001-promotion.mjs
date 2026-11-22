@@ -8,7 +8,7 @@ const temp = mkdtempSync(join(tmpdir(), "nivedge-m001-promotion-"));
 const migration = "supabase/migrations/20261019185554_core_identity_compliance.sql";
 const receipt = "supabase/migrations/20261019180658_m001_rehearsal_cycle_1_setup.sql";
 const files = ["scripts/check-supabase-change-control.mjs", "supabase/m001-promotion.json", "supabase/tests/m001_rehearsal_evidence.json", "supabase/drafts/001_core_identity_compliance.sql", "src/lib/supabase/database.types.ts", ...readdirSync("supabase/migrations").filter((p) => p.endsWith(".sql")).map((p) => `supabase/migrations/${p}`)];
-files.push("supabase/development-paper-promotion.json", "supabase/types/m001.database.types.ts", "supabase/development-expert-promotion.json");
+files.push("supabase/development-paper-promotion.json", "supabase/types/m001.database.types.ts", "supabase/development-expert-promotion.json", "supabase/development-opportunity-promotion.json");
 const originals = new Map(files.map((p) => [p, readFileSync(p, "utf8")]));
 function reset() {
   for (const [path, text] of originals) {
@@ -26,6 +26,7 @@ try {
   assert.equal(check().status, 0, "reviewed promotion must pass");
   for (const [path, text] of [
     ["supabase/development-expert-promotion.json", originals.get("supabase/development-expert-promotion.json").replace('"production_approved": false', '"production_approved": true')],
+    ["supabase/development-opportunity-promotion.json", originals.get("supabase/development-opportunity-promotion.json").replace('"production_approved": false', '"production_approved": true')],
     [migration, originals.get(migration) + "\ndrop table public.profiles;\n"],
     [receipt, originals.get(receipt) + "select 1;\n"],
     ["src/lib/supabase/database.types.ts", originals.get("src/lib/supabase/database.types.ts") + "// drift\n"],

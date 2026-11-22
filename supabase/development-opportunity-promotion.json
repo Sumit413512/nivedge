@@ -1,0 +1,7 @@
+{
+  "project_ref": "pnnnujpxugsuiqmcatcz",
+  "production_approved": false,
+  "migration": "20261122060825_development_opportunity_publication.sql",
+  "migration_sha256_lf": "2f4fff9c6bfdbe1836355a7de1d4f0ecb693aa4f144594ce26a8378124c1541e",
+  "types_sha256_lf": "bf22562ea23e6ac8f762feee35d9768bec3c83cd9fc18cf73c98e8b1763ccd4d"
+}

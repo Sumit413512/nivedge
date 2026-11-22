@@ -12,10 +12,10 @@ Reviewed 2026-11-20 against [product requirements](../03-requirements/01_PRODUCT
 
 | ID | Requirement | Evidence in the current baseline | Launch acceptance still required |
 |---|---|---|---|
-| PR-001 | Expert identity | Expert profile read model | Review a real application, verify registration and disclosures, then test expiry and suspension. |
+| PR-001 | Expert identity | Private development application and review workflow | Review a real application, verify registration and disclosures, then test expiry and suspension. |
 | PR-002 | Secure broker connection | Provider capability and transport contracts | Complete an approved authorization, reconnect/disconnect and verify server-only credential storage. |
 | PR-003 | Broker evidence ingestion | Normalization and reconciliation contracts | Ingest real orders and fills, deduplicate replays and reconcile corrections with source provenance. |
-| PR-004 | Immutable publication | Versioned source contracts and private paper source versions | Approve and publish a real opportunity. Verify amendments, withdrawal and immutable history. |
+| PR-004 | Immutable publication | Development draft, independent review, immutable snapshot and withdrawal | Approve and publish a real opportunity. Verify amendments, withdrawal and immutable history. |
 | PR-005 | Evidence Passport | Passport read-model foundations | Display approved broker-derived evidence with coverage and the applicable verification layer. |
 | PR-006 | Discovery and comparison | Public expert and opportunity routes | Discover and compare approved records through the same standardized measures. |
 | PR-007 | Stress Lab | Stress-test contracts and calculations | Complete the user flow with explicit assumptions, simulation labels and insufficient-data states. |
@@ -23,7 +23,7 @@ Reviewed 2026-11-20 against [product requirements](../03-requirements/01_PRODUCT
 | PR-009 | Confirmed live order | Confirmation, safety controls and reconciliation contracts | Verify an approved broker order through review, confirmation, fills, cancellation and uncertain-status recovery. |
 | PR-010 | Execution journal and delta | Development journal and deterministic delta calculation | Verify the delta and journal against actual reconciled broker fills. |
 | PR-011 | Versioned consent | Development consent rehearsal uses the existing versioned consent schema | Verify approved terms/disclosure acceptance and re-consent under normal user identity. |
-| PR-012 | Compliance review | Authorization and compliance schema foundations | Verify reviewer queues, approval, suspension and audit history. |
+| PR-012 | Compliance review | Private expert and opportunity review workflows | Verify production reviewer queues, approval, suspension and audit history. |
 | PR-013 | Private access and secrets | Development identity and paper access policies | Verify isolation across launch modules and server-only broker secrets. |
 | PR-014 | Metric auditability | Provenance and calculation foundations | Reproduce published metrics from versioned inputs with recorded lineage. |
 | PR-015 | Authorized market data | Provider registry and private development ingestion boundary | Verify entitlements, freshness and ingestion against an approved real feed. |
