@@ -1,0 +1,29 @@
+import "server-only";
+
+import { headers } from "next/headers";
+import { notFound } from "next/navigation";
+import { getPublicEnv } from "@/lib/config/env";
+import { getCustomerAuthSettings } from "./customer-auth";
+
+export function getCustomerAuthConfigForHost(host: string | null) {
+  try {
+    return getCustomerAuthSettings(
+      getPublicEnv(),
+      process.env.NIVEDGE_CUSTOMER_AUTH_ENABLED,
+      process.env.NIVEDGE_TURNSTILE_SITE_KEY,
+      host?.toLowerCase() ?? null
+    );
+  } catch {
+    return null;
+  }
+}
+
+export async function getCustomerAuthConfig() {
+  return getCustomerAuthConfigForHost((await headers()).get("host"));
+}
+
+export async function requireCustomerAuthAction() {
+  const config = await getCustomerAuthConfig();
+  if (!config || (await headers()).get("origin") !== config.origin) notFound();
+  return config;
+}

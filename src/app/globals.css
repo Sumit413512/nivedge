@@ -33,7 +33,10 @@ button, input, textarea, select { font: inherit; }
 .primary-nav { display: flex; align-items: center; gap: 24px; }
 .primary-nav a, .footer-links a { color: var(--ink-soft); font-size: .86rem; text-decoration: none; }
 .primary-nav a:hover, .footer-links a:hover, .text-link:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
-.build-mark { justify-self: end; color: var(--muted); font: 650 .7rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .04em; text-transform: uppercase; }
+.account-nav { display: flex; align-items: center; justify-self: end; gap: clamp(10px, 2vw, 18px); white-space: nowrap; }
+.account-nav a { font-size: .86rem; font-weight: 650; }
+.account-nav .register-link { padding: .52rem .85rem; border: 1px solid var(--ink); border-radius: var(--radius); background: var(--ink); color: var(--paper); text-decoration: none; }
+.account-nav .register-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 .home-hero { min-height: 580px; display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(360px, .88fr); gap: clamp(40px, 6vw, 84px); align-items: center; padding-block: clamp(64px, 8vw, 104px); }
 .hero-copy { max-width: 760px; }
@@ -145,7 +148,7 @@ button, input, textarea, select { font: inherit; }
 @media (max-width: 960px) {
   .site-header-inner { grid-template-columns: 1fr auto; min-height: auto; padding-block: 18px; }
   .primary-nav { grid-row: 2; grid-column: 1 / -1; justify-content: space-between; gap: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
-  .build-mark { grid-column: 2; }
+  .account-nav { grid-column: 2; }
   .home-hero { grid-template-columns: 1fr; min-height: auto; }
   .evidence-console { max-width: 720px; }
   .principles-grid { grid-template-columns: 1fr; }
@@ -175,7 +178,6 @@ button, input, textarea, select { font: inherit; }
     padding: 5px 0;
     white-space: normal;
   }
-  .build-mark { font-size: .58rem; }
   .home-hero { padding-block: 32px 52px; gap: 42px; }
   .home-hero h1 { max-width: 11ch; font-size: clamp(2.75rem, 13vw, 3.65rem); line-height: .97; }
   .home-hero .hero-lede { margin-top: 18px; font-size: 1rem; line-height: 1.5; }

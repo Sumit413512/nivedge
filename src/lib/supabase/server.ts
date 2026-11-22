@@ -3,12 +3,12 @@ import { cookies } from "next/headers";
 import { getSupabasePublicConfig } from "@/lib/config/env";
 import type { Database } from "./database.types";
 
-export async function createSupabaseServerClient() {
+export async function createSupabaseServerClient({ httpOnly }: { httpOnly?: boolean } = {}) {
   const { url, publishableKey } = getSupabasePublicConfig();
   const cookieStore = await cookies();
 
   return createServerClient<Database>(url, publishableKey, {
-    cookieOptions: { secure: process.env.NODE_ENV === "production", sameSite: "lax" },
+    cookieOptions: { secure: process.env.NODE_ENV === "production", sameSite: "lax", httpOnly },
     cookies: {
       getAll() {
         return cookieStore.getAll();

@@ -1,0 +1,48 @@
+.page {
+  width: min(calc(100% - 32px), 520px);
+  margin: clamp(32px, 8vw, 96px) auto;
+  padding: clamp(22px, 5vw, 40px);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  overflow-wrap: anywhere;
+}
+
+.page h1 {
+  margin: 0;
+  font-size: clamp(1.9rem, 5vw, 2.6rem);
+  line-height: 1.1;
+  letter-spacing: -.04em;
+}
+
+.page form {
+  display: grid;
+  gap: .8rem;
+  margin-block: 1.5rem;
+}
+
+.page label { font-weight: 650; }
+
+.page input:not([type="hidden"]) {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  color: var(--ink);
+  font: inherit;
+}
+
+.page button {
+  justify-self: start;
+  min-height: 46px;
+  padding: 10px 16px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: white;
+  font: inherit;
+  cursor: pointer;
+}
+
+.page button:disabled { opacity: .55; cursor: default; }
+.page [role="alert"] { margin: 0; color: var(--ink); background: var(--accent-soft); padding: .8rem; }
