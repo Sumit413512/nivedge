@@ -1,14 +1,7 @@
 name: Customer Auth Rehearsal
 
 on:
-  pull_request:
-    paths:
-      - ".github/workflows/customer-auth-rehearsal.yml"
-      - "scripts/customer-auth-rehearsal/**"
-      - "src/app/(customer-auth)/**"
-      - "src/modules/identity/customer-auth*.ts"
-      - "src/lib/supabase/server.ts"
-      - "package-lock.json"
+  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -22,15 +15,32 @@ jobs:
       AUTH_REHEARSAL_DIR: ${{ runner.temp }}/nivedge-auth-rehearsal
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - name: Check whether this change touches customer auth
+        id: scope
+        run: |
+          run_rehearsal=true
+          if [[ "${{ github.event_name }}" == pull_request ]] && git diff --quiet HEAD^1 HEAD -- \
+            .github/workflows/{ci,customer-auth-rehearsal}.yml scripts/customer-auth-rehearsal/ \
+            'src/app/(customer-auth)/' 'src/modules/identity/customer-auth*.ts' \
+            src/lib/supabase/ proxy.ts package-lock.json; then
+            run_rehearsal=false
+          fi
+          echo "run=$run_rehearsal" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v7
+        if: steps.scope.outputs.run == 'true'
         with:
           node-version: 22
           cache: npm
       - run: npm ci --ignore-scripts
+        if: steps.scope.outputs.run == 'true'
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13
+        if: steps.scope.outputs.run == 'true'
         with:
           version: "3.2.0"
       - name: Start isolated Auth and Mailpit
+        if: steps.scope.outputs.run == 'true'
         run: |
           mkdir -p "$AUTH_REHEARSAL_DIR/supabase"
           cp scripts/customer-auth-rehearsal/{config.toml,email-code.html} "$AUTH_REHEARSAL_DIR/supabase/"
@@ -40,6 +50,7 @@ jobs:
             exit 1
           fi
       - name: Exercise the OTP and session lifecycle
+        if: steps.scope.outputs.run == 'true'
         run: |
           status="$(cd "$AUTH_REHEARSAL_DIR" && supabase status -o json)"
           export NIVEDGE_REHEARSAL_PUBLISHABLE_KEY="$(jq -er '.PUBLISHABLE_KEY // .ANON_KEY' <<< "$status")"
