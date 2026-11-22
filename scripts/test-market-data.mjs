@@ -56,6 +56,7 @@ try {
     [
       tscBinary,
       "src/modules/market-data/provider.ts",
+      "src/modules/market-data/kite-paper-quote.ts",
       "--target",
       "ES2022",
       "--module",
@@ -93,6 +94,56 @@ try {
   } = require(
     join(tempDir, "modules", "market-data", "provider.js")
   );
+
+  {
+    const { createKitePaperQuoteProvider, ingestApprovedKitePaperQuote } = require(
+      join(tempDir, "modules", "market-data", "kite-paper-quote.js")
+    );
+    const equity = { market: "NSE", symbol: "EXAMPLE", instrumentId: "NSE:EXAMPLE" };
+    const key = "NSE:EXAMPLE";
+    const now = () => new Date("2026-11-23T05:00:01.000Z");
+    const payload = {
+      instrument_token: 42, timestamp: "2026-11-23 10:30:00", last_price: 105,
+      depth: { buy: [{ price: 104, quantity: 12 }], sell: [{ price: 106, quantity: 15 }] },
+    };
+    let reads = 0;
+    let vendorData = { [key]: payload };
+    const provider = createKitePaperQuoteProvider(
+      { instrument: equity, instrumentToken: 42 },
+      { apiKey: "fixture_api", accessToken: "fixture_token" },
+      async (url, init) => {
+        reads++;
+        assert(new URL(url).origin === "https://api.kite.trade" && new URL(url).searchParams.get("i") === key, "Only the approved symbol is requested.");
+        assert(init.redirect === "error" && init.signal instanceof AbortSignal, "The transport blocks redirects and has a deadline.");
+        return Response.json({ status: "success", data: vendorData });
+      }, now,
+    );
+    const id = n => "00000000-0000-4000-8000-" + String(n).padStart(12, "0");
+    const approval = {
+      approvalId: id(1), userId: id(2), requestId: id(3), phase: "entry", providerReference: "kite-connect",
+      evidenceKind: "licensed", enabled: true, validUntil: "2026-11-23T05:01:00Z", instrument: equity,
+    };
+    const writes = [];
+    const sink = async value => { writes.push(value); return writes.length === 1 ? "ingested" : "already_ingested"; };
+    const run = item => ingestApprovedKitePaperQuote(item, provider, sink, now);
+    assert(await run({ ...approval, enabled: false }) === "denied" && reads === 0, "Disabled approval blocks outbound reads.");
+    assert(await run({ ...approval, validUntil: now().toISOString() }) === "denied" && reads === 0, "Expired approval blocks outbound reads.");
+    assert(await run(approval) === "ingested" && writes[0].observedAt === "2026-11-23T05:00:00.000Z" && writes[0].bid === 104 && writes[0].ask === 106, "Exchange time and bid and ask reach the scoped sink.");
+    assert(await run(approval) === "already_ingested" && JSON.stringify(writes[0]) === JSON.stringify(writes[1]), "Same observation retries with identical identity and payload.");
+    vendorData = {};
+    assert(await run(approval) === "unavailable" && writes.length === 2, "Missing instruments do not create quotes.");
+    vendorData = { [key]: { ...payload, timestamp: "2026-11-23 10:29:00" } };
+    assert(await run(approval) === "stale" && writes.length === 2, "Stale exchange observations never reach the sink.");
+    vendorData = { [key]: { ...payload, instrument_token: 43 } };
+    await assertTypeErrorAsync(() => run(approval), /reviewed instrument token/);
+    assert(writes.length === 2, "Mismatched quotes never reach the sink.");
+    vendorData = { [key]: payload };
+    let clocks = 0;
+    assert(await ingestApprovedKitePaperQuote(approval, provider, sink,
+      () => clocks++ === 0 ? now() : new Date(approval.validUntil)) === "denied" && writes.length === 2,
+      "Approval expiry during the provider read prevents ingestion.");
+    console.log("Kite paper quote adapter checks passed with approved fixture observations.");
+  }
 
   const instrument = {
     market: "NFO",
