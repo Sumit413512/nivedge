@@ -13,7 +13,8 @@ import {
 } from "./validation";
 
 export const paperSetupSnapshotVersions = [
-  "paper-setup-snapshot-v1"
+  "paper-setup-snapshot-v1",
+  "paper-setup-snapshot-v2"
 ] as const;
 
 export type PaperSetupSnapshotVersion =
@@ -31,6 +32,13 @@ export interface PaperSetupSourceSnapshot {
   readonly registrationStatus: string;
   readonly publicationPermission: string;
   readonly sourceLabel?: string;
+}
+
+export interface DevelopmentPublicationPaperSource {
+  readonly developmentExpertApplicationId: string;
+  readonly displayName: string;
+  readonly publicationPermission: "development-paper-only";
+  readonly sourceLabel: string;
 }
 
 export interface PaperSetupEvidenceSnapshot {
@@ -52,7 +60,7 @@ export interface PaperSetupSnapshot {
   readonly executionMode: ExecutionMode;
   readonly publishedAt?: string;
   readonly validUntil?: string;
-  readonly source: PaperSetupSourceSnapshot;
+  readonly source: PaperSetupSourceSnapshot | DevelopmentPublicationPaperSource;
   readonly evidence?: PaperSetupEvidenceSnapshot;
   readonly capturedAt: string;
 }
@@ -100,8 +108,26 @@ function normalizeOptionalTimestamp(
 }
 
 function normalizeSource(
-  input: PaperSetupSourceSnapshot
-): PaperSetupSourceSnapshot {
+  input: PaperSetupSnapshot["source"],
+  version: PaperSetupSnapshotVersion,
+): PaperSetupSnapshot["source"] {
+  if (version === "paper-setup-snapshot-v2") {
+    if (!("developmentExpertApplicationId" in input) || "expertProfileId" in input ||
+        typeof input.developmentExpertApplicationId !== "string" ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.developmentExpertApplicationId) ||
+        input.publicationPermission !== "development-paper-only") {
+      throw new TypeError("A development publication requires its own paper source identity.");
+    }
+    return Object.freeze({
+      developmentExpertApplicationId: requireNonEmptyText(input.developmentExpertApplicationId, "source.developmentExpertApplicationId"),
+      displayName: requireNonEmptyText(input.displayName, "source.displayName"),
+      publicationPermission: input.publicationPermission,
+      sourceLabel: requireNonEmptyText(input.sourceLabel, "source.sourceLabel"),
+    });
+  }
+  if (!("expertProfileId" in input) || "developmentExpertApplicationId" in input) {
+    throw new TypeError("A paper profile source requires its own expert profile identity.");
+  }
   const sourceLabel =
     input.sourceLabel === undefined
       ? undefined
@@ -256,6 +282,14 @@ export function createPaperSetupSnapshot(
     );
   }
 
+  if (input.snapshotVersion === "paper-setup-snapshot-v2" && (
+    input.executionMode !== "paper" || input.publishedAt === undefined ||
+    (input.instrument.market !== "NSE" && input.instrument.market !== "BSE") ||
+    input.instrument.instrumentId !== `${input.instrument.market}:${input.instrument.symbol}`
+  )) {
+    throw new TypeError("Development paper snapshot requires a published equity setup.");
+  }
+
   const capturedAt = requireIso8601Timestamp(
     input.capturedAt,
     "capturedAt"
@@ -337,7 +371,7 @@ export function createPaperSetupSnapshot(
     executionMode: input.executionMode,
     ...(publishedAt === undefined ? {} : { publishedAt }),
     ...(validUntil === undefined ? {} : { validUntil }),
-    source: normalizeSource(input.source),
+    source: normalizeSource(input.source, input.snapshotVersion),
     ...(evidence === undefined ? {} : { evidence }),
     capturedAt
   });
@@ -366,21 +400,8 @@ export function samePaperSetupSnapshot(
     left.publishedAt === right.publishedAt &&
     left.validUntil === right.validUntil &&
     left.capturedAt === right.capturedAt &&
-    left.source.expertProfileId ===
-      right.source.expertProfileId &&
-    left.source.displayName === right.source.displayName &&
-    left.source.organizationName ===
-      right.source.organizationName &&
-    left.source.legalName === right.source.legalName &&
-    left.source.registrationType ===
-      right.source.registrationType &&
-    left.source.registrationNumber ===
-      right.source.registrationNumber &&
-    left.source.registrationStatus ===
-      right.source.registrationStatus &&
-    left.source.publicationPermission ===
-      right.source.publicationPermission &&
-    left.source.sourceLabel === right.source.sourceLabel &&
+    // Normalization fixes the key order and omits absent optional fields.
+    JSON.stringify(left.source) === JSON.stringify(right.source) &&
     left.evidence?.evidenceId === right.evidence?.evidenceId &&
     left.evidence?.evidencedRecords ===
       right.evidence?.evidencedRecords &&

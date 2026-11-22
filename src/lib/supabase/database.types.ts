@@ -88,6 +88,8 @@ export type Database = {
           created_at: string
           expert_application_id: string
           id: string
+          paper_direction: string | null
+          paper_market: string | null
           review_reason: string | null
           reviewed_at: string | null
           reviewer_id: string | null
@@ -107,6 +109,8 @@ export type Database = {
           created_at?: string
           expert_application_id: string
           id?: string
+          paper_direction?: string | null
+          paper_market?: string | null
           review_reason?: string | null
           reviewed_at?: string | null
           reviewer_id?: string | null
@@ -126,6 +130,8 @@ export type Database = {
           created_at?: string
           expert_application_id?: string
           id?: string
+          paper_direction?: string | null
+          paper_market?: string | null
           review_reason?: string | null
           reviewed_at?: string | null
           reviewer_id?: string | null
@@ -155,6 +161,8 @@ export type Database = {
           author_name: string
           expert_application_id: string
           id: string
+          paper_direction: string | null
+          paper_market: string | null
           published_at: string
           risks: string
           symbol: string
@@ -166,6 +174,8 @@ export type Database = {
           author_name: string
           expert_application_id: string
           id: string
+          paper_direction?: string | null
+          paper_market?: string | null
           published_at: string
           risks: string
           symbol: string
@@ -177,6 +187,8 @@ export type Database = {
           author_name?: string
           expert_application_id?: string
           id?: string
+          paper_direction?: string | null
+          paper_market?: string | null
           published_at?: string
           risks?: string
           symbol?: string
