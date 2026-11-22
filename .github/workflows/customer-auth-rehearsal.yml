@@ -38,7 +38,7 @@ jobs:
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13
         if: steps.scope.outputs.run == 'true'
         with:
-          version: "3.2.0"
+          version: "2.122.1"
       - name: Start isolated Auth and Mailpit
         if: steps.scope.outputs.run == 'true'
         run: |
@@ -62,3 +62,4 @@ jobs:
             cd "$AUTH_REHEARSAL_DIR"
             supabase stop --no-backup
           fi
+
