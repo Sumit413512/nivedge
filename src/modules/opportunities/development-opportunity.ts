@@ -3,8 +3,8 @@ import type { getApprovedDevelopmentAccount } from "@/modules/identity/developme
 
 type Account = Awaited<ReturnType<typeof getApprovedDevelopmentAccount>>;
 
-export const draftFields = "id,revision,author_id,title,symbol,thesis,risks,state,review_reason,withdrawal_reason";
-export const publicationFields = "id,author_name,title,symbol,thesis,risks,published_at";
+export const draftFields = "id,revision,author_id,title,symbol,thesis,risks,state,review_reason,withdrawal_reason,paper_market,paper_direction";
+export const publicationFields = "id,author_name,title,symbol,thesis,risks,published_at,paper_market,paper_direction";
 export const opportunityId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function findDevelopmentExpert(account: Account) {

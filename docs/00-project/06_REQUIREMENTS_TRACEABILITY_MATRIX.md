@@ -19,7 +19,7 @@ Reviewed 2026-11-20 against [product requirements](../03-requirements/01_PRODUCT
 | PR-005 | Evidence Passport | Passport read-model foundations | Display approved broker-derived evidence with coverage and the applicable verification layer. |
 | PR-006 | Discovery and comparison | Public expert and opportunity routes | Discover and compare approved records through the same standardized measures. |
 | PR-007 | Stress Lab | Stress-test contracts and calculations | Complete the user flow with explicit assumptions, simulation labels and insufficient-data states. |
-| PR-008 | Paper Follow | Durable development lifecycle verified in PRs #170–172 | Create a plan from an approved source under normal user identity, track it with approved data and verify the portfolio end to end. |
+| PR-008 | Paper Follow | Durable development lifecycle and reviewed development publication-to-plan flow | Create a plan from an approved source under normal user identity, track it with approved data and verify the portfolio end to end. |
 | PR-009 | Confirmed live order | Confirmation, safety controls and reconciliation contracts | Verify an approved broker order through review, confirmation, fills, cancellation and uncertain-status recovery. |
 | PR-010 | Execution journal and delta | Development journal and deterministic delta calculation | Verify the delta and journal against actual reconciled broker fills. |
 | PR-011 | Versioned consent | Development consent rehearsal uses the existing versioned consent schema | Verify approved terms/disclosure acceptance and re-consent under normal user identity. |

@@ -40,15 +40,18 @@ export async function saveDevelopmentOpportunity(form: FormData) {
   const symbol = text(form, "symbol").toUpperCase();
   const thesis = text(form, "thesis");
   const risks = text(form, "risks");
+  const market = text(form, "paperMarket");
+  const direction = text(form, "paperDirection");
+  const paperFieldsValid = (!market && !direction) || (["NSE", "BSE"].includes(market) && ["long", "short"].includes(direction));
   const id = text(form, "id");
   const intent = text(form, "intent");
   const revision = revisionFrom(form);
   if (!fits(title,5,120) || !/^[A-Z0-9][A-Z0-9._-]{0,23}$/.test(symbol) ||
-    !fits(thesis,15,3000) || !fits(risks,15,2000) ||
+    !fits(thesis,15,3000) || !fits(risks,15,2000) || !paperFieldsValid ||
     (id && (!opportunityId.test(id) || !revision)) || !["save","submit"].includes(intent) || (intent === "submit" && !id)) {
     redirect(drafts + "?message=invalid");
   }
-  const content = { title, symbol, thesis, risks };
+  const content = { title, symbol, thesis, risks, paper_market: market || null, paper_direction: direction || null };
   const table = account.client.from("development_opportunity_drafts");
   const result = id
     ? await table.update({ ...content, state: intent === "submit" ? "submitted" : "draft" })

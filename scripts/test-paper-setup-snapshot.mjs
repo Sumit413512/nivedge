@@ -375,6 +375,22 @@ try {
     /preserve its original open-position identity/
   );
 
+  const linked = createPaperSetupSnapshot({
+    ...baseSnapshot,
+    snapshotVersion: "paper-setup-snapshot-v2",
+    executionMode: "paper",
+    instrument: { market: "NSE", symbol: "TEST-BRIDGE", instrumentId: "NSE:TEST-BRIDGE" },
+    source: {
+      developmentExpertApplicationId: "43210000-0000-0000-0000-000000000001",
+      displayName: "Development expert",
+      publicationPermission: "development-paper-only",
+      sourceLabel: "Reviewed development opportunity",
+    },
+  });
+  assert(linked.source.developmentExpertApplicationId === "43210000-0000-0000-0000-000000000001", "Linked snapshot preserves its expert application ID.");
+  assertTypeError(() => createPaperSetupSnapshot({ ...linked, source: baseSnapshot.source }), /own paper source identity/);
+  assertTypeError(() => createPaperSetupSnapshot({ ...linked, instrument: { ...linked.instrument, instrumentId: "BSE:WRONG" } }), /published equity setup/);
+
   console.log(
     "Paper setup snapshot tests passed: snapshot chronology/coverage/request binding is fail-closed, setup history is immutable across transitions, and entry execution-friction history cannot be rewritten during close."
   );
