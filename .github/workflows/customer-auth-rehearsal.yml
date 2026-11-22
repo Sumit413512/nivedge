@@ -1,0 +1,53 @@
+name: Customer Auth Rehearsal
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/customer-auth-rehearsal.yml"
+      - "scripts/customer-auth-rehearsal/**"
+      - "src/app/(customer-auth)/**"
+      - "src/modules/identity/customer-auth*.ts"
+      - "src/lib/supabase/server.ts"
+      - "package-lock.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  email-code-lifecycle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      AUTH_REHEARSAL_DIR: ${{ runner.temp }}/nivedge-auth-rehearsal
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13
+        with:
+          version: "3.2.0"
+      - name: Start isolated Auth and Mailpit
+        run: |
+          mkdir -p "$AUTH_REHEARSAL_DIR/supabase"
+          cp scripts/customer-auth-rehearsal/{config.toml,email-code.html} "$AUTH_REHEARSAL_DIR/supabase/"
+          cd "$AUTH_REHEARSAL_DIR"
+          if ! supabase start -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > start.log 2>&1; then
+            cat start.log
+            exit 1
+          fi
+      - name: Exercise the OTP and session lifecycle
+        run: |
+          status="$(cd "$AUTH_REHEARSAL_DIR" && supabase status -o json)"
+          export NIVEDGE_REHEARSAL_PUBLISHABLE_KEY="$(jq -er '.PUBLISHABLE_KEY // .ANON_KEY' <<< "$status")"
+          node scripts/customer-auth-rehearsal/test-email-codes.mjs
+      - name: Remove disposable stack
+        if: always()
+        run: |
+          if [ -f "$AUTH_REHEARSAL_DIR/supabase/config.toml" ]; then
+            cd "$AUTH_REHEARSAL_DIR"
+            supabase stop --no-backup
+          fi

@@ -1,0 +1,43 @@
+project_id = "nivedge-auth-rehearsal"
+
+[api]
+port = 55431
+
+[db]
+port = 55432
+shadow_port = 55430
+major_version = 17
+
+[db.seed]
+enabled = false
+
+[local_smtp]
+enabled = true
+port = 55434
+
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:55431"
+enable_signup = true
+enable_anonymous_sign_ins = false
+
+[auth.captcha]
+enabled = true
+provider = "turnstile"
+# Official Cloudflare dummy secret for local Auth testing.
+secret = "1x0000000000000000000000000000000AA"
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+max_frequency = "1s"
+otp_length = 6
+otp_expiry = 30
+
+[auth.email.template.confirmation]
+subject = "NIVEDGE registration code"
+content_path = "./supabase/email-code.html"
+
+[auth.email.template.magic_link]
+subject = "NIVEDGE sign-in code"
+content_path = "./supabase/email-code.html"
