@@ -1,0 +1,23 @@
+.article {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 68ch;
+  padding-bottom: 3rem;
+  line-height: 1.65;
+}
+
+.article h2 {
+  margin: 0 0 .5rem;
+  font-size: clamp(1.3rem, 3vw, 1.75rem);
+  line-height: 1.2;
+}
+
+.article p {
+  margin: 0;
+}
+
+.note {
+  color: var(--ink-soft);
+  padding-block: 1rem;
+  border-top: 1px solid var(--line);
+}
