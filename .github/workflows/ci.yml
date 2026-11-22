@@ -6,6 +6,8 @@ on:
 permissions:
   contents: read
 jobs:
+  customer-auth-rehearsal:
+    uses: ./.github/workflows/customer-auth-rehearsal.yml
   verify:
     runs-on: ubuntu-latest
     steps:
