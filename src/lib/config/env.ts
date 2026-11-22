@@ -14,6 +14,21 @@ const blockedSupabaseProjectRefs = new Set([
   "cnpsvfpcxbrygynihlxs"
 ]);
 
+const customerRehearsalOrigin = "http://127.0.0.1:55435";
+const customerRehearsalSupabase = "http://127.0.0.1:55431";
+const customerRehearsalTurnstile = "1x00000000000000000000AA";
+
+export function getLoopbackCustomerAuthRehearsal(host?: string | null) {
+  if (process.env.NODE_ENV !== "development" ||
+    process.env.NEXT_PUBLIC_APP_ENV !== "nivedge-auth-rehearsal" ||
+    process.env.NEXT_PUBLIC_SITE_URL !== customerRehearsalOrigin ||
+    process.env.NEXT_PUBLIC_SUPABASE_URL !== customerRehearsalSupabase ||
+    process.env.NIVEDGE_CUSTOMER_AUTH_ENABLED !== "true" ||
+    process.env.NIVEDGE_TURNSTILE_SITE_KEY !== customerRehearsalTurnstile ||
+    (host !== undefined && host !== "127.0.0.1:55435")) return null;
+  return { origin: customerRehearsalOrigin, turnstileSiteKey: customerRehearsalTurnstile };
+}
+
 function parseHttpUrl(value: string, name: string, httpsOnly = false): string {
   let parsed: URL;
   try {
@@ -70,6 +85,7 @@ function assertSiteOrigin(value: string): string {
 }
 
 function assertDedicatedNivedgeSupabaseUrl(value: string): string {
+  if (value === customerRehearsalSupabase && getLoopbackCustomerAuthRehearsal()) return value;
   const url = parseHttpUrl(value, "NEXT_PUBLIC_SUPABASE_URL", true);
   const parsed = new URL(url);
 

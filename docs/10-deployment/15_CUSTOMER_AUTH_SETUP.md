@@ -12,6 +12,8 @@ Create a Turnstile widget for the canonical host. Configure its secret in that S
 
 The **Customer Auth Rehearsal** GitHub workflow starts a disposable Supabase stack and Mailpit on the runner. It uses Cloudflare's official test credentials and captures synthetic email in the local mailbox. The workflow covers first-time registration, existing-account sign-in, incorrect and expired codes, replay protection, resend, session cookies and sign-out.
 
+The rehearsal also opens the actual app in desktop and mobile-sized Chromium. The app allows the rehearsal only in Next.js development mode on the fixed loopback addresses in the workflow. The production configuration rejects Turnstile test keys.
+
 Run registration with a new test address, existing-account sign-in, code resend, invalid and expired code checks, and protection against reuse. Confirm that the sign-in form cannot create a user, verification precedes account access, cookies are Secure and HttpOnly, and signing out removes access on that device. Verify that a newly registered user has no expert, broker, or development permissions. Check the form on mobile and with keyboard navigation before opening it to the public.
 
 Disable `NIVEDGE_CUSTOMER_AUTH_ENABLED` and redeploy to close the website entry points. If suspending registration itself, disable new signups in the production Supabase Auth settings as well.

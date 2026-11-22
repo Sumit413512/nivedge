@@ -2,11 +2,16 @@ import "server-only";
 
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { getPublicEnv } from "@/lib/config/env";
+import { getLoopbackCustomerAuthRehearsal, getPublicEnv } from "@/lib/config/env";
 import { getCustomerAuthSettings } from "./customer-auth";
 
 export function getCustomerAuthConfigForHost(host: string | null) {
   try {
+    const rehearsal = getLoopbackCustomerAuthRehearsal(host);
+    if (rehearsal) {
+      const config = getPublicEnv();
+      return /^sb_publishable_[A-Za-z0-9_-]+$/.test(config.supabasePublishableKey ?? "") ? rehearsal : null;
+    }
     return getCustomerAuthSettings(
       getPublicEnv(),
       process.env.NIVEDGE_CUSTOMER_AUTH_ENABLED,

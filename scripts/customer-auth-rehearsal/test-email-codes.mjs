@@ -1,16 +1,13 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { createClient } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
+import { getCode, newEmail, readMailbox, to } from "./mailbox.mjs";
 
 const authUrl = "http://127.0.0.1:55431";
-const mailUrl = "http://127.0.0.1:55434";
 const key = process.env.NIVEDGE_REHEARSAL_PUBLISHABLE_KEY;
 assert.ok(key, "Provide the isolated stack's publishable key");
 const dummyChallenge = "XXXX.DUMMY.TOKEN.XXXX";
-const sentMailIds = new Set();
-const newEmail = () => `nivedge-${randomUUID()}@example.test`;
 
 const sender = createClient(authUrl, key, {
   auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
@@ -31,32 +28,6 @@ function openSession() {
     },
   });
   return { auth: client.auth, jar };
-}
-
-async function readMailbox(path = "/messages") {
-  const response = await fetch(`${mailUrl}/api/v1${path}`, { signal: AbortSignal.timeout(5000) });
-  assert.ok(response.ok, `Mailpit request failed with status ${response.status}`);
-  return response.json();
-}
-
-const to = (message, email) => message.To?.some(({ Address }) => Address === email);
-
-async function getCode(email) {
-  const deadline = Date.now() + 8000;
-  while (Date.now() < deadline) {
-    const { messages } = await readMailbox();
-    const item = (messages ?? []).find((message) => to(message, email) && !sentMailIds.has(message.ID));
-    if (item) {
-      sentMailIds.add(item.ID);
-      const { Text, HTML } = await readMailbox(`/message/${encodeURIComponent(item.ID)}`);
-      const bodies = [Text, HTML].filter((body) => typeof body === "string");
-      const code = /Your\s+NIVEDGE\s+code\s+is\s+([0-9]{6})\b/i.exec(bodies.join("\n"))?.[1];
-      assert.ok(code, `Auth mail must include a six-digit code (configured subject: ${/^NIVEDGE (registration|sign-in) code$/.test(item.Subject ?? "")}, template marker: ${bodies.some((body) => body.includes("NIVEDGE"))}, fallback link: ${bodies.some((body) => body.includes("/verify?"))})`);
-      return code;
-    }
-    await delay(250);
-  }
-  assert.fail("No OTP email arrived in Mailpit");
 }
 
 const send = (email, shouldCreateUser, captchaToken = dummyChallenge) =>
@@ -124,4 +95,3 @@ checkAuth(await send(expiring, true), "Could not resend after expiry");
 checkAuth(await verify(expired, expiring, await getCode(expiring)), "Resent code did not verify");
 checkAuth(await expired.auth.signOut({ scope: "local" }), "Resent-code session sign-out failed");
 console.log("Passed code expiration and resend");
-
