@@ -4,6 +4,7 @@ import { getApprovedDevelopmentAccount } from "@/modules/identity/development-ac
 import { opportunityId, publicationFields } from "@/modules/opportunities/development-opportunity";
 import { OpportunityBody } from "../content";
 import { PublicationPaperPlan } from "./paper-plan";
+import { DevelopmentStressLab } from "./stress-lab";
 import styles from "../../development.module.css";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +28,10 @@ export default async function DevelopmentOpportunityDetail({ params }: { params:
           <p>Published by {data.author_name} on <time dateTime={data.published_at}>{data.published_at.slice(0,10)}</time>.</p>
           <OpportunityBody content={data} />
           {data.paper_market && (data.paper_direction === "long" || data.paper_direction === "short") && (
-            <PublicationPaperPlan key={account.userId + ":" + data.id} publicationId={data.id} side={data.paper_direction === "long" ? "buy" : "sell"} />
+            <div key={account.userId + ":" + data.id}>
+              <DevelopmentStressLab symbol={data.symbol} direction={data.paper_direction} />
+              <PublicationPaperPlan publicationId={data.id} side={data.paper_direction === "long" ? "buy" : "sell"} />
+            </div>
           )}
         </article>
       )}
