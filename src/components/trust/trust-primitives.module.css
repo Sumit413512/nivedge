@@ -62,6 +62,7 @@
 .coverageNote { margin: 0.8rem 0 0; color: var(--muted); font-size: 0.74rem; }
 
 .tableWrap { width: 100%; overflow-x: auto; }
+.tableWrap:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
 .table { width: 100%; border-collapse: collapse; min-width: 680px; }
 .table caption { text-align: left; padding: 0.85rem 1rem; color: var(--ink-soft); font-size: 0.8rem; border-bottom: 1px solid var(--line); }
 .table th, .table td { padding: 0.8rem 1rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
