@@ -5,6 +5,7 @@ import { opportunityId, publicationFields } from "@/modules/opportunities/develo
 import { OpportunityBody } from "../content";
 import { PublicationPaperPlan } from "./paper-plan";
 import { DevelopmentStressLab } from "./stress-lab";
+import { createPublicationProvenance } from "@/modules/evidence/development-publication-provenance";
 import styles from "../../development.module.css";
 
 export const dynamic = "force-dynamic";
@@ -15,8 +16,9 @@ export default async function DevelopmentOpportunityDetail({ params }: { params:
   const { id } = await params;
   if (!opportunityId.test(id)) notFound();
   const { data, error } = await account.client.from("development_opportunity_publications")
-    .select(publicationFields).eq("id",id).maybeSingle();
+    .select(`${publicationFields},expert_application_id`).eq("id",id).maybeSingle();
   if (!data && !error) notFound();
+  const provenance = data && !error ? await createPublicationProvenance(data).catch(() => null) : null;
 
   return (
     <main id="main-content" className={styles.page}>
@@ -27,6 +29,21 @@ export default async function DevelopmentOpportunityDetail({ params }: { params:
           <h1>{data.title}</h1>
           <p>Published by {data.author_name} on <time dateTime={data.published_at}>{data.published_at.slice(0,10)}</time>.</p>
           <OpportunityBody content={data} />
+          <section aria-labelledby="publication-evidence">
+            <h2 id="publication-evidence">Evidence Passport</h2>
+            <p>Reviewed development publication only. This is not a verified regulatory identity or broker track record.</p>
+            {provenance ? <dl>
+              <dt>Source</dt><dd>Reviewed publication snapshot</dd>
+              <dt>Publication reference</dt><dd>{provenance.publicationId}</dd>
+              <dt>Published at</dt><dd><time dateTime={provenance.publishedAt}>{provenance.publishedAt}</time></dd>
+              <dt>Fingerprint methodology</dt><dd>{provenance.methodologyVersion}</dd>
+              <dt>Content SHA-256</dt><dd><code>{provenance.contentSha256}</code></dd>
+              <dt>Broker execution evidence</dt><dd>Not available</dd>
+              <dt>Regulatory performance verification</dt><dd>Not available</dd>
+              <dt>Performance coverage</dt><dd>Not available (eligible history unknown)</dd>
+            </dl> : <p role="alert">Publication provenance is temporarily unavailable.</p>}
+            <p>The content fingerprint identifies this snapshot using the stated methodology. It does not authenticate a source independently or establish returns.</p>
+          </section>
           {data.paper_market && (data.paper_direction === "long" || data.paper_direction === "short") && (
             <div key={account.userId + ":" + data.id}>
               <DevelopmentStressLab symbol={data.symbol} direction={data.paper_direction} />
