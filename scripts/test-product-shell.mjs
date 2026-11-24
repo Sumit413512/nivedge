@@ -1,4 +1,3 @@
-import "./test-development-comparison.mjs";
 import { readFileSync } from "node:fs";
 
 function assert(condition, message) {
@@ -99,3 +98,6 @@ assert(
 console.log(
   "Product shell tests passed: India-first language, familiar trading navigation, safe broker entry, no fabricated live data and staged rebuild roadmap verified."
 );
+
+// Independently gated reviewed-publication comparison regressions.
+await import("./test-development-comparison.mjs");
