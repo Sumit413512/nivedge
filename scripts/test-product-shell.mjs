@@ -1,3 +1,4 @@
+import "./test-development-comparison.mjs";
 import { readFileSync } from "node:fs";
 
 function assert(condition, message) {
