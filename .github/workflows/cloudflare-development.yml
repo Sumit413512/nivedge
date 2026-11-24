@@ -129,6 +129,11 @@ jobs:
           echo "::error::Cloudflare development health did not become ready after route enablement."
           exit 1
 
+      - name: Verify stable development route and privacy boundaries
+        env:
+          DEVELOPMENT_URL: ${{ steps.development_url.outputs.deployment_url }}
+        run: node scripts/probe-cloudflare-development.mjs "$DEVELOPMENT_URL"
+
       - name: Publish deployment summary
         run: |
           {
@@ -136,5 +141,5 @@ jobs:
             echo ""
             echo "Commit: \`${{ github.sha }}\`"
             echo "URL: ${{ steps.development_url.outputs.deployment_url }}"
-            echo "Health: PASS"
+            echo "Health, public routes, anonymous privacy and foreign-origin denial: PASS"
           } >> "$GITHUB_STEP_SUMMARY"
