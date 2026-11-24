@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { testProbeDevelopment } from "./probe-cloudflare-development.mjs";
 
 const workflow = fs.readFileSync(".github/workflows/cloudflare-development.yml", "utf8");
 
@@ -21,7 +22,8 @@ const required = [
   "for attempt in {1..12}",
   "sleep 5",
   "/healthz",
-  "development_url"
+  "development_url",
+  'node scripts/probe-cloudflare-development.mjs "$DEVELOPMENT_URL"'
 ];
 
 for (const marker of required) {
@@ -56,6 +58,8 @@ const scriptSubdomainApiIndex = workflow.indexOf("/workers/scripts/nivedge/subdo
 const resolveUrlIndex = workflow.indexOf("Resolve stable workers.dev development URL");
 const subdomainApiIndex = workflow.indexOf("/workers/subdomain");
 const healthIndex = workflow.indexOf("/healthz");
+const privacyProbeIndex = workflow.indexOf("node scripts/probe-cloudflare-development.mjs");
+const summaryIndex = workflow.indexOf("Publish deployment summary");
 
 if (
   !(
@@ -65,7 +69,8 @@ if (
     scriptSubdomainApiIndex > deployIndex &&
     resolveUrlIndex > routeEnableIndex &&
     subdomainApiIndex > routeEnableIndex &&
-    healthIndex > resolveUrlIndex
+    healthIndex > resolveUrlIndex &&
+    privacyProbeIndex > healthIndex && summaryIndex > privacyProbeIndex
   )
 ) {
   throw new Error(
@@ -79,4 +84,5 @@ if (/grep[^\n]*workers\.dev/i.test(workflow)) {
   );
 }
 
+await testProbeDevelopment();
 console.log("Cloudflare development deployment invariants passed.");
