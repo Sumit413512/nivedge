@@ -1,8 +1,42 @@
 # NIVEDGE Current Working Checkpoint
 
-Date: 2026-11-20
-Gate: 4 — Development Foundation
-Project separation: use the dedicated NIVEDGE Development project.
+Date: 2026-11-25 (IST)
+Gate: 4 — Development Foundation / In Progress
+Project separation: NIVEDGE's dedicated development database only.
+
+## November 25 continuation — authoritative source checkpoint
+
+Main was read directly from GitHub and resolves to [`1d9a9fccc38586c7f3a2fac8b3dbfe8a71399b71`](https://github.com/Sumit413512/nivedge/commit/1d9a9fccc38586c7f3a2fac8b3dbfe8a71399b71), merged PR [#192](https://github.com/Sumit413512/nivedge/pull/192), 2026-11-22 UTC. This supersedes earlier source checkpoints below. It does not establish that this exact main commit is deployed.
+
+### Merged implementation since the previous checkpoint
+
+- #176: refreshed development baseline and security dependency patch; recorded restoration of the dedicated database and 14 migration receipts at that time.
+- #177–181: development authenticator/session controls, test-document consent, onboarding, password change, expert applications and reviewer decisions/suspension; owner approval of the 16 MVP requirements is not release acceptance.
+- #185–186: development opportunity drafting, review, publication, withdrawal and following reviewed immutable publication terms into saved paper plans; withdrawal/suspension stops new saves.
+- #187 and #192: reviewed read-only Kite mapping/quote adapter and bounded private batch, checking licensed approval and exact plan scope before provider resolution and again at ingestion. PR #192 records 15 rollback-only database assertions. No runtime producer, credentials, real provider access, scheduled polling or live broker orders activated.
+- #188: Learn hub and three educational guides; hostname-gated publisher record and restricted crawler inventory for AdSense review, with no ad scripts. Publisher approval and ad activation are separate.
+- #189–191: customer registration, confirmed-email code sign-in, protected account, isolated Auth/SMTP and browser tests. Hosted customer signup is still disabled; the isolated rehearsal does not constitute production email delivery or customer acceptance.
+
+### Exact observed CI evidence
+
+- #192 head `a3a408a992d0f7bf9b5fa4dfcff58fcaba20da37`: [CI](https://github.com/Sumit413512/nivedge/actions/runs/45067827905) verify job passed, including application/tooling high-critical vulnerability gates, market-data tests, TypeScript, build and runtime smoke. Auth lifecycle job succeeded with its substantive tests intentionally skipped because this change did not touch Auth. [Preview](https://github.com/Sumit413512/nivedge/actions/runs/45067827910) actually built, deployed and health-probed the Worker.
+- #191 head `83e3e4efb4a2461f8ba3f37b42ada6fc34d9a4f7`: [CI](https://github.com/Sumit413512/nivedge/actions/runs/45065256071) verify passed; the actual isolated Auth/Mailpit setup, OTP/session lifecycle and Chromium registration/sign-in steps all passed, including cleanup. [Preview](https://github.com/Sumit413512/nivedge/actions/runs/45065256090) actually deployed and health-probed.
+- The connector's workflow-by-commit lookup exposes PR-triggered runs only; it returned no runs for current merged main. Exact-main push CI, stable deployment and fresh deployed browser/API acceptance are therefore not verified by this continuation. A prior green preview is not proof of production or stable deployment.
+- Database restoration and migration acceptance above are historical recorded evidence, not a fresh database probe.
+
+### Next execution sequence (development-first)
+
+1. Verify exact-main push CI, stable development deployment and direct health/privacy probes. Recheck dedicated development project state, migration inventory and security advisories without touching PlaceAI.
+2. Reconcile requirements traceability and issue evidence to #192. Run development acceptance across authenticated expert draft/review/publication, withdrawal/suspension, save-to-paper, owner-scoped portfolio and quote-driven simulated lifecycle. Use disposable approved fixtures; clean up and record exact evidence.
+3. Review the private quote batch for concurrency, replay, authorization revocation and worker failure boundaries before designing any bounded development invocation. Keep the adapter unmounted and use deterministic fixtures until rights, credentials and provider approval are actually confirmed.
+4. Prepare production customer Auth acceptance (isolated production-designated backend, canonical host, Turnstile, custom SMTP, consent/legal copy and session/security checks), but do not switch on hosted signup without explicit acceptance.
+5. Track external gates: [#6 legal operating model](https://github.com/Sumit413512/nivedge/issues/6), [#7 broker/data and deployment access](https://github.com/Sumit413512/nivedge/issues/7), [#8 protected main](https://github.com/Sumit413512/nivedge/issues/8), [#16 production backend designation and isolation](https://github.com/Sumit413512/nivedge/issues/16). All four were observed open. Ads require separate review/approval. Do not infer permissions or enable live trading.
+
+No production changes, credential changes, or migrations were made during this checkpoint reconciliation.
+
+---
+
+## Historical checkpoint (November 20 and earlier)
 
 ## Current verified baseline
 
