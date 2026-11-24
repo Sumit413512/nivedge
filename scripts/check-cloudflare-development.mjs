@@ -1,3 +1,4 @@
+import "./test-worker-response-security.mjs";
 import fs from "node:fs";
 import { testProbeDevelopment } from "./probe-cloudflare-development.mjs";
 
