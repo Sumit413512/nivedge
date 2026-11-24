@@ -22,17 +22,28 @@ Main was read directly from GitHub and resolves to [`1d9a9fccc38586c7f3a2fac8b3d
 - #192 head `a3a408a992d0f7bf9b5fa4dfcff58fcaba20da37`: [CI](https://github.com/Sumit413512/nivedge/actions/runs/45067827905) verify job passed, including application/tooling high-critical vulnerability gates, market-data tests, TypeScript, build and runtime smoke. Auth lifecycle job succeeded with its substantive tests intentionally skipped because this change did not touch Auth. [Preview](https://github.com/Sumit413512/nivedge/actions/runs/45067827910) actually built, deployed and health-probed the Worker.
 - #191 head `83e3e4efb4a2461f8ba3f37b42ada6fc34d9a4f7`: [CI](https://github.com/Sumit413512/nivedge/actions/runs/45065256071) verify passed; the actual isolated Auth/Mailpit setup, OTP/session lifecycle and Chromium registration/sign-in steps all passed, including cleanup. [Preview](https://github.com/Sumit413512/nivedge/actions/runs/45065256090) actually deployed and health-probed.
 - The connector's workflow-by-commit lookup exposes PR-triggered runs only; it returned no runs for current merged main. Exact-main push CI, stable deployment and fresh deployed browser/API acceptance are therefore not verified by this continuation. A prior green preview is not proof of production or stable deployment.
-- Database restoration and migration acceptance above are historical recorded evidence, not a fresh database probe.
+- Database restoration above is historical; the fresh November 25 database checks below supersede the older inventory.
+
+### Fresh November 25 database and workflow acceptance
+
+- Dedicated NIVEDGE Development was observed ACTIVE_HEALTHY. Its 17 migration receipts include the expert onboarding, opportunity publication and publication-to-paper migrations from #181, #185 and #186.
+- Supabase security advisor: zero findings. Performance advisor: five INFO unused-index findings; no index changes made on an empty development workload.
+- Catalog verification: all 20 public/private product tables have RLS enabled, all nine private tables deny SELECT to anon/authenticated, and private ingestion and core actor-parameter mutation functions deny EXECUTE to anon/authenticated.
+- Re-executed the exact main versions of `supabase/tests/development_expert_onboarding.sql`, `development_opportunity_publication.sql` and `development_publication_paper_follow.sql` against the dedicated database. All three returned their success marker after rollback.
+- Extended the publication-to-paper rehearsal with a second independently published opportunity, granted-peer detail/portfolio isolation, no invented portfolio marks, suspension blocking new saves and preserving existing history. Executed the extended SQL against the same database: PASS, rollback complete.
+- Post-rehearsal counts were zero across Auth users, applications, decisions, drafts, publications, sources, grants, paper records, receipts, audits, feed approvals, quotes, fills and ledger (14 counts). No persistent fixtures, migrations or credentials changed.
+- PR #193 original head CI and Cloudflare preview passed; subsequent test/documentation revisions require fresh exact-head CI. PR #194 proposes private quote batch validation and uncertain-write reconciliation status with fixture regressions; not merged or activated.
+- Direct stable health/site/portfolio probes were attempted but the current environment could not resolve or open the workers.dev URL. Stable runtime and exact-main deployment acceptance remain unverified, not known failed.
 
 ### Next execution sequence (development-first)
 
 1. Verify exact-main push CI, stable development deployment and direct health/privacy probes. Recheck dedicated development project state, migration inventory and security advisories without touching PlaceAI.
-2. Reconcile requirements traceability and issue evidence to #192. Run development acceptance across authenticated expert draft/review/publication, withdrawal/suspension, save-to-paper, owner-scoped portfolio and quote-driven simulated lifecycle. Use disposable approved fixtures; clean up and record exact evidence.
+2. Complete development HTTP/browser acceptance for the expert-to-paper journey and quote-driven simulated lifecycle. The database-layer expert, publication, withdrawal, suspension, saved-plan and granted-peer portfolio isolation rehearsals now pass. Do not repeat those unless regression or release verification requires it.
 3. Review the private quote batch for concurrency, replay, authorization revocation and worker failure boundaries before designing any bounded development invocation. Keep the adapter unmounted and use deterministic fixtures until rights, credentials and provider approval are actually confirmed.
 4. Prepare production customer Auth acceptance (isolated production-designated backend, canonical host, Turnstile, custom SMTP, consent/legal copy and session/security checks), but do not switch on hosted signup without explicit acceptance.
 5. Track external gates: [#6 legal operating model](https://github.com/Sumit413512/nivedge/issues/6), [#7 broker/data and deployment access](https://github.com/Sumit413512/nivedge/issues/7), [#8 protected main](https://github.com/Sumit413512/nivedge/issues/8), [#16 production backend designation and isolation](https://github.com/Sumit413512/nivedge/issues/16). All four were observed open. Ads require separate review/approval. Do not infer permissions or enable live trading.
 
-No production changes, credential changes, or migrations were made during this checkpoint reconciliation.
+No production changes, credential changes, or migrations were made during this checkpoint reconciliation. Database fixture exercises were rollback-only.
 
 ---
 
