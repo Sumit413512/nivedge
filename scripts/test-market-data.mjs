@@ -175,7 +175,7 @@ try {
     const invalidResult = { ...database, query: async (sql, values) => values.length === 6
       ? [{ result: { quoteId: id(99), status: "ingested" } }] : database.query(sql, values) };
     const unknown = (await runDevelopmentKiteQuoteBatch([job], invalidResult, resolveProvider, now))[0];
-    assert(unknown.status === "write_unconfirmed" && unknown.quoteId === JSON.parse(dbCalls.at(-1).parameters[5]).id,
+    assert(unknown.status === "write_unconfirmed" && unknown.quoteId === writes[0].id,
       "A mismatched database receipt requires reconciliation of the deterministic quote identity.");
     let attemptedWrites = 0;
     const lostReceipt = { ...database, async query(sql, values) {
