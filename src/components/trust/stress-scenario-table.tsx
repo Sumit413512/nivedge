@@ -21,7 +21,7 @@ export function StressScenarioTable({ rows, methodologyVersion }: StressScenario
         <div><p className={styles.eyebrow}>What-if Test</p><h3 className={styles.title}>See how the result changes when conditions change</h3></div>
         <span className={styles.status}>Paper only</span>
       </div>
-      <div className={styles.tableWrap}>
+      <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="Scrollable what-if results">
         <table className={styles.table}>
           <caption>These are test results, not broker trades or live P&amp;L.{methodologyVersion ? ` Calculation ${methodologyVersion}.` : ""}</caption>
           <thead><tr><th>Test</th><th>Input</th><th>Base result</th><th>Changed result</th><th>What it means</th></tr></thead>
