@@ -6,7 +6,7 @@ Project separation: NIVEDGE's dedicated development database only.
 
 ## November 25 continuation — authoritative source checkpoint
 
-Main was read directly from GitHub and resolves to [`1d9a9fccc38586c7f3a2fac8b3dbfe8a71399b71`](https://github.com/Sumit413512/nivedge/commit/1d9a9fccc38586c7f3a2fac8b3dbfe8a71399b71), merged PR [#192](https://github.com/Sumit413512/nivedge/pull/192), 2026-11-22 UTC. This supersedes earlier source checkpoints below. It does not establish that this exact main commit is deployed.
+Main was read directly from GitHub and resolves to [`1d9a9fccc38586c7f3a2fac8b3dbfe8a71399b71`](https://github.com/Sumit413512/nivedge/commit/1d9a9fccc38586c7f3a2fac8b3dbfe8a71399b71), merged PR [#192](https://github.com/Sumit413512/nivedge/pull/192), 2026-11-22 UTC. This supersedes earlier source checkpoints below. The exact-main push deployment and health records were subsequently recovered and passed; fresh authenticated runtime acceptance remains pending.
 
 ### Merged implementation since the previous checkpoint
 
@@ -21,7 +21,7 @@ Main was read directly from GitHub and resolves to [`1d9a9fccc38586c7f3a2fac8b3d
 
 - #192 head `a3a408a992d0f7bf9b5fa4dfcff58fcaba20da37`: [CI](https://github.com/Sumit413512/nivedge/actions/runs/45067827905) verify job passed, including application/tooling high-critical vulnerability gates, market-data tests, TypeScript, build and runtime smoke. Auth lifecycle job succeeded with its substantive tests intentionally skipped because this change did not touch Auth. [Preview](https://github.com/Sumit413512/nivedge/actions/runs/45067827910) actually built, deployed and health-probed the Worker.
 - #191 head `83e3e4efb4a2461f8ba3f37b42ada6fc34d9a4f7`: [CI](https://github.com/Sumit413512/nivedge/actions/runs/45065256071) verify passed; the actual isolated Auth/Mailpit setup, OTP/session lifecycle and Chromium registration/sign-in steps all passed, including cleanup. [Preview](https://github.com/Sumit413512/nivedge/actions/runs/45065256090) actually deployed and health-probed.
-- The connector's workflow-by-commit lookup exposes PR-triggered runs only; it returned no runs for current merged main. Exact-main push CI, stable deployment and fresh deployed browser/API acceptance are therefore not verified by this continuation. A prior green preview is not proof of production or stable deployment.
+- Exact main `1d9a9fccc38586c7f3a2fac8b3dbfe8a71399b71`: [push CI](https://github.com/Sumit413512/nivedge/actions/runs/45068096906) and [stable development deployment](https://github.com/Sumit413512/nivedge/actions/runs/45068096894) passed; actual build, deployment, route enablement, and health steps succeeded. Fresh direct stable browser/API acceptance remains outstanding.
 - Database restoration above is historical; the fresh November 25 database checks below supersede the older inventory.
 
 ### Fresh November 25 database and workflow acceptance
@@ -32,12 +32,14 @@ Main was read directly from GitHub and resolves to [`1d9a9fccc38586c7f3a2fac8b3d
 - Re-executed the exact main versions of `supabase/tests/development_expert_onboarding.sql`, `development_opportunity_publication.sql` and `development_publication_paper_follow.sql` against the dedicated database. All three returned their success marker after rollback.
 - Extended the publication-to-paper rehearsal with a second independently published opportunity, granted-peer detail/portfolio isolation, no invented portfolio marks, suspension blocking new saves and preserving existing history. Executed the extended SQL against the same database: PASS, rollback complete.
 - Post-rehearsal counts were zero across Auth users, applications, decisions, drafts, publications, sources, grants, paper records, receipts, audits, feed approvals, quotes, fills and ledger (14 counts). No persistent fixtures, migrations or credentials changed.
-- PR #193 original head CI and Cloudflare preview passed; subsequent test/documentation revisions require fresh exact-head CI. PR #194 proposes private quote batch validation and uncertain-write reconciliation status with fixture regressions; not merged or activated.
-- Direct stable health/site/portfolio probes were attempted but the current environment could not resolve or open the workers.dev URL. Stable runtime and exact-main deployment acceptance remain unverified, not known failed.
+- #193 prior head `b35504dd` CI and preview passed. #194 exact-head CI and preview passed; private quote batch hardening remains unmerged and inactive. #195 exact-head CI and preview passed; stable release privacy probes require merge and actual stable deployment execution. #196 first CI failed at the incompatible TypeScript test import; corrected head `8366d84e` passed the product-shell regression step, with full CI and preview still pending at observation. #197 adds private reviewed opportunity comparison with complete-selection validation, factual fields only, and no performance scores; CI pending.
+- Earlier direct stable health/site/portfolio probes were blocked by DNS in the chat environment; recorded main deployment health passed independently through GitHub. Fresh authenticated browser acceptance remains pending.
+- Existing automatic-exit rehearsal executed against dedicated development: 150 scenario and four client/snapshot assertions passed, all disposable fixtures rolled back. No real provider data or live orders used.
+- Planning maturity rubric proposed in #196: merged implementation 775/1600 = 48.4% maturity (51.6% remaining); launch acceptance 0/16. Proposed Stress Lab raises maturity to 50% after merge and verification. #197 extends PR-006 without claiming complete discovery/compare acceptance.
 
 ### Next execution sequence (development-first)
 
-1. Verify exact-main push CI, stable development deployment and direct health/privacy probes. Recheck dedicated development project state, migration inventory and security advisories without touching PlaceAI.
+1. Review and integrate independently tested open PRs after the release boundary is approved; run actual stable development privacy probes from #195 and authenticated browser checks. Exact-main push CI/deployment and dedicated database catalog/advisor checks are recorded above.
 2. Complete development HTTP/browser acceptance for the expert-to-paper journey and quote-driven simulated lifecycle. The database-layer expert, publication, withdrawal, suspension, saved-plan and granted-peer portfolio isolation rehearsals now pass. Do not repeat those unless regression or release verification requires it.
 3. Review the private quote batch for concurrency, replay, authorization revocation and worker failure boundaries before designing any bounded development invocation. Keep the adapter unmounted and use deterministic fixtures until rights, credentials and provider approval are actually confirmed.
 4. Prepare production customer Auth acceptance (isolated production-designated backend, canonical host, Turnstile, custom SMTP, consent/legal copy and session/security checks), but do not switch on hosted signup without explicit acceptance.
