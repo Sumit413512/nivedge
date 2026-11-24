@@ -22,9 +22,20 @@ export default async function DevelopmentOpportunityPage({ searchParams }: { sea
        <p><Link href="/development/opportunities/review">Review opportunities</Link></p>}
       {error && <p role="alert">Published opportunities are temporarily unavailable.</p>}
       {data?.length === 0 && <p>No published opportunities on this page.</p>}
-      <ul>{data?.slice(0,20).map((row) => (
-        <li key={row.id}><Link href={"/development/opportunities/" + row.id}>{row.title}</Link> · {row.symbol} · {row.author_name}</li>
-      ))}</ul>
+      {!error && (data?.length ?? 0) > 0 && (
+        <form action="/development/opportunities/compare" method="get">
+          <fieldset>
+            <legend>Select two or three opportunities to compare</legend>
+            <ul>{data?.slice(0,20).map((row) => (
+              <li key={row.id}>
+                <label><input type="checkbox" name="id" value={row.id} />Compare {row.title}</label>
+                {" · "}<Link href={"/development/opportunities/" + row.id}>View details</Link> · {row.symbol} · {row.author_name}
+              </li>
+            ))}</ul>
+          </fieldset>
+          <button type="submit">Compare selected opportunities</button>
+        </form>
+      )}
       {(offset > 0 || (data?.length ?? 0) > 20) && (
         <nav aria-label="Published opportunity pages">
           {offset > 0 && <Link href={`?offset=${Math.max(0,offset - 20)}`}>Previous</Link>}{" "}

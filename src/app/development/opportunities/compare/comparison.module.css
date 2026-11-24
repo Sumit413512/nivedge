@@ -1,0 +1,8 @@
+.page { max-width: 1080px; }
+.scroll { overflow-x: auto; width: 100%; border: 1px solid var(--line); margin-top: 24px; }
+.scroll:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.table { border-collapse: collapse; width: 100%; min-width: 620px; table-layout: fixed; }
+.table th, .table td { padding: 12px; text-align: left; vertical-align: top; overflow-wrap: anywhere; white-space: pre-wrap; border-bottom: 1px solid var(--line); }
+.table th:first-child { width: 150px; }
+.table th { background: var(--paper-deep); }
+.table caption { padding: 12px; text-align: left; }
