@@ -1,6 +1,6 @@
 # Nivedge Requirements Traceability Matrix v0.9
 
-Date: 2026-11-20
+Date: 2026-11-25
 
 ## Launch acceptance baseline
 
@@ -28,6 +28,31 @@ Reviewed 2026-11-20 against [product requirements](../03-requirements/01_PRODUCT
 | PR-014 | Metric auditability | Provenance and calculation foundations | Reproduce published metrics from versioned inputs with recorded lineage. |
 | PR-015 | Authorized market data | Provider registry and private development ingestion boundary | Verify entitlements, freshness and ingestion against an approved real feed. |
 | PR-016 | Accessible responsive journeys | Responsive shell and development paper browser evidence | Verify launch journeys on supported devices with keyboard, error, loading and empty states. |
+
+## Engineering maturity estimate — November 25
+
+This is a planning measure, not a time or cost estimate, and not launch acceptance. Equal weight is assigned to each of the 16 MVP requirements. Score the highest evidenced milestone: 0 = no scope/implementation; 25 = documented contract or scaffold; 50 = partial working implementation; 75 = development implementation with focused acceptance evidence; 100 = recorded launch acceptance. Open PRs are excluded from the merged baseline. The rubric and weights are an engineering planning convention, not owner-approved scope changes.
+
+| Requirement | Merged baseline | Evidence / constraint |
+|---|---:|---|
+| PR-001 | 75 | Expert application/reviewer transitions rehearsed in dedicated development; real regulatory identity pending. |
+| PR-002 | 25 | Provider connection contracts; no approved broker authorization. |
+| PR-003 | 25 | Normalization and reconciliation contracts; no actual broker evidence. |
+| PR-004 | 75 | Reviewed publication, withdrawal, immutable version and SQL rehearsal. |
+| PR-005 | 25 | Evidence Passport read-model foundation; real evidence missing. |
+| PR-006 | 50 | Public discovery routes and private approved publication feed; comparison acceptance pending. |
+| PR-007 | 25 | Empty public what-if page and scenario table; this branch proposes an interactive development calculator (50 if merged and verified). |
+| PR-008 | 75 | Durable paper lifecycle, reviewed publication-to-plan integration, 154 ingestion/exit/client/snapshot assertions. |
+| PR-009 | 25 | Confirmation, submission and reconciliation contracts; no live execution. |
+| PR-010 | 50 | Development journal and deterministic delta calculation; actual broker fills pending. |
+| PR-011 | 50 | Versioned consent rehearsal and onboarding; final legal content and production acceptance missing. |
+| PR-012 | 75 | Development expert/opportunity review and suspension SQL rehearsals. |
+| PR-013 | 75 | Dedicated database RLS/privilege inspection, private APIs, development ownership tests; production secrets pending. |
+| PR-014 | 25 | Evidence/metric provenance contracts; no approved metric reproduction. |
+| PR-015 | 50 | Unmounted private read-only Kite adapter and ingestion boundary; entitlement and real feed missing. |
+| PR-016 | 50 | Responsive shell and partial browser evidence, not full launch-device acceptance. |
+
+Merged-source engineering maturity: 775/1600 = 48.4%; remaining 51.6%. If this branch's development Stress Lab merges after verification, the estimated milestone coverage becomes 800/1600 = 50.0%; remaining 50.0%. No requirement is marked 100 merely because a source or fixture check passes. Launch acceptance remains 0/16 (100% of launch acceptance checks outstanding). Other operations, legal dependencies, and post-MVP work are not included in the maturity denominator.
 
 ## Earlier project controls
 
