@@ -174,9 +174,49 @@ try {
     writable = true;
     const invalidResult = { ...database, query: async (sql, values) => values.length === 6
       ? [{ result: { quoteId: id(99), status: "ingested" } }] : database.query(sql, values) };
-    assert((await runDevelopmentKiteQuoteBatch([job], invalidResult, resolveProvider, now))[0].status === "failed", "A mismatched database write receipt fails closed.");
+    const unknown = (await runDevelopmentKiteQuoteBatch([job], invalidResult, resolveProvider, now))[0];
+    assert(unknown.status === "write_unconfirmed" && unknown.quoteId === writes[0].id,
+      "A mismatched database receipt requires reconciliation of the deterministic quote identity.");
+    let attemptedWrites = 0;
+    const lostReceipt = { ...database, async query(sql, values) {
+      if (values.length === 5) return database.query(sql, values);
+      attemptedWrites++;
+      throw new Error("Private transport failure after possible commit");
+    } };
+    const ambiguous = (await runDevelopmentKiteQuoteBatch([job], lostReceipt, resolveProvider, now))[0];
+    assert(ambiguous.status === "write_unconfirmed" && ambiguous.quoteId === unknown.quoteId &&
+      attemptedWrites === 1 && !JSON.stringify(ambiguous).includes("transport"), "Ambiguous writes are never retried or misreported as safe failures.");
+    const corruptRead = { ...database, async query() { return {}; } };
+    assert((await runDevelopmentKiteQuoteBatch([job], corruptRead, resolveProvider, now))[0].status === "failed",
+      "Malformed approval read is not authorization denial or a write attempt.");
+    const corruptWrite = { ...database, async query(sql, values) {
+      return values.length === 5 ? database.query(sql, values) : {};
+    } };
+    assert((await runDevelopmentKiteQuoteBatch([job], corruptWrite, resolveProvider, now))[0].status === "write_unconfirmed",
+      "Malformed write response is not proof of denial.");
+    const mutateParameters = { ...database, async query(sql, values) {
+      if (values.length === 5) {
+        values[2] = id(99);
+        return [{ validUntil: approval.validUntil }];
+      }
+      assert(values[2] === job.requestId && JSON.parse(values[5]).requestId === job.requestId,
+        "A database adapter must not mutate later write scope.");
+      return [{ result: { quoteId: JSON.parse(values[5]).id, status: "already_ingested" } }];
+    } };
+    assert((await runDevelopmentKiteQuoteBatch([job], mutateParameters, mapping => {
+      mapping.instrument.instrumentId = "NSE:CHANGED";
+      return provider;
+    }, now))[0].status === "already_ingested", "Provider-local mapping changes do not alter the approved scope.");
     const readsBeforeBatch = dbCalls.length;
     await assertTypeErrorAsync(() => batch(job, { ...job, approvalId: id(6) }), /Repeated plan phase/);
+    for (const invalid of [
+      [job, , { ...job, requestId: id(8) }],
+      [job, { ...job, requestId: { toString: () => id(8) } }],
+      [job, { ...job, requestId: id(8), mapping: { ...job.mapping, instrumentToken: 0 } }],
+    ]) {
+      await assertTypeErrorAsync(() => runDevelopmentKiteQuoteBatch(invalid, database, resolveProvider, now),
+        /Invalid quote job scope|reviewed Kite equity mapping/);
+    }
     assert(dbCalls.length === readsBeforeBatch, "Invalid batch never reaches the database.");
     let failedJobs = 0;
     const results = await runDevelopmentKiteQuoteBatch([job, { ...job, requestId: id(7) }], database, () => {

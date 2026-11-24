@@ -19,7 +19,9 @@ export interface DevelopmentKiteQuoteJob {
 }
 
 type QuoteStatus = Awaited<ReturnType<typeof ingestApprovedKitePaperQuote>>;
-type JobResult = { readonly requestId: string; readonly status: QuoteStatus | "failed" };
+type JobResult =
+  | { readonly requestId: string; readonly status: QuoteStatus | "failed" }
+  | { readonly requestId: string; readonly status: "write_unconfirmed"; readonly quoteId: string };
 const scopeId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const batchLimit = 16;
 
@@ -61,16 +63,25 @@ export async function runDevelopmentKiteQuoteBatch(
   now: () => Date = () => new Date(),
 ): Promise<readonly JobResult[]> {
   if (database.projectRef !== "pnnnujpxugsuiqmcatcz") throw new Error("The dedicated development database is required.");
+  if (!Array.isArray(jobs)) throw new TypeError("A quote batch must be an array.");
   if (jobs.length > batchLimit) throw new RangeError("A quote batch may contain at most 16 jobs.");
   const seen = new Set<string>();
-  const scope = jobs.map((job) => {
+  const scope = Array.from(jobs, (job) => {
+    if (!job || typeof job !== "object") throw new TypeError("Invalid quote job scope.");
     const { userId, requestId, approvalId, phase } = job;
-    if (![userId, requestId, approvalId].every((id) => scopeId.test(id)) ||
+    if (![userId, requestId, approvalId].every((id) => typeof id === "string" && scopeId.test(id)) ||
       (phase !== "entry" && phase !== "exit")) throw new TypeError("Invalid quote job scope.");
     const jobKey = `${userId}:${requestId}:${phase}`;
     if (seen.has(jobKey)) throw new TypeError("Repeated plan phase in quote batch.");
     seen.add(jobKey);
-    const mapping = { ...job.mapping, instrument: createCanonicalInstrumentRef(job.mapping.instrument) };
+    const instrument = createCanonicalInstrumentRef(job.mapping.instrument);
+    const instrumentToken = job.mapping.instrumentToken;
+    if ((instrument.market !== "NSE" && instrument.market !== "BSE") ||
+      !/^[A-Z0-9][A-Z0-9._&-]{0,39}$/.test(instrument.symbol) ||
+      !Number.isSafeInteger(instrumentToken) || instrumentToken <= 0 || instrumentToken > 0xffffffff) {
+      throw new TypeError("A reviewed Kite equity mapping is required.");
+    }
+    const mapping = { instrument, instrumentToken };
     return { userId, requestId, approvalId, phase, mapping, parameters: [
       approvalId, userId, requestId, phase, JSON.stringify(mapping.instrument),
     ] };
@@ -79,8 +90,10 @@ export async function runDevelopmentKiteQuoteBatch(
   const results: JobResult[] = [];
   for (const entry of scope) {
     const { requestId, mapping, parameters, userId, approvalId, phase } = entry;
+    let attemptedQuoteId: string | undefined;
     try {
-      const approvals = await database.query(readApproval, parameters);
+      const approvals = await database.query(readApproval, [...parameters]);
+      if (!Array.isArray(approvals)) throw new Error("Invalid development quote approval response.");
       if (!approvals.length) {
         results.push({ requestId, status: "denied" });
         continue;
@@ -90,7 +103,10 @@ export async function runDevelopmentKiteQuoteBatch(
         throw new Error("Invalid development quote approval response.");
       }
       const ingest = async (payload: PaperQuoteIngestionPayload) => {
-        const rows = await database.query(writeQuote, [...parameters, JSON.stringify(payload)]);
+        const values = [...parameters, JSON.stringify(payload)];
+        attemptedQuoteId = payload.id;
+        const rows = await database.query(writeQuote, values);
+        if (!Array.isArray(rows)) throw new Error("Invalid development quote write response.");
         if (!rows.length) throw approvalChanged;
         const result = rows[0].result as { status?: unknown; quoteId?: unknown } | null | undefined;
         if (rows.length !== 1 || result?.quoteId !== payload.id ||
@@ -102,10 +118,15 @@ export async function runDevelopmentKiteQuoteBatch(
       const status = await ingestApprovedKitePaperQuote({
         userId, requestId, approvalId, phase, instrument: mapping.instrument,
         providerReference: kitePaperProviderReference, evidenceKind: "licensed", enabled: true, validUntil,
-      }, { readQuote: (instrument) => resolveProvider(mapping).readQuote(instrument) }, ingest, now);
+      }, { readQuote: (instrument) => resolveProvider({ ...mapping, instrument: { ...mapping.instrument } }).readQuote(instrument) }, ingest, now);
       results.push({ requestId, status });
     } catch (error) {
-      results.push({ requestId, status: error === approvalChanged ? "denied" : "failed" });
+      if (error === approvalChanged) results.push({ requestId, status: "denied" });
+      else if (attemptedQuoteId !== undefined) {
+        // The write may have committed before a transport error or malformed receipt.
+        // Reconcile this exact quote identity before any future retry.
+        results.push({ requestId, status: "write_unconfirmed", quoteId: attemptedQuoteId });
+      } else results.push({ requestId, status: "failed" });
     }
   }
   return results;
