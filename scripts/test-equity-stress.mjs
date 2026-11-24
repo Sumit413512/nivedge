@@ -1,11 +1,18 @@
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
-import ts from "typescript";
+import {readFileSync,mkdtempSync,rmSync} from "node:fs";
+import {spawnSync} from "node:child_process";
+import {createRequire} from "node:module";
+import {join,resolve} from "node:path";
+import {tmpdir} from "node:os";
 
 const path = "src/domain/equity-stress.ts";
 const source = readFileSync(path,"utf8");
-const {outputText} = ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}});
-const {calculateEquityStress,stressMethodology} = await import("data:text/javascript;base64,"+Buffer.from(outputText).toString("base64"));
+const temp = mkdtempSync(join(tmpdir(),"nivedge-equity-stress-"));
+try {
+const compile=spawnSync(process.execPath,[resolve("node_modules/typescript/bin/tsc"),path,"--target","ES2022","--module","commonjs","--outDir",temp,"--skipLibCheck","--ignoreConfig"],{encoding:"utf8",timeout:60000,windowsHide:true});
+if(compile.error) throw compile.error;
+assert.equal(compile.status,0,compile.stdout+compile.stderr);
+const {calculateEquityStress,stressMethodology}=createRequire(import.meta.url)(join(temp,"equity-stress.js"));
 const base={entry:"100",exit:"110",quantity:"10",costs:"5",adverseBps:"100"};
 assert.equal(stressMethodology,"equity-what-if-v1");
 const run=(side,inputs)=>{const result=calculateEquityStress(side,inputs);assert.equal(result.status,"ok");return result.rows;};
@@ -35,3 +42,5 @@ assert.ok(detail.includes("getApprovedDevelopmentAccount()")&&detail.includes("D
 assert.ok(ui.includes("setRows([])")&&ui.includes("No live price")&&ui.includes("No data is saved"));
 for(const forbidden of ["fetch(","localStorage","sessionStorage","submitOrder(","createClient(","supabase."]) assert.ok(!source.includes(forbidden)&&!ui.includes(forbidden),forbidden);
 console.log("Equity Stress Lab deterministic long/short, validation, range, rounding, isolation and presentation-contract tests passed.");
+
+} finally { rmSync(temp,{recursive:true,force:true}); }
