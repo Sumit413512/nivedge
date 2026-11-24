@@ -1,0 +1,23 @@
+import assert from "node:assert/strict";
+import { pathToFileURL } from "node:url";
+
+const headers={"x-content-type-options":"nosniff","x-frame-options":"DENY","permissions-policy":"camera=(), microphone=(), geolocation=()","cross-origin-opener-policy":"same-origin","cross-origin-resource-policy":"same-origin","strict-transport-security":"max-age=31536000","referrer-policy":"strict-origin-when-cross-origin"};
+const routes=["/healthz","/","/trader","/options","/paper-trades","/security"];
+export async function probePreviewSecurity(origin,transport=fetch){
+  assert.match(origin,/^https:\/\/[a-z0-9]+-nivedge\.jagtapsumit192005\.workers\.dev$/,"Only immutable NIVEDGE preview hosts are permitted.");
+  for(const path of routes){
+    const response=await transport(new URL(path,origin),{redirect:"error",cache:"no-store",credentials:"omit",signal:AbortSignal.timeout(15000)});
+    assert.equal(response.status,200,path+": status");
+    for(const [name,value] of Object.entries(headers))assert.equal(response.headers.get(name),value,path+": "+name);
+    assert.equal(response.headers.get("x-powered-by"),null,path+": framework header");
+    if(path==="/healthz"){
+      assert.equal(response.headers.get("cache-control"),"no-store");
+      assert.deepEqual(await response.json(),{status:"ok",service:"nivedge-web"});
+    }else{
+      assert.match(response.headers.get("content-type")??"",/^text\/html(?:;|$)/i);
+      await response.body?.cancel();
+    }
+  }
+  return routes.length;
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)console.log("Preview security routes passed:",await probePreviewSecurity(process.argv[2]));
