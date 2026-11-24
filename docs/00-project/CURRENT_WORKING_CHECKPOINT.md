@@ -4,7 +4,19 @@ Date: 2026-11-25 (IST)
 Gate: 4 — Development Foundation / In Progress
 Project separation: NIVEDGE's dedicated development database only.
 
-## November 25 continuation — authoritative source checkpoint
+## November 25 batch 6 — integrated source and verification (supersedes earlier head/status)
+
+- Latest observed main: `ca6a4bc9cca79df3318dbad9473a3a19b6b1171c` (#199). #193–#199 are merged; all passed exact-head PR CI and Cloudflare preview before merge. NIVEDGE's Vercel project has no linked Git repository or production target; main's release workflow targets the existing Cloudflare development Worker only.
+- #196 Stress Lab: corrected test runner, CI 45498972980 and preview 45498973055 passed. #197 reviewed opportunity comparison: CI 45499176686 and preview 45499176386 passed. #198 reviewed publication Evidence Passport, bounded author discovery and comparison, owner-only closed paper metric audit/export: CI 45500058845 and preview 45500058577 passed.
+- Main `d76ce8234e26fd3064a8a6b8082e7e9323f7a870`: push CI 45499719454 passed. Development run 45499719301 deployed and passed health but failed newly added actual privacy/security probe: missing nosniff at /healthz. Do not report that deployment as accepted.
+- #199 implements the final HTTP response policy through the OpenNext custom Worker entrypoint. CI 45500294603 passed. Actual immutable preview 45500294528 passed all six health/public route security probes, including nosniff and frame protection. Merged main push CI 45500683082 and development run 45500682994 were in progress at observation; all eleven stable privacy/route checks must pass before stable release acceptance.
+- Dedicated development database rollback-only multi-author acceptance: 11 assertions passed across distinct identities with the same display name, publication counts, comparison selection, unpublished/unauthorized content denial, withdrawal/suspension, surviving unrelated publication, and anonymous denial. Post-test counts of users, expert applications, decisions, drafts and publications all zero. No schema or credentials modified.
+- #200 isolated broker authorization state and read-only credential encryption primitives: new source and fixtures committed; atomic durable store, provider-specific authorization/refresh/revoke, KMS and real provider approval remain outstanding. No real tokens or provider calls. Latest head `74d935448fa984de20ca8926e368cc601d58d724`; exact-head CI pending.
+- Updated MVP maturity rubric in [traceability matrix](06_REQUIREMENTS_TRACEABILITY_MATRIX.md): 875/1600 = 54.7% merged-source maturity, 45.3% remaining, +6.25 percentage points from 48.4%. This does not count unmerged source, production or full browser acceptance. Launch acceptance remains 0/16.
+
+Next batch: verify combined stable run and repair any failed probe before claiming stable acceptance; complete #200 exact-head CI/merge checks; execute isolated authenticated browser flows for author discovery, comparison, Stress Lab and paper audit; move toward broker read evidence/reconciliation only within approved fixture scope. Target roughly ten percentage points per continuation, without changing the maturity rubric to meet the target. External rights, production authorization, legal sign-off and actual broker credentials remain separate gates. Do not touch PlaceAI.
+
+## November 25 continuation — earlier source checkpoint
 
 Main was read directly from GitHub and resolves to [`1d9a9fccc38586c7f3a2fac8b3dbfe8a71399b71`](https://github.com/Sumit413512/nivedge/commit/1d9a9fccc38586c7f3a2fac8b3dbfe8a71399b71), merged PR [#192](https://github.com/Sumit413512/nivedge/pull/192), 2026-11-22 UTC. This supersedes earlier source checkpoints below. The exact-main push deployment and health records were subsequently recovered and passed; fresh authenticated runtime acceptance remains pending.
 
