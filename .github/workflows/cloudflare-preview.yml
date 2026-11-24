@@ -154,6 +154,8 @@ jobs:
           path: |
             .open-next
             wrangler.jsonc
+            cloudflare-worker.mjs
+            worker-response-security.mjs
           include-hidden-files: true
           retention-days: 1
           if-no-files-found: error
@@ -237,7 +239,9 @@ jobs:
 
       - name: Probe Cloudflare Preview health
         if: steps.cloudflare_auth.outputs.configured == 'true'
-        run: curl --fail --show-error --silent "${{ steps.preview.outputs.preview_url }}/healthz"
+        run: |
+          curl --fail --show-error --silent "${{ steps.preview.outputs.preview_url }}/healthz"
+          node scripts/probe-cloudflare-preview-security.mjs "${{ steps.preview.outputs.preview_url }}"
 
       - name: Comment Cloudflare Preview URL
         if: steps.cloudflare_auth.outputs.configured == 'true'
