@@ -1,8 +1,55 @@
 # NIVEDGE Current Working Checkpoint
 
-Date: 2026-11-20
-Gate: 4 — Development Foundation
-Project separation: use the dedicated NIVEDGE Development project.
+Date: 2026-11-25 (IST)
+Gate: 4 — Development Foundation / In Progress
+Project separation: NIVEDGE's dedicated development database only.
+
+## November 25 continuation — authoritative source checkpoint
+
+Main was read directly from GitHub and resolves to [`1d9a9fccc38586c7f3a2fac8b3dbfe8a71399b71`](https://github.com/Sumit413512/nivedge/commit/1d9a9fccc38586c7f3a2fac8b3dbfe8a71399b71), merged PR [#192](https://github.com/Sumit413512/nivedge/pull/192), 2026-11-22 UTC. This supersedes earlier source checkpoints below. The exact-main push deployment and health records were subsequently recovered and passed; fresh authenticated runtime acceptance remains pending.
+
+### Merged implementation since the previous checkpoint
+
+- #176: refreshed development baseline and security dependency patch; recorded restoration of the dedicated database and 14 migration receipts at that time.
+- #177–181: development authenticator/session controls, test-document consent, onboarding, password change, expert applications and reviewer decisions/suspension; owner approval of the 16 MVP requirements is not release acceptance.
+- #185–186: development opportunity drafting, review, publication, withdrawal and following reviewed immutable publication terms into saved paper plans; withdrawal/suspension stops new saves.
+- #187 and #192: reviewed read-only Kite mapping/quote adapter and bounded private batch, checking licensed approval and exact plan scope before provider resolution and again at ingestion. PR #192 records 15 rollback-only database assertions. No runtime producer, credentials, real provider access, scheduled polling or live broker orders activated.
+- #188: Learn hub and three educational guides; hostname-gated publisher record and restricted crawler inventory for AdSense review, with no ad scripts. Publisher approval and ad activation are separate.
+- #189–191: customer registration, confirmed-email code sign-in, protected account, isolated Auth/SMTP and browser tests. Hosted customer signup is still disabled; the isolated rehearsal does not constitute production email delivery or customer acceptance.
+
+### Exact observed CI evidence
+
+- #192 head `a3a408a992d0f7bf9b5fa4dfcff58fcaba20da37`: [CI](https://github.com/Sumit413512/nivedge/actions/runs/45067827905) verify job passed, including application/tooling high-critical vulnerability gates, market-data tests, TypeScript, build and runtime smoke. Auth lifecycle job succeeded with its substantive tests intentionally skipped because this change did not touch Auth. [Preview](https://github.com/Sumit413512/nivedge/actions/runs/45067827910) actually built, deployed and health-probed the Worker.
+- #191 head `83e3e4efb4a2461f8ba3f37b42ada6fc34d9a4f7`: [CI](https://github.com/Sumit413512/nivedge/actions/runs/45065256071) verify passed; the actual isolated Auth/Mailpit setup, OTP/session lifecycle and Chromium registration/sign-in steps all passed, including cleanup. [Preview](https://github.com/Sumit413512/nivedge/actions/runs/45065256090) actually deployed and health-probed.
+- Exact main `1d9a9fccc38586c7f3a2fac8b3dbfe8a71399b71`: [push CI](https://github.com/Sumit413512/nivedge/actions/runs/45068096906) and [stable development deployment](https://github.com/Sumit413512/nivedge/actions/runs/45068096894) passed; actual build, deployment, route enablement, and health steps succeeded. Fresh direct stable browser/API acceptance remains outstanding.
+- Database restoration above is historical; the fresh November 25 database checks below supersede the older inventory.
+
+### Fresh November 25 database and workflow acceptance
+
+- Dedicated NIVEDGE Development was observed ACTIVE_HEALTHY. Its 17 migration receipts include the expert onboarding, opportunity publication and publication-to-paper migrations from #181, #185 and #186.
+- Supabase security advisor: zero findings. Performance advisor: five INFO unused-index findings; no index changes made on an empty development workload.
+- Catalog verification: all 20 public/private product tables have RLS enabled, all nine private tables deny SELECT to anon/authenticated, and private ingestion and core actor-parameter mutation functions deny EXECUTE to anon/authenticated.
+- Re-executed the exact main versions of `supabase/tests/development_expert_onboarding.sql`, `development_opportunity_publication.sql` and `development_publication_paper_follow.sql` against the dedicated database. All three returned their success marker after rollback.
+- Extended the publication-to-paper rehearsal with a second independently published opportunity, granted-peer detail/portfolio isolation, no invented portfolio marks, suspension blocking new saves and preserving existing history. Executed the extended SQL against the same database: PASS, rollback complete.
+- Post-rehearsal counts were zero across Auth users, applications, decisions, drafts, publications, sources, grants, paper records, receipts, audits, feed approvals, quotes, fills and ledger (14 counts). No persistent fixtures, migrations or credentials changed.
+- #193 prior head `b35504dd` CI and preview passed. #194 exact-head CI and preview passed; private quote batch hardening remains unmerged and inactive. #195 exact-head CI and preview passed; stable release privacy probes require merge and actual stable deployment execution. #196 first CI failed at the incompatible TypeScript test import; corrected head `8366d84e` passed the product-shell regression step, with full CI and preview still pending at observation. #197 adds private reviewed opportunity comparison with complete-selection validation, factual fields only, and no performance scores; CI pending.
+- Earlier direct stable health/site/portfolio probes were blocked by DNS in the chat environment; recorded main deployment health passed independently through GitHub. Fresh authenticated browser acceptance remains pending.
+- Existing automatic-exit rehearsal executed against dedicated development: 150 scenario and four client/snapshot assertions passed, all disposable fixtures rolled back. No real provider data or live orders used.
+- Planning maturity rubric proposed in #196: merged implementation 775/1600 = 48.4% maturity (51.6% remaining); launch acceptance 0/16. Proposed Stress Lab raises maturity to 50% after merge and verification. #197 extends PR-006 without claiming complete discovery/compare acceptance.
+
+### Next execution sequence (development-first)
+
+1. Review and integrate independently tested open PRs after the release boundary is approved; run actual stable development privacy probes from #195 and authenticated browser checks. Exact-main push CI/deployment and dedicated database catalog/advisor checks are recorded above.
+2. Complete development HTTP/browser acceptance for the expert-to-paper journey and quote-driven simulated lifecycle. The database-layer expert, publication, withdrawal, suspension, saved-plan and granted-peer portfolio isolation rehearsals now pass. Do not repeat those unless regression or release verification requires it.
+3. Review the private quote batch for concurrency, replay, authorization revocation and worker failure boundaries before designing any bounded development invocation. Keep the adapter unmounted and use deterministic fixtures until rights, credentials and provider approval are actually confirmed.
+4. Prepare production customer Auth acceptance (isolated production-designated backend, canonical host, Turnstile, custom SMTP, consent/legal copy and session/security checks), but do not switch on hosted signup without explicit acceptance.
+5. Track external gates: [#6 legal operating model](https://github.com/Sumit413512/nivedge/issues/6), [#7 broker/data and deployment access](https://github.com/Sumit413512/nivedge/issues/7), [#8 protected main](https://github.com/Sumit413512/nivedge/issues/8), [#16 production backend designation and isolation](https://github.com/Sumit413512/nivedge/issues/16). All four were observed open. Ads require separate review/approval. Do not infer permissions or enable live trading.
+
+No production changes, credential changes, or migrations were made during this checkpoint reconciliation. Database fixture exercises were rollback-only.
+
+---
+
+## Historical checkpoint (November 20 and earlier)
 
 ## Current verified baseline
 
