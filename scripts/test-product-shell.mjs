@@ -1,4 +1,5 @@
 import "./test-equity-stress.mjs";
+import "./test-broker-authorization-security.mjs";
 import { readFileSync } from "node:fs";
 
 function assert(condition, message) {
@@ -103,4 +104,3 @@ console.log(
 // Independently gated reviewed-publication comparison regressions.
 await import("./test-development-comparison.mjs");
 
-await import("./test-broker-authorization-security.mjs");
