@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {createHmac} from "node:crypto";
 import { createRequire } from "node:module";
 import { isAbsolute } from "node:path";
 import { readFile } from "node:fs/promises";
@@ -33,6 +34,18 @@ async function signIn(page,role){
     console.log("Browser Auth diagnostic:",JSON.stringify({pathname:new URL(page.url()).pathname,queryError:new URL(page.url()).searchParams.get("error"),signInForm:await page.getByRole("button",{name:"Sign in",exact:true}).count(),sessionCookieCount:(await page.context().cookies()).filter(c=>c.name.startsWith("sb-")).length}));
     throw error;
   }
+}
+// Only disposable authenticator material from the isolated local Auth UI.
+function fixtureTotp(secret){
+  const alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  const normalized=secret.trim().replace(/=+$/,"").toUpperCase();
+  if(!/^[A-Z2-7]{16,128}$/.test(normalized))throw Error("Invalid local TOTP material.");
+  let bits=0,value=0;const bytes=[];
+  for(const char of normalized){value=(value<<5)|alphabet.indexOf(char);bits+=5;if(bits>=8){bytes.push((value>>(bits-8))&255);bits-=8;}}
+  const counter=Buffer.alloc(8);counter.writeBigUInt64BE(BigInt(Math.floor(Date.now()/30000)));
+  const mac=createHmac("sha1",Buffer.from(bytes)).update(counter).digest();
+  const code=(mac.readUInt32BE(mac[mac.length-1]&15)&0x7fffffff)%1000000;
+  return String(code).padStart(6,"0");
 }
 async function fit(page){
   assert.ok(await page.locator("main").evaluate(el=>el.scrollWidth<=el.clientWidth+2),"Main content must not overflow viewport");
@@ -190,9 +203,62 @@ try{
   await reviewer.goto(base+"/development/expert/review");
   await reviewer.getByText(/Verify this session with your authenticator to open the queue/).waitFor();
   assert.equal(await reviewer.getByRole("button",{name:"Approve",exact:true}).count(),0);
+  await reviewer.getByRole("link",{name:"Open account security"}).click();
+  await reviewer.getByRole("button",{name:"Add authenticator",exact:true}).click();
+  const material=reviewer.locator("div").filter({has:reviewer.getByText("Authenticator setup code",{exact:true})}).locator("code").last();
+  await material.waitFor();
+  const secret=await material.textContent();
+  if(!secret)throw Error("Disposable authenticator secret unavailable.");
+  // Avoid a boundary-crossing code on slow CI. Never print or attach the secret.
+  const elapsed=Date.now()%30000;if(elapsed>25000)await delay(30000-elapsed+250);
+  await reviewer.getByLabel("6-digit authenticator code").fill(fixtureTotp(secret));
+  await reviewer.getByRole("button",{name:"Verify app",exact:true}).click();
+  await reviewer.getByText("Authenticator verified.",{exact:true}).waitFor();
+  await reviewer.goto(base+"/development/expert/review");
+  const application=reviewer.getByRole("region",{name:"Fixture mobile applicant"});
+  await application.getByLabel("Reason visible to the applicant").fill("Disposable reviewer checked test registration.");
+  await application.getByRole("button",{name:"Approve",exact:true}).click();
+  await reviewer.getByRole("alert").filter({hasText:"Approval also requires"}).waitFor();
+  await application.getByLabel("Reason visible to the applicant").fill("Disposable reviewer checked test registration.");
+  await application.getByLabel("I checked the registration and disclosure.").check();
+  await application.getByRole("button",{name:"Approve",exact:true}).click();
+  await application.getByRole("button",{name:"Suspend approval",exact:true}).waitFor();
+  await mobile.goto(base+"/development/expert");
+  await mobile.getByRole("heading",{name:"Approved",exact:true}).waitFor();
+  await mobile.goto(base+"/development/opportunities/manage");
+  const draft=mobile.getByRole("region",{name:"New opportunity"});
+  await draft.getByLabel("Title",{exact:true}).fill("Fixture browser publication");
+  await draft.getByLabel("Symbol",{exact:true}).fill("TEST-BROWSER");
+  await draft.getByLabel("Thesis",{exact:true}).fill("Disposable reviewed thesis from browser.");
+  await draft.getByLabel("Risks",{exact:true}).fill("Disposable risk for review only.");
+  await draft.locator('select[name="paperMarket"]').selectOption("NSE");
+  await draft.locator('select[name="paperDirection"]').selectOption("long");
+  await draft.getByRole("button",{name:"Save new draft",exact:true}).click();
+  const saved=mobile.getByRole("region",{name:"Fixture browser publication"});
+  await saved.getByRole("button",{name:"Submit for review",exact:true}).click();
+  await saved.getByText("Status: Awaiting review",{exact:true}).waitFor();
+  assert.equal(await saved.getByRole("button",{name:"Save changes",exact:true}).count(),0);
+  await page.goto(base+"/development/opportunities");
+  assert.equal(await page.getByText("Fixture browser publication",{exact:true}).count(),0);
+  await reviewer.goto(base+"/development/opportunities/review");
+  const submitted=reviewer.getByRole("region",{name:"Fixture browser publication"});
+  await submitted.getByLabel("Reason visible to the author").fill("Disposable independent review approved.");
+  await submitted.getByRole("button",{name:"Approve and publish",exact:true}).click();
+  await reviewer.getByText("Changes saved.",{exact:true}).waitFor();
+  await page.goto(base+"/development/opportunities");
+  await page.getByLabel("Compare Fixture browser publication").waitFor();
+  await reviewer.goto(base+"/development/expert/review");
+  await application.getByLabel("Reason visible to the applicant").fill("Disposable reviewer suspension test.");
+  await application.getByRole("button",{name:"Suspend approval",exact:true}).click();
+  await mobile.goto(base+"/development/expert");
+  await mobile.getByRole("heading",{name:"Suspended",exact:true}).waitFor();
+  await page.goto(base+"/development/opportunities");
+  assert.equal(await page.getByLabel("Compare Fixture browser publication").count(),0);
+  await mobile.goto(base+"/development/opportunities/manage");
+  assert.equal(await mobile.getByRole("region",{name:"New opportunity"}).count(),0);
   const outsider=await browser.newPage();
   await signIn(outsider,"outsider");
   await outsider.goto(base+"/development/experts");
   await outsider.waitForURL(base+"/development");
-  console.log("Isolated authenticated desktop/mobile product journeys passed: versioned consent, re-consent, profile onboarding, expert application, reviewer gate, comparison, fingerprint, stress, journal persistence, quote-gated open/close, nonzero audit export, peer isolation, withdrawal, revocation and unapproved-user denial.");
+  console.log("Isolated authenticated desktop/mobile product journeys passed: versioned consent, re-consent, profile onboarding, expert application, real reviewer TOTP, approval, publication, suspension, comparison, fingerprint, stress, journal persistence, quote-gated open/close, nonzero audit export, peer isolation, withdrawal, revocation and unapproved-user denial.");
 }finally{await browser.close();}

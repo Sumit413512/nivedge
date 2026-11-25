@@ -25,3 +25,7 @@ enable_anonymous_sign_ins = false
 # Enable the email provider for local password login; global signup remains disabled.
 enable_signup = true
 enable_confirmations = true
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
