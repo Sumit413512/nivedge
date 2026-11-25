@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {sql} from "./fixtures.mjs";
+const script=readFileSync("supabase/tests/development_broker_storage_post_promotion.sql","utf8");
+const result=sql(script);
+assert.ok(result.split("\n").includes("16"),"Authorization state regression missing");
+assert.ok(result.split("\n").includes("24"),"Encrypted credential regression missing");
+assert.ok(result.split("\n").includes("13"),"Revision capture regression missing");
+assert.ok(result.split("\n").includes("7"),"Connection scope regression missing");
+assert.equal(sql("select ((select count(*) from auth.users)=0 and (select count(*) from auth.sessions)=0 and (select count(*) from private.broker_authorization_states)=0 and (select count(*) from private.broker_read_connections)=0 and (select count(*) from private.broker_read_credentials)=0 and (select count(*) from private.broker_evidence_capture_approvals)=0 and (select count(*) from private.broker_evidence_captures)=0)::text;"),"true");
+console.log("Promoted private broker storage: 60 rollback assertions passed; all fixture rows removed.");
