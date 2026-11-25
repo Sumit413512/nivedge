@@ -61,6 +61,6 @@ try{
  assert.deepEqual(await capture(scope,mismatched),{status:"account_mismatch"});assert.equal(writes,1);
  let attempts=0;
  const uncertain={...deps,database:{...db,query:async()=>{attempts++;throw Error("lost receipt fixture");}}};
- assert.deepEqual(await capture(scope,uncertain),{status:"write_unconfirmed"});assert.equal(attempts,1);
+ assert.deepEqual(await capture(scope,uncertain),{status:"write_unconfirmed"});assert.equal(attempts,2); // one write plus one read-only receipt check, never another mutation
  console.log("Private capture orchestration: encrypted fixture credentials, fixed read paths, source binding, verified capture persistence, revocation, revision change and uncertain receipt passed.");
 }finally{rmSync(temp,{recursive:true,force:true});}
