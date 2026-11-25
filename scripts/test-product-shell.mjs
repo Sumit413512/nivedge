@@ -125,3 +125,5 @@ await import("./test-fixture-execution-rehearsal.mjs");
 await import("./test-scoped-broker-runtime-database.mjs");
 
 await import("./test-dedicated-broker-transaction-executor.mjs");
+
+await import("./test-private-json.mjs");
