@@ -75,7 +75,20 @@ if (existsSync(migrationsDir)) {
       assert.equal(bridge.migration, "20261122063317_development_publication_paper_follow.sql");
       assert.equal(hash(read(join(migrationsDir, bridge.migration))), bridge.migration_sha256_lf, "Reviewed paper follow migration drift");
     }
-    const approved = [...receipts.map((r) => `${r.version}_${r.name}.sql`), promotion.migration, ...(paper ? paperFiles : []), ...(expert ? [expert.migration] : []), ...(publication ? [publication.migration] : []), ...(bridge ? [bridge.migration] : [])];
+    const broker = existsSync("supabase/development-broker-promotion.json") ? JSON.parse(read("supabase/development-broker-promotion.json")) : null;
+    if (broker) {
+      assert.ok(bridge, "Broker storage requires reviewed publication/paper migrations");
+      assert.equal(broker.project_ref, promotion.project_ref);
+      assert.equal(broker.production_approved, false);
+      assert.equal(broker.runtime_grants, false);
+      assert.equal(broker.provider_access, false);
+      assert.equal(broker.migration, "20261125082233_development_broker_storage.sql");
+      assert.equal(broker.migration_sha256_lf, "46a56c403a20e3122509f71fe550aaf5cf8bbc0a42b3ed9b79611f2a5f299333");
+      assert.equal(hash(read(join(migrationsDir, broker.migration))), broker.migration_sha256_lf, "Approved private broker storage migration drift");
+      assert.equal(hash(read(broker.source)), broker.migration_sha256_lf, "Reviewed broker storage source drift");
+      assert.deepEqual(broker.rollback_and_post_promotion_rehearsal,{authorization_state:16,encrypted_credential_lifecycle:24,revision_bound_capture:13,connection_scope:7});
+    }
+    const approved = [...receipts.map((r) => `${r.version}_${r.name}.sql`), promotion.migration, ...(paper ? paperFiles : []), ...(expert ? [expert.migration] : []), ...(publication ? [publication.migration] : []), ...(bridge ? [bridge.migration] : []), ...(broker ? [broker.migration] : [])];
     assert.deepEqual(executableSql.sort(), approved.sort(), "Unreviewed or missing migration");
     for (const receipt of receipts) {
       const sql = read(join(migrationsDir, `${receipt.version}_${receipt.name}.sql`));
