@@ -13,19 +13,19 @@ Reviewed 2026-11-20 against [product requirements](../03-requirements/01_PRODUCT
 | ID | Requirement | Evidence in the current baseline | Launch acceptance still required |
 |---|---|---|---|
 | PR-001 | Expert identity | Private development application and review workflow | Review a real application, verify registration and disclosures, then test expiry and suspension. |
-| PR-002 | Secure broker connection | Provider capability and transport contracts | Complete an approved authorization, reconnect/disconnect and verify server-only credential storage. |
-| PR-003 | Broker evidence ingestion | Normalization and reconciliation contracts | Ingest real orders and fills, deduplicate replays and reconcile corrections with source provenance. |
+| PR-002 | Secure broker connection | Provider contracts plus tested session-bound one-time state and encrypted read-credential core | Complete an approved authorization, reconnect/disconnect and verify server-only credential storage. |
+| PR-003 | Broker evidence ingestion | Tested Kite equity normalization and account-bound private read adapter | Ingest real orders and fills, deduplicate replays and reconcile corrections with source provenance. |
 | PR-004 | Immutable publication | Development draft, independent review, immutable snapshot and withdrawal | Approve and publish a real opportunity. Verify amendments, withdrawal and immutable history. |
-| PR-005 | Evidence Passport | Passport read-model foundations | Display approved broker-derived evidence with coverage and the applicable verification layer. |
-| PR-006 | Discovery and comparison | Public expert and opportunity routes | Discover and compare approved records through the same standardized measures. |
-| PR-007 | Stress Lab | Stress-test contracts and calculations | Complete the user flow with explicit assumptions, simulation labels and insufficient-data states. |
+| PR-005 | Evidence Passport | Private reviewed publication provenance and SHA-256 fingerprint; broker evidence unavailable | Display approved broker-derived evidence with coverage and the applicable verification layer. |
+| PR-006 | Discovery and comparison | Private reviewed opportunity comparison and bounded author discovery/comparison | Discover and compare approved records through the same standardized measures. |
+| PR-007 | Stress Lab | Interactive private equity what-if calculator with long/short scenarios and fixture tests | Complete the user flow with explicit assumptions, simulation labels and insufficient-data states. |
 | PR-008 | Paper Follow | Durable development lifecycle and reviewed development publication-to-plan flow | Create a plan from an approved source under normal user identity, track it with approved data and verify the portfolio end to end. |
 | PR-009 | Confirmed live order | Confirmation, safety controls and reconciliation contracts | Verify an approved broker order through review, confirmation, fills, cancellation and uncertain-status recovery. |
 | PR-010 | Execution journal and delta | Development journal and deterministic delta calculation | Verify the delta and journal against actual reconciled broker fills. |
 | PR-011 | Versioned consent | Development consent rehearsal uses the existing versioned consent schema | Verify approved terms/disclosure acceptance and re-consent under normal user identity. |
 | PR-012 | Compliance review | Private expert and opportunity review workflows | Verify production reviewer queues, approval, suspension and audit history. |
 | PR-013 | Private access and secrets | Development identity and paper access policies | Verify isolation across launch modules and server-only broker secrets. |
-| PR-014 | Metric auditability | Provenance and calculation foundations | Reproduce published metrics from versioned inputs with recorded lineage. |
+| PR-014 | Metric auditability | Reproducible owner-only closed paper calculation and input-hash audit manifest | Reproduce published metrics from versioned inputs with recorded lineage. |
 | PR-015 | Authorized market data | Provider registry and private development ingestion boundary | Verify entitlements, freshness and ingestion against an approved real feed. |
 | PR-016 | Accessible responsive journeys | Responsive shell and development paper browser evidence | Verify launch journeys on supported devices with keyboard, error, loading and empty states. |
 
@@ -36,23 +36,23 @@ This is a planning measure, not a time or cost estimate, and not launch acceptan
 | Requirement | Merged baseline | Evidence / constraint |
 |---|---:|---|
 | PR-001 | 75 | Expert application/reviewer transitions rehearsed in dedicated development; real regulatory identity pending. |
-| PR-002 | 25 | Provider connection contracts; no approved broker authorization. |
-| PR-003 | 25 | Normalization and reconciliation contracts; no actual broker evidence. |
-| PR-004 | 75 | Reviewed publication, withdrawal, immutable version and SQL rehearsal. |
-| PR-005 | 25 | Evidence Passport read-model foundation; real evidence missing. |
-| PR-006 | 50 | Public discovery routes and private approved publication feed; comparison acceptance pending. |
-| PR-007 | 25 | Empty public what-if page and scenario table; this branch proposes an interactive development calculator (50 if merged and verified). |
+| PR-002 | 50 | Merged #200: functioning one-time state and AES-GCM credential envelope primitives, with concurrent replay/tamper fixtures; #206 state-store draft and adapter merged after rollback and CI verification; #212 encrypted credential lifecycle draft and adapter merged after 24 rollback assertions and CI/browser verification. Actual schema promotion, runtime role, KMS and approved broker authorization/revocation remain pending. |
+| PR-003 | 50 | Merged #204/#205 fixture-tested scoped equity order/fill normalization, exact deduplication and private account-bound read transport; #209 rollback-only private capture SQL, #211 validated capture adapter and #214 integrated encrypted read-to-capture orchestrator with revision-bound rollback draft merged. Real broker rights, schema promotion, runtime role, actual source acceptance remain missing. |
+| PR-004 | 75 | Reviewed publication, withdrawal, immutable version and SQL rehearsal; #213 actual isolated MFA reviewer approval/publication/suspension browser journey passed. |
+| PR-005 | 50 | Merged #198 publication source lineage and deterministic fingerprint; broker-derived evidence and regulatory verification missing. |
+| PR-006 | 75 | Merged #197/#198 private opportunity and author discovery/comparison; CI fixtures and 11 rollback-only multi-author RLS assertions passed; isolated authenticated comparison browser acceptance passed; broker-derived performance acceptance remains pending. |
+| PR-007 | 75 | Merged #196 and #202: tested arithmetic and actual isolated authenticated desktop Stress Lab result/reset journey; evidence-dependent scenarios and launch acceptance remain pending. |
 | PR-008 | 75 | Durable paper lifecycle, reviewed publication-to-plan integration, 154 ingestion/exit/client/snapshot assertions. |
-| PR-009 | 25 | Confirmation, submission and reconciliation contracts; no live execution. |
-| PR-010 | 50 | Development journal and deterministic delta calculation; actual broker fills pending. |
-| PR-011 | 50 | Versioned consent rehearsal and onboarding; final legal content and production acceptance missing. |
-| PR-012 | 75 | Development expert/opportunity review and suspension SQL rehearsals. |
+| PR-009 | 50 | Merged #215 functioning offline in-memory confirmed-order rehearsal integrates one-time confirmation, safety permits, one dispatch reservation, synthetic acknowledgement, timeout, conflict, partial/fill/cancelled recovery and replay/owner isolation. No HTTP submission, durable execution runtime, real broker permission or actual fills. |
+| PR-010 | 75 | Merged #207 actual authenticated journal persistence and simulated open/close browser acceptance; deterministic delta foundation; actual reconciled broker fills and delta launch acceptance remain pending. |
+| PR-011 | 75 | Merged #210 actual authenticated profile onboarding, explicit first version acknowledgement and re-consent, distinct owner receipts and peer isolation. Final counsel-approved legal content and production acceptance missing. |
+| PR-012 | 75 | Development expert/opportunity review and suspension SQL rehearsals plus #213 actual isolated reviewer TOTP enrollment/verification, expert approval, independent publication and suspension. |
 | PR-013 | 75 | Dedicated database RLS/privilege inspection, private APIs, development ownership tests; production secrets pending. |
-| PR-014 | 25 | Evidence/metric provenance contracts; no approved metric reproduction. |
-| PR-015 | 50 | Unmounted private read-only Kite adapter and ingestion boundary; entitlement and real feed missing. |
-| PR-016 | 50 | Responsive shell and partial browser evidence, not full launch-device acceptance. |
+| PR-014 | 75 | Merged #198/#207 independent closed simulated P&L audit, nonzero actual browser export (20 gross, 2 simulated charges, 18 net), versioned digest and peer isolation; #208 audited private daily simulated outcomes and access-revocation browser assertions passed. Approved public broker metric reproduction pending. |
+| PR-015 | 50 | Unmounted private Kite adapter, ingestion and exact read-only lost-receipt recovery (#203); actual provider entitlement and mounted feed remain missing. |
+| PR-016 | 75 | Merged #202 actual isolated authenticated desktop/mobile discovery, comparison, Stress Lab, paper plan, export and access-revocation journey; full launch-device/accessibility acceptance pending. |
 
-Merged-source engineering maturity: 775/1600 = 48.4%; remaining 51.6%. If this branch's development Stress Lab merges after verification, the estimated milestone coverage becomes 800/1600 = 50.0%; remaining 50.0%. No requirement is marked 100 merely because a source or fixture check passes. Launch acceptance remains 0/16 (100% of launch acceptance checks outstanding). Other operations, legal dependencies, and post-MVP work are not included in the maturity denominator.
+Merged-source engineering maturity: 1075/1600 = 67.1875%; remaining 32.8125%. Previous batch 1050/1600 = 65.625%; increase 25 points / 1600 = 1.5625 percentage points. This estimate counts merged source and focused development acceptance, not stable browser or production acceptance. #200/#202/#204/#205 are merged after exact-head verification. #206 is merged, but its rollback-only state-store schema remains unpromoted and is not credited as deployed storage. #207/#208/#209/#210/#211 merged after appropriate exact-head checks. #212 and #213 merged. #214 merged after exact CI, preview and browser regressions. #215 merged after exact workflow checks; PR-009 advances 25 to 50 for an integrated fixture implementation only. #216/#217 unmerged at this observation; no credit. No schema promotion or actual broker activation. The target is approximately 10 percentage points per continuation when evidence and dependencies permit; do not inflate milestones to reach a quota. No requirement is marked 100 merely because a source or fixture check passes. Launch acceptance remains 0/16 (100% of launch acceptance checks outstanding). Other operations, legal dependencies, and post-MVP work are not included in the maturity denominator.
 
 ## Earlier project controls
 
