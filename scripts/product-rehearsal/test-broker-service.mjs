@@ -7,6 +7,7 @@ import {join,resolve} from "node:path";
 import {tmpdir} from "node:os";
 import {createClient} from "@supabase/supabase-js";
 import {sql} from "./fixtures.mjs";
+import {createLocalRestrictedExecutor} from "./local-restricted-transaction-executor.mjs";
 
 const api="http://127.0.0.1:55431";
 assert.equal(process.env.NEXT_PUBLIC_SUPABASE_URL,api);
@@ -28,28 +29,9 @@ function totp(secret){
   const hash=createHmac("sha1",Buffer.from(bytes)).update(counter).digest();
   return String((hash.readUInt32BE(hash.at(-1)&15)&0x7fffffff)%1000000).padStart(6,"0");
 }
-// This adapter is ONLY a loopback CI harness, not runtime DB connectivity.
-// Static statements only, values encoded as hex to prevent SQL interpolation.
-const allowed=new Set([
- "\nselect c.id::text as \"captureId\",c.storage_digest as \"storageDigest\"\nfrom private.broker_evidence_captures c\njoin private.broker_evidence_capture_approvals a on a.id=c.approval_id\njoin private.broker_read_connections b on b.id=c.connection_id\njoin private.broker_read_credentials k on k.connection_id=b.id\njoin auth.users u on u.id=c.owner_id\nwhere c.approval_id=$1::uuid and c.owner_id=$2::uuid and c.connection_id=$3::uuid\n  and a.owner_id=c.owner_id and a.connection_id=c.connection_id and a.provider_account_id=$4::text\n  and a.provider_code='zerodha_kite' and a.enabled and a.valid_until>clock_timestamp()\n  and b.owner_id=c.owner_id and b.provider_code='zerodha_kite' and b.provider_account_id=$4::text\n  and b.revision=$5::bigint and b.enabled and b.revoked_at is null\n  and k.owner_id=b.owner_id and k.provider_code=b.provider_code\n  and k.expires_at_ms>floor(extract(epoch from clock_timestamp())*1000)\n  and u.is_anonymous is not true and u.raw_app_meta_data->'nivedge_development'='true'::jsonb\n  and (u.banned_until is null or u.banned_until<=clock_timestamp())\n  and c.source_reference=$6::jsonb#>>'{scope,sourceReference}'\n  and c.normalized_evidence=$6::jsonb\n  and c.storage_digest=encode(sha256(convert_to($6::jsonb::text,'UTF8')),'hex')\n",
- "select private.issue_broker_authorization_state($1::text,$2::uuid,$3::uuid,$4::text,$5::bigint,$6::bigint) as issued",
- "select * from private.consume_broker_authorization_state($1::text,$2::uuid,$3::uuid,$4::text,$5::bigint)",
- "select private.replace_broker_read_credential($1::uuid,$2::uuid,$3::text,$4::bigint,$5::text,$6::text,$7::text,$8::bigint) as status",
- "select * from private.read_broker_read_credential($1::uuid,$2::uuid,$3::text)",
- "select private.disable_broker_read_connection($1::uuid,$2::uuid,$3::text) as status",
- "select private.record_revision_bound_broker_capture($1::uuid,$2::uuid,$3::uuid,$4::text,$5::bigint,$6::jsonb) as receipt",
-]);
-const database={projectRef:"pnnnujpxugsuiqmcatcz",async query(statement,parameters){
- assert.ok(allowed.has(statement),"Only reviewed fixture queries are allowed");
- const bound=statement.replace(/\$(\d+)/g,(_,n)=>{
-   const v=parameters[Number(n)-1];assert.equal(typeof v,"string");assert.ok(Buffer.byteLength(v)<=2097152);
-   return "convert_from(decode('"+Buffer.from(v).toString("hex")+"','hex'),'UTF8')";
- });
- return JSON.parse(sql("select coalesce(jsonb_agg(to_jsonb(t)),'[]'::jsonb)::text from ("+bound+") t;"));
-}};
 try{
  const config=join(temp,"tsconfig.json");
- writeFileSync(config,JSON.stringify({extends:resolve("tsconfig.json"),compilerOptions:{noEmit:false,incremental:false,module:"Node16",moduleResolution:"Node16",rootDir:resolve("src"),outDir:temp},files:["verified-broker-service-session","private-authorization-state-store","private-read-credential-store","read-credential-key-resolver","private-kite-capture-orchestrator"].map(n=>resolve("src/modules/brokers/"+n+".ts")),include:[],exclude:[]}));
+ writeFileSync(config,JSON.stringify({extends:resolve("tsconfig.json"),compilerOptions:{noEmit:false,incremental:false,module:"Node16",moduleResolution:"Node16",rootDir:resolve("src"),outDir:temp},files:["verified-broker-service-session","private-authorization-state-store","private-read-credential-store","read-credential-key-resolver","private-kite-capture-orchestrator","scoped-broker-runtime-database"].map(n=>resolve("src/modules/brokers/"+n+".ts")),include:[],exclude:[]}));
  const compile=spawnSync(process.execPath,[resolve("node_modules/typescript/bin/tsc"),"-p",config],{encoding:"utf8",timeout:60000});
  assert.equal(compile.status,0,compile.stdout+compile.stderr);
  const require=createRequire(import.meta.url),module=name=>require(join(temp,"modules/brokers",name+".js"));
@@ -59,6 +41,8 @@ try{
  const {createPrivateReadCredentialStore}=module("private-read-credential-store");
  const {createBrokerReadKeyResolver}=module("read-credential-key-resolver");
  const {capturePrivateKiteEvidence:capture}=module("private-kite-capture-orchestrator");
+ const {createScopedBrokerRuntimeDatabase:createDatabase}=module("scoped-broker-runtime-database");
+ const executor=createLocalRestrictedExecutor();
  const created=await admin.auth.admin.createUser({email,password,email_confirm:true,app_metadata:{nivedge_development:true}});
  assert.ok(!created.error&&created.data.user,"Fixture user creation failed");owner=created.data.user.id;
  assert.ok(!(await client.auth.signInWithPassword({email,password})).error);
@@ -86,15 +70,19 @@ try{
  assert.ok(session,"Verified fresh MFA session required");
  assert.equal(await verify(client.auth,randomUUID(),"zerodha_kite","connect"),null);
  assert.equal(sql("select count(*) from auth.sessions where id="+uuid(session.sessionId)+" and user_id="+uuid(owner)+" and aal='aal2';"),"1");
- const stateStore=createPrivateBrokerStateStore(database);
+ const stateDatabase=createDatabase(client.auth,{ownerId:owner,providerCode:"zerodha_kite"},executor);
+ const stateStore=createPrivateBrokerStateStore(stateDatabase);
+ const wrongProviderStore=createPrivateBrokerStateStore(createDatabase(client.auth,{ownerId:owner,providerCode:"upstox"},executor));
  const issued=await issue(stateStore,session,Date.now());assert.equal(issued.status,"issued");
  assert.equal(sql("select count(*) from private.broker_authorization_states where user_id="+uuid(owner)+" and digest="+literal(issued.state)+";"),"0");
- assert.equal((await consume(stateStore,{...session,providerCode:"upstox"},issued.state,Date.now())).status,"denied");
+ assert.equal((await consume(wrongProviderStore,{...session,providerCode:"upstox"},issued.state,Date.now())).status,"denied");
  assert.equal((await consume(stateStore,session,issued.state,Date.now())).status,"consumed");
  assert.equal((await consume(stateStore,session,issued.state,Date.now())).status,"denied");
  const connection=randomUUID(),approval=randomUUID();
  sql("insert into private.broker_read_connections(id,owner_id,provider_code,provider_account_id,enabled) values("+uuid(connection)+","+uuid(owner)+",'zerodha_kite','FIXTURE1',true); insert into private.broker_evidence_capture_approvals(id,owner_id,connection_id,provider_code,provider_account_id,rights_reference,valid_until,enabled) values("+uuid(approval)+","+uuid(owner)+","+uuid(connection)+",'zerodha_kite','FIXTURE1','local-synthetic-fixture',now()+interval '10 minutes',true);");
  const identity={userId:owner,connectionId:connection,providerCode:"zerodha_kite"};
+ const database=createDatabase(client.auth,{ownerId:owner,providerCode:"zerodha_kite",connectionId:connection,approvalId:approval,providerAccountId:"FIXTURE1"},executor);
+ await assert.rejects(database.query("select * from private.broker_read_credentials",[]),/denied/);
  const material=randomBytes(32);
  const keys=createBrokerReadKeyResolver(async()=>({activeVersion:"fixture-v1",decryptVersions:[]}),async()=>new Uint8Array(material));
  let rights=true;
@@ -137,12 +125,18 @@ try{
  assert.match(result.storageDigest,/^[a-f0-9]{64}$/);
  assert.equal(sql("select count(*) from private.broker_evidence_captures where id="+uuid(result.captureId)+" and owner_id="+uuid(owner)+" and normalized_evidence->'publicPerformanceAllowed'='false'::jsonb;"),"1");
  assert.equal(sql("select count(*) from private.broker_evidence_captures where id="+uuid(result.captureId)+" and storage_digest=encode(sha256(convert_to(normalized_evidence::text,'UTF8')),'hex');"),"1");
- rights=false;assert.equal((await capture(scope,deps)).status,"denied");assert.equal(reads,4);
+ rights=false;
+ sql("update private.broker_evidence_capture_approvals set enabled=false where id="+uuid(approval)+";");
+ assert.equal((await capture(scope,deps)).status,"denied");assert.equal(reads,4);
+ const {privateBrokerCredentialStatements}=module("private-read-credential-store");
+ assert.deepEqual(await database.query(privateBrokerCredentialStatements.read,[owner,connection,"zerodha_kite"]),[]);
  assert.equal(await store.disable(identity),"disabled");assert.equal(sql("select count(*) from private.broker_read_credentials where connection_id="+uuid(connection)+";"),"0");
  assert.equal((await store.read(identity)).status,"denied");material.fill(0);
  assert.ok(!(await client.auth.signOut({scope:"global"})).error);
  assert.equal(await verify(client.auth,owner,"zerodha_kite","capture"),null);
- console.log("Actual loopback Auth/MFA, one-time state, encrypted SQL credential, synthetic read-to-capture, committed-response-loss recovery, storage digest, rights revocation and disconnect verified.");
+ assert.ok(executor.transactions>=10);
+ assert.equal(sql("select (not pg_has_role(current_user,'nivedge_broker_runtime','SET'))::text;"),"true");
+ console.log("Actual restricted SQL transactions, loopback Auth/MFA, one-time state, encrypted SQL credential, synthetic read-to-capture, committed-response-loss recovery, storage digest, rights revocation and disconnect verified.");
 }finally{
  if(owner){await client.auth.signOut({scope:"global"}).catch(()=>{});const removed=await admin.auth.admin.deleteUser(owner);assert.ok(!removed.error,"Fixture user cleanup failed");}
  rmSync(temp,{recursive:true,force:true});
