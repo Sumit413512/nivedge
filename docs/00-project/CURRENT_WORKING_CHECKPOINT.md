@@ -4,7 +4,19 @@ Date: 2026-11-25 (IST)
 Gate: 4 — Development Foundation / In Progress
 Project separation: NIVEDGE's dedicated development database only.
 
-## November 25 batch 8 — verified integration (supersedes batch 7 status)
+## November 25 batch 9 — closed paper acceptance and private persistence (supersedes batch 8)
+
+- #202 combined main `5f71346541e5d91abd2cc47379945331062f10bb`: CI 45556034987 and stable development 45556034905 passed.
+- #206 exact-head CI 45556083311, preview 45556083293 and isolated browser 45556083280 passed. Merged `9efdea93e1e3c717bfb853aadfaa55e7f122e16c`; main CI 45558756376 and stable deployment 45558756477 passed including actual eleven route/security/privacy probes. Authorization store is still rollback-only draft, not deployed schema.
+- #207 exact-head `9f032669fb8c9c8b4e745b6e01c0f9b67b6a6c78`: CI 45558849097, preview 45558849042, browser 45558849031 passed. Actual real local Auth desktop/mobile journey persisted a journal note across reload, denied open and close without an approved quote, used explicitly marked synthetic quote fixtures for open at INR100 and close at INR110 with quantity 2, verified 20 gross/2 simulated charges/18 net in actual downloaded audit, verified peer isolation and revocation, and removed local stack. Merged `d486fb8ea2446aecb6c1dd15b5a8a69f5eb9af07`; combined main CI 45559241014 and stable 45559240744 pending at observation. All data simulated.
+- #208 private daily closed-paper outcome metrics and accessible table. Exact prior head b1aa4f97 CI 45558949116 passed; branch integrated #207 and added nonzero browser assertion plus access-revocation hiding. Latest head `afe1b79ed233267c067324a8a6a8201b2e3fb9c5`, fresh CI/preview/browser pending. No account drawdown, broker returns or predictions.
+- #209 private capture persistence SQL draft: initial JSONB projection precedence failure corrected. Actual 18 rollback-only dedicated NIVEDGE development assertions passed; both draft tables absent afterwards, zero auth users and sessions. Capture receipt identity, account/owner rights, exact replay, conflicts, database storage digest, expiry/revocation, public-performance denial and client privilege boundaries tested. No promoted schema, runtime grant or actual rights. Application verification of input digest/nested content, connection registry and retention still required. Head `7b58a5ff3a43e06502e2d9856a8b6a2d6c9ecfd8`, CI 45559185124 passed, preview pending at observation.
+- #210 local profile/onboarding, explicit versioned re-consent, mobile expert application and reviewer MFA gate browser tests committed. Head `2afdb063250539ee465a984a1c1c2a183a32ed11`; CI/browser pending; no reviewer approval through MFA yet.
+- Merged-source planning maturity 1025/1600 = 64.0625% (35.9375% remaining), up 3.125 points. PR-010/014 moved 50→75 based on focused actual simulated browser acceptance. Unmerged #208/209/210 excluded; 0/16 launch acceptance. No real trading or PlaceAI resources.
+
+Next: verify and merge #208/#209/#210 when exact checks pass; reconcile overlapping browser test branches without dropping assertions; durable credential storage and capture adapter review, runtime least-privilege role and promotion authorization remain required. Real provider and legal dependencies cannot be bypassed. Continue in large batches without inflating scores.
+
+## November 25 batch 8 — earlier verified integration
 
 - #203 combined main `89f8129aca4f21b334b7850c894201cdf0b30abc`: CI 45551997430 and stable development 45551997465 passed including all eleven stable security/privacy/route probes.
 - #204 equity order/fill normalization: exact PR CI 45551941633 and preview 45551941473 passed. Merged `fe9f1fffc2027b4b39cdf21a2743c1d4d83c86b0`; combined main CI 45555587533 and stable development 45555587463 passed. No real provider calls.
