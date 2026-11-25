@@ -8,13 +8,14 @@ import {join,resolve} from "node:path";
 import {tmpdir} from "node:os";
 const temp=mkdtempSync(join(tmpdir(),"nivedge-confirmed-execution-fixture-"));
 try{
- const compilation=spawnSync(process.execPath,[resolve("node_modules/typescript/bin/tsc"),"src/modules/brokers/fixture-execution-rehearsal.ts","src/domain/execution-controls.ts","src/domain/execution-pretrade.ts","src/domain/provider-execution-readiness.ts","src/domain/provider-order-compatibility.ts","--target","ES2022","--module","commonjs","--rootDir","src","--outDir",temp,"--skipLibCheck","--ignoreConfig"],{encoding:"utf8",timeout:60000});
+ const compilation=spawnSync(process.execPath,[resolve("node_modules/typescript/bin/tsc"),"src/modules/brokers/fixture-execution-rehearsal.ts","src/modules/brokers/durable-fixture-execution-rehearsal.ts","src/domain/execution-controls.ts","src/domain/execution-pretrade.ts","src/domain/provider-execution-readiness.ts","src/domain/provider-order-compatibility.ts","--target","ES2022","--module","commonjs","--rootDir","src","--outDir",temp,"--skipLibCheck","--ignoreConfig"],{encoding:"utf8",timeout:60000});
  if(compilation.error)throw compilation.error;
  assert.equal(compilation.status,0,compilation.stdout+compilation.stderr);
  const require=createRequire(import.meta.url);
  const domain=name=>require(join(temp,"domain",name+".js"));
  const execution=domain("execution"),executionControls=domain("execution-controls"),pretrade=domain("execution-pretrade"),providerReadiness=domain("provider-execution-readiness"),providerCompatibility=domain("provider-order-compatibility");
- const {createFixtureExecutionRehearsal:create}=require(join(temp,"modules/brokers/fixture-execution-rehearsal.js"));
+ const {createFixtureExecutionRehearsal:create,createMemoryFixtureExecutionStore}=require(join(temp,"modules/brokers/fixture-execution-rehearsal.js"));
+ const {createDurableFixtureExecutionRehearsal:createDurable}=require(join(temp,"modules/brokers/durable-fixture-execution-rehearsal.js"));
   const order = {
     instrument: {
       market: "NSE",
@@ -320,5 +321,18 @@ try{
    finally{finalStore.close();}
  }finally{rmSync(crashDir,{recursive:true,force:true});rmSync(restoreDir,{recursive:true,force:true});}
  console.log("Durable fixture process restart, concurrent reservation, abrupt post-commit crash, online backup/restore and owner/revision isolation passed.");
+ const memory=createMemoryFixtureExecutionStore();
+ const asyncStore={read:async(...args)=>memory.read(...args),compareAndSwap:async(...args)=>memory.compareAndSwap(...args)};
+ const durable=createDurable(asyncStore);
+ assert.equal((await durable.register(confirmed.intent,confirmed.confirmation)).revision,1);
+ const results=await Promise.allSettled([1,2].map(()=>createDurable(asyncStore).dispatch(owner,id,1,"fixture-attempt",consumed.confirmation.consumedAt,dispatchAt,createSafetyPermits())));
+ assert.equal(results.filter(r=>r.status==="fulfilled").length,1);
+ assert.equal((await durable.read(owner,id)).dispatches,1);
+ assert.equal((await durable.observe(owner,id,2,"2026-09-28T10:05:00+05:30","timeout")).intent.status,"unknown_reconciling");
+ assert.equal((await durable.reconcile(owner,id,3,"2026-09-28T10:06:00+05:30","filled")).intent.status,"filled");
+ if(process.env.NEXT_PUBLIC_APP_ENV==="nivedge-product-rehearsal"){
+   const {runPostgresFixtureExecution}=await import("./product-rehearsal/test-postgres-fixture-execution.mjs");
+   await runPostgresFixtureExecution({create:createDurable,confirmed,permits:createSafetyPermits,consumedAt:consumed.confirmation.consumedAt,dispatchAt});
+ }
  console.log("Offline confirmed execution rehearsal passed: explicit confirmation, permits, exact reservation, acknowledgement vs fill, unknown, missing, conflict, partial/cancelled, recovery, owner isolation and no duplicate dispatch.");
 }finally{rmSync(temp,{recursive:true,force:true});}
