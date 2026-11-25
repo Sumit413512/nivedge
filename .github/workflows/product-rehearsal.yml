@@ -13,6 +13,20 @@ on:
       - 'supabase/migrations/**'
       - 'supabase/drafts/**'
       - 'package-lock.json'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/product-rehearsal.yml'
+      - 'scripts/product-rehearsal/**'
+      - 'src/app/development/**'
+      - 'src/app/api/development/**'
+      - 'src/modules/**'
+      - 'src/domain/**'
+      - 'src/lib/**'
+      - 'src/components/**'
+      - 'supabase/migrations/**'
+      - 'supabase/drafts/**'
+      - 'package-lock.json'
   workflow_dispatch:
 permissions:
   contents: read
