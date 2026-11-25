@@ -88,6 +88,7 @@ jobs:
           node scripts/product-rehearsal/test-capture-runtime.mjs
           node scripts/product-rehearsal/test-restricted-broker-runtime.mjs
           node scripts/product-rehearsal/test-broker-service.mjs
+          node scripts/test-fixture-execution-rehearsal.mjs
           node scripts/product-rehearsal/test-browser.mjs
       - name: Remove disposable stack
         if: always()
