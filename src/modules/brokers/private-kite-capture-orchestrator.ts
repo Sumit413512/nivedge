@@ -53,7 +53,7 @@ export async function capturePrivateKiteEvidence(input:PrivateKiteReadScope,deps
     const evidence=await readPrivateKiteEvidence(scope,{apiKey,accessToken:resolved.credential},()=>approved(revision),deps.transport,now);
     if(evidence.status!=="ready")return {status:evidence.status};
     if(!await approved(revision))return {status:"denied"};
-    // Guarded rollback-only draft also verifies the exact revision under DB locks.
+    // Promoted guarded private SQL boundary also verifies the exact revision under DB locks.
     return await persistPrivateKiteCapture(deps.database,scope,evidence.evidence,now,revision);
   }catch{return {status:"unavailable"};}
 }
