@@ -70,9 +70,10 @@ begin
  select * into approval from private.broker_evidence_capture_approvals a
  where a.id=p_approval and a.owner_id=p_owner and a.connection_id=p_connection and a.provider_account_id=p_account
    and a.enabled and a.valid_until>clock_timestamp() for share;
- if not found or not exists(select 1 from auth.users u where u.id=p_owner and u.is_anonymous is not true
-   and u.raw_app_meta_data->'nivedge_development'='true'::jsonb and (u.banned_until is null or u.banned_until<=clock_timestamp()))
- then return jsonb_build_object('status','denied');end if;
+ if not found then return jsonb_build_object('status','denied');end if;
+ perform 1 from auth.users u where u.id=p_owner and u.is_anonymous is not true
+   and u.raw_app_meta_data->'nivedge_development'='true'::jsonb and (u.banned_until is null or u.banned_until<=clock_timestamp()) for share of u;
+ if not found then return jsonb_build_object('status','denied');end if;
  -- Serialize capture-key retries across approval revisions; no duplicate writes.
  perform pg_advisory_xact_lock(hashtextextended('broker-capture:'||p_owner::text||':'||p_connection::text||':'||ref,0));
  if approval.valid_until<=clock_timestamp() then return jsonb_build_object('status','denied');end if;
