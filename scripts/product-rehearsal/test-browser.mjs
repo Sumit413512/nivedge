@@ -18,6 +18,7 @@ for(let i=0;i<90;i++){
 }
 async function signIn(page,role){
   await page.goto(base+"/development");
+  await page.waitForLoadState("networkidle");
   await page.getByLabel("Email",{exact:true}).fill(fixtures.users[role].email);
   await page.getByLabel("Password",{exact:true}).fill(fixtures.users[role].password);
   await page.getByRole("button",{name:"Sign in",exact:true}).click();
@@ -25,7 +26,13 @@ async function signIn(page,role){
     await page.getByRole("alert").filter({hasText:"Unable to sign in"}).waitFor();
     return;
   }
-  await page.getByText("Signed in as "+fixtures.users[role].email+".",{exact:true}).waitFor();
+  try {
+    await page.getByRole("link",{name:"Open development opportunities",exact:true}).waitFor();
+    assert.ok((await page.context().cookies()).some(cookie=>cookie.name.startsWith("sb-")),"Expected a real local session cookie");
+  }catch(error){
+    console.log("Browser Auth diagnostic:",JSON.stringify({pathname:new URL(page.url()).pathname,queryError:new URL(page.url()).searchParams.get("error"),signInForm:await page.getByRole("button",{name:"Sign in",exact:true}).count(),sessionCookieCount:(await page.context().cookies()).filter(c=>c.name.startsWith("sb-")).length}));
+    throw error;
+  }
 }
 async function fit(page){
   assert.ok(await page.locator("main").evaluate(el=>el.scrollWidth<=el.clientWidth+2),"Main content must not overflow viewport");
