@@ -6,7 +6,8 @@ const securityHeaders = {
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
   "Cross-Origin-Opener-Policy": "same-origin",
   "Cross-Origin-Resource-Policy": "same-origin",
-  "Strict-Transport-Security": "max-age=31536000"
+  "Strict-Transport-Security": "max-age=31536000",
+  "X-Permitted-Cross-Domain-Policies": "none"
 };
 
 const under = (path, root) => path === root || path.startsWith(root + "/");
@@ -17,15 +18,16 @@ export function secureWorkerResponse(request, response) {
   const path = new URL(request.url).pathname;
   const next = new Response(response.body, response);
   for (const [key,value] of Object.entries(securityHeaders)) next.headers.set(key,value);
+  // Conservative containment baseline; preserve any existing application CSP.
+  next.headers.append("Content-Security-Policy","base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'");
   const authPath = ["/account","/register","/sign-in"].some(root=>under(path,root));
-  if (authPath || next.headers.get("Referrer-Policy") === "no-referrer") next.headers.set("Referrer-Policy","no-referrer");
+  const privatePath = authPath || ["/api/development","/development","/app","/settings","/broker","/paper","/execution","/expert","/admin"].some(root=>under(path,root));
+  const sensitive = privatePath || next.headers.has("Set-Cookie");
+  if (sensitive || next.headers.get("Referrer-Policy") === "no-referrer") next.headers.set("Referrer-Policy","no-referrer");
   else next.headers.set("Referrer-Policy","strict-origin-when-cross-origin");
   next.headers.delete("X-Powered-By");
-  const developmentApi = under(path,"/api/development");
-  if (authPath || developmentApi || ["/development","/app","/settings","/broker","/paper","/execution","/expert","/admin"].some(root=>under(path,root))) {
+  if (sensitive) {
     next.headers.set("Cache-Control","private, no-store");
-  }
-  if (developmentApi) {
     const vary = (next.headers.get("Vary") ?? "").split(",").map(value=>value.trim()).filter(Boolean);
     if (!vary.includes("*") && !vary.some(value=>value.toLowerCase()==="cookie")) vary.push("Cookie");
     next.headers.set("Vary",vary.join(", "));

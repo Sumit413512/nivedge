@@ -20,6 +20,14 @@ const publicResponse=secureWorkerResponse(req("/paper-trades"),new Response("pub
 assert.equal(publicResponse.headers.get("cache-control"),"public, max-age=60");
 assert.equal(secureWorkerResponse(req("/healthz"),new Response("ok")).headers.get("cache-control"),"no-store");
 assert.equal(secureWorkerResponse(req("/api/development/profile"),new Response(null,{headers:{vary:"Cookie, Accept"}})).headers.get("vary"),"Cookie, Accept");
+assert.match(response.headers.get("content-security-policy"),/frame-ancestors 'none'/);
+assert.equal(response.headers.get("referrer-policy"),"no-referrer");
+const cookiePage=secureWorkerResponse(req("/"),new Response("private",{headers:{"set-cookie":"fixture=1","cache-control":"public","content-security-policy":"script-src 'self'"}}));
+assert.equal(cookiePage.headers.get("cache-control"),"private, no-store");
+assert.equal(cookiePage.headers.get("vary"),"Cookie");
+assert.match(cookiePage.headers.get("content-security-policy"),/script-src 'self'/);
+assert.match(cookiePage.headers.get("content-security-policy"),/base-uri 'none'/);
+assert.equal(secureWorkerResponse(req("/development"),new Response(null)).headers.get("vary"),"Cookie");
 const preview="https://abc123-nivedge.jagtapsumit192005.workers.dev";
 let calls=0;
 const fixture=async(url,init)=>{

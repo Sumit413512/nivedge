@@ -17,6 +17,8 @@ export async function probeDevelopment(origin, transport = fetch) {
     });
     assert.equal(response.headers.get("x-content-type-options"), "nosniff", path + ": missing nosniff");
     assert.equal(response.headers.get("x-frame-options"), "DENY", path + ": missing frame protection");
+    assert.match(response.headers.get("content-security-policy")??"",/frame-ancestors 'none'/,path+": containment CSP");
+    assert.equal(response.headers.get("x-permitted-cross-domain-policies"),"none");
     return response;
   }
   function noStore(response, path, isPrivate = false) {
@@ -58,7 +60,7 @@ export async function probeDevelopment(origin, transport = fetch) {
 }
 
 export async function testProbeDevelopment() {
-  const headers = {"x-content-type-options": "nosniff", "x-frame-options": "DENY"};
+  const headers = {"x-content-type-options": "nosniff", "x-frame-options": "DENY","content-security-policy":"base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'","x-permitted-cross-domain-policies":"none"};
   let requests = 0;
   function fixture(url, init) {
     requests++;

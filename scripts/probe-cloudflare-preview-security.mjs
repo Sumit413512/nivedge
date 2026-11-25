@@ -9,6 +9,8 @@ export async function probePreviewSecurity(origin,transport=fetch){
     const response=await transport(new URL(path,origin),{redirect:"error",cache:"no-store",credentials:"omit",signal:AbortSignal.timeout(15000)});
     assert.equal(response.status,200,path+": status");
     for(const [name,value] of Object.entries(headers))assert.equal(response.headers.get(name),value,path+": "+name);
+    assert.match(response.headers.get("content-security-policy")??"",/frame-ancestors 'none'/,path+": containment CSP");
+    assert.equal(response.headers.get("x-permitted-cross-domain-policies"),"none");
     assert.equal(response.headers.get("x-powered-by"),null,path+": framework header");
     if(path==="/healthz"){
       assert.equal(response.headers.get("cache-control"),"no-store");
