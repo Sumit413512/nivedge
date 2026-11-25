@@ -10,7 +10,7 @@ const json = (body: unknown, status = 200) => NextResponse.json(body, { status, 
 
 async function handle(request: Request, write: boolean) {
   if (!isDevelopmentAuthEnabled()) return json({ error: "not_found" }, 404);
-  if (write && !isDevelopmentMutationOrigin(request.headers.get("origin"), request.headers.get("host"), process.env.NODE_ENV)) return json({ error: "origin_denied" }, 403);
+  if (write && !isDevelopmentMutationOrigin(request.headers.get("origin"), request.headers.get("host"), process.env.NODE_ENV, request.headers.get("sec-fetch-site"))) return json({ error: "origin_denied" }, 403);
   try {
     const client = await createSupabaseServerClient();
     // Verify with Auth before database access; never trust a caller-provided owner ID.
