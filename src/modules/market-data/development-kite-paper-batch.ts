@@ -35,6 +35,7 @@ where approval.id = $1::uuid and plan.user_id = $2::uuid and plan.request_id = $
   and approval.enabled and approval.valid_until > clock_timestamp()
   and access.expires_at > clock_timestamp()
   and actor.is_anonymous is not true and actor.raw_app_meta_data->'nivedge_development' = 'true'::jsonb
+  and (actor.banned_until is null or actor.banned_until <= clock_timestamp())
   and approval.instrument = $5::jsonb and plan.request#>'{orderDraft,instrument}' = approval.instrument
   and (($4::text = 'entry' and plan.request->>'status' = 'awaiting_market_data'
         and plan.position is null and (plan.request->>'expiresAt')::timestamptz > clock_timestamp())
@@ -84,10 +85,15 @@ export async function runDevelopmentKiteQuoteBatch(
   database: DevelopmentQuoteDatabase,
   resolveProvider: (mapping: KitePaperInstrument) => MarketQuoteProvider,
   now: () => Date = () => new Date(),
+  options: { readonly concurrency?: number } = {},
 ): Promise<readonly JobResult[]> {
   if (database.projectRef !== "pnnnujpxugsuiqmcatcz") throw new Error("The dedicated development database is required.");
   if (!Array.isArray(jobs)) throw new TypeError("A quote batch must be an array.");
   if (jobs.length > batchLimit) throw new RangeError("A quote batch may contain at most 16 jobs.");
+  // Default remains serial until the provider entitlement explicitly permits
+  // parallel reads. This bounds concurrency, not a vendor requests/sec quota.
+  const concurrency = options.concurrency ?? 1;
+  if (!Number.isSafeInteger(concurrency) || concurrency < 1 || concurrency > 3) throw new RangeError("Quote concurrency must be between one and three.");
   const seen = new Set<string>();
   const scope = Array.from(jobs, (job) => {
     if (!job || typeof job !== "object") throw new TypeError("Invalid quote job scope.");
@@ -110,8 +116,7 @@ export async function runDevelopmentKiteQuoteBatch(
     ] };
   });
 
-  const results: JobResult[] = [];
-  for (const entry of scope) {
+  async function run(entry: typeof scope[number]): Promise<JobResult> {
     const { requestId, mapping, parameters, userId, approvalId, phase } = entry;
     let attemptedQuoteId: string | undefined;
     let attemptedPayload: string | undefined;
@@ -119,8 +124,7 @@ export async function runDevelopmentKiteQuoteBatch(
       const approvals = await database.query(readApproval, [...parameters]);
       if (!Array.isArray(approvals)) throw new Error("Invalid development quote approval response.");
       if (!approvals.length) {
-        results.push({ requestId, status: "denied" });
-        continue;
+        return { requestId, status: "denied" };
       }
       const validUntil = approvals[0].validUntil;
       if (approvals.length !== 1 || typeof validUntil !== "string" || !Number.isFinite(Date.parse(validUntil))) {
@@ -144,17 +148,27 @@ export async function runDevelopmentKiteQuoteBatch(
         userId, requestId, approvalId, phase, instrument: mapping.instrument,
         providerReference: kitePaperProviderReference, evidenceKind: "licensed", enabled: true, validUntil,
       }, { readQuote: (instrument) => resolveProvider({ ...mapping, instrument: { ...mapping.instrument } }).readQuote(instrument) }, ingest, now);
-      results.push({ requestId, status });
+      return { requestId, status };
     } catch (error) {
-      if (error === approvalChanged) results.push({ requestId, status: "denied" });
+      if (error === approvalChanged) return { requestId, status: "denied" };
       else if (attemptedQuoteId !== undefined && attemptedPayload !== undefined) {
         // Never write again here. A read-only receipt check may confirm the exact
         // historical insert, not a fill or renewed permission to ingest.
         const confirmed = await reconcileExactReceipt(database, attemptedPayload, attemptedQuoteId);
-        results.push({ requestId, status: confirmed ? "write_reconciled" : "write_unconfirmed", quoteId: attemptedQuoteId });
-      } else results.push({ requestId, status: "failed" });
+        return { requestId, status: confirmed ? "write_reconciled" : "write_unconfirmed", quoteId: attemptedQuoteId };
+      } else return { requestId, status: "failed" };
     }
   }
+  const results: JobResult[] = new Array(scope.length);
+  let cursor = 0;
+  // Shared cursor advances synchronously before any await; each input is visited
+  // once, regardless of completion order or a separately failing job.
+  await Promise.all(Array.from({ length: Math.min(concurrency, scope.length) }, async () => {
+    while (cursor < scope.length) {
+      const index = cursor++;
+      results[index] = await run(scope[index]);
+    }
+  }));
   return results;
 }
 

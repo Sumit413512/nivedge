@@ -115,7 +115,7 @@ try {
       async (url, init) => {
         reads++;
         assert(new URL(url).origin === "https://api.kite.trade" && new URL(url).searchParams.get("i") === key, "Only the approved symbol is requested.");
-        assert(init.redirect === "error" && init.signal instanceof AbortSignal, "The transport blocks redirects and has a deadline.");
+        assert(init.redirect === "error" && init.signal instanceof AbortSignal && init.method==="GET" && init.credentials==="omit", "The transport blocks redirects, omits cookies and has a deadline.");
         return Response.json({ status: "success", data: vendorData });
       }, now,
     );
@@ -257,7 +257,28 @@ try {
     }, now);
     assert(results[0].status === "failed" && results[1].status === "ingested" &&
       !JSON.stringify(results).includes("credentials"), "One provider error neither leaks details nor blocks a separate approved job.");
-    console.log("Private development Kite batch checks passed.");
+    const parallelJobs=Array.from({length:8},(_,i)=>({...job,requestId:id(100+i)}));
+    let active=0,peak=0,completed=0;
+    const delayedProvider=()=>({async readQuote(instrument){
+      active++;peak=Math.max(peak,active);
+      try{await new Promise(resolve=>setTimeout(resolve,5));completed++;return provider.readQuote(instrument);}
+      finally{active--;}
+    }});
+    const parallel=await runDevelopmentKiteQuoteBatch(parallelJobs,database,delayedProvider,now,{concurrency:3});
+    assert(peak===3&&completed===8,"Opt-in concurrency remains bounded and visits every job.");
+    assert(parallel.every((r,i)=>r.requestId===parallelJobs[i].requestId&&r.status==="ingested"),"Results retain input order despite concurrent completion.");
+    active=0;peak=0;completed=0;
+    await runDevelopmentKiteQuoteBatch(parallelJobs.slice(0,4),database,delayedProvider,now);
+    assert(peak===1&&completed===4,"Serial remains the default for unapproved parallel provider usage.");
+    const previousCalls=dbCalls.length;
+    for(const bad of [0,4,1.5,NaN]) {
+      let rejected=false;try{await runDevelopmentKiteQuoteBatch(parallelJobs,database,delayedProvider,now,{concurrency:bad});}catch(e){rejected=e instanceof RangeError;}
+      assert(rejected,"Invalid concurrency must fail closed.");
+    }
+    assert(dbCalls.length===previousCalls,"Invalid options must not reach database or provider.");
+    assert(dbCalls.filter(x=>x.parameters.length===5).every(x=>x.statement.includes("actor.banned_until")),"Quote preflight must reject banned users.");
+    assertTypeError(()=>createKitePaperQuoteProvider({instrument:equity,instrumentToken:42},{apiKey:123,accessToken:"fixture_token"},async()=>{throw Error("Must not fetch");},now),/credentials/);
+    console.log("Private development Kite batch checks passed, including bounded opt-in concurrency and default serial processing.");
   }
 
   const instrument = {

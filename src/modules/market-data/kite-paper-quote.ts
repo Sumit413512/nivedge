@@ -75,7 +75,7 @@ export function createKitePaperQuoteProvider(
     throw new TypeError("A reviewed Kite equity mapping is required.");
   }
   const { apiKey, accessToken } = credentials;
-  if (![apiKey, accessToken].every(value => /^[A-Za-z0-9_-]{1,256}$/.test(value))) {
+  if (![apiKey, accessToken].every(value => typeof value === "string" && /^[A-Za-z0-9_-]{1,256}$/.test(value))) {
     throw new TypeError("Kite credentials are missing or malformed.");
   }
   const key = instrument.market + ":" + instrument.symbol;
@@ -89,6 +89,8 @@ export function createKitePaperQuoteProvider(
       }
       const response = await transport(url.toString(), {
         headers: { Authorization: "token " + apiKey + ":" + accessToken, "X-Kite-Version": "3", Accept: "application/json" },
+        method: "GET",
+        credentials: "omit",
         redirect: "error",
         cache: "no-store",
         signal: AbortSignal.timeout(8_000),
