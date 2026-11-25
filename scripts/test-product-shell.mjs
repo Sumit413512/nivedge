@@ -117,3 +117,5 @@ await import("./test-closed-paper-outcomes.mjs");
 await import("./test-private-kite-capture-store.mjs");
 
 await import("./test-private-read-credential-store.mjs");
+
+await import("./test-private-kite-capture-orchestrator.mjs");
