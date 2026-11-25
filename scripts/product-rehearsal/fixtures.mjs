@@ -32,10 +32,12 @@ export async function createFixtures() {
   const users={};
   for(const role of ["authorA","authorB","reviewer","reader","peer","outsider"]){
     const email=role.toLowerCase()+"-"+randomUUID()+"@example.test";
-    const {data,error}=await admin.auth.admin.createUser({email,password,email_confirm:true,
-      app_metadata:role==="outsider"?{}:{nivedge_development:true,...(role==="reviewer"?{nivedge_expert_reviewer:true}:{})}});
+    const fixedReaderId="60000000-0000-4000-8000-000000000001";
+    const {data,error}=await admin.auth.admin.createUser({email,password,email_confirm:true,...(role==="reader"?{id:fixedReaderId}:{}),
+      app_metadata:role==="outsider"?{}:{nivedge_development:true,...(role==="reviewer"?{nivedge_expert_reviewer:true}:{}),...(role==="reader"?{fixture:"nivedge-m006-http"}:{})}});
     assert.ok(!error&&data.user,"Local fixture Auth creation failed: "+role);
     assert.equal(data.user.app_metadata?.nivedge_development===true,role!=="outsider","Fixture approval metadata mismatch");
+    if(role==="reader")assert.equal(data.user.id,fixedReaderId,"Exact authorized local fixture identity required");
     users[role]={id:data.user.id,email,password};
   }
   // Verify the password provider and signed metadata through the actual local public Auth API.
@@ -80,4 +82,30 @@ export function withdrawFixture(fixtures) {
 }
 export function revokePaper(fixtures) {
   sql("delete from private.development_paper_access where user_id="+id(fixtures.users.reader.id)+";");
+}
+
+/** Local-only synthetic quote; never creates a licensed approval. */
+export function seedPaperQuote(fixtures,requestId,phase){
+  assert.ok(phase==="entry"||phase==="exit");
+  const actor=fixtures.users.reader.id;
+  assert.equal(actor,"60000000-0000-4000-8000-000000000001");
+  const quoteId=randomUUID(),approvalId=randomUUID();
+  const price=phase==="entry"?100:110;
+  sql(`begin;
+  do $test$
+  declare instrument jsonb; result jsonb;
+  begin
+    select request#>'{orderDraft,instrument}' into strict instrument from private.development_paper_records
+      where user_id=${id(actor)} and request_id=${id(requestId)};
+    assert instrument->>'symbol'='TEST-ALPHA';
+    insert into private.development_paper_feed_approvals(id,user_id,instrument,provider_reference,rights_reference,evidence_kind,valid_until,enabled,policy_reference,slippage_bps,fixed_charge,turnover_charge_bps)
+      values(${id(approvalId)},${id(actor)},instrument,'local-browser-fixture-not-live','fixture-not-a-license','fixture',clock_timestamp()+interval '1 hour',true,'local-browser-fixture-v1',0,1,0);
+    result:=private.ingest_development_paper_quote(jsonb_build_object(
+      'id',${id(quoteId)},'userId',${id(actor)},'requestId',${id(requestId)},'approvalId',${id(approvalId)},'phase','${phase}','instrument',instrument,
+      'observedAt',to_char(date_trunc('milliseconds',clock_timestamp()) at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+      'lastPrice',${price},'bid',${price},'ask',${price}));
+    assert result->>'status'='ingested';
+  end;
+  $test$;
+  commit;`);
 }
