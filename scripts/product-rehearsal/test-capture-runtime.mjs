@@ -27,6 +27,9 @@ begin
  assert not exists(select 1 from unnest(array['anon','authenticated','service_role']) r where has_function_privilege(r,'private.fixture_record_session_bound_capture(uuid,uuid,uuid,uuid,text,bigint,jsonb)','EXECUTE') or pg_has_role(r,'nivedge_fixture_capture_runtime','MEMBER'));
 end;
 $setup$;
+-- PG17 role creator gets ADMIN but not SET by default. Give only the local
+-- rehearsal connection temporary SET membership inside the rollback transaction.
+grant nivedge_fixture_capture_runtime to current_user with set true;
 set local role nivedge_fixture_capture_runtime;
 do $runtime$
 declare
