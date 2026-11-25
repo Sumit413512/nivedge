@@ -72,7 +72,8 @@ returns boolean language sql security invoker set search_path='' as $$
  join private.broker_read_connections c on c.id=a.connection_id
  where a.owner_id=p_owner and a.connection_id=p_connection and a.provider_code=p_provider
  and a.enabled and a.valid_until>clock_timestamp() and c.enabled and c.revoked_at is null
- and c.owner_id=p_owner and c.provider_code=p_provider and c.provider_account_id=a.provider_account_id);
+ and c.owner_id=p_owner and c.provider_code=p_provider and c.provider_account_id=a.provider_account_id
+ for update of c for share of a);
 $$;
 revoke all on function private.broker_runtime_read_right(uuid,uuid,text) from public,anon,authenticated,service_role,nivedge_broker_runtime;
 create function private.runtime_read_broker_credential(p_session uuid,p_owner uuid,p_connection uuid,p_provider text)
