@@ -4,11 +4,13 @@ import {PaperTradeListView} from "@/components/paper-trading/paper-trade-list-vi
 import {decodeDevelopmentPortfolioSnapshot, projectDevelopmentPortfolio, type DevelopmentPortfolioSnapshot} from "@/modules/paper-trading/development-portfolio";
 import type {PaperPortfolioReadModel} from "@/modules/paper-trading/portfolio-read-model";
 import {auditClosedPaperResults} from "@/modules/paper-trading/closed-paper-audit";
+import {projectClosedPaperOutcomes} from "@/modules/paper-trading/closed-paper-outcomes";
+import {ClosedPaperOutcomes} from "./closed-paper-outcomes";
 import {usePrivateReadRefresh} from "../use-private-read-refresh";
 import styles from "../paper.module.css";
 
 export function DevelopmentPortfolio({userId}: {readonly userId: string}) {
-  const [snapshot, setSnapshot] = useState<{data: DevelopmentPortfolioSnapshot; startedAt: number; audit: Awaited<ReturnType<typeof auditClosedPaperResults>> | null} | null>(null);
+  const [snapshot, setSnapshot] = useState<{data: DevelopmentPortfolioSnapshot; startedAt: number; audit: Awaited<ReturnType<typeof auditClosedPaperResults>> | null; outcomes: ReturnType<typeof projectClosedPaperOutcomes> | null} | null>(null);
   const [portfolio, setPortfolio] = useState<PaperPortfolioReadModel | null>(null);
   const [message, setMessage] = useState("");
   const [failed, setFailed] = useState(false);
@@ -28,8 +30,10 @@ export function DevelopmentPortfolio({userId}: {readonly userId: string}) {
     await projectDevelopmentPortfolio(data, userId);
     const next = await projectDevelopmentPortfolio(data, userId, Math.max(0, performance.now() - startedAt));
     const audit = await auditClosedPaperResults(next).catch(() => null);
+    let outcomes: ReturnType<typeof projectClosedPaperOutcomes> | null = null;
+    if (audit) { try { outcomes=projectClosedPaperOutcomes(audit); } catch { outcomes=null; } }
     if (!signal.aborted) {
-      setSnapshot({data, startedAt, audit}); setPortfolio(next); setFailed(false); setMessage("");
+      setSnapshot({data, startedAt, audit, outcomes}); setPortfolio(next); setFailed(false); setMessage("");
     }
     return "ok" as const;
   }, [userId]);
@@ -63,6 +67,7 @@ export function DevelopmentPortfolio({userId}: {readonly userId: string}) {
       <button type="button" disabled={refreshing || paused !== null} onClick={() => void refresh()}>Refresh portfolio</button>
     </div>
     {portfolio && snapshot ? <PaperTradeListView portfolio={portfolio} detailBasePath="/development/paper?requestId=" snapshotEvaluatedAt={snapshot.data.evaluatedAt} currentSnapshot={!failed && paused !== "offline"} /> : null}
+    {snapshot && portfolio && !failed && paused === null && snapshot.outcomes && <ClosedPaperOutcomes data={snapshot.outcomes} />}
     {snapshot && portfolio && !failed && paused === null && <section className={styles.detail} aria-labelledby="paper-audit-title">
       <h2 id="paper-audit-title">Closed paper result audit</h2>
       <p>Reproduces closed simulated results from entry/exit prices, quantities and recorded simulated charges. Open positions, broker performance and expert rankings are excluded.</p>
