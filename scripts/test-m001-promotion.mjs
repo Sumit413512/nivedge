@@ -9,6 +9,10 @@ const migration = "supabase/migrations/20261019185554_core_identity_compliance.s
 const receipt = "supabase/migrations/20261019180658_m001_rehearsal_cycle_1_setup.sql";
 const files = ["scripts/check-supabase-change-control.mjs", "supabase/m001-promotion.json", "supabase/tests/m001_rehearsal_evidence.json", "supabase/drafts/001_core_identity_compliance.sql", "src/lib/supabase/database.types.ts", ...readdirSync("supabase/migrations").filter((p) => p.endsWith(".sql")).map((p) => `supabase/migrations/${p}`)];
 files.push("supabase/development-paper-promotion.json", "supabase/types/m001.database.types.ts", "supabase/development-expert-promotion.json", "supabase/development-opportunity-promotion.json", "supabase/development-publication-paper-promotion.json");
+const brokerMigration = "supabase/migrations/20261125082233_development_broker_storage.sql";
+const brokerManifest = "supabase/development-broker-promotion.json";
+const brokerSource = "supabase/reviewed/development_broker_storage.sql";
+files.push(brokerManifest, brokerSource);
 const originals = new Map(files.map((p) => [p, readFileSync(p, "utf8")]));
 function reset() {
   for (const [path, text] of originals) {
@@ -23,11 +27,17 @@ function check() {
 }
 try {
   reset();
-  assert.equal(check().status, 0, "reviewed promotion must pass");
+  const baseline = check();
+  assert.equal(baseline.status, 0, "reviewed promotion must pass: " + baseline.stderr);
   for (const [path, text] of [
     ["supabase/development-expert-promotion.json", originals.get("supabase/development-expert-promotion.json").replace('"production_approved": false', '"production_approved": true')],
     ["supabase/development-opportunity-promotion.json", originals.get("supabase/development-opportunity-promotion.json").replace('"production_approved": false', '"production_approved": true')],
     ["supabase/development-publication-paper-promotion.json", originals.get("supabase/development-publication-paper-promotion.json").replace('"production_approved": false', '"production_approved": true')],
+    [brokerManifest, originals.get(brokerManifest).replace('"production_approved": false', '"production_approved": true')],
+    [brokerManifest, originals.get(brokerManifest).replace('"runtime_grants": false', '"runtime_grants": true')],
+    [brokerManifest, originals.get(brokerManifest).replace('"provider_access": false', '"provider_access": true')],
+    [brokerMigration, originals.get(brokerMigration) + "select 1;\n"],
+    [brokerSource, originals.get(brokerSource) + "select 1;\n"],
     [migration, originals.get(migration) + "\ndrop table public.profiles;\n"],
     [receipt, originals.get(receipt) + "select 1;\n"],
     ["src/lib/supabase/database.types.ts", originals.get("src/lib/supabase/database.types.ts") + "// drift\n"],
