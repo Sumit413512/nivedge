@@ -31,14 +31,20 @@ export function createDedicatedBrokerTransactionExecutor(factory:DedicatedBroker
   return {projectRef,async transaction<T>(work:(tx:BrokerRuntimeTransaction)=>Promise<T>):Promise<T>{
     if(active>=max)throw failure();
     active++;
-    let connection:DedicatedBrokerConnection|undefined,started=false,committed=false,expired=false,finished=false,inFlight=false;
-    let timer:ReturnType<typeof setTimeout>|undefined;
+    let connection:DedicatedBrokerConnection|undefined,started=false,committed=false,expired=false,finished=false,inFlight=false,released=false;
+    let timer:ReturnType<typeof setTimeout>|undefined,opening:Promise<DedicatedBrokerConnection>|undefined,closing:Promise<void>|undefined;
     const end=Date.now()+deadline;
     const check=()=>{if(expired||finished||Date.now()>=end)throw failure();};
+    const release=()=>{if(!released){released=true;active--;}};
+    function destroy(c:DedicatedBrokerConnection){
+      // Failed destruction leaves the admission slot occupied: never admit
+      // unbounded connections while the driver cannot confirm disposal.
+      closing??=Promise.resolve().then(()=>c.close()).then(release,()=>{});
+      return closing;
+    }
     async function execute():Promise<T>{
-      const opened=await factory.open();
-      // A late driver acquisition after the deadline must not leak a socket.
-      if(expired){await opened.close().catch(()=>{});throw failure();}
+      opening=Promise.resolve().then(()=>factory.open());
+      const opened=await opening;
       connection=opened;
       check();
       await opened.query("begin",[]);started=true;check();
@@ -54,6 +60,11 @@ export function createDedicatedBrokerTransactionExecutor(factory:DedicatedBroker
       await opened.query("commit",[]);committed=true;check();
       return result;
     }
+    async function boundedWait(promise:Promise<unknown>){
+      let timeout:ReturnType<typeof setTimeout>|undefined;
+      try{await Promise.race([promise,new Promise<void>(resolve=>{timeout=setTimeout(resolve,1000);})]);}
+      catch{}finally{if(timeout!==undefined)clearTimeout(timeout);}
+    }
     try{
       const limit=new Promise<never>((_,reject)=>{timer=setTimeout(()=>{expired=true;reject(failure());},deadline);});
       return await Promise.race([execute(),limit]);
@@ -61,19 +72,14 @@ export function createDedicatedBrokerTransactionExecutor(factory:DedicatedBroker
     finally{
       finished=true;if(timer!==undefined)clearTimeout(timer);
       if(connection){
-        // Never wait for a rollback on an expired/uncertain in-flight query.
-        // Driver destruction terminates the physical session and its tx.
         const c=connection;
-        if(started&&!committed&&!expired&&!inFlight){
-          try{await Promise.race([c.query("rollback",[]),new Promise((_,reject)=>{const t=setTimeout(()=>reject(failure()),1000);if(typeof t==="object"&&"unref" in t)t.unref();})]);}catch{}
-        }
-        // Bounded wait is not proof of disconnect. Driver must destroy
-        // its socket, and must never recycle this connection.
-        let closeTimer:ReturnType<typeof setTimeout>|undefined;
-        try{await Promise.race([c.close(),new Promise<void>(resolve=>{closeTimer=setTimeout(resolve,1000);})]);}catch{}
-        finally{if(closeTimer!==undefined)clearTimeout(closeTimer);}
-      }
-      active--;
+        if(started&&!committed&&!expired&&!inFlight)await boundedWait(Promise.resolve().then(()=>c.query("rollback",[])));
+        await boundedWait(destroy(c));
+      }else if(opening){
+        // Keep the slot until late acquisition has been closed (or rejected).
+        // The caller receives the timeout without queuing more connections.
+        void opening.then(destroy,release);
+      }else release();
     }
   }};
 }
