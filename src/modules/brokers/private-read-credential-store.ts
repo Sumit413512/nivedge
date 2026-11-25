@@ -28,6 +28,8 @@ const params=(s:CredentialIdentity)=>[s.userId,s.connectionId,s.providerCode];
 type Status="stored"|"denied"|"conflict"|"disabled"|"already_disabled"|"write_unconfirmed";
 type ReadResult={status:"ready";credential:string;revision:number}|{status:"denied"|"unavailable"};
 
+export const privateBrokerCredentialStatements=Object.freeze({replace:replaceSql,read:readSql,disable:disableSql});
+
 /** Isolated development-only adapter for the reviewed private SQL boundary. Caller supplies
  * approved KMS-backed key resolution and current trusted rights checks. Never mount
  * in client routes. No provider OAuth, automatic retries, real keys or tokens here. */
