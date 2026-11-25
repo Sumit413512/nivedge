@@ -85,7 +85,11 @@ function assertSiteOrigin(value: string): string {
 }
 
 function assertDedicatedNivedgeSupabaseUrl(value: string): string {
-  if (value === customerRehearsalSupabase && getLoopbackCustomerAuthRehearsal()) return value;
+  if (value === customerRehearsalSupabase && (getLoopbackCustomerAuthRehearsal() || (
+    process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_APP_ENV === "nivedge-product-rehearsal" &&
+    process.env.NEXT_PUBLIC_SITE_URL === "http://127.0.0.1:3100" &&
+    process.env.NEXT_PUBLIC_SUPABASE_URL === customerRehearsalSupabase
+  ))) return value;
   const url = parseHttpUrl(value, "NEXT_PUBLIC_SUPABASE_URL", true);
   const parsed = new URL(url);
 

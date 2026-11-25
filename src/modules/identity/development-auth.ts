@@ -14,7 +14,11 @@ export function isDevelopmentMutationOrigin(origin: string | null, host: string 
   return nodeEnv === "development" && origin === "http://127.0.0.1:3100" && host === "127.0.0.1:3100";
 }
 
-export function isDevelopmentAuthConfig(config: DevelopmentAuthConfig): boolean {
+export function isDevelopmentAuthConfig(config: DevelopmentAuthConfig, nodeEnv?: string): boolean {
+  // Isolated CI stack only. The hosted development contract below remains exact.
+  if (nodeEnv === "development" && config.appEnv === "nivedge-product-rehearsal" &&
+    config.siteUrl === "http://127.0.0.1:3100" && config.supabaseUrl === "http://127.0.0.1:55431" &&
+    /^sb_publishable_[A-Za-z0-9_-]+$/.test(config.supabasePublishableKey ?? "")) return true;
   return config.appEnv === "nivedge-development" &&
     config.supabaseUrl === "https://pnnnujpxugsuiqmcatcz.supabase.co" &&
     config.siteUrl === "https://nivedge.jagtapsumit192005.workers.dev" &&
