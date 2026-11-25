@@ -5,11 +5,18 @@ export interface DevelopmentAuthConfig {
   supabasePublishableKey?: string;
 }
 
-export function isApprovedDevelopmentUser(user: { is_anonymous?: boolean; app_metadata: Record<string, unknown> } | null | undefined): boolean {
-  return !!user && user.is_anonymous !== true && user.app_metadata.nivedge_development === true;
+export function isApprovedDevelopmentUser(user: { is_anonymous?: boolean; app_metadata: Record<string, unknown>; banned_until?: string | null } | null | undefined, now=Date.now()): boolean {
+  if(!user || user.is_anonymous===true || user.app_metadata?.nivedge_development!==true || !Number.isFinite(now))return false;
+  if(user.banned_until!=null){
+    const until=typeof user.banned_until==="string"?Date.parse(user.banned_until):NaN;
+    if(!Number.isFinite(until)||until>now)return false;
+  }
+  return true;
 }
 
-export function isDevelopmentMutationOrigin(origin: string | null, host: string | null, nodeEnv: string | undefined): boolean {
+export function isDevelopmentMutationOrigin(origin: string | null, host: string | null, nodeEnv: string | undefined, fetchSite?: string | null): boolean {
+  // Additional browser signal, not a substitute for exact Origin and Host.
+  if(fetchSite!=null&&fetchSite!=="same-origin")return false;
   if (origin === "https://nivedge.jagtapsumit192005.workers.dev" && host === "nivedge.jagtapsumit192005.workers.dev") return true;
   return nodeEnv === "development" && origin === "http://127.0.0.1:3100" && host === "127.0.0.1:3100";
 }
