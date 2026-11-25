@@ -68,19 +68,42 @@ export interface PrivateCaptureDatabase {
  query(statement:string,parameters:readonly string[]):Promise<readonly Record<string,unknown>[]>;
 }
 export type CaptureResult =
- | {status:"recorded"|"already_recorded";captureId:string;storageDigest:string}
+ | {status:"recorded"|"already_recorded"|"write_reconciled";captureId:string;storageDigest:string}
  | {status:"denied"|"invalid_evidence"|"capture_conflict"|"write_unconfirmed"};
-const persist="select private.record_broker_evidence_capture($1::uuid,$2::uuid,$3::uuid,$4::text,$5::jsonb) as receipt";
 const guardedPersist="select private.record_revision_bound_broker_capture($1::uuid,$2::uuid,$3::uuid,$4::text,$5::bigint,$6::jsonb) as receipt";
 
-/** Unmounted adapter to a rollback-only SQL draft. Never retries a write or
- * treats an unconfirmed outcome as absent. SQL checks current approval at commit. */
-export async function persistPrivateKiteCapture(database:PrivateCaptureDatabase,inputScope:PrivateKiteReadScope,input:unknown,now=Date.now,expectedRevision?:number):Promise<CaptureResult>{
-  if(expectedRevision!==undefined&&(!Number.isSafeInteger(expectedRevision)||expectedRevision<1))return {status:"denied"};
+// The trusted internal SQL adapter may use this read-only query. A future
+// least-privilege runtime must expose an equivalent scoped private function,
+// not grant broad SELECT on evidence/credential tables. No secret is selected.
+const recoverReceipt=`
+select c.id::text as "captureId",c.storage_digest as "storageDigest"
+from private.broker_evidence_captures c
+join private.broker_evidence_capture_approvals a on a.id=c.approval_id
+join private.broker_read_connections b on b.id=c.connection_id
+join private.broker_read_credentials k on k.connection_id=b.id
+join auth.users u on u.id=c.owner_id
+where c.approval_id=$1::uuid and c.owner_id=$2::uuid and c.connection_id=$3::uuid
+  and a.owner_id=c.owner_id and a.connection_id=c.connection_id and a.provider_account_id=$4::text
+  and a.provider_code='zerodha_kite' and a.enabled and a.valid_until>clock_timestamp()
+  and b.owner_id=c.owner_id and b.provider_code='zerodha_kite' and b.provider_account_id=$4::text
+  and b.revision=$5::bigint and b.enabled and b.revoked_at is null
+  and k.owner_id=b.owner_id and k.provider_code=b.provider_code
+  and k.expires_at_ms>floor(extract(epoch from clock_timestamp())*1000)
+  and u.is_anonymous is not true and u.raw_app_meta_data->'nivedge_development'='true'::jsonb
+  and (u.banned_until is null or u.banned_until<=clock_timestamp())
+  and c.source_reference=$6::jsonb#>>'{scope,sourceReference}'
+  and c.normalized_evidence=$6::jsonb
+  and c.storage_digest=encode(sha256(convert_to($6::jsonb::text,'UTF8')),'hex')
+`;
+/** Unmounted adapter to promoted private SQL. Every write requires the current
+ * credential revision. At most one read-only exact historical receipt recovery
+ * after an ambiguous write; never retry the mutation or infer rollback. */
+export async function persistPrivateKiteCapture(database:PrivateCaptureDatabase,inputScope:PrivateKiteReadScope,input:unknown,now:()=>number,expectedRevision:number):Promise<CaptureResult>{
+  if(!Number.isSafeInteger(expectedRevision)||expectedRevision<1)return {status:"denied"};
   if(database.projectRef!=="pnnnujpxugsuiqmcatcz")return {status:"denied"};
   const scope={ownerId:inputScope.ownerId,connectionId:inputScope.connectionId,approvalId:inputScope.approvalId,providerAccountId:inputScope.providerAccountId,
     sourceReference:inputScope.sourceReference,tradingDate:inputScope.tradingDate,expiresAtMs:inputScope.expiresAtMs};
-  const active=()=>{const t=now();return Number.isSafeInteger(t)&&t>=0&&Number.isSafeInteger(scope.expiresAtMs)&&t<scope.expiresAtMs&&new Date(t+19_800_000).toISOString().slice(0,10)===scope.tradingDate;};
+  const active=()=>{const t=now();return Number.isSafeInteger(t)&&t>=0&&t<=8_640_000_000_000_000-19_800_000&&Number.isSafeInteger(scope.expiresAtMs)&&t<scope.expiresAtMs&&new Date(t+19_800_000).toISOString().slice(0,10)===scope.tradingDate;};
   if(![scope.ownerId,scope.connectionId,scope.approvalId].every(v=>typeof v==="string"&&uuid.test(v))||
     typeof scope.providerAccountId!=="string"||!/^[A-Za-z0-9]{1,32}$/.test(scope.providerAccountId)||!active())return {status:"denied"};
   let payload:string;
@@ -91,14 +114,25 @@ export async function persistPrivateKiteCapture(database:PrivateCaptureDatabase,
     if(new TextEncoder().encode(payload).length>2*1024*1024)return {status:"invalid_evidence"};
   }catch{return {status:"invalid_evidence"};}
   if(!active())return {status:"denied"};
+  const args=[scope.approvalId,scope.ownerId,scope.connectionId,scope.providerAccountId,String(expectedRevision),payload];
   try{
-    const args=[scope.approvalId,scope.ownerId,scope.connectionId,scope.providerAccountId];
-    const rows=expectedRevision===undefined?await database.query(persist,[...args,payload]):await database.query(guardedPersist,[...args,String(expectedRevision),payload]);
-    if(!Array.isArray(rows)||rows.length!==1)return {status:"write_unconfirmed"};
+    const rows=await database.query(guardedPersist,[...args]);
+    if(!Array.isArray(rows)||rows.length!==1)throw new Error("Unconfirmed capture receipt.");
     const r=record(rows[0]?.receipt);
     if((r.status==="denied"||r.status==="capture_conflict")&&Object.keys(r).length===1)return {status:r.status};
     if((r.status==="recorded"||r.status==="already_recorded")&&Object.keys(r).length===3&&typeof r.captureId==="string"&&uuid.test(r.captureId)&&typeof r.storageDigest==="string"&&digest.test(r.storageDigest))
       return {status:r.status,captureId:r.captureId,storageDigest:r.storageDigest};
   }catch{/* The transaction may already have committed. */}
+  // Authorization or date can change while the write is in flight. Recovery is
+  // not a fresh permission to capture, and absence is not proof of rollback.
+  try{
+    if(active()){
+      const rows=await database.query(recoverReceipt,[...args]);
+      const r=rows?.[0];
+      if(Array.isArray(rows)&&rows.length===1&&r&&Object.keys(r).length===2&&
+        typeof r.captureId==="string"&&uuid.test(r.captureId)&&typeof r.storageDigest==="string"&&digest.test(r.storageDigest)&&active())
+        return {status:"write_reconciled",captureId:r.captureId,storageDigest:r.storageDigest};
+    }
+  }catch{/* Keep uncertain status. */}
   return {status:"write_unconfirmed"};
 }
