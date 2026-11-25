@@ -16,7 +16,9 @@ files.push(brokerManifest, brokerSource);
 const runtimeManifest="supabase/development-broker-runtime-promotion.json";
 const runtimeDraft="supabase/drafts/011_restricted_broker_runtime.sql";
 const runtimeMigration="supabase/migrations/20261125121813_development_restricted_broker_runtime.sql";
-files.push(runtimeManifest,runtimeDraft);
+const amrMigration="supabase/migrations/20261125122032_development_broker_runtime_amr_freshness.sql";
+const amrSource="supabase/reviewed/development_broker_runtime_amr_freshness.sql";
+files.push(runtimeManifest,runtimeDraft,amrSource);
 const originals = new Map(files.map((p) => [p, readFileSync(p, "utf8")]));
 function reset() {
   for (const [path, text] of originals) {
@@ -40,6 +42,8 @@ try {
     [runtimeManifest, originals.get(runtimeManifest).replace('"runtime_login_enabled": false','"runtime_login_enabled": true')],
     [runtimeManifest, originals.get(runtimeManifest).replace('"server_jwt_verification_required": true','"server_jwt_verification_required": false')],
     [runtimeMigration, originals.get(runtimeMigration)+"select 1;\n"],
+    [amrMigration, originals.get(amrMigration)+"select 1;\n"],
+    [amrSource, originals.get(amrSource)+"select 1;\n"],
     [runtimeDraft, originals.get(runtimeDraft).replace('nologin','login')],
     [brokerManifest, originals.get(brokerManifest).replace('"production_approved": false', '"production_approved": true')],
     [brokerManifest, originals.get(brokerManifest).replace('"runtime_grants": false', '"runtime_grants": true')],
