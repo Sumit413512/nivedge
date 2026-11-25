@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {createHmac,randomBytes,randomUUID} from "node:crypto";
-import {mkdtempSync,rmSync} from "node:fs";
+import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {spawnSync} from "node:child_process";
 import {createRequire} from "node:module";
 import {join,resolve} from "node:path";
@@ -47,7 +47,9 @@ const database={projectRef:"pnnnujpxugsuiqmcatcz",async query(statement,paramete
  return JSON.parse(sql("select coalesce(jsonb_agg(to_jsonb(t)),'[]'::jsonb)::text from ("+bound+") t;"));
 }};
 try{
- const compile=spawnSync(process.execPath,[resolve("node_modules/typescript/bin/tsc"),"src/modules/brokers/verified-broker-service-session.ts","src/modules/brokers/private-authorization-state-store.ts","src/modules/brokers/private-read-credential-store.ts","src/modules/brokers/read-credential-key-resolver.ts","src/modules/brokers/private-kite-capture-orchestrator.ts","--target","ES2022","--module","commonjs","--rootDir","src","--outDir",temp,"--skipLibCheck","--ignoreConfig"],{encoding:"utf8",timeout:60000});
+ const config=join(temp,"tsconfig.json");
+ writeFileSync(config,JSON.stringify({extends:resolve("tsconfig.json"),compilerOptions:{noEmit:false,incremental:false,module:"Node16",moduleResolution:"Node16",rootDir:resolve("src"),outDir:temp},files:["verified-broker-service-session","private-authorization-state-store","private-read-credential-store","read-credential-key-resolver","private-kite-capture-orchestrator"].map(n=>resolve("src/modules/brokers/"+n+".ts")),include:[],exclude:[]}));
+ const compile=spawnSync(process.execPath,[resolve("node_modules/typescript/bin/tsc"),"-p",config],{encoding:"utf8",timeout:60000});
  assert.equal(compile.status,0,compile.stdout+compile.stderr);
  const require=createRequire(import.meta.url),module=name=>require(join(temp,"modules/brokers",name+".js"));
  const {verifyBrokerServiceSession:verify}=module("verified-broker-service-session");
