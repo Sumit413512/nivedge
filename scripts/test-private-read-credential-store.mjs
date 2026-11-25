@@ -6,10 +6,12 @@ import {join,resolve} from "node:path";
 import {tmpdir} from "node:os";
 const temp=mkdtempSync(join(tmpdir(),"nivedge-read-credential-store-"));
 try{
- const compilation=spawnSync(process.execPath,[resolve("node_modules/typescript/bin/tsc"),"src/modules/brokers/private-read-credential-store.ts","--target","ES2022","--module","commonjs","--rootDir","src","--outDir",temp,"--skipLibCheck","--ignoreConfig"],{encoding:"utf8",timeout:60000,windowsHide:true});
+ const compilation=spawnSync(process.execPath,[resolve("node_modules/typescript/bin/tsc"),"src/modules/brokers/private-read-credential-store.ts","src/modules/brokers/read-credential-key-resolver.ts","--target","ES2022","--module","commonjs","--rootDir","src","--outDir",temp,"--skipLibCheck","--ignoreConfig"],{encoding:"utf8",timeout:60000,windowsHide:true});
  if(compilation.error)throw compilation.error;
  assert.equal(compilation.status,0,compilation.stdout+compilation.stderr);
- const {createPrivateReadCredentialStore:create}=createRequire(import.meta.url)(join(temp,"modules/brokers/private-read-credential-store.js"));
+ const require=createRequire(import.meta.url);
+ const {createPrivateReadCredentialStore:create}=require(join(temp,"modules/brokers/private-read-credential-store.js"));
+ const {createBrokerReadKeyResolver:createKeyResolver}=require(join(temp,"modules/brokers/read-credential-key-resolver.js"));
  const id=n=>"00000000-0000-4000-8000-"+String(n).padStart(12,"0");
  const t=1800000000000,scope={userId:id(1),connectionId:id(2),providerCode:"zerodha_kite",keyVersion:"fixture-v1",expiresAtMs:t+60000};
  const identity={userId:scope.userId,connectionId:scope.connectionId,providerCode:scope.providerCode};
@@ -55,10 +57,37 @@ try{
  let writes=0;
  const uncertain=create({...db,query:async()=>{writes++;throw Error("fixture lost receipt");}},resolver,authorize,()=>t);
  assert.equal(await uncertain.replace(scope,2,token),"write_unconfirmed");assert.equal(writes,1);
- assert.equal(await store.disable(identity),"disabled");assert.equal(saved,null);
+ // Revoked read entitlement must not trap the owner in a local connection.
+ const operations=[];
+ const disconnectOnly=create(db,resolver,async(s,op)=>{assert.deepEqual(s,identity);operations.push(op);return op==="disable";},()=>t);
+ assert.deepEqual(await disconnectOnly.read(identity),{status:"denied"});
+ assert.equal(await disconnectOnly.replace(scope,2,token),"denied");
+ assert.equal(await disconnectOnly.disable(identity),"disabled");assert.equal(saved,null);
+ assert.deepEqual(operations,["read","replace","disable"]);
  assert.deepEqual(await store.read(identity),{status:"denied"});
  assert.equal(await store.disable(identity),"already_disabled");
  assert.equal(await store.replace(scope,2,token),"denied");
  assert.throws(()=>create({...db,projectRef:"not-nivedge"},resolver,authorize),/Dedicated/);
+ // Only synthetic in-memory key material; a deployment loader is not configured.
+ let policy={activeVersion:"fixture-v2",decryptVersions:["fixture-v1"]},loads=0,lastMaterial;
+ const load=async(v)=>{loads++;lastMaterial=new Uint8Array(32).fill(v==="fixture-v1"?11:22);return lastMaterial;};
+ const keyResolver=createKeyResolver(async()=>policy,load);
+ assert.equal(await keyResolver("fixture-v1","encrypt"),null);assert.equal(loads,0);
+ const decryption=await keyResolver("fixture-v1","decrypt");
+ assert.ok(decryption&&!decryption.extractable&&decryption.usages.length===1&&decryption.usages[0]==="decrypt");
+ assert.ok(lastMaterial.every(x=>x===0));
+ const encryption=await keyResolver("fixture-v2","encrypt");
+ assert.ok(encryption&&!encryption.extractable&&encryption.usages[0]==="encrypt");assert.ok(lastMaterial.every(x=>x===0));
+ const iv=new Uint8Array(12),encoded=new TextEncoder().encode("synthetic");
+ const cipher=await crypto.subtle.encrypt({name:"AES-GCM",iv},encryption,encoded);
+ assert.equal(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv},await keyResolver("fixture-v2","decrypt"),cipher)),"synthetic");
+ assert.equal(await keyResolver("unknown","decrypt"),null);
+ const revokedResolver=createKeyResolver(async()=>policy,async v=>{const buffer=await load(v);policy={activeVersion:"fixture-v3",decryptVersions:[]};return buffer;});
+ assert.equal(await revokedResolver("fixture-v2","decrypt"),null);assert.ok(lastMaterial.every(x=>x===0));
+ const invalidMaterial=new Uint8Array(31).fill(3);
+ assert.equal(await createKeyResolver(async()=>policy,async()=>invalidMaterial)("fixture-v3","encrypt"),null);
+ assert.ok(invalidMaterial.every(x=>x===0));
+ assert.equal(await createKeyResolver(async()=>({...policy,decryptVersions:["duplicate","duplicate"]}),load)("fixture-v3","encrypt"),null);
+ console.log("Versioned broker key resolver: active-only encryption, explicitly retired decrypt keys, revocation, nonextractable import and buffer clearing passed.");
  console.log("Private encrypted credential lifecycle fixtures passed: no plaintext persistence, revision, rotation, expiry, rights, local disable, uncertain receipt.");
 }finally{rmSync(temp,{recursive:true,force:true});}
