@@ -19,6 +19,10 @@ const runtimeMigration="supabase/migrations/20261125121813_development_restricte
 const amrMigration="supabase/migrations/20261125122032_development_broker_runtime_amr_freshness.sql";
 const amrSource="supabase/reviewed/development_broker_runtime_amr_freshness.sql";
 files.push(runtimeManifest,runtimeDraft,amrSource);
+const maintenanceManifest="supabase/development-broker-maintenance-promotion.json";
+const maintenanceDraft="supabase/drafts/013_broker_expiry_maintenance.sql";
+const maintenanceMigration="supabase/migrations/20261125133701_development_broker_expiry_maintenance.sql";
+files.push(maintenanceManifest,maintenanceDraft);
 const originals = new Map(files.map((p) => [p, readFileSync(p, "utf8")]));
 function reset() {
   for (const [path, text] of originals) {
@@ -39,6 +43,10 @@ try {
     ["supabase/development-expert-promotion.json", originals.get("supabase/development-expert-promotion.json").replace('"production_approved": false', '"production_approved": true')],
     ["supabase/development-opportunity-promotion.json", originals.get("supabase/development-opportunity-promotion.json").replace('"production_approved": false', '"production_approved": true')],
     ["supabase/development-publication-paper-promotion.json", originals.get("supabase/development-publication-paper-promotion.json").replace('"production_approved": false', '"production_approved": true')],
+    [maintenanceManifest, originals.get(maintenanceManifest).replace('"scheduled": false','"scheduled": true')],
+    [maintenanceManifest, originals.get(maintenanceManifest).replace('"runtime_grants": false','"runtime_grants": true')],
+    [maintenanceMigration, originals.get(maintenanceMigration)+"select 1;\n"],
+    [maintenanceDraft, originals.get(maintenanceDraft)+"select 1;\n"],
     [runtimeManifest, originals.get(runtimeManifest).replace('"runtime_login_enabled": false','"runtime_login_enabled": true')],
     [runtimeManifest, originals.get(runtimeManifest).replace('"server_jwt_verification_required": true','"server_jwt_verification_required": false')],
     [runtimeMigration, originals.get(runtimeMigration)+"select 1;\n"],
