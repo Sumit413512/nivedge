@@ -13,7 +13,7 @@ Reviewed 2026-11-20 against [product requirements](../03-requirements/01_PRODUCT
 | ID | Requirement | Evidence in the current baseline | Launch acceptance still required |
 |---|---|---|---|
 | PR-001 | Expert identity | Private development application and review workflow | Review a real application, verify registration and disclosures, then test expiry and suspension. |
-| PR-002 | Secure broker connection | Provider capability and transport contracts | Complete an approved authorization, reconnect/disconnect and verify server-only credential storage. |
+| PR-002 | Secure broker connection | Provider contracts plus tested session-bound one-time state and encrypted read-credential core | Complete an approved authorization, reconnect/disconnect and verify server-only credential storage. |
 | PR-003 | Broker evidence ingestion | Normalization and reconciliation contracts | Ingest real orders and fills, deduplicate replays and reconcile corrections with source provenance. |
 | PR-004 | Immutable publication | Development draft, independent review, immutable snapshot and withdrawal | Approve and publish a real opportunity. Verify amendments, withdrawal and immutable history. |
 | PR-005 | Evidence Passport | Private reviewed publication provenance and SHA-256 fingerprint; broker evidence unavailable | Display approved broker-derived evidence with coverage and the applicable verification layer. |
@@ -36,7 +36,7 @@ This is a planning measure, not a time or cost estimate, and not launch acceptan
 | Requirement | Merged baseline | Evidence / constraint |
 |---|---:|---|
 | PR-001 | 75 | Expert application/reviewer transitions rehearsed in dedicated development; real regulatory identity pending. |
-| PR-002 | 25 | Provider connection contracts; no approved broker authorization. |
+| PR-002 | 50 | Merged #200: functioning one-time state and AES-GCM credential envelope primitives, with concurrent replay/tamper fixtures; durable store, KMS, and approved broker authorization/revocation remain pending. |
 | PR-003 | 25 | Normalization and reconciliation contracts; no actual broker evidence. |
 | PR-004 | 75 | Reviewed publication, withdrawal, immutable version and SQL rehearsal. |
 | PR-005 | 50 | Merged #198 publication source lineage and deterministic fingerprint; broker-derived evidence and regulatory verification missing. |
@@ -49,10 +49,10 @@ This is a planning measure, not a time or cost estimate, and not launch acceptan
 | PR-012 | 75 | Development expert/opportunity review and suspension SQL rehearsals. |
 | PR-013 | 75 | Dedicated database RLS/privilege inspection, private APIs, development ownership tests; production secrets pending. |
 | PR-014 | 50 | Merged #198 independently reproduced closed simulated P&L, versioned input digest and private audit export; approved public broker metric reproduction pending. |
-| PR-015 | 50 | Unmounted private read-only Kite adapter and ingestion boundary; entitlement and real feed missing. |
+| PR-015 | 50 | Unmounted private Kite adapter, ingestion and exact read-only lost-receipt recovery (#203); actual provider entitlement and mounted feed remain missing. |
 | PR-016 | 50 | Responsive shell and partial browser evidence, not full launch-device acceptance. |
 
-Merged-source engineering maturity: 875/1600 = 54.7%; remaining 45.3%. Previous baseline 775/1600 = 48.4%; increase 100 points / 1600 = 6.25 percentage points (rounded displayed change 6.3). This estimate counts merged source and focused development acceptance, not stable browser or production acceptance. #200 unmerged isolated broker authorization/credential security core does not increase the current score. The target is approximately 10 percentage points per continuation when evidence and dependencies permit; do not inflate milestones to reach a quota. No requirement is marked 100 merely because a source or fixture check passes. Launch acceptance remains 0/16 (100% of launch acceptance checks outstanding). Other operations, legal dependencies, and post-MVP work are not included in the maturity denominator.
+Merged-source engineering maturity: 900/1600 = 56.25%; remaining 43.75%. Previous batch 875/1600 = 54.6875%; increase 25 points / 1600 = 1.5625 percentage points. This estimate counts merged source and focused development acceptance, not stable browser or production acceptance. #200 is merged after exact-head CI and preview verification. #202 browser acceptance and #204 broker evidence normalization remain unmerged at this observation; no maturity increase is credited for those yet. The target is approximately 10 percentage points per continuation when evidence and dependencies permit; do not inflate milestones to reach a quota. No requirement is marked 100 merely because a source or fixture check passes. Launch acceptance remains 0/16 (100% of launch acceptance checks outstanding). Other operations, legal dependencies, and post-MVP work are not included in the maturity denominator.
 
 ## Earlier project controls
 
