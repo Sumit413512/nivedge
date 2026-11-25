@@ -132,7 +132,19 @@ jobs:
       - name: Verify stable development route and privacy boundaries
         env:
           DEVELOPMENT_URL: ${{ steps.development_url.outputs.deployment_url }}
-        run: node scripts/probe-cloudflare-development.mjs "$DEVELOPMENT_URL"
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Route publication can propagate independently of health. Require
+          # the entire unchanged probe suite to pass within a bounded window.
+          for attempt in {1..6}; do
+            if node scripts/probe-cloudflare-development.mjs "$DEVELOPMENT_URL"; then
+              exit 0
+            fi
+            if [[ "$attempt" -lt 6 ]]; then sleep 5; fi
+          done
+          echo "::error::Stable development security/privacy probes failed after route propagation window."
+          exit 1
 
       - name: Publish deployment summary
         run: |
