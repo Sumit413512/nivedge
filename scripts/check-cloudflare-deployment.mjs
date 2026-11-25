@@ -28,6 +28,8 @@ assert(config.workers_dev === false, "Wrangler config must not implicitly manage
 assert(config.preview_urls === true, "Cloudflare Preview URLs must remain explicitly enabled.");
 assert(config.assets?.directory === ".open-next/assets", "Cloudflare assets directory must remain .open-next/assets.");
 assert(config.assets?.binding === "ASSETS", "Cloudflare assets binding must remain ASSETS.");
+assert(JSON.stringify(config.assets?.run_worker_first) === JSON.stringify(["/*","!/_next/static/*"]), "All application paths must reach the Worker security policy; only immutable Next assets may bypass.");
+assert(config.assets?.html_handling === "none" && config.assets?.not_found_handling === "none", "Worker-first routing requires exact static paths and no asset fallback.");
 assert(config.observability?.enabled === true, "Cloudflare Worker observability must remain enabled.");
 assert(config.previews && typeof config.previews === "object", "Cloudflare previews configuration must remain explicit.");
 
