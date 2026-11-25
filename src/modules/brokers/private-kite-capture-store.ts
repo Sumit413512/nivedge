@@ -71,10 +71,12 @@ export type CaptureResult =
  | {status:"recorded"|"already_recorded";captureId:string;storageDigest:string}
  | {status:"denied"|"invalid_evidence"|"capture_conflict"|"write_unconfirmed"};
 const persist="select private.record_broker_evidence_capture($1::uuid,$2::uuid,$3::uuid,$4::text,$5::jsonb) as receipt";
+const guardedPersist="select private.record_revision_bound_broker_capture($1::uuid,$2::uuid,$3::uuid,$4::text,$5::bigint,$6::jsonb) as receipt";
 
 /** Unmounted adapter to a rollback-only SQL draft. Never retries a write or
  * treats an unconfirmed outcome as absent. SQL checks current approval at commit. */
-export async function persistPrivateKiteCapture(database:PrivateCaptureDatabase,inputScope:PrivateKiteReadScope,input:unknown,now=Date.now):Promise<CaptureResult>{
+export async function persistPrivateKiteCapture(database:PrivateCaptureDatabase,inputScope:PrivateKiteReadScope,input:unknown,now=Date.now,expectedRevision?:number):Promise<CaptureResult>{
+  if(expectedRevision!==undefined&&(!Number.isSafeInteger(expectedRevision)||expectedRevision<1))return {status:"denied"};
   if(database.projectRef!=="pnnnujpxugsuiqmcatcz")return {status:"denied"};
   const scope={ownerId:inputScope.ownerId,connectionId:inputScope.connectionId,approvalId:inputScope.approvalId,providerAccountId:inputScope.providerAccountId,
     sourceReference:inputScope.sourceReference,tradingDate:inputScope.tradingDate,expiresAtMs:inputScope.expiresAtMs};
@@ -90,7 +92,8 @@ export async function persistPrivateKiteCapture(database:PrivateCaptureDatabase,
   }catch{return {status:"invalid_evidence"};}
   if(!active())return {status:"denied"};
   try{
-    const rows=await database.query(persist,[scope.approvalId,scope.ownerId,scope.connectionId,scope.providerAccountId,payload]);
+    const args=[scope.approvalId,scope.ownerId,scope.connectionId,scope.providerAccountId];
+    const rows=expectedRevision===undefined?await database.query(persist,[...args,payload]):await database.query(guardedPersist,[...args,String(expectedRevision),payload]);
     if(!Array.isArray(rows)||rows.length!==1)return {status:"write_unconfirmed"};
     const r=record(rows[0]?.receipt);
     if((r.status==="denied"||r.status==="capture_conflict")&&Object.keys(r).length===1)return {status:r.status};
