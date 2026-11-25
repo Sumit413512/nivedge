@@ -1,0 +1,46 @@
+import assert from "node:assert/strict";
+import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
+import {spawnSync} from "node:child_process";
+import {createRequire} from "node:module";
+import {join,resolve} from "node:path";
+import {tmpdir} from "node:os";
+const temp=mkdtempSync(join(tmpdir(),"nivedge-dedicated-driver-"));
+try{
+ const config=join(temp,"tsconfig.json");
+ writeFileSync(config,JSON.stringify({extends:resolve("tsconfig.json"),compilerOptions:{noEmit:false,incremental:false,module:"Node16",moduleResolution:"Node16",rootDir:resolve("src"),outDir:temp},files:[resolve("src/modules/brokers/dedicated-broker-transaction-executor.ts")],include:[],exclude:[]}));
+ const compile=spawnSync(process.execPath,[resolve("node_modules/typescript/bin/tsc"),"-p",config],{encoding:"utf8",timeout:60000});
+ assert.equal(compile.status,0,compile.stdout+compile.stderr);
+ const {createDedicatedBrokerTransactionExecutor:create}=createRequire(import.meta.url)(join(temp,"modules/brokers/dedicated-broker-transaction-executor.js"));
+ const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return {promise,resolve,reject};};
+ let logs=[],opened=0,closed=0,commitFailure=false;
+ const factory={projectRef:"pnnnujpxugsuiqmcatcz",environment:"development",async open(){
+   opened++;return {async query(sql,params){logs.push([sql,params]);if(commitFailure&&sql==="commit")throw Error("Lost fixture receipt");return [{fixture:true}];},async close(){closed++;}};
+ }};
+ const executor=create(factory,{maxConcurrent:1,deadlineMs:1000});
+ let escaped;
+ assert.deepEqual(await executor.transaction(async tx=>{escaped=tx;return tx.query("select $1",["fixture"]);}),[{fixture:true}]);
+ assert.deepEqual(logs,[["begin",[]],["select $1",["fixture"]],["commit",[]]]);assert.equal(closed,1);
+ await assert.rejects(escaped.query("select 1",[]),/unavailable/);
+ logs=[];await assert.rejects(executor.transaction(async tx=>{await tx.query("select $1",["fixture"]);throw Error("fixture private error");}),/unavailable/);
+ assert.deepEqual(logs.map(x=>x[0]),["begin","select $1","rollback"]);assert.equal(closed,2);
+ logs=[];commitFailure=true;
+ await assert.rejects(executor.transaction(tx=>tx.query("select $1",["fixture"])),/unconfirmed/);
+ assert.equal(logs.filter(x=>x[0]==="commit").length,1);assert.equal(opened,3);assert.equal(closed,3);commitFailure=false;
+ await assert.rejects(executor.transaction(tx=>tx.query("commit",[])),/unavailable/);
+ const hold=deferred(),entered=deferred();
+ const waiting=executor.transaction(async()=>{entered.resolve();await hold.promise;return "done";});
+ await entered.promise;await assert.rejects(executor.transaction(async()=>null),/unavailable/);hold.resolve();assert.equal(await waiting,"done");
+ let lateOpen=0,lateClose=0;
+ const acquisition=deferred(),late=create({...factory,open:()=>{lateOpen++;return acquisition.promise;}},{maxConcurrent:1,deadlineMs:1000});
+ await assert.rejects(late.transaction(async()=>null),/unconfirmed/);
+ await assert.rejects(late.transaction(async()=>null),/unavailable/);assert.equal(lateOpen,1);
+ acquisition.resolve({query:async()=>{throw Error("Late socket used");},close:async()=>{lateClose++;}});
+ await new Promise(r=>setTimeout(r,20));assert.equal(lateClose,1);
+ const broken=create({...factory,open:async()=>({query:async()=>[],close:async()=>{throw Error("disconnect uncertain");}})},{maxConcurrent:1,deadlineMs:1000});
+ await broken.transaction(async()=>null);
+ await assert.rejects(broken.transaction(async()=>null),/unavailable/);
+ assert.throws(()=>create({...factory,projectRef:"cnpsvfpcxbrygynihlxs"}),/unavailable/);
+ assert.throws(()=>create({...factory,environment:"production"}),/unavailable/);
+ assert.throws(()=>create(factory,{maxConcurrent:5}),/unavailable/);
+ console.log("Dedicated broker driver lifecycle: transaction commit/rollback, uncertain commit, escaped scope, concurrency, late acquisition destruction and fail-closed disconnect passed.");
+}finally{rmSync(temp,{recursive:true,force:true});}
