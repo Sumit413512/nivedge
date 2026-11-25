@@ -4,7 +4,20 @@ Date: 2026-11-25 (IST)
 Gate: 4 — Development Foundation / In Progress
 Project separation: NIVEDGE's dedicated development database only.
 
-## November 25 batch 12 — confirmed-order rehearsal and evidence controls (supersedes batch 11)
+## November 25 batch 13 — durable offline recovery and verified evidence release (supersedes batch 12)
+
+- #215 exact main a05394ec0b77b3f4e1e2c100cdf0c216b625b5e5 CI 45567953942 and stable development 45567953817 passed.
+- #216 initial disposable role test failed with permission to SET ROLE; corrected by granting only the disposable rehearsal connection temporary SET membership inside the rollback transaction. Exact head 04c16728f1b56b0d4b4a94ab4012bb185289476a CI 45568153649, preview 45568153749, local SQL/browser 45568153963 passed. Logs explicitly record 17 privilege/owner/session/revision/replay assertions, role/table rollback and browser completion. Merged f37cb4366d6d8af7717b682f26b477fe7689dcfa. Final non-superuser owner, JWT verification and actual runtime role/KMS remain unapproved.
+- #217 exact head da6d63f1561ecba3939fa96ffb5721cb38c53001 CI 45568000258, preview 45568000233 and local browser 45568000373 passed. Logs confirm actual authorized manifest download and withdrawal denial, with independent hash reproduction. Merged bbbc143dbb26624cd7a5448b16dfd2b0121da654.
+- #201 prior documentation merged 0f149e677aac8ebed2d2e5f2e870d078d7c6261f; exact combined main CI 45570010382 and stable development 45570010384 passed, stable probe logs explicitly confirm 12 checks including anonymous publication evidence denial. This is the latest confirmed stable release at observation.
+- #218 replaces direct Map dependency with injected owner/revision CAS store (memory default); test-only local SQLite fixture store and separate Node process steps exercise two concurrent reservation contenders (one success/one conflict), recovery after process exit, synthetic fill reconciliation, stale revision and owner isolation. Exact head a787a06db6a38a0d6cc2079d751f2889fb569714 CI 45570151670 passed with explicit durable process restart/concurrent reservation log; preview 45570151621 passed; browser 45570151624 pending at observation. No production persistence or actual broker orders.
+- #219 unmounted approved quote worker accepts opt-in concurrency 1–3, serial default, preserves input result order/one job visit, retains exact write receipt behavior, denies banned accounts; explicit cookie-free GET and string-only credential validation. Exact head 93a5453e47e9f24140cc17a258a2efec08ce4d1e CI 45570283109, preview 45570283122, browser 45570283206 pending. No actual provider calls or licensing; concurrency does not implement provider rate limits.
+- #220 adds relevant main-push isolated product browser trigger, real Tab/Space/Enter selection and calculator activation, 320/768/1024 viewport reflow, retains prior local privilege/identity tests. Head 9fb6bb971580fe3ca35e17a35dfea2216de737b5 CI 45570373001, preview 45570372945, browser 45570372924 pending. Not full WCAG or screen reader acceptance.
+- Merged-source maturity remains 1075/1600 = 67.1875% (32.8125% remaining): merged #216/#217 strengthen existing milestones, pending PRs excluded. Launch acceptance 0/16. No actual broker orders, production activation, promoted broker schemas or PlaceAI changes.
+
+Next: verify exact pending heads and merge only after success; preserve main-push workflow and combined browser assertions. Owner gates: explicitly approved broker-schema promotion and secure runtime/KMS; licensed provider/market data and real read-only approval; qualified counsel operating-model sign-off; designated isolated production infrastructure. See issues #6/#7/#8/#16. No secrets in chat, no real trading activation.
+
+## November 25 batch 12 — earlier confirmed-order rehearsal and evidence controls
 
 - #213 combined main c12278c84502aa39ffcf536a4dbe38f58ec11b83 CI 45565622133 and stable development 45565622146 passed.
 - #214 exact head 23efeedd298090976f203a486fafc2af56b136e0 CI 45565472304, preview 45565472389, browser 45565472301 all passed. Merged 25bd9ab57399afcb21cb429d9c4a171df09761d0; exact main CI 45567355786 and stable development 45567356024 passed. Integrated encrypted read-to-capture pipeline remains unmounted; drafts remain rolled back.
