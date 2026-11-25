@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 const stableOrigin = "https://nivedge.jagtapsumit192005.workers.dev";
 const publicPaths = ["/", "/trader", "/options", "/paper-trades", "/security"];
 const privatePaths = ["/api/development/profile", "/api/development/paper",
-  "/api/development/paper/history", "/api/development/paper/portfolio"];
+  "/api/development/paper/history", "/api/development/paper/portfolio", "/api/development/publication-evidence"];
 
 export async function probeDevelopment(origin, transport = fetch) {
   assert.equal(origin, stableOrigin, "Only the dedicated stable development target is permitted.");
@@ -76,10 +76,10 @@ export async function testProbeDevelopment() {
     return Response.json({error: post ? "origin_denied" : "authentication_required"},
       {status: post ? 403 : 401, headers: {...headers, "cache-control": "private, no-store", vary: "Cookie"}});
   }
-  assert.equal(await probeDevelopment(stableOrigin, fixture), 11);
-  assert.equal(requests, 11);
+  assert.equal(await probeDevelopment(stableOrigin, fixture), 12);
+  assert.equal(requests, 12);
   await assert.rejects(probeDevelopment("https://example.com", fixture), /dedicated stable/);
-  assert.equal(requests, 11);
+  assert.equal(requests, 12);
   for (const [name, override] of [
     ["missing security header", () => Response.json({status: "ok", service: "nivedge-web"})],
     ["wrong health body", () => Response.json({status: "ok", service: "wrong"}, {headers: {...headers, "cache-control": "no-store"}})],
@@ -92,7 +92,7 @@ export async function testProbeDevelopment() {
   ]) {
     await assert.rejects(probeDevelopment(stableOrigin, override), undefined, name);
   }
-  console.log("Stable development probe fixture tests passed (11 success checks and six rejection scenarios).");
+  console.log("Stable development probe fixture tests passed (12 success checks and six rejection scenarios).");
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

@@ -42,6 +42,7 @@ export default async function DevelopmentOpportunityDetail({ params }: { params:
               <dt>Regulatory performance verification</dt><dd>Not available</dd>
               <dt>Performance coverage</dt><dd>Not available (eligible history unknown)</dd>
             </dl> : <p role="alert">Publication provenance is temporarily unavailable.</p>}
+            {provenance && <p><a href={"/api/development/publication-evidence?id="+encodeURIComponent(data.id)}>Download reviewed snapshot audit (JSON)</a>. The download rechecks current access and contains the reviewed snapshot and its reproducible fingerprint.</p>}
             <p>The content fingerprint identifies this snapshot using the stated methodology. It does not authenticate a source independently or establish returns.</p>
           </section>
           {data.paper_market && (data.paper_direction === "long" || data.paper_direction === "short") && (

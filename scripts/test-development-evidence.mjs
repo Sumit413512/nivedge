@@ -9,7 +9,7 @@ import {createHash} from "node:crypto";
 const temp=mkdtempSync(join(tmpdir(),"nivedge-evidence-"));
 try {
   const compile=spawnSync(process.execPath,[resolve("node_modules/typescript/bin/tsc"),
-    "src/modules/evidence/development-publication-provenance.ts","src/modules/paper-trading/closed-paper-audit.ts",
+    "src/modules/evidence/development-publication-provenance.ts","src/modules/evidence/development-publication-manifest.ts","src/modules/paper-trading/closed-paper-audit.ts",
     "--target","ES2022","--module","commonjs","--rootDir","src","--outDir",temp,"--skipLibCheck","--ignoreConfig"],{encoding:"utf8",timeout:60000,windowsHide:true});
   if(compile.error)throw compile.error;
   assert.equal(compile.status,0,compile.stdout+compile.stderr);
@@ -30,6 +30,15 @@ try {
     assert.notEqual((await createPublicationProvenance({...first,...patch})).contentSha256,p.contentSha256);
   for(const patch of [{id:"bad"},{expert_application_id:"bad"},{published_at:"2026-02-30T00:00:00Z"},{paper_market:null},{risks:" "}])
     await assert.rejects(createPublicationProvenance({...first,...patch}),TypeError);
+  const {createPublicationManifest,verifyPublicationManifest}=require(join(temp,"modules/evidence/development-publication-manifest.js"));
+  const manifest=await createPublicationManifest({...first,privateReviewerNote:"never exported"});
+  assert.deepEqual(manifest.snapshot,first);assert.deepEqual(manifest.provenance,p);
+  assert.ok(await verifyPublicationManifest(manifest));
+  assert.ok(await verifyPublicationManifest(JSON.parse(JSON.stringify(manifest))));
+  for(const bad of [{...manifest,publicPerformanceAllowed:true},{...manifest,independentlyAuthenticated:true},
+    {...manifest,snapshot:{...first,thesis:"modified"}},{...manifest,snapshot:{...first,privateReviewerNote:"unexpected"}},
+    {...manifest,provenance:{...p,contentSha256:"a".repeat(64)}},{...manifest,provenance:{...p,brokerEvidence:"verified"}},
+    {...manifest,snapshot:{...first,thesis:"x".repeat(40000)}}])assert.equal(await verifyPublicationManifest(bad),false);
   const authors=summarizeVisibleAuthors([third,first,second]);
   assert.deepEqual(authors,summarizeVisibleAuthors([second,third,first]));
   assert.equal(authors.length,2);assert.equal(authors[0].authorId,id(10));assert.equal(authors[0].visiblePublicationCount,2);
