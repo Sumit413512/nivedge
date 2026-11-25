@@ -86,6 +86,7 @@ jobs:
           export NIVEDGE_PRODUCT_REHEARSAL_ADMIN_KEY="$(jq -er '.SECRET_KEY // .SERVICE_ROLE_KEY' <<< "$status")"
           node scripts/product-rehearsal/test-promoted-broker-storage.mjs
           node scripts/product-rehearsal/test-capture-runtime.mjs
+          node scripts/product-rehearsal/test-restricted-broker-runtime.mjs
           node scripts/product-rehearsal/test-broker-service.mjs
           node scripts/product-rehearsal/test-browser.mjs
       - name: Remove disposable stack
