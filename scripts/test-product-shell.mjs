@@ -1,4 +1,5 @@
 import "./test-equity-stress.mjs";
+import "./test-broker-authorization-security.mjs";
 import { readFileSync } from "node:fs";
 
 function assert(condition, message) {
