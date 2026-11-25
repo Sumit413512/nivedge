@@ -1,0 +1,80 @@
+name: Isolated Product Browser Rehearsal
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/product-rehearsal.yml'
+      - 'scripts/product-rehearsal/**'
+      - 'src/app/development/**'
+      - 'src/app/api/development/**'
+      - 'src/modules/**'
+      - 'src/domain/**'
+      - 'src/lib/**'
+      - 'src/components/**'
+      - 'supabase/migrations/**'
+      - 'package-lock.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  product-journeys:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PRODUCT_REHEARSAL_DIR: /tmp/nivedge-product-rehearsal
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run check:supabase-change-control
+      - name: Install isolated browser tooling
+        run: |
+          tools="$PRODUCT_REHEARSAL_DIR/browser"
+          npm install --prefix "$tools" --no-save --no-package-lock --ignore-scripts playwright@1.65.0
+          "$tools/node_modules/.bin/playwright" install --with-deps chromium
+          command -v psql || (sudo apt-get update -qq && sudo apt-get install -y postgresql-client)
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13
+        with:
+          version: "2.122.1"
+      - name: Start local-only database with reviewed migrations
+        run: |
+          mkdir -p "$PRODUCT_REHEARSAL_DIR/supabase/migrations"
+          cp scripts/product-rehearsal/config.toml "$PRODUCT_REHEARSAL_DIR/supabase/"
+          cp supabase/migrations/*.sql "$PRODUCT_REHEARSAL_DIR/supabase/migrations/"
+          cd "$PRODUCT_REHEARSAL_DIR"
+          supabase --help >/dev/null
+          supabase start --help >/dev/null
+          if ! supabase start -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > start.log 2>&1; then
+            # Do not dump start.log: local credentials may appear in it.
+            echo "::error::Disposable local stack failed to start"
+            exit 1
+          fi
+      - name: Run actual Auth and browser journeys on loopback
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+          NEXT_PUBLIC_APP_ENV: nivedge-product-rehearsal
+          NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3100
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:55431
+        run: |
+          set -euo pipefail
+          status="$(cd "$PRODUCT_REHEARSAL_DIR" && supabase status -o json)"
+          export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$(jq -er '.PUBLISHABLE_KEY' <<< "$status")"
+          export NIVEDGE_REHEARSAL_BROWSER_TOOLS="$PRODUCT_REHEARSAL_DIR/browser"
+          node node_modules/next/dist/bin/next dev --hostname 127.0.0.1 --port 3100 > "$PRODUCT_REHEARSAL_DIR/browser-app.log" 2>&1 &
+          web_pid=$!
+          trap 'kill "$web_pid" 2>/dev/null || true' EXIT
+          export NIVEDGE_PRODUCT_REHEARSAL_DB_URL="$(jq -er '.DB_URL' <<< "$status")"
+          export NIVEDGE_PRODUCT_REHEARSAL_ADMIN_KEY="$(jq -er '.SECRET_KEY // .SERVICE_ROLE_KEY' <<< "$status")"
+          node scripts/product-rehearsal/test-browser.mjs
+      - name: Remove disposable stack
+        if: always()
+        run: |
+          if [ -f "$PRODUCT_REHEARSAL_DIR/supabase/config.toml" ]; then
+            cd "$PRODUCT_REHEARSAL_DIR"
+            supabase stop --no-backup
+          fi
+          rm -rf "$PRODUCT_REHEARSAL_DIR"
