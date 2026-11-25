@@ -1,37 +1,45 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
-export const metadata: Metadata = { title: "Account Safety" };
+export const metadata: Metadata = { title: "Trust & Account Safety", description:"Understand NIVEDGE's current operating boundaries, evidence and account protections." };
+
+const boundaries = [
+  {label:"Market data",status:"Not connected",detail:"Approved live feeds are not enabled. Missing prices are not replaced by fabricated quotes."},
+  {label:"Broker accounts",status:"Integration disabled",detail:"No live account access or broker credentials are requested in the current release."},
+  {label:"Execution",status:"Paper-first",detail:"Paper plans and simulated outcomes are separate from real orders and real fills."},
+  {label:"Evidence",status:"Source-limited",detail:"A reviewed snapshot fingerprint proves consistency of inputs, not broker authentication or independently verified returns."},
+] as const;
 
 export default function SecurityPage() {
   return (
     <main id="main-content" className="page-frame content-page">
       <header className="content-hero">
-        <p className="kicker">Account Safety</p>
-        <h1>Your broker stays in control of your trading account.</h1>
-        <p>
-          NIVEDGE is designed to connect through supported broker login flows.
-          It does not ask you to type your broker password into a normal NIVEDGE screen.
-        </p>
+        <p className="kicker">Trust &amp; Account Safety</p>
+        <h1>Know what the system can verify.</h1>
+        <p>NIVEDGE separates research, reviewed evidence, paper scenarios and broker execution. Access is enabled only when the required controls and permissions are in place.</p>
       </header>
-
-      <section className="security-sequence" aria-label="Broker connection safety">
-        <div><span>01</span><h2>Login with your broker</h2><p>When supported, you sign in on the broker&apos;s own login or approval screen.</p></div>
-        <div><span>02</span><h2>Secure connection</h2><p>Your broker connection details are kept securely and are not shown in the app.</p></div>
-        <div><span>03</span><h2>Only required access</h2><p>NIVEDGE tracks what the connection can do, such as read positions, get market data or place orders.</p></div>
-        <div><span>04</span><h2>Confirm every live order</h2><p>A live order requires a fresh review and your confirmation before anything is sent to the broker.</p></div>
+      <section className="definition-callout" aria-label="Current operating boundary">
+        <span>Development · safe mode</span>
+        <p>Live market feeds, broker connections and real orders are disabled. These are configured release boundaries, not a real-time service health report.</p>
       </section>
-
+      <section aria-label="Data and execution boundaries" className="security-sequence">
+        {boundaries.map((item,index)=><div key={item.label}><span>{String(index+1).padStart(2,"0")}</span><h2>{item.label}<br/><small>{item.status}</small></h2><p>{item.detail}</p></div>)}
+      </section>
       <section className="content-section two-column-copy">
-        <div><p className="kicker">What you can see</p><h2>See connection status without seeing private connection details.</h2></div>
+        <div><p className="kicker">Account protection</p><h2>Access is scoped to your identity.</h2></div>
         <div className="body-copy">
-          <p>You may see broker name, connection status, available features and last sync time.</p>
-          <p>Your private broker connection details are stored securely and are not shown on normal NIVEDGE screens.</p>
+          <p>Private development data is checked against the signed-in account. Sensitive broker operations are designed around recent multi-factor authentication, short-lived authorization and restricted database access.</p>
+          <p>Future approved connections will use the broker's own authorization flow. NIVEDGE does not ask you to enter your broker password on a normal NIVEDGE screen.</p>
+          <p>Broker credential encryption and recovery have been tested with synthetic data. Hosted credential provisioning and real provider authorization are not active.</p>
         </div>
       </section>
-
-      <section className="definition-callout">
-        <span>Current status</span>
-        <p>Broker connections and live trading are not active yet. The current product remains paper-first until supported broker flows are fully tested.</p>
+      <section className="content-section two-column-copy">
+        <div><p className="kicker">Execution discipline</p><h2>Uncertain does not mean failed.</h2></div>
+        <div className="body-copy">
+          <p>The internal execution rehearsal reserves each confirmed intent once. When an outcome is unknown, it must be reconciled before any further action; it is not automatically resubmitted.</p>
+          <p>Paper-trading outcomes are hypothetical. They are not live broker records, verified investment performance or promises of returns.</p>
+          <p><Link href="/paper-trades">Explore paper trading</Link> · <Link href="/trader">Explore the trader workspace</Link></p>
+        </div>
       </section>
     </main>
   );
