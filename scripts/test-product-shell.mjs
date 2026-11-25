@@ -107,3 +107,5 @@ await import("./test-development-comparison.mjs");
 await import("./test-development-evidence.mjs");
 
 await import("./test-kite-evidence-normalization.mjs");
+
+await import("./test-private-broker-state-store.mjs");
