@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {sql} from "./fixtures.mjs";
-const files=["007_private_broker_evidence_capture.sql","008_private_broker_read_credentials.sql","009_revision_bound_broker_capture.sql","010_fixture_capture_runtime_boundary.sql"];
+// The reviewed migration already created the storage tables. Only the disposable role wrapper is a rollback draft.
+const files=["010_fixture_capture_runtime_boundary.sql"];
 const drafts=files.map(name=>{
  const source=readFileSync("supabase/drafts/"+name,"utf8");
  assert.ok(source.includes("NOT AN EXECUTABLE MIGRATION")&&source.trim().endsWith("rollback;"));
@@ -79,5 +80,5 @@ select current_setting('nivedge.runtime_capture_checks')::int;
 rollback;
 `;
 assert.equal(sql("begin;\n"+drafts.join("\n")+check),"17");
-assert.equal(sql("select (to_regrole('nivedge_fixture_capture_runtime') is null and to_regclass('private.broker_evidence_captures') is null and to_regclass('private.broker_read_credentials') is null)::text;"),"true");
-console.log("Disposable session-bound capture runtime: 17 privilege/owner/session/revision/replay assertions passed; role and tables rolled back.");
+assert.equal(sql("select (to_regrole('nivedge_fixture_capture_runtime') is null and to_regprocedure('private.fixture_record_session_bound_capture(uuid,uuid,uuid,uuid,text,bigint,jsonb)') is null and (select count(*) from private.broker_evidence_captures)=0 and (select count(*) from private.broker_read_credentials)=0 and (select count(*) from auth.users)=0)::text;"),"true");
+console.log("Disposable session-bound capture runtime: 17 privilege/owner/session/revision/replay assertions passed; role and synthetic rows rolled back; promoted storage retained.");
