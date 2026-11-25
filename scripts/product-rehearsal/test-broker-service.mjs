@@ -31,6 +31,7 @@ function totp(secret){
 // This adapter is ONLY a loopback CI harness, not runtime DB connectivity.
 // Static statements only, values encoded as hex to prevent SQL interpolation.
 const allowed=new Set([
+ "\nselect c.id::text as \"captureId\",c.storage_digest as \"storageDigest\"\nfrom private.broker_evidence_captures c\njoin private.broker_evidence_capture_approvals a on a.id=c.approval_id\njoin private.broker_read_connections b on b.id=c.connection_id\njoin private.broker_read_credentials k on k.connection_id=b.id\njoin auth.users u on u.id=c.owner_id\nwhere c.approval_id=$1::uuid and c.owner_id=$2::uuid and c.connection_id=$3::uuid\n  and a.owner_id=c.owner_id and a.connection_id=c.connection_id and a.provider_account_id=$4::text\n  and a.provider_code='zerodha_kite' and a.enabled and a.valid_until>clock_timestamp()\n  and b.owner_id=c.owner_id and b.provider_code='zerodha_kite' and b.provider_account_id=$4::text\n  and b.revision=$5::bigint and b.enabled and b.revoked_at is null\n  and k.owner_id=b.owner_id and k.provider_code=b.provider_code\n  and k.expires_at_ms>floor(extract(epoch from clock_timestamp())*1000)\n  and u.is_anonymous is not true and u.raw_app_meta_data->'nivedge_development'='true'::jsonb\n  and (u.banned_until is null or u.banned_until<=clock_timestamp())\n  and c.source_reference=$6::jsonb#>>'{scope,sourceReference}'\n  and c.normalized_evidence=$6::jsonb\n  and c.storage_digest=encode(sha256(convert_to($6::jsonb::text,'UTF8')),'hex')\n",
  "select private.issue_broker_authorization_state($1::text,$2::uuid,$3::uuid,$4::text,$5::bigint,$6::bigint) as issued",
  "select * from private.consume_broker_authorization_state($1::text,$2::uuid,$3::uuid,$4::text,$5::bigint)",
  "select private.replace_broker_read_credential($1::uuid,$2::uuid,$3::text,$4::bigint,$5::text,$6::text,$7::text,$8::bigint) as status",
@@ -108,7 +109,17 @@ try{
   const path=new URL(url).pathname;assert.ok(["/user/profile","/orders","/trades"].includes(path));
   return Response.json({status:"success",data:path==="/user/profile"?{user_id:"FIXTURE1",broker:"ZERODHA"}:path==="/orders"?[order]:[trade]});
  }};
- const result=await capture(scope,deps);assert.equal(result.status,"recorded");assert.equal(reads,4);
+ // Lose the actual SQL commit response once, then reconcile the exact
+ // historical receipt through the adapter. This is not a mock success row.
+ let writes=0,recoveryReads=0;
+ const receiptDatabase={...database,async query(statement,parameters){
+   if(statement.includes("record_revision_bound_broker_capture")){
+     writes++;await database.query(statement,parameters);throw Error("Disposable response lost after committed write");
+   }
+   recoveryReads++;return database.query(statement,parameters);
+ }};
+ const result=await capture(scope,{...deps,database:receiptDatabase});
+ assert.equal(result.status,"write_reconciled");assert.equal(reads,4);assert.equal(writes,1);assert.equal(recoveryReads,1);
  assert.match(result.storageDigest,/^[a-f0-9]{64}$/);
  assert.equal(sql("select count(*) from private.broker_evidence_captures where id="+uuid(result.captureId)+" and owner_id="+uuid(owner)+" and normalized_evidence->'publicPerformanceAllowed'='false'::jsonb;"),"1");
  assert.equal(sql("select count(*) from private.broker_evidence_captures where id="+uuid(result.captureId)+" and storage_digest=encode(sha256(convert_to(normalized_evidence::text,'UTF8')),'hex');"),"1");
@@ -117,7 +128,7 @@ try{
  assert.equal((await store.read(identity)).status,"denied");material.fill(0);
  assert.ok(!(await client.auth.signOut({scope:"global"})).error);
  assert.equal(await verify(client.auth,owner,"zerodha_kite","capture"),null);
- console.log("Actual loopback Auth/MFA, one-time state, encrypted SQL credential, synthetic read-to-capture, storage digest, rights revocation and disconnect verified.");
+ console.log("Actual loopback Auth/MFA, one-time state, encrypted SQL credential, synthetic read-to-capture, committed-response-loss recovery, storage digest, rights revocation and disconnect verified.");
 }finally{
  if(owner){await client.auth.signOut({scope:"global"}).catch(()=>{});const removed=await admin.auth.admin.deleteUser(owner);assert.ok(!removed.error,"Fixture user cleanup failed");}
  rmSync(temp,{recursive:true,force:true});
