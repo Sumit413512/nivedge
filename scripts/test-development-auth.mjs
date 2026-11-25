@@ -19,6 +19,12 @@ try {
   for (const mutation of [{siteUrl:"http://localhost:3100"},{supabaseUrl:config.supabaseUrl},{supabaseUrl:"http://127.0.0.1:55432"},{supabasePublishableKey:"sb_secret_fixture"},{appEnv:"nivedge-development"}]) assert.equal(enabled({...local,...mutation},"development"),false);
   for (const mutation of [{ appEnv: "production" }, { appEnv: "development" }, { supabaseUrl: "https://cnpsvfpcxbrygynihlxs.supabase.co" }, { supabaseUrl: "https://unknown.supabase.co" }, { siteUrl: "https://nivedge.vercel.app" }, { supabasePublishableKey: "sb_secret_invalid" }, { supabasePublishableKey: undefined }]) assert.equal(enabled({ ...config, ...mutation }), false);
   assert.equal(approved({ app_metadata: { nivedge_development: true } }), true);
+  const clock=Date.parse("2026-11-25T00:00:00Z");
+  for(const banned_until of ["2026-11-26T00:00:00Z","malformed",123])assert.equal(approved({app_metadata:{nivedge_development:true},banned_until},clock),false);
+  assert.equal(approved({app_metadata:{nivedge_development:true},banned_until:"2026-11-24T00:00:00Z"},clock),true);
+  assert.equal(approved({app_metadata:null}),false);
+  for(const site of ["cross-site","same-site","none","invalid"])assert.equal(origin(config.siteUrl,"nivedge.jagtapsumit192005.workers.dev","production",site),false);
+  assert.equal(origin(config.siteUrl,"nivedge.jagtapsumit192005.workers.dev","production","same-origin"),true);
   for (const user of [null, { app_metadata: {} }, { app_metadata: { nivedge_development: "true" } }, { app_metadata: {}, user_metadata: { nivedge_development: true } }, { is_anonymous: true, app_metadata: { nivedge_development: true } }]) assert.equal(approved(user), false);
   assert.equal(origin(config.siteUrl, "nivedge.jagtapsumit192005.workers.dev", "production"), true);
   assert.equal(origin("http://127.0.0.1:3100", "127.0.0.1:3100", "development"), true);
