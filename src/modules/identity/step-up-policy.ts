@@ -63,7 +63,8 @@ export function getStepUpRequirement(capability: Capability): StepUpRequirement 
 
 /**
  * Evaluates high-risk step-up from signed Supabase JWT claims only.
- * Supabase orders AMR entries with the most recent authentication method first.
+ * Signed AMR timestamps establish freshness; array order is not reliable.
+ * Multiple methods may legitimately have the same whole-second timestamp.
  * `iat` is intentionally not used as a reauthentication timestamp because token
  * refresh can advance it without proving a new high-assurance challenge.
  */
@@ -79,8 +80,14 @@ export function evaluateStepUp(
     return { satisfied: false, requirement, reason: "aal2_required" };
   }
 
-  const latestMethod = identity.authenticationMethods[0];
-  if (!latestMethod || latestMethod.method !== requirement.authenticationMethod) {
+  const methods=identity.authenticationMethods;
+  if(!Number.isSafeInteger(nowEpochSeconds)||nowEpochSeconds<0||
+    methods.length>32||methods.some(m=>!Number.isSafeInteger(m.timestamp)||m.timestamp<0||m.timestamp>nowEpochSeconds+clockSkewToleranceSeconds)) {
+    return { satisfied: false, requirement, reason: "totp_timestamp_invalid" };
+  }
+  const latestTimestamp=Math.max(-1,...methods.map(m=>m.timestamp));
+  const latestMethod=methods.find(m=>m.method===requirement.authenticationMethod&&m.timestamp===latestTimestamp);
+  if (!latestMethod) {
     return { satisfied: false, requirement, reason: "totp_required" };
   }
 
