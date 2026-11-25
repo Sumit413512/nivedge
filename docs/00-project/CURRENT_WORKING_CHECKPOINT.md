@@ -4,7 +4,17 @@ Date: 2026-11-25 (IST)
 Gate: 4 — Development Foundation / In Progress
 Project separation: NIVEDGE's dedicated development database only.
 
-## November 25 batch 10 — integrated analytics, consent and private broker boundaries (supersedes batch 9)
+## November 25 batch 11 — verified reviewer lifecycle and bound broker capture (supersedes batch 10)
+
+- #211 combined main f14b7cf7de629440347de64e399540e615429524 CI 45561302568 and stable development 45561302518 passed.
+- #212 exact head 9af4ea02db7daa39f1813e650c89a4f907ddd03f CI 45561353531, preview 45561353591 and isolated browser 45561353607 all passed; merged 5feb94767e03ea0ef6a4274cb7915dbc50b13822. Main stable 45565214242 passed; combined main CI 45565214273 still in progress at observation. Encrypted credential storage/rotation/disconnect remains unmounted and unpromoted.
+- #213 first actual browser run 45561271128 passed real local TOTP and reviewer approval but timed out on nested select locator in publication creation. Fixed selector; exact head 0cdcaae91d41ed445f647dceea6ef49ab64fcea2 CI 45565235257, preview 45565235229 and browser 45565235235 passed. Browser logs explicitly record real reviewer TOTP, approval, publication, suspension and all prior journeys. Disposable stack removed. Merged c12278c84502aa39ffcf536a4dbe38f58ec11b83; latest main CI/stable not yet verified.
+- #214 unmounted integrated private capture orchestration: resolves encrypted synthetic credential, checks approval/revision around fixed read-only GETs, normalizes and verifies capture, then calls revision-bound SQL receipt boundary. Added draft 009 wrapping drafts 007/008 under connection/credential locks and checking expiry again after nested write. Exact combined rollback-only 13 SQL assertions passed (missing credential, wrong owner/account/revision, replay, rotation, revoked approval, expiry, disable, row count and client execution denial). All temporary tables/functions absent afterwards; zero auth users and sessions. Test source retained, latest head 23efeedd298090976f203a486fafc2af56b136e0 CI/preview/browser pending. Existing standalone unguarded write remains fixture-only; eventual promotion needs a reviewed role/privilege design eliminating direct unguarded runtime invocation (security-invoker wrapper alone cannot enforce this), connection/approval registry binding and KMS.
+- Merged-source planning maturity remains 1050/1600 = 65.625% (34.375% remaining); new verified work strengthens existing 50/75 milestones, not a higher evidenced milestone. 0/16 launch acceptance. Ten-point target not achieved. No actual broker requests, licensed feed, production changes or PlaceAI resources.
+
+Next: verify #214 exact combined workflow and merge only after all pass; ensure latest combined stable deployment passes. Close remaining engineering gaps with isolated test data, then obtain explicit approval for private schema promotion, runtime roles/KMS, provider/data rights and legal/production acceptance. Do not imply that rollback-only drafts are deployed.
+
+## November 25 batch 10 — earlier integrated analytics, consent and private broker boundaries
 
 - #207 merged main `d486fb8ea2446aecb6c1dd15b5a8a69f5eb9af07`: main CI 45559241014 and stable development 45559240744 passed.
 - #208 exact head `afe1b79ed233267c067324a8a6a8201b2e3fb9c5`: CI 45559290110, preview 45559290145 and isolated browser 45559290157 all passed. Merged `37518cc37bfd37c53c71f7c5ea82c30e90bcea80`. Audited daily simulated outcomes displayed nonzero net and correct positive count, hidden after access revocation.
