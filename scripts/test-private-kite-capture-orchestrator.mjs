@@ -26,9 +26,10 @@ try{
    }
    if(sql.includes("read_broker_read_credential")){reads++;return saved?[{...saved}]:[];}
    writes++;
-   assert.match(sql,/record_broker_evidence_capture/);
+   assert.match(sql,/record_revision_bound_broker_capture/);
    assert.deepEqual(params.slice(0,4),[id(3),id(1),id(2),"FIXTURE1"]);
-   const payload=JSON.parse(params[4]);assert.equal(payload.trades.length,1);assert.equal(payload.publicPerformanceAllowed,false);
+   assert.equal(params[4],String(revision));
+   const payload=JSON.parse(params[5]);assert.equal(payload.trades.length,1);assert.equal(payload.publicPerformanceAllowed,false);
    assert.match(payload.digest,/^[a-f0-9]{64}$/);assert.equal(payload.scope.ownerId,id(1));
    return [{receipt:{status:"recorded",captureId:id(4),storageDigest:"a".repeat(64)}}];
  }};
