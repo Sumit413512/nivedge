@@ -1,0 +1,27 @@
+project_id = "nivedge-product-rehearsal"
+
+[api]
+port = 55431
+
+[db]
+port = 55432
+shadow_port = 55430
+major_version = 17
+
+[db.seed]
+enabled = false
+
+[local_smtp]
+enabled = true
+port = 55434
+
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:3100"
+enable_signup = false
+enable_anonymous_sign_ins = false
+
+[auth.email]
+# Enable the email provider for local password login; global signup remains disabled.
+enable_signup = true
+enable_confirmations = true

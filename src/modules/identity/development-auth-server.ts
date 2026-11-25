@@ -4,7 +4,7 @@ import { isDevelopmentAuthConfig } from "./development-auth";
 
 export function isDevelopmentAuthEnabled(): boolean {
   try {
-    return isDevelopmentAuthConfig(getPublicEnv());
+    return isDevelopmentAuthConfig(getPublicEnv(), process.env.NODE_ENV);
   } catch {
     return false;
   }
