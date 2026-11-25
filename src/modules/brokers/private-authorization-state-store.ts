@@ -20,6 +20,8 @@ function ms(value:unknown):number {
 const issue="select private.issue_broker_authorization_state($1::text,$2::uuid,$3::uuid,$4::text,$5::bigint,$6::bigint) as issued";
 const consume="select * from private.consume_broker_authorization_state($1::text,$2::uuid,$3::uuid,$4::text,$5::bigint)";
 
+export const privateBrokerStateStatements=Object.freeze({issue,consume});
+
 /** Development-only adapter to an unpromoted SQL draft. Not mounted or usable
  * against the deployed schema until independent promotion approval.
  */
