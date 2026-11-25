@@ -1,0 +1,24 @@
+{
+  "project_ref": "pnnnujpxugsuiqmcatcz",
+  "production_approved": false,
+  "owner_authorized_development_on": "2026-11-25",
+  "migration": "20261125082233_development_broker_storage.sql",
+  "migration_sha256_lf": "46a56c403a20e3122509f71fe550aaf5cf8bbc0a42b3ed9b79611f2a5f299333",
+  "source": "supabase/reviewed/development_broker_storage.sql",
+  "rollback_and_post_promotion_rehearsal": {
+    "authorization_state": 16,
+    "encrypted_credential_lifecycle": 24,
+    "revision_bound_capture": 13,
+    "connection_scope": 7
+  },
+  "runtime_grants": false,
+  "provider_access": false,
+  "post_promotion": {
+    "tables": 25,
+    "missing_rls": 0,
+    "fixture_users": 0,
+    "fixture_sessions": 0,
+    "broker_rows": 0,
+    "security_warn_or_error": 0
+  }
+}
