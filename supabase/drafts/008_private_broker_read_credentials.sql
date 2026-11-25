@@ -34,7 +34,8 @@ returns text language plpgsql security invoker set search_path='' as $$
 declare conn private.broker_read_connections;
 begin
  select * into conn from private.broker_read_connections c where c.id=p_connection and c.owner_id=p_owner and c.provider_code=p_provider for update;
- if not found or not conn.enabled or conn.revoked_at is not null then return 'denied';end if;
+ if not found then return 'denied'::text; end if;
+ if conn.enabled is not true or conn.revoked_at is not null then return 'denied'::text; end if;
  perform 1 from auth.users u where u.id=p_owner and u.is_anonymous is not true and u.raw_app_meta_data->'nivedge_development'='true'::jsonb and (u.banned_until is null or u.banned_until<=clock_timestamp()) for share of u;
  if not found then return 'denied';end if;
  if conn.revision is distinct from p_expected then return 'conflict';end if;
