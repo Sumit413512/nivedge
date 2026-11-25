@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
 import { getCode, newEmail, readMailbox, to } from "./mailbox.mjs";
 
-const authUrl = "http://127.0.0.1:55431";
+const authUrl = "http://127.0.0.1:55531";
 const key = process.env.NIVEDGE_REHEARSAL_PUBLISHABLE_KEY;
 assert.ok(key, "Provide the isolated stack's publishable key");
 const dummyChallenge = "XXXX.DUMMY.TOKEN.XXXX";
