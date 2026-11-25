@@ -39,10 +39,18 @@ export async function verifyBrokerServiceSession(auth:BrokerSessionAuth,expected
       typeof claims.session_id!=="string"||!uuid.test(claims.session_id)||
       object(claims.app_metadata)?.nivedge_development!==true||
       !Number.isSafeInteger(claims.exp)||!Array.isArray(claims.amr))return null;
-    const latest=object(claims.amr[0]),end=now();
-    if(!latest||latest.method!=="totp"||typeof latest.timestamp!=="number"||!Number.isSafeInteger(latest.timestamp)||latest.timestamp<0||
-      !Number.isSafeInteger(end)||end<initial||Number(claims.exp)<=Math.floor(end/1000))return null;
-    const step=evaluateStepUp({userId:expectedOwner,assuranceLevel:"aal2",authenticationMethods:[{method:"totp",timestamp:latest.timestamp}],appMetadata:user.data.user.app_metadata},operation==="disconnect"?"broker.disconnect":"broker.connect",Math.floor(end/1000));
+    if(claims.amr.length>32)return null;
+    const methods:{method:string;timestamp:number}[]=[];
+    for(const entry of claims.amr){
+      const m=object(entry);
+      if(!m||typeof m.method!=="string"||typeof m.timestamp!=="number"||!Number.isSafeInteger(m.timestamp)||m.timestamp<0)return null;
+      methods.push({method:m.method,timestamp:m.timestamp});
+    }
+    const end=now();
+    if(!Number.isSafeInteger(end)||end<initial||Number(claims.exp)<=Math.floor(end/1000))return null;
+    const step=evaluateStepUp({userId:expectedOwner,assuranceLevel:"aal2",authenticationMethods:methods,appMetadata:user.data.user.app_metadata},operation==="disconnect"?"broker.disconnect":"broker.connect",Math.floor(end/1000));
+    const latest=methods.find(m=>m.method==="totp"&&m.timestamp===Math.max(-1,...methods.map(x=>x.timestamp)));
+    if(!latest)return null;
     if(!step.satisfied)return null;
     // Short service context lifetime, bounded by token and fresh MFA expiry.
     const expiresAt=Math.min(end+30_000,Number(claims.exp)*1000,(latest.timestamp+600)*1000);
