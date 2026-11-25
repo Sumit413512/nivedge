@@ -121,3 +121,5 @@ await import("./test-private-read-credential-store.mjs");
 await import("./test-private-kite-capture-orchestrator.mjs");
 
 await import("./test-fixture-execution-rehearsal.mjs");
+
+await import("./test-scoped-broker-runtime-database.mjs");
