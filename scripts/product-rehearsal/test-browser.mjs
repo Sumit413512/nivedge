@@ -231,8 +231,8 @@ try{
   await draft.getByLabel("Symbol",{exact:true}).fill("TEST-BROWSER");
   await draft.getByLabel("Thesis",{exact:true}).fill("Disposable reviewed thesis from browser.");
   await draft.getByLabel("Risks",{exact:true}).fill("Disposable risk for review only.");
-  await draft.getByLabel("Market",{exact:true}).selectOption("NSE");
-  await draft.getByLabel("Direction",{exact:true}).selectOption("long");
+  await draft.locator('select[name="paperMarket"]').selectOption("NSE");
+  await draft.locator('select[name="paperDirection"]').selectOption("long");
   await draft.getByRole("button",{name:"Save new draft",exact:true}).click();
   const saved=mobile.getByRole("region",{name:"Fixture browser publication"});
   await saved.getByRole("button",{name:"Submit for review",exact:true}).click();
