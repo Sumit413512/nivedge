@@ -83,7 +83,7 @@ export function createScopedBrokerRuntimeDatabase(auth:BrokerSessionAuth,input:B
             const v=c as Record<string,unknown>;
             claims={sub:v.sub,session_id:v.session_id,aal:v.aal,exp:v.exp,is_anonymous:v.is_anonymous,
               app_metadata:{nivedge_development:(v.app_metadata as Record<string,unknown>|undefined)?.nivedge_development},
-              amr:structuredClone(v.amr)};
+              amr:Array.isArray(v.amr)?v.amr.map(m=>({method:m?.method,timestamp:m?.timestamp})):null};
           }
           return result;
         }
