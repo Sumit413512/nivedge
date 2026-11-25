@@ -13,6 +13,10 @@ try {
   const { isDevelopmentAuthConfig: enabled, isApprovedDevelopmentUser: approved, isDevelopmentMutationOrigin: origin, parseDevelopmentProfile: parse } = createRequire(import.meta.url)(join(temp, "development-auth.js"));
   const config = { appEnv: "nivedge-development", siteUrl: "https://nivedge.jagtapsumit192005.workers.dev", supabaseUrl: "https://pnnnujpxugsuiqmcatcz.supabase.co", supabasePublishableKey: "sb_publishable_test_configuration" };
   assert.equal(enabled(config), true);
+  const local = {...config, appEnv:"nivedge-product-rehearsal", siteUrl:"http://127.0.0.1:3100", supabaseUrl:"http://127.0.0.1:55431"};
+  assert.equal(enabled(local,"development"),true);
+  for (const mode of [undefined,"production","test"]) assert.equal(enabled(local,mode),false);
+  for (const mutation of [{siteUrl:"http://localhost:3100"},{supabaseUrl:config.supabaseUrl},{supabaseUrl:"http://127.0.0.1:55432"},{supabasePublishableKey:"sb_secret_fixture"},{appEnv:"nivedge-development"}]) assert.equal(enabled({...local,...mutation},"development"),false);
   for (const mutation of [{ appEnv: "production" }, { appEnv: "development" }, { supabaseUrl: "https://cnpsvfpcxbrygynihlxs.supabase.co" }, { supabaseUrl: "https://unknown.supabase.co" }, { siteUrl: "https://nivedge.vercel.app" }, { supabasePublishableKey: "sb_secret_invalid" }, { supabasePublishableKey: undefined }]) assert.equal(enabled({ ...config, ...mutation }), false);
   assert.equal(approved({ app_metadata: { nivedge_development: true } }), true);
   for (const user of [null, { app_metadata: {} }, { app_metadata: { nivedge_development: "true" } }, { app_metadata: {}, user_metadata: { nivedge_development: true } }, { is_anonymous: true, app_metadata: { nivedge_development: true } }]) assert.equal(approved(user), false);
