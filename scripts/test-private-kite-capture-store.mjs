@@ -29,20 +29,37 @@ try{
  let calls=0;
  const receipt={status:"recorded",captureId:id(5),storageDigest:"b".repeat(64)};
  const db={projectRef:"pnnnujpxugsuiqmcatcz",async query(sql,params){
-   calls++;assert.match(sql,/record_broker_evidence_capture\(\$1/);
+   calls++;assert.match(sql,/record_revision_bound_broker_capture\(\$1/);
    assert.deepEqual(params.slice(0,4),[scope.approvalId,scope.ownerId,scope.connectionId,scope.providerAccountId]);
-   assert.deepEqual(JSON.parse(params[4]),e);return [{receipt}];
+   assert.equal(params[4],"2");assert.deepEqual(JSON.parse(params[5]),e);return [{receipt}];
  }};
- assert.deepEqual(await persist(db,scope,e,()=>time),receipt);
- assert.deepEqual(await persist({...db,projectRef:"other"},scope,e,()=>time),{status:"denied"});
- assert.deepEqual(await persist(db,scope,e,()=>scope.expiresAtMs),{status:"denied"});
- assert.deepEqual(await persist(db,scope,{...e,digest:"x"},()=>time),{status:"invalid_evidence"});
+ assert.deepEqual(await persist(db,scope,e,()=>time,2),receipt);
+ assert.deepEqual(await persist({...db,projectRef:"other"},scope,e,()=>time,2),{status:"denied"});
+ assert.deepEqual(await persist(db,scope,e,()=>scope.expiresAtMs,2),{status:"denied"});
+ assert.deepEqual(await persist(db,scope,{...e,digest:"x"},()=>time,2),{status:"invalid_evidence"});
+ assert.deepEqual(await persist(db,scope,e,()=>time),{status:"denied"});
  assert.equal(calls,1);
- for(const status of ["denied","capture_conflict"])assert.deepEqual(await persist({...db,query:async()=>[{receipt:{status}}]},scope,e,()=>time),{status});
+ for(const status of ["denied","capture_conflict"])assert.deepEqual(await persist({...db,query:async()=>[{receipt:{status}}]},scope,e,()=>time,2),{status});
  for(const rows of [[],null,[{receipt:{...receipt,storageDigest:"bad"}}],[{receipt},{receipt}],[{receipt:{...receipt,private:"secret"}}]])
-   assert.deepEqual(await persist({...db,query:async()=>rows},scope,e,()=>time),{status:"write_unconfirmed"});
+   assert.deepEqual(await persist({...db,query:async()=>rows},scope,e,()=>time,2),{status:"write_unconfirmed"});
  let attempted=0;
- assert.deepEqual(await persist({...db,query:async()=>{attempted++;throw Error("fixture failure");}},scope,e,()=>time),{status:"write_unconfirmed"});
- assert.equal(attempted,1);
- console.log("Private capture integrity reconstruction and exact-scope persistence fixture tests passed.");
+ assert.deepEqual(await persist({...db,query:async()=>{attempted++;throw Error("fixture failure");}},scope,e,()=>time,2),{status:"write_unconfirmed"});
+ assert.equal(attempted,2);
+ let mutations=0,recoveryReads=0;
+ const recovered=await persist({...db,async query(sql,params){
+   if(sql.includes("record_revision_bound_broker_capture")){mutations++;throw Error("fixture lost response");}
+   recoveryReads++;
+   assert.match(sql,/^\s*select/);
+   for(const fragment of ["c.approval_id=$1","c.owner_id=$2","c.connection_id=$3","a.provider_account_id=$4","b.revision=$5","c.normalized_evidence=$6","c.storage_digest=encode","u.banned_until","k.expires_at_ms"])assert.ok(sql.includes(fragment),fragment);
+   assert.equal(params[4],"2");assert.deepEqual(JSON.parse(params[5]),e);
+   return [{captureId:receipt.captureId,storageDigest:receipt.storageDigest}];
+ }},scope,e,()=>time,2);
+ assert.deepEqual(recovered,{status:"write_reconciled",captureId:receipt.captureId,storageDigest:receipt.storageDigest});
+ assert.equal(mutations,1);assert.equal(recoveryReads,1);
+ for(const rows of [[],null,[{captureId:"bad",storageDigest:receipt.storageDigest}],[{captureId:receipt.captureId,storageDigest:"bad"}],[{captureId:receipt.captureId,storageDigest:receipt.storageDigest,extra:true}]]){
+   let writes=0;
+   assert.deepEqual(await persist({...db,async query(sql){if(sql.includes("record_revision_bound_broker_capture")){writes++;throw Error("fixture");}return rows;}},scope,e,()=>time,2),{status:"write_unconfirmed"});
+   assert.equal(writes,1);
+ }
+ console.log("Private capture integrity, mandatory revision, and read-only exact receipt recovery fixture tests passed.");
 }finally{rmSync(temp,{recursive:true,force:true});}
