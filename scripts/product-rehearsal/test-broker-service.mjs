@@ -69,7 +69,21 @@ try{
  const elapsed=Date.now()%30000;if(elapsed>25000)await new Promise(r=>setTimeout(r,30000-elapsed+250));
  const verified=await client.auth.mfa.verify({factorId:enrolled.data.id,challengeId:challenge.data.id,code:totp(enrolled.data.totp.secret)});
  assert.ok(!verified.error,"Fixture MFA verification failed");
- const session=await verify(client.auth,owner,"zerodha_kite","connect");assert.ok(session);
+ // MFA verification may return before the SDK's request-scoped Auth state
+ // has settled. Wait only for the same strict verified session gate, not a
+ // weaker token or alternate authentication method.
+ let session=null;
+ for(let i=0;i<8&&!session;i++){
+   session=await verify(client.auth,owner,"zerodha_kite","connect");
+   if(!session)await new Promise(r=>setTimeout(r,250));
+ }
+ if(!session){
+   const probe=await client.auth.getClaims();
+   const c=probe.data?.claims;
+   // Sanitized diagnostics only: no identities, tokens, secrets or raw claims.
+   console.log("MFA gate diagnostic",JSON.stringify({claimsAvailable:!!c,aal:c?.aal??null,methods:Array.isArray(c?.amr)?c.amr.map(m=>m.method):[],sessionPresent:typeof c?.session_id==="string",approved:c?.app_metadata?.nivedge_development===true}));
+ }
+ assert.ok(session,"Verified fresh MFA session required");
  assert.equal(await verify(client.auth,randomUUID(),"zerodha_kite","connect"),null);
  assert.equal(sql("select count(*) from auth.sessions where id="+uuid(session.sessionId)+" and user_id="+uuid(owner)+" and aal='aal2';"),"1");
  const stateStore=createPrivateBrokerStateStore(database);
