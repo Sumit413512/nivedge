@@ -110,7 +110,21 @@ if (existsSync(migrationsDir)) {
       const draft=read(runtime.draft);
       assert.equal(read(join(migrationsDir,runtime.migration)).slice(read(join(migrationsDir,runtime.migration)).indexOf("begin;")),draft.slice(draft.indexOf("begin;")).replace(/rollback;\s*$/,"commit;\n"));
     }
-    const approved = [...receipts.map((r) => `${r.version}_${r.name}.sql`), promotion.migration, ...(paper ? paperFiles : []), ...(expert ? [expert.migration] : []), ...(publication ? [publication.migration] : []), ...(bridge ? [bridge.migration] : []), ...(broker ? [broker.migration] : []), ...(runtime ? [runtime.migration,runtime.amr_freshness.migration] : [])];
+    const maintenance = existsSync("supabase/development-broker-maintenance-promotion.json") ? JSON.parse(read("supabase/development-broker-maintenance-promotion.json")) : null;
+    if (maintenance) {
+      assert.ok(runtime,"Maintenance requires approved restricted runtime");
+      assert.equal(maintenance.project_ref,promotion.project_ref);
+      assert.equal(maintenance.production_approved,false);
+      assert.equal(maintenance.scheduled,false);
+      assert.equal(maintenance.runtime_grants,false);
+      assert.equal(maintenance.rollback_assertions,17);
+      assert.equal(maintenance.migration,"20261125133701_development_broker_expiry_maintenance.sql");
+      assert.equal(maintenance.migration_sha256_lf,"efc46b2047fa6971075ce8e9c433d15ace779638f249d460de6d0b2e6441fde2");
+      const sql=read(join(migrationsDir,maintenance.migration)),draft=read(maintenance.draft);
+      assert.equal(hash(sql),maintenance.migration_sha256_lf);
+      assert.equal(sql.slice(sql.indexOf("begin;")),draft.slice(draft.indexOf("begin;")).replace(/rollback;\s*$/,"commit;\n"));
+    }
+    const approved = [...receipts.map((r) => `${r.version}_${r.name}.sql`), promotion.migration, ...(paper ? paperFiles : []), ...(expert ? [expert.migration] : []), ...(publication ? [publication.migration] : []), ...(bridge ? [bridge.migration] : []), ...(broker ? [broker.migration] : []), ...(runtime ? [runtime.migration,runtime.amr_freshness.migration] : []), ...(maintenance ? [maintenance.migration] : [])];
     assert.deepEqual(executableSql.sort(), approved.sort(), "Unreviewed or missing migration");
     for (const receipt of receipts) {
       const sql = read(join(migrationsDir, `${receipt.version}_${receipt.name}.sql`));
