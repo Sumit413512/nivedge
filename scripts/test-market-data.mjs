@@ -180,12 +180,44 @@ try {
     let attemptedWrites = 0;
     const lostReceipt = { ...database, async query(sql, values) {
       if (values.length === 5) return database.query(sql, values);
+      if (values.length === 1) return []; // not observed is never proof of rollback
       attemptedWrites++;
       throw new Error("Private transport failure after possible commit");
     } };
     const ambiguous = (await runDevelopmentKiteQuoteBatch([job], lostReceipt, resolveProvider, now))[0];
     assert(ambiguous.status === "write_unconfirmed" && ambiguous.quoteId === unknown.quoteId &&
       attemptedWrites === 1 && !JSON.stringify(ambiguous).includes("transport"), "Ambiguous writes are never retried or misreported as safe failures.");
+    let reconciliationReads = 0, reconciliationWrites = 0;
+    const recovered = { ...database, async query(sql, values) {
+      if (values.length === 5) return database.query(sql, values);
+      if (values.length === 6) {
+        reconciliationWrites++;
+        throw new Error("Fixture response lost after possible commit");
+      }
+      reconciliationReads++;
+      assert(values.length === 1 && sql.includes("ingestion_fingerprint") &&
+        sql.includes("q.ingestion_approval_id") && sql.includes("q.user_id") &&
+        sql.includes("q.request_id") && sql.includes("q.phase") && sql.includes("q.instrument") &&
+        !sql.includes("ingest_development_paper_quote") && !sql.includes(job.requestId),
+        "Receipt recovery must use read-only parameterized exact-scope matching.");
+      const payload = JSON.parse(values[0]);
+      assert(JSON.stringify(payload) === JSON.stringify(writes[0]), "Receipt lookup uses the exact attempted observation.");
+      return [{quoteId:payload.id,matches:true}];
+    }};
+    const confirmed = (await runDevelopmentKiteQuoteBatch([job],recovered,resolveProvider,now))[0];
+    assert(confirmed.status === "write_reconciled" && confirmed.quoteId === writes[0].id &&
+      reconciliationReads === 1 && reconciliationWrites === 1, "One exact read may recover a lost write response without repeating the write.");
+    for (const receipt of [[],[{quoteId:writes[0].id,matches:false}],[{quoteId:id(99),matches:true}],
+      [{quoteId:writes[0].id,matches:"true"}],[{quoteId:writes[0].id,matches:true},{quoteId:writes[0].id,matches:true}]]) {
+      let mutations = 0;
+      const adapter = {...database,async query(sql,values) {
+        if(values.length===5) return database.query(sql,values);
+        if(values.length===6){mutations++;throw Error("fixture lost receipt");}
+        return receipt;
+      }};
+      assert((await runDevelopmentKiteQuoteBatch([job],adapter,resolveProvider,now))[0].status==="write_unconfirmed" &&
+        mutations===1, "Missing, mismatched or malformed receipt cannot confirm a write or authorize retry.");
+    }
     const corruptRead = { ...database, async query() { return {}; } };
     assert((await runDevelopmentKiteQuoteBatch([job], corruptRead, resolveProvider, now))[0].status === "failed",
       "Malformed approval read is not authorization denial or a write attempt.");
