@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {createHmac} from "node:crypto";
+import {createHmac,createHash} from "node:crypto";
 import { createRequire } from "node:module";
 import { isAbsolute } from "node:path";
 import { readFile } from "node:fs/promises";
@@ -59,6 +59,7 @@ try{
   const page=await browser.newPage({viewport:{width:1280,height:900},acceptDownloads:true});
   page.setDefaultTimeout(30000);
   assert.equal((await getJson(page,"/api/development/paper/portfolio")).status,401);
+  assert.equal((await getJson(page,"/api/development/publication-evidence?id="+fixtures.publicationIds[0])).status,401);
   await signIn(page,"reader");
   await page.getByLabel("Display name",{exact:true}).fill("Disposable profile");
   await page.getByRole("button",{name:"Save profile",exact:true}).click();
@@ -96,7 +97,23 @@ try{
   assert.equal(await page.getByRole("row",{name:/Broker performance/}).getByText("Not available",{exact:true}).count(),2);
   await page.getByRole("link",{name:"Fixture reviewed long",exact:true}).click();
   await page.getByRole("heading",{name:"Evidence Passport"}).waitFor();
-  assert.match(await page.locator("article code").first().innerText(),/^[a-f0-9]{64}$/);
+  const visibleHash=await page.locator("article code").first().innerText();
+  assert.match(visibleHash,/^[a-f0-9]{64}$/);
+  const manifestPath="/api/development/publication-evidence?id="+fixtures.publicationIds[0];
+  const evidenceResponse=await page.request.get(base+manifestPath);
+  assert.equal(evidenceResponse.status(),200);
+  assert.match(evidenceResponse.headers()["cache-control"],/no-store/);
+  assert.match(evidenceResponse.headers()["content-disposition"],/attachment/);
+  const [evidenceDownload]=await Promise.all([page.waitForEvent("download"),page.getByRole("link",{name:"Download reviewed snapshot audit (JSON)"}).click()]);
+  const manifest=JSON.parse(await readFile(await evidenceDownload.path(),"utf8"));
+  assert.equal(manifest.manifestVersion,"development-publication-manifest-v1");
+  assert.equal(manifest.independentlyAuthenticated,false);assert.equal(manifest.publicPerformanceAllowed,false);
+  const snapshot=manifest.snapshot;
+  assert.equal(snapshot.id,fixtures.publicationIds[0]);
+  assert.deepEqual(Object.keys(snapshot).sort(),["id","expert_application_id","author_name","title","symbol","thesis","risks","published_at","paper_market","paper_direction"].sort());
+  const fingerprint=createHash("sha256").update(JSON.stringify([manifest.provenance.methodologyVersion,snapshot.id.toLowerCase(),snapshot.expert_application_id.toLowerCase(),snapshot.published_at,snapshot.author_name,snapshot.title,snapshot.symbol,snapshot.thesis,snapshot.risks,snapshot.paper_market,snapshot.paper_direction])).digest("hex");
+  assert.equal(fingerprint,visibleHash);assert.equal(manifest.provenance.contentSha256,visibleHash);
+  assert.equal((await getJson(page,manifestPath+"&extra=1")).status,400);
   const lab=page.getByRole("region",{name:"Stress Lab — what-if tests"});
   await lab.getByLabel("Assumed entry price").fill("100");
   await lab.getByLabel("Assumed exit price").fill("110");
@@ -186,6 +203,8 @@ try{
   await mobile.getByRole("heading",{name:"Stress Lab — what-if tests"}).waitFor();
   await fit(mobile);
   withdrawFixture(fixtures);
+  assert.equal((await getJson(page,manifestPath)).status,404);
+  assert.equal((await getJson(mobile,manifestPath)).status,404);
   await page.goto(base+"/development/opportunities/compare?id="+fixtures.publicationIds[0]+"&id="+fixtures.publicationIds[1]);
   await page.getByRole("alert").filter({hasText:"This comparison is unavailable"}).waitFor();
   assert.equal(await page.getByRole("table").count(),0);
@@ -260,5 +279,6 @@ try{
   await signIn(outsider,"outsider");
   await outsider.goto(base+"/development/experts");
   await outsider.waitForURL(base+"/development");
-  console.log("Isolated authenticated desktop/mobile product journeys passed: versioned consent, re-consent, profile onboarding, expert application, real reviewer TOTP, approval, publication, suspension, comparison, fingerprint, stress, journal persistence, quote-gated open/close, nonzero audit export, peer isolation, withdrawal, revocation and unapproved-user denial.");
+  assert.ok([401,403].includes((await getJson(outsider,manifestPath)).status));
+  console.log("Isolated authenticated desktop/mobile product journeys passed: versioned consent, re-consent, profile onboarding, expert application, real reviewer TOTP, approval, publication, suspension, comparison, fingerprint, authorized manifest download and withdrawal denial, stress, journal persistence, quote-gated open/close, nonzero audit export, peer isolation, withdrawal, revocation and unapproved-user denial.");
 }finally{await browser.close();}
