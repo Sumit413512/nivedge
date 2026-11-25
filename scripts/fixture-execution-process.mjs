@@ -15,6 +15,10 @@ try{
  else if(operation==="dispatch"){
    try{service.dispatch(owner,id,1,"fixture-attempt",consumedAt,dispatchAt,permits);console.log("reserved");}
    catch(e){if(!/revision conflict|already reserved/.test(e.message))throw e;console.log("conflict");}
+ }else if(operation==="crash-after-reserve"){
+   service.dispatch(owner,id,1,"fixture-attempt",consumedAt,dispatchAt,permits);
+   // Deliberately bypass cleanup and receipt delivery after the SQLite commit.
+   process.kill(process.pid,"SIGKILL");
  }else if(operation==="recover"){
    assert.equal(service.read(owner,id).dispatches,1);
    assert.equal(service.read("fixture-other",id),null);
