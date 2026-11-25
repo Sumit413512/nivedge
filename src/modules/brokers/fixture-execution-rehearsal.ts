@@ -5,9 +5,9 @@ import { normalizeProviderSubmissionObservation } from "./submission-normalizer"
 import { prepareProviderReconciliationCycle, applyProviderReconciliationCycleObservation } from "./reconciliation-cycle";
 
 type Permits = Parameters<typeof markExecutionSubmissionAttemptDispatched> extends [unknown,unknown,unknown,infer C,infer P,infer R,infer B] ? {controlPermit:C;preTradePermit:P;providerReadinessPermit:R;providerCompatibilityPermit:B}:never;
-type RecordState={readonly intent:ExecutionIntent;readonly confirmation:ExecutionConfirmation;readonly attempt?:ExecutionSubmissionAttempt;readonly revision:number;readonly dispatches:number};
-const fixtureId=(value:string)=>typeof value==="string"&&/^fixture-[A-Za-z0-9_-]{1,80}$/.test(value);
-const credentialBinding=(s:RecordState)=>({providerCode:"upstox" as const,brokerConnectionId:s.intent.brokerConnectionId,credentialBundleReference:"fixture-only-not-a-credential"});
+export type FixtureExecutionRecord={readonly intent:ExecutionIntent;readonly confirmation:ExecutionConfirmation;readonly attempt?:ExecutionSubmissionAttempt;readonly revision:number;readonly dispatches:number};
+export const fixtureExecutionId=(value:string)=>typeof value==="string"&&/^fixture-[A-Za-z0-9_-]{1,80}$/.test(value);
+const credentialBinding=(s:FixtureExecutionRecord)=>({providerCode:"upstox" as const,brokerConnectionId:s.intent.brokerConnectionId,credentialBundleReference:"fixture-only-not-a-credential"});
 const venueId="fixture-venue-order-1";
 
 /**
@@ -18,28 +18,50 @@ const venueId="fixture-venue-order-1";
  * A real runtime needs a separate durable atomic reservation, provider approval,
  * actual fresh permits, transport and recovery acceptance.
  */
-export function createFixtureExecutionRehearsal(){
-  const states=new Map<string,RecordState>();
-  function current(owner:string,id:string,revision:number):RecordState {
-    const s=states.get(id);
-    if(!s||s.intent.userId!==owner||s.revision!==revision)throw new Error("Fixture execution unavailable or revision conflict.");
+export interface FixtureExecutionStore {
+  read(owner:string,id:string):FixtureExecutionRecord|null;
+  /** Atomic insert, or exact owner/revision compare-and-swap. Never overwrite
+   * a different owner or treat a lost receipt as proof that a write failed. */
+  compareAndSwap(expectedRevision:number,next:FixtureExecutionRecord):boolean;
+}
+export function createMemoryFixtureExecutionStore():FixtureExecutionStore{
+  const states=new Map<string,FixtureExecutionRecord>();
+  return {
+    read(owner,id){const s=states.get(id);return s&&s.intent.userId===owner?structuredClone(s):null;},
+    compareAndSwap(expectedRevision,next){
+      const previous=states.get(next.intent.id);
+      if(expectedRevision===0?previous!==undefined:!previous||previous.intent.userId!==next.intent.userId||previous.revision!==expectedRevision)return false;
+      if(next.revision!==expectedRevision+1)return false;
+      states.set(next.intent.id,structuredClone(next));return true;
+    }
+  };
+}
+/** The injected store must be trusted and fixture-only. It is not a broker
+ * execution store. There is never an external dispatch in this service. */
+export function createFixtureExecutionRehearsal(store:FixtureExecutionStore=createMemoryFixtureExecutionStore()){
+  function current(owner:string,id:string,revision:number):FixtureExecutionRecord {
+    const s=store.read(owner,id);
+    if(!s||s.intent.id!==id||s.intent.userId!==owner||s.revision!==revision)throw new Error("Fixture execution unavailable or revision conflict.");
     return structuredClone(s);
   }
-  function write(s:RecordState){states.set(s.intent.id,structuredClone(s));return structuredClone(s);}
+  function write(s:FixtureExecutionRecord){
+    if(!store.compareAndSwap(s.revision-1,structuredClone(s)))throw new Error("Fixture execution revision conflict.");
+    return structuredClone(s);
+  }
   return {
     register(intent:ExecutionIntent,confirmation:ExecutionConfirmation){
-      if(![intent.id,intent.userId,intent.brokerConnectionId,intent.opportunityVersionId,confirmation.id].every(fixtureId)||
+      if(![intent.id,intent.userId,intent.brokerConnectionId,intent.opportunityVersionId,confirmation.id].every(fixtureExecutionId)||
         intent.status!=="confirmed"||confirmation.intentId!==intent.id||confirmation.userId!==intent.userId||
-        confirmation.orderDraftVersion!==intent.orderDraftVersion||confirmation.consumedAt!==undefined||states.has(intent.id))
+        confirmation.orderDraftVersion!==intent.orderDraftVersion||confirmation.consumedAt!==undefined||store.read(intent.userId,intent.id)!==null)
         throw new TypeError("A new, exact, confirmed fixture intent is required.");
       return write({intent,confirmation,revision:1,dispatches:0});
     },
     read(owner:string,id:string){
-      const s=states.get(id);return s&&s.intent.userId===owner?structuredClone(s):null;
+      const s=store.read(owner,id);return s&&s.intent.id===id&&s.intent.userId===owner?structuredClone(s):null;
     },
     dispatch(owner:string,id:string,revision:number,attemptId:string,consumedAt:string,dispatchedAt:string,permits:Permits){
       const s=current(owner,id,revision);
-      if(!fixtureId(attemptId)||s.dispatches!==0||s.attempt)throw new TypeError("Fixture dispatch already reserved or invalid.");
+      if(!fixtureExecutionId(attemptId)||s.dispatches!==0||s.attempt)throw new TypeError("Fixture dispatch already reserved or invalid.");
       const consumed=consumeExecutionConfirmationForSubmission(s.intent,s.confirmation,consumedAt);
       const prepared=createExecutionSubmissionAttempt(consumed.intent,consumed.confirmation,attemptId);
       const attempt=markExecutionSubmissionAttemptDispatched(consumed.intent,prepared,dispatchedAt,
