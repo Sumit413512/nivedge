@@ -111,3 +111,5 @@ await import("./test-kite-evidence-normalization.mjs");
 await import("./test-kite-private-read-evidence.mjs");
 
 await import("./test-private-broker-state-store.mjs");
+
+await import("./test-closed-paper-outcomes.mjs");

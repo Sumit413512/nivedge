@@ -1,0 +1,31 @@
+import assert from "node:assert/strict";
+import {mkdtempSync,rmSync,readFileSync} from "node:fs";
+import {spawnSync} from "node:child_process";
+import {createRequire} from "node:module";
+import {join,resolve} from "node:path";
+import {tmpdir} from "node:os";
+const temp=mkdtempSync(join(tmpdir(),"nivedge-paper-outcomes-"));
+try{
+ const result=spawnSync(process.execPath,[resolve("node_modules/typescript/bin/tsc"),"src/modules/paper-trading/closed-paper-outcomes.ts","--target","ES2022","--module","commonjs","--rootDir","src","--outDir",temp,"--skipLibCheck","--ignoreConfig"],{encoding:"utf8",timeout:60000,windowsHide:true});
+ if(result.error)throw result.error;
+ assert.equal(result.status,0,result.stdout+result.stderr);
+ const require=createRequire(import.meta.url);
+ const {auditClosedPaperResults}=require(join(temp,"modules/paper-trading/closed-paper-audit.js"));
+ const {projectClosedPaperOutcomes:project}=require(join(temp,"modules/paper-trading/closed-paper-outcomes.js"));
+ const row=(id,entry,exit,closedAt,side="long",charge=1)=>({requestId:"r"+id,positionId:"p"+id,opportunityVersionId:"v",revision:4,direction:side,quantity:2,entryPrice:entry,exitPrice:exit,entrySimulatedCharges:charge,exitSimulatedCharges:charge,closedAt,grossRealizedPnl:(side==="long"?exit-entry:entry-exit)*2,netRealizedPnl:(side==="long"?exit-entry:entry-exit)*2-charge*2});
+ const a=row(1,100,110,"2026-11-24T18:29:59Z"),b=row(2,100,96,"2026-11-24T18:30:00Z"),c=row(3,100,99,"2026-11-25T02:00:00Z","short");
+ const report=await auditClosedPaperResults({closedTrades:[b,c,a],summary:{closedTrades:3,grossRealizedPnl:14,realizedSimulatedCharges:6,netRealizedPnl:8}});
+ const m=project(report);
+ assert.deepEqual([m.positive,m.negative,m.flat],[1,1,1]);
+ assert.deepEqual(m.daily,[{date:"2026-11-24",count:1,gross:20,charges:2,net:18,cumulativeNet:18},{date:"2026-11-25",count:2,gross:-6,charges:4,net:-10,cumulativeNet:8}]);
+ assert.equal(m.largestDailyDecline,10);assert.equal(m.averageNet,8/3);assert.equal(m.inputHash,report.inputHash);
+ assert.deepEqual(project({...report,inputs:[...report.inputs].reverse()}),m);
+ const empty=project(await auditClosedPaperResults({closedTrades:[],summary:{closedTrades:0,grossRealizedPnl:0,realizedSimulatedCharges:0,netRealizedPnl:0}}));
+ assert.equal(empty.averageNet,null);assert.equal(empty.largestDailyDecline,null);assert.deepEqual(empty.daily,[]);
+ const lossOnly=project(await auditClosedPaperResults({closedTrades:[b],summary:{closedTrades:1,grossRealizedPnl:-8,realizedSimulatedCharges:2,netRealizedPnl:-10}}));
+ assert.equal(lossOnly.largestDailyDecline,10);
+ for(const patch of [{recordCount:2},{net:99},{inputHash:"bad"},{executionMode:"live"},{inputs:[report.inputs[0],report.inputs[0],report.inputs[2]]}])assert.throws(()=>project({...report,...patch}),TypeError);
+ const ui=readFileSync("src/app/development/paper/portfolio/portfolio.tsx","utf8");
+ assert.ok(ui.includes("!failed && paused === null && snapshot.outcomes"));
+ console.log("Closed paper outcomes: verified input hash, IST grouping, positive/negative/flat counts, costs, empty states and cumulative realized decline passed.");
+}finally{rmSync(temp,{recursive:true,force:true});}
