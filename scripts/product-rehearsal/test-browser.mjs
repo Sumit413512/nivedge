@@ -133,6 +133,11 @@ try{
   await page.getByRole("link",{name:"View paper portfolio"}).click();
   await page.getByRole("heading",{name:"Closed paper result audit"}).waitFor();
   await page.getByRole("button",{name:"Download calculation audit (JSON)"}).waitFor();
+  const outcomes=page.getByRole("region",{name:"Closed paper outcomes"});
+  await outcomes.waitFor();
+  assert.equal(await outcomes.getByRole("table").locator("tbody tr").count(),1);
+  assert.match(await outcomes.getByRole("table").locator("tbody tr").first().innerText(),/18\.00/);
+  assert.equal(await outcomes.getByText("Positive net outcomes",{exact:true}).locator("..").locator("dd").innerText(),"1");
   const [download]=await Promise.all([page.waitForEvent("download"),page.getByRole("button",{name:"Download calculation audit (JSON)"}).click()]);
   const audit=JSON.parse(await readFile(await download.path(),"utf8"));
   assert.equal(audit.executionMode,"paper");assert.equal(audit.recordCount,1);assert.equal(audit.gross,20);assert.equal(audit.charges,2);assert.equal(audit.net,18);
@@ -178,6 +183,7 @@ try{
   await page.getByRole("button",{name:"Refresh portfolio"}).click();
   await page.getByText("Portfolio access has expired.",{exact:false}).waitFor();
   assert.equal(await page.getByRole("button",{name:"Download calculation audit (JSON)"}).count(),0);
+  assert.equal(await page.getByRole("region",{name:"Closed paper outcomes"}).count(),0);
   assert.equal((await getJson(page,"/api/development/paper?requestId="+requestId)).status,403);
   const reviewer=await browser.newPage();
   await signIn(reviewer,"reviewer");
