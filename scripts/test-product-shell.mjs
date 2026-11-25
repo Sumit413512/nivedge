@@ -123,3 +123,5 @@ await import("./test-private-kite-capture-orchestrator.mjs");
 await import("./test-fixture-execution-rehearsal.mjs");
 
 await import("./test-scoped-broker-runtime-database.mjs");
+
+await import("./test-dedicated-broker-transaction-executor.mjs");
