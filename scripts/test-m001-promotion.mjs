@@ -13,6 +13,12 @@ const brokerMigration = "supabase/migrations/20261125082233_development_broker_s
 const brokerManifest = "supabase/development-broker-promotion.json";
 const brokerSource = "supabase/reviewed/development_broker_storage.sql";
 files.push(brokerManifest, brokerSource);
+const runtimeManifest="supabase/development-broker-runtime-promotion.json";
+const runtimeDraft="supabase/drafts/011_restricted_broker_runtime.sql";
+const runtimeMigration="supabase/migrations/20261125121813_development_restricted_broker_runtime.sql";
+const amrMigration="supabase/migrations/20261125122032_development_broker_runtime_amr_freshness.sql";
+const amrSource="supabase/reviewed/development_broker_runtime_amr_freshness.sql";
+files.push(runtimeManifest,runtimeDraft,amrSource);
 const originals = new Map(files.map((p) => [p, readFileSync(p, "utf8")]));
 function reset() {
   for (const [path, text] of originals) {
@@ -33,6 +39,12 @@ try {
     ["supabase/development-expert-promotion.json", originals.get("supabase/development-expert-promotion.json").replace('"production_approved": false', '"production_approved": true')],
     ["supabase/development-opportunity-promotion.json", originals.get("supabase/development-opportunity-promotion.json").replace('"production_approved": false', '"production_approved": true')],
     ["supabase/development-publication-paper-promotion.json", originals.get("supabase/development-publication-paper-promotion.json").replace('"production_approved": false', '"production_approved": true')],
+    [runtimeManifest, originals.get(runtimeManifest).replace('"runtime_login_enabled": false','"runtime_login_enabled": true')],
+    [runtimeManifest, originals.get(runtimeManifest).replace('"server_jwt_verification_required": true','"server_jwt_verification_required": false')],
+    [runtimeMigration, originals.get(runtimeMigration)+"select 1;\n"],
+    [amrMigration, originals.get(amrMigration)+"select 1;\n"],
+    [amrSource, originals.get(amrSource)+"select 1;\n"],
+    [runtimeDraft, originals.get(runtimeDraft).replace('nologin','login')],
     [brokerManifest, originals.get(brokerManifest).replace('"production_approved": false', '"production_approved": true')],
     [brokerManifest, originals.get(brokerManifest).replace('"runtime_grants": false', '"runtime_grants": true')],
     [brokerManifest, originals.get(brokerManifest).replace('"provider_access": false', '"provider_access": true')],
