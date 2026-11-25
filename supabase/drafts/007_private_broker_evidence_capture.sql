@@ -51,7 +51,7 @@ begin
    p_evidence->>'methodologyVersion' is distinct from 'kite-equity-daily-evidence-v1' or p_evidence->>'provider' is distinct from 'zerodha_kite' or
    p_evidence->>'sourceCoverage' is distinct from 'unknown' or p_evidence->'publicPerformanceAllowed' is distinct from 'false'::jsonb or
    jsonb_typeof(p_evidence->'scope') is distinct from 'object' or
-   (p_evidence->'scope'-array['ownerId','connectionId','tradingDate','sourceReference','capturedAt'])<>'{}'::jsonb or
+   ((p_evidence->'scope')-array['ownerId','connectionId','tradingDate','sourceReference','capturedAt'])<>'{}'::jsonb or
    p_evidence#>>'{scope,ownerId}' is distinct from p_owner::text or p_evidence#>>'{scope,connectionId}' is distinct from p_connection::text or
    jsonb_typeof(p_evidence->'orders') is distinct from 'array' or jsonb_typeof(p_evidence->'trades') is distinct from 'array' or
    jsonb_typeof(p_evidence->'reconciliation') is distinct from 'array' or jsonb_typeof(p_evidence->'coverage') is distinct from 'object'
