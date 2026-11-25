@@ -35,8 +35,16 @@ export async function createFixtures() {
     const {data,error}=await admin.auth.admin.createUser({email,password,email_confirm:true,
       app_metadata:role==="outsider"?{}:{nivedge_development:true,...(role==="reviewer"?{nivedge_expert_reviewer:true}:{})}});
     assert.ok(!error&&data.user,"Local fixture Auth creation failed: "+role);
+    assert.equal(data.user.app_metadata?.nivedge_development===true,role!=="outsider","Fixture approval metadata mismatch");
     users[role]={id:data.user.id,email,password};
   }
+  // Verify the password provider and signed metadata through the actual local public Auth API.
+  const publicClient=createClient(api,process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+  const probe=await publicClient.auth.signInWithPassword({email:users.reader.email,password});
+  assert.ok(!probe.error&&probe.data.session&&probe.data.user?.app_metadata?.nivedge_development===true,
+    "Local password Auth preflight failed: "+(probe.error?.code??"missing approved session"));
+  await publicClient.auth.signOut({scope:"local"});
+  console.log("Local password Auth preflight passed.");
   const a=randomUUID(),b=randomUUID(),p=randomUUID(),q=randomUUID(),hidden=randomUUID();
   sql(`begin;
   insert into public.development_expert_applications(id,applicant_id,display_name,registration_type,registration_number,disclosure) values
