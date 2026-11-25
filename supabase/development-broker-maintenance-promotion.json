@@ -1,0 +1,10 @@
+{
+  "project_ref": "pnnnujpxugsuiqmcatcz",
+  "production_approved": false,
+  "scheduled": false,
+  "runtime_grants": false,
+  "migration": "20261125133701_development_broker_expiry_maintenance.sql",
+  "migration_sha256_lf": "efc46b2047fa6971075ce8e9c433d15ace779638f249d460de6d0b2e6441fde2",
+  "draft": "supabase/drafts/013_broker_expiry_maintenance.sql",
+  "rollback_assertions": 17
+}
