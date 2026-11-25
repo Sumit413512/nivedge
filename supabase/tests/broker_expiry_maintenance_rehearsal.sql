@@ -29,7 +29,7 @@ begin
  assert exists(select 1 from private.broker_evidence_capture_approvals where id=ap);checks:=checks+1;
  assert (select count(*) from private.broker_read_connections where owner_id=u)=3;checks:=checks+1;
  assert private.cleanup_expired_broker_material(500)='{"expiredStatesRemoved":0,"expiredCredentialsRemoved":0}'::jsonb;checks:=checks+1;
- assert not exists(select 1 from unnest(array['anon','authenticated','service_role','nivedge_broker_runtime']) r where has_function_privilege(r,'private.cleanup_expired_broker_material(integer)','EXECUTE'));checks:=checks+1;
+ assert not exists(select 1 from unnest(array['anon','authenticated','service_role','nivedge_broker_runtime']) as roles(role_name) where has_function_privilege(role_name,'private.cleanup_expired_broker_material(integer)','EXECUTE'));checks:=checks+1;
  perform set_config('nivedge.maintenance_checks',checks::text,true);
 end;$test$;
 select current_setting('nivedge.maintenance_checks')::int as maintenance_assertions;
