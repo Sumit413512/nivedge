@@ -102,10 +102,15 @@ if (existsSync(migrationsDir)) {
       assert.equal(runtime.migration,"20261125121813_development_restricted_broker_runtime.sql");
       assert.equal(runtime.migration_sha256_lf,"0cc7bc898fabd6d558d284fd8919ec0feedc8a1e40ab21d62469fef3eeea73a9");
       assert.equal(hash(read(join(migrationsDir,runtime.migration))),runtime.migration_sha256_lf,"Reviewed restricted runtime migration drift");
+      assert.equal(runtime.amr_freshness.migration,"20261125122032_development_broker_runtime_amr_freshness.sql");
+      assert.equal(runtime.amr_freshness.sha256_lf,"284709a9f2aa849a62e369f90a82e6622c462c01d47c143794af96070af810ae");
+      assert.equal(runtime.amr_freshness.assertions,29);
+      assert.equal(hash(read(join(migrationsDir,runtime.amr_freshness.migration))),runtime.amr_freshness.sha256_lf);
+      assert.equal(hash(read(runtime.amr_freshness.source)),runtime.amr_freshness.sha256_lf);
       const draft=read(runtime.draft);
       assert.equal(read(join(migrationsDir,runtime.migration)).slice(read(join(migrationsDir,runtime.migration)).indexOf("begin;")),draft.slice(draft.indexOf("begin;")).replace(/rollback;\s*$/,"commit;\n"));
     }
-    const approved = [...receipts.map((r) => `${r.version}_${r.name}.sql`), promotion.migration, ...(paper ? paperFiles : []), ...(expert ? [expert.migration] : []), ...(publication ? [publication.migration] : []), ...(bridge ? [bridge.migration] : []), ...(broker ? [broker.migration] : []), ...(runtime ? [runtime.migration] : [])];
+    const approved = [...receipts.map((r) => `${r.version}_${r.name}.sql`), promotion.migration, ...(paper ? paperFiles : []), ...(expert ? [expert.migration] : []), ...(publication ? [publication.migration] : []), ...(bridge ? [bridge.migration] : []), ...(broker ? [broker.migration] : []), ...(runtime ? [runtime.migration,runtime.amr_freshness.migration] : [])];
     assert.deepEqual(executableSql.sort(), approved.sort(), "Unreviewed or missing migration");
     for (const receipt of receipts) {
       const sql = read(join(migrationsDir, `${receipt.version}_${receipt.name}.sql`));
