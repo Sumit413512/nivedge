@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {randomUUID,randomBytes} from "node:crypto";
+import {randomUUID,randomBytes,createHash} from "node:crypto";
 import {spawnSync} from "node:child_process";
 import {createClient} from "@supabase/supabase-js";
 
@@ -108,4 +108,21 @@ export function seedPaperQuote(fixtures,requestId,phase){
   end;
   $test$;
   commit;`);
+}
+
+export function publishConsentFixture(version){
+  assert.ok(version===1||version===2);
+  const text="This document is for a NIVEDGE development consent rehearsal. Use only approved test accounts and test data."+(version===2?" You are reviewing a revised rehearsal document.":"");
+  const hash=createHash("sha256").update(text).digest("hex");
+  sql(`begin;
+  update public.terms_versions set status='retired' where document_type='terms_of_use' and version='development-rehearsal-v1' and ${version}=2;
+  insert into public.terms_versions(document_type,version,status,content_sha256,effective_at)
+  values('terms_of_use','development-rehearsal-v${version}','active','${hash}',clock_timestamp()-interval '1 minute');
+  commit;`);
+}
+export function verifyConsentReceipts(fixtures){
+  const actor=fixtures.users.reader.id;
+  const peer=fixtures.users.peer.id;
+  const counts=sql(`select jsonb_build_object('reader',(select count(*) from public.user_consents where user_id=${id(actor)}),'peer',(select count(*) from public.user_consents where user_id=${id(peer)}),'distinctVersions',(select count(distinct terms_version_id) from public.user_consents where user_id=${id(actor)}));`);
+  assert.deepEqual(JSON.parse(counts),{reader:2,peer:0,distinctVersions:2});
 }
