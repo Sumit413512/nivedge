@@ -22,5 +22,6 @@ enable_signup = false
 enable_anonymous_sign_ins = false
 
 [auth.email]
-enable_signup = false
+# Enable the email provider for local password login; global signup remains disabled.
+enable_signup = true
 enable_confirmations = true
