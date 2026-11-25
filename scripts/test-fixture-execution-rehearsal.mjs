@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import {spawnSync} from "node:child_process";
-import {mkdtempSync,rmSync} from "node:fs";
+import {spawnSync,spawn} from "node:child_process";
+import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
+import {openFixtureExecutionStore} from "./fixture-execution-store.mjs";
 import {createRequire} from "node:module";
 import {join,resolve} from "node:path";
 import {tmpdir} from "node:os";
@@ -260,5 +261,31 @@ try{
  assert.throws(()=>create().register({...confirmed.intent,id:"real-intent"},confirmed.confirmation),TypeError);
  assert.throws(()=>create().register(reviewed,confirmed.confirmation),TypeError);
  const copy=service.read(owner,id);copy.intent.status="draft";assert.equal(service.read(owner,id).intent.status,"filled");
+ // Persist only synthetic inputs. Start a new Node process for every step,
+ // including two competing reservations. The database, not a JS map, wins.
+ const databasePath=join(temp,"fixture-execution.sqlite");
+ writeFileSync(join(temp,"fixture-input.json"),JSON.stringify({intent:confirmed.intent,confirmation:confirmed.confirmation,permits:createSafetyPermits(),consumedAt:consumed.confirmation.consumedAt,dispatchAt}),{mode:0o600});
+ const processStep=operation=>new Promise((ok,fail)=>{
+   const child=spawn(process.execPath,[resolve("scripts/fixture-execution-process.mjs"),databasePath,operation],{stdio:["ignore","pipe","pipe"]});
+   let stdout="",stderr="";
+   const timer=setTimeout(()=>{child.kill();fail(Error("Fixture child exceeded deadline."));},20000);
+   child.stdout.on("data",chunk=>stdout+=chunk);
+   child.stderr.on("data",chunk=>stderr+=chunk);
+   child.on("error",e=>{clearTimeout(timer);fail(e);});
+   child.on("close",code=>{clearTimeout(timer);if(code!==0)fail(Error("Fixture child failed: "+stderr.slice(0,4000)));else ok(stdout.trim());});
+ });
+ assert.equal(await processStep("register"),"registered");
+ assert.deepEqual((await Promise.all([processStep("dispatch"),processStep("dispatch")])).sort(),["conflict","reserved"]);
+ assert.equal(await processStep("recover"),"recovered");
+ assert.equal(await processStep("reconcile"),"reconciled");
+ const stored=openFixtureExecutionStore(databasePath);
+ try{
+   const final=stored.read(owner,id);
+   assert.equal(final.intent.status,"filled");assert.equal(final.dispatches,1);assert.equal(final.revision,4);
+   assert.equal(stored.read("fixture-other",id),null);
+   assert.equal(stored.compareAndSwap(2,{...final,revision:3}),false);
+   assert.equal(stored.compareAndSwap(4,{...final,intent:{...final.intent,userId:"fixture-other"},confirmation:{...final.confirmation,userId:"fixture-other"},revision:5}),false);
+ }finally{stored.close();}
+ console.log("Durable fixture process restart, concurrent reservation and owner/revision isolation passed.");
  console.log("Offline confirmed execution rehearsal passed: explicit confirmation, permits, exact reservation, acknowledgement vs fill, unknown, missing, conflict, partial/cancelled, recovery, owner isolation and no duplicate dispatch.");
 }finally{rmSync(temp,{recursive:true,force:true});}
