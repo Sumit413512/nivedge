@@ -4,7 +4,7 @@ import { isAbsolute } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { getCode, newEmail } from "./mailbox.mjs";
 
-const base = "http://127.0.0.1:55435";
+const base = "http://127.0.0.1:55535";
 const toolsDirectory = process.env.NIVEDGE_REHEARSAL_BROWSER_TOOLS;
 assert.ok(toolsDirectory && isAbsolute(toolsDirectory), "Provide the isolated browser tools directory");
 const { chromium } = createRequire(toolsDirectory + "/package.json")("playwright");
