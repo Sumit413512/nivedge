@@ -47,6 +47,14 @@ function fixtureTotp(secret){
   const code=(mac.readUInt32BE(mac[mac.length-1]&15)&0x7fffffff)%1000000;
   return String(code).padStart(6,"0");
 }
+// Reach controls through the actual keyboard tab sequence, not locator.focus().
+async function tabTo(page,locator,limit=90){
+  for(let i=0;i<=limit;i++){
+    if(await locator.evaluate(el=>document.activeElement===el))return;
+    await page.keyboard.press("Tab");
+  }
+  throw Error("Keyboard focus could not reach expected control.");
+}
 async function fit(page){
   assert.ok(await page.locator("main").evaluate(el=>el.scrollWidth<=el.clientWidth+2),"Main content must not overflow viewport");
 }
@@ -88,10 +96,15 @@ try{
   verifyConsentReceipts(fixtures);
   await page.goto(base+"/development");
   await page.getByRole("link",{name:"Open development opportunities"}).click();
-  await page.getByLabel("Compare Fixture reviewed long").check();
-  await page.getByLabel("Compare Fixture reviewed short").check();
+  const longChoice=page.getByLabel("Compare Fixture reviewed long");
+  const shortChoice=page.getByLabel("Compare Fixture reviewed short");
+  await tabTo(page,longChoice);
+  await page.keyboard.press("Space");assert.equal(await longChoice.isChecked(),true);
+  await tabTo(page,shortChoice);
+  await page.keyboard.press("Space");assert.equal(await shortChoice.isChecked(),true);
   assert.equal(await page.getByText("Fixture hidden draft",{exact:true}).count(),0);
-  await page.getByRole("button",{name:"Compare selected opportunities"}).click();
+  await tabTo(page,page.getByRole("button",{name:"Compare selected opportunities"}));
+  await page.keyboard.press("Enter");
   await page.getByRole("table").waitFor();
   assert.equal(await page.getByRole("columnheader").count(),3);
   assert.equal(await page.getByRole("row",{name:/Broker performance/}).getByText("Not available",{exact:true}).count(),2);
@@ -120,7 +133,8 @@ try{
   await lab.getByLabel("Quantity (whole shares)").fill("10");
   await lab.getByLabel("Assumed total costs").fill("5");
   await lab.getByLabel("Adverse price change").fill("100");
-  await lab.getByRole("button",{name:"Calculate scenarios"}).click();
+  await tabTo(page,lab.getByRole("button",{name:"Calculate scenarios"}));
+  await page.keyboard.press("Enter");
   await lab.getByText("Five hypothetical scenarios calculated.").waitFor();
   assert.equal(await lab.locator("tbody tr").count(),5);
   const shock=lab.getByRole("row").filter({hasText:"Adverse entry"});
@@ -202,6 +216,16 @@ try{
   await mobile.goto(base+"/development/opportunities/"+fixtures.publicationIds[1]);
   await mobile.getByRole("heading",{name:"Stress Lab — what-if tests"}).waitFor();
   await fit(mobile);
+  // Use the same authenticated peer at tablet, narrow reflow and desktop sizes.
+  // This is viewport reflow coverage, not a claim of screen reader or browser zoom certification.
+  for(const width of [768,320,1024]){
+    await mobile.setViewportSize({width,height:900});
+    await fit(mobile);
+    assert.equal(await mobile.getByRole("main").count(),1);
+    assert.equal(await mobile.getByRole("heading",{level:1}).count(),1);
+    assert.ok(await mobile.getByRole("heading",{name:"Stress Lab — what-if tests"}).isVisible());
+  }
+  await mobile.setViewportSize({width:375,height:760});
   withdrawFixture(fixtures);
   assert.equal((await getJson(page,manifestPath)).status,404);
   assert.equal((await getJson(mobile,manifestPath)).status,404);
@@ -280,5 +304,5 @@ try{
   await outsider.goto(base+"/development/experts");
   await outsider.waitForURL(base+"/development");
   assert.ok([401,403].includes((await getJson(outsider,manifestPath)).status));
-  console.log("Isolated authenticated desktop/mobile product journeys passed: versioned consent, re-consent, profile onboarding, expert application, real reviewer TOTP, approval, publication, suspension, comparison, fingerprint, authorized manifest download and withdrawal denial, stress, journal persistence, quote-gated open/close, nonzero audit export, peer isolation, withdrawal, revocation and unapproved-user denial.");
+  console.log("Isolated authenticated desktop/mobile product journeys passed: versioned consent, re-consent, profile onboarding, expert application, real reviewer TOTP, approval, publication, suspension, comparison, fingerprint, authorized manifest download and withdrawal denial, keyboard selection/calculation and 320/768/1024 reflow, stress, journal persistence, quote-gated open/close, nonzero audit export, peer isolation, withdrawal, revocation and unapproved-user denial.");
 }finally{await browser.close();}
