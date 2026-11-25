@@ -1,0 +1,13 @@
+{
+  "project_ref": "pnnnujpxugsuiqmcatcz",
+  "production_approved": false,
+  "runtime_login_enabled": false,
+  "provider_access": false,
+  "migration": "20261125121813_development_restricted_broker_runtime.sql",
+  "migration_sha256_lf": "0cc7bc898fabd6d558d284fd8919ec0feedc8a1e40ab21d62469fef3eeea73a9",
+  "draft": "supabase/drafts/011_restricted_broker_runtime.sql",
+  "rollback_assertions": 26,
+  "definer_owner": "postgres",
+  "definer_owner_bypassrls": true,
+  "server_jwt_verification_required": true
+}
