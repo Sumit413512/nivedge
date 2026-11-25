@@ -4,7 +4,18 @@ Date: 2026-11-25 (IST)
 Gate: 4 — Development Foundation / In Progress
 Project separation: NIVEDGE's dedicated development database only.
 
-## November 25 batch 11 — verified reviewer lifecycle and bound broker capture (supersedes batch 10)
+## November 25 batch 12 — confirmed-order rehearsal and evidence controls (supersedes batch 11)
+
+- #213 combined main c12278c84502aa39ffcf536a4dbe38f58ec11b83 CI 45565622133 and stable development 45565622146 passed.
+- #214 exact head 23efeedd298090976f203a486fafc2af56b136e0 CI 45565472304, preview 45565472389, browser 45565472301 all passed. Merged 25bd9ab57399afcb21cb429d9c4a171df09761d0; exact main CI 45567355786 and stable development 45567356024 passed. Integrated encrypted read-to-capture pipeline remains unmounted; drafts remain rolled back.
+- #215 integrated offline in-memory fixture execution service: consumes existing domain confirmation, validates four safety permits, reconstructs canonical command and transport plan (never executes it), reserves one dispatch, applies synthetic acknowledgement or timeout, reconciles missing/conflicting/partial/filled/cancelled observations, denies duplicate dispatch, cross-owner and stale revision. Exact head 4d5a922340bc3f5e64c385533d22d44d249448a0 CI 45567504200, preview 45567504138, browser 45567504151 passed. Merged a05394ec0b77b3f4e1e2c100cdf0c216b625b5e5; combined main CI 45567953942 and stable development 45567953817 pending at observation. No actual transport, real confirmation, persistent runtime or broker fills. PR-009 25→50.
+- #216 disposable private capture runtime proof: rollback draft 010, NOLOGIN restricted local role with private session/AAL2-bound function only, no direct inner write or ciphertext/table rights. Test installs exact drafts 007/008/009/010 in disposable local stack, schedules 17 privilege/session/revision/replay assertions and checks cleanup. Exact head ab658658592dc3b5bbe07f88a3c9259694d158b3 CI 45567724318 and preview 45567724337 passed, actual SQL/browser 45567724275 pending. Security-definer wrapper uses local owner and explicit auth.uid/session binding; final design requires a reviewed non-superuser owner, fresh JWT verification and runtime role provisioning. No hosted role grants.
+- #217 private reviewed publication audit manifest and offline hash verifier, fresh authenticated/RLS-filtered attachment download, no-store and limited exact projection (opaque application reference required for existing hash). Tests check independent hash, tampering, unauthenticated denial, and withdrawal denial. Stable anonymous probe expanded to 12 checks. Latest head da6d63f1561ecba3939fa96ffb5721cb38c53001; CI/preview/browser pending. No new broker-derived or regulatory evidence.
+- Merged-source maturity 1075/1600 = 67.1875% (32.8125% remaining), +1.5625 points. No credit for open PRs; launch acceptance 0/16. No real broker calls, production activity, or PlaceAI changes.
+
+Next: verify #216/#217 actual local runs, correct failures if present and merge only exact passing heads; verify stable 12 checks after #217. Reconcile docs branch and record final statuses. Continue with durable execution runtime design and provider/data/counsel approval gates; do not activate production or promote broker drafts without explicit approval.
+
+## November 25 batch 11 — earlier verified reviewer lifecycle and bound broker capture
 
 - #211 combined main f14b7cf7de629440347de64e399540e615429524 CI 45561302568 and stable development 45561302518 passed.
 - #212 exact head 9af4ea02db7daa39f1813e650c89a4f907ddd03f CI 45561353531, preview 45561353591 and isolated browser 45561353607 all passed; merged 5feb94767e03ea0ef6a4274cb7915dbc50b13822. Main stable 45565214242 passed; combined main CI 45565214273 still in progress at observation. Encrypted credential storage/rotation/disconnect remains unmounted and unpromoted.
