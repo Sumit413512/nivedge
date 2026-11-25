@@ -104,3 +104,4 @@ console.log(
 // Independently gated reviewed-publication comparison regressions.
 await import("./test-development-comparison.mjs");
 
+await import("./test-development-evidence.mjs");

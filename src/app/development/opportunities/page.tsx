@@ -17,6 +17,7 @@ export default async function DevelopmentOpportunityPage({ searchParams }: { sea
       <Link href="/development">Back to development account</Link>
       <h1>Published opportunities</h1>
       <p>Development publications for approved test accounts.</p>
+      <p><Link href="/development/experts">Discover and compare publication authors</Link></p>
       <p><Link href="/development/opportunities/manage">Manage your drafts</Link></p>
       {account.user.app_metadata.nivedge_expert_reviewer === true &&
        <p><Link href="/development/opportunities/review">Review opportunities</Link></p>}

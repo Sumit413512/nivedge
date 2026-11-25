@@ -19,7 +19,9 @@ const openNextConfig = read("open-next.config.ts");
 const gitignore = read(".gitignore");
 
 assert(config.name === "nivedge", "Cloudflare Worker name must remain nivedge.");
-assert(config.main === ".open-next/worker.js", "Cloudflare Worker entry must remain the OpenNext worker.");
+assert(config.main === "cloudflare-worker.mjs", "Cloudflare Worker entry must enforce the final response policy.");
+const worker = read("cloudflare-worker.mjs");
+assert(worker.includes('from "./.open-next/worker.js"') && worker.includes("secureWorkerResponse(request, await handler.fetch(request,env,ctx))"), "Worker must delegate to OpenNext and enforce response security.");
 assert(config.compatibility_date === "2026-09-28", "Cloudflare compatibility date must remain explicit and reviewed.");
 assert(Array.isArray(config.compatibility_flags) && config.compatibility_flags.includes("nodejs_compat"), "Cloudflare deployment must retain nodejs_compat.");
 assert(config.workers_dev === false, "Wrangler config must not implicitly manage the stable workers.dev route; workflows own development and preview routing.");
@@ -70,6 +72,8 @@ for (const required of [
   "/workers/workers?per_page=100",
   "\"name\":\"nivedge\"",
   "npm run cloudflare:build:prepared",
+  "cloudflare-worker.mjs",
+  "worker-response-security.mjs",
   "npx --no-install wrangler preview",
   "wrangler-preview-output.txt",
   "Cloudflare created the Preview but returned no immutable deployment URL.",
