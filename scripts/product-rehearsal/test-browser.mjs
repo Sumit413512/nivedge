@@ -293,6 +293,9 @@ try{
   await reviewer.goto(base+"/development/expert/review");
   await application.getByLabel("Reason visible to the applicant").fill("Disposable reviewer suspension test.");
   await application.getByRole("button",{name:"Suspend approval",exact:true}).click();
+  // Observe the committed reviewer decision before navigating the independent reader.
+  await application.getByText("suspended",{exact:true}).waitFor();
+  assert.equal(await application.getByRole("button",{name:"Suspend approval",exact:true}).count(),0);
   await mobile.goto(base+"/development/expert");
   await mobile.getByRole("heading",{name:"Suspended",exact:true}).waitFor();
   await page.goto(base+"/development/opportunities");
