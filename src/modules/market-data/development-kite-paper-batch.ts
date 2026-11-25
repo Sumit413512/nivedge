@@ -21,7 +21,7 @@ export interface DevelopmentKiteQuoteJob {
 type QuoteStatus = Awaited<ReturnType<typeof ingestApprovedKitePaperQuote>>;
 type JobResult =
   | { readonly requestId: string; readonly status: QuoteStatus | "failed" }
-  | { readonly requestId: string; readonly status: "write_unconfirmed"; readonly quoteId: string };
+  | { readonly requestId: string; readonly status: "write_unconfirmed" | "write_reconciled"; readonly quoteId: string };
 const scopeId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const batchLimit = 16;
 
@@ -54,6 +54,29 @@ with eligible as materialized (
 )
 select private.ingest_development_paper_quote($6::jsonb) as result from eligible
 `;
+
+// Read-only receipt recovery; intentionally independent of current plan state or feed
+// expiry. It answers only whether this exact historical observation was recorded.
+// A missing row is NOT proof of rollback: the original write may still be running.
+const readReceipt = `
+select q.id::text as "quoteId",
+  coalesce(q.ingestion_fingerprint = encode(sha256(convert_to($1::jsonb::text,'UTF8')),'hex'),false) as "matches"
+from private.development_paper_quotes q
+where q.id = ($1::jsonb->>'id')::uuid
+  and q.user_id = ($1::jsonb->>'userId')::uuid
+  and q.request_id = ($1::jsonb->>'requestId')::uuid
+  and q.ingestion_approval_id = ($1::jsonb->>'approvalId')::uuid
+  and q.phase = $1::jsonb->>'phase'
+  and q.instrument = $1::jsonb->'instrument'
+  and q.source_reference = 'kite-connect' and q.evidence_kind = 'licensed'
+`;
+
+async function reconcileExactReceipt(database: DevelopmentQuoteDatabase, payload: string, quoteId: string): Promise<boolean> {
+  try {
+    const rows = await database.query(readReceipt, [payload]);
+    return Array.isArray(rows) && rows.length === 1 && rows[0]?.quoteId === quoteId && rows[0]?.matches === true;
+  } catch { return false; }
+}
 
 /** For a trusted development worker. The SQL connection and provider resolver stay outside the browser. */
 export async function runDevelopmentKiteQuoteBatch(
@@ -91,6 +114,7 @@ export async function runDevelopmentKiteQuoteBatch(
   for (const entry of scope) {
     const { requestId, mapping, parameters, userId, approvalId, phase } = entry;
     let attemptedQuoteId: string | undefined;
+    let attemptedPayload: string | undefined;
     try {
       const approvals = await database.query(readApproval, [...parameters]);
       if (!Array.isArray(approvals)) throw new Error("Invalid development quote approval response.");
@@ -103,7 +127,8 @@ export async function runDevelopmentKiteQuoteBatch(
         throw new Error("Invalid development quote approval response.");
       }
       const ingest = async (payload: PaperQuoteIngestionPayload) => {
-        const values = [...parameters, JSON.stringify(payload)];
+        attemptedPayload = JSON.stringify(payload);
+        const values = [...parameters, attemptedPayload];
         attemptedQuoteId = payload.id;
         const rows = await database.query(writeQuote, values);
         if (!Array.isArray(rows)) throw new Error("Invalid development quote write response.");
@@ -122,10 +147,11 @@ export async function runDevelopmentKiteQuoteBatch(
       results.push({ requestId, status });
     } catch (error) {
       if (error === approvalChanged) results.push({ requestId, status: "denied" });
-      else if (attemptedQuoteId !== undefined) {
-        // The write may have committed before a transport error or malformed receipt.
-        // Reconcile this exact quote identity before any future retry.
-        results.push({ requestId, status: "write_unconfirmed", quoteId: attemptedQuoteId });
+      else if (attemptedQuoteId !== undefined && attemptedPayload !== undefined) {
+        // Never write again here. A read-only receipt check may confirm the exact
+        // historical insert, not a fill or renewed permission to ingest.
+        const confirmed = await reconcileExactReceipt(database, attemptedPayload, attemptedQuoteId);
+        results.push({ requestId, status: confirmed ? "write_reconciled" : "write_unconfirmed", quoteId: attemptedQuoteId });
       } else results.push({ requestId, status: "failed" });
     }
   }
