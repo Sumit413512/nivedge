@@ -67,15 +67,15 @@ jobs:
         env:
           NEXT_TELEMETRY_DISABLED: "1"
           NEXT_PUBLIC_APP_ENV: nivedge-auth-rehearsal
-          NEXT_PUBLIC_SITE_URL: http://127.0.0.1:55435
-          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:55431
+          NEXT_PUBLIC_SITE_URL: http://127.0.0.1:55535
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:55531
           NIVEDGE_CUSTOMER_AUTH_ENABLED: "true"
           NIVEDGE_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
         run: |
           status="$(cd "$AUTH_REHEARSAL_DIR" && supabase status -o json)"
           export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$(jq -er '.PUBLISHABLE_KEY' <<< "$status")"
           export NIVEDGE_REHEARSAL_BROWSER_TOOLS="$AUTH_REHEARSAL_DIR/browser"
-          node node_modules/next/dist/bin/next dev --hostname 127.0.0.1 --port 55435 > "$AUTH_REHEARSAL_DIR/browser-app.log" 2>&1 &
+          node node_modules/next/dist/bin/next dev --hostname 127.0.0.1 --port 55535 > "$AUTH_REHEARSAL_DIR/browser-app.log" 2>&1 &
           web_pid=$!
           trap 'kill "$web_pid" 2>/dev/null || true' EXIT
           if ! node scripts/customer-auth-rehearsal/test-browser.mjs; then
