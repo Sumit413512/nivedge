@@ -84,6 +84,7 @@ export async function normalizeKiteEquityEvidence(scope:KiteEvidenceScope,orderR
     typeof scope.sourceReference!=="string"||!providerId.test(scope.sourceReference)||typeof scope.tradingDate!=="string"||
     !/^\d{4}-\d{2}-\d{2}$/.test(scope.tradingDate))throw new TypeError("Invalid evidence scope.");
   const capturedAt=requireIso8601Timestamp(scope.capturedAt,"capturedAt");
+  const boundScope={ownerId:scope.ownerId,connectionId:scope.connectionId,tradingDate:scope.tradingDate,sourceReference:scope.sourceReference,capturedAt};
   const capturedMs=Date.parse(capturedAt);
   if(new Date(capturedMs+istOffset).toISOString().slice(0,10)!==scope.tradingDate)throw new TypeError("Capture is outside the declared exchange day.");
   const orders=new Map<string,Order>(),trades=new Map<string,Trade>();
@@ -99,7 +100,7 @@ export async function normalizeKiteEquityEvidence(scope:KiteEvidenceScope,orderR
   for(const item of rawTrades){
     const r=object(item),tradeId=identifier(r.trade_id),orderId=identifier(r.order_id);
     const trade:Trade={tradeId,orderId,exchangeOrderId:identifier(r.exchange_order_id),...identity(r),quantity:quantity(r.quantity),
-      fillPricePaise:pricePaise(r.average_price),filledAt:fillTime(r.fill_timestamp,scope.tradingDate,capturedMs)};
+      fillPricePaise:pricePaise(r.average_price),filledAt:fillTime(r.fill_timestamp,boundScope.tradingDate,capturedMs)};
     // Some provider descriptions call the filled quantity "filled". If both fields
     // appear they must agree; no field is guessed when quantity is absent.
     if(r.filled!==undefined&&quantity(r.filled)!==trade.quantity)throw new TypeError("Conflicting fill quantity fields.");
@@ -118,11 +119,11 @@ export async function normalizeKiteEquityEvidence(scope:KiteEvidenceScope,orderR
     return {orderId:order.orderId,reportedFilledQuantity:order.reportedFilledQuantity,evidencedQuantity,
       status:evidencedQuantity===order.reportedFilledQuantity?"quantity_matched":"incomplete" as const};
   });
-  const digestInput=[kiteEvidenceMethodology,scope.ownerId,scope.connectionId,scope.tradingDate,scope.sourceReference,capturedAt,
+  const digestInput=[kiteEvidenceMethodology,boundScope.ownerId,boundScope.connectionId,boundScope.tradingDate,boundScope.sourceReference,capturedAt,
     normalizedOrders,normalizedTrades];
   const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(digestInput))))).map(b=>b.toString(16).padStart(2,"0")).join("");
   const filledOrders=reconciliation.filter(r=>r.reportedFilledQuantity>0);
-  return {methodologyVersion:kiteEvidenceMethodology,provider:"zerodha_kite" as const,scope:{...scope,capturedAt},
+  return {methodologyVersion:kiteEvidenceMethodology,provider:"zerodha_kite" as const,scope:boundScope,
     digest:hash,orders:normalizedOrders,trades:normalizedTrades,reconciliation,
     duplicateOrderRows:rawOrders.length-orders.size,duplicateTradeRows:rawTrades.length-trades.size,
     coverage:{reportedFilledOrders:filledOrders.length,quantityMatchedFilledOrders:filledOrders.filter(r=>r.status==="quantity_matched").length},
