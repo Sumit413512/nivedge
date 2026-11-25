@@ -95,6 +95,8 @@ where c.approval_id=$1::uuid and c.owner_id=$2::uuid and c.connection_id=$3::uui
   and c.normalized_evidence=$6::jsonb
   and c.storage_digest=encode(sha256(convert_to($6::jsonb::text,'UTF8')),'hex')
 `;
+export const privateBrokerCaptureStatements=Object.freeze({record:guardedPersist,recover:recoverReceipt});
+
 /** Unmounted adapter to promoted private SQL. Every write requires the current
  * credential revision. At most one read-only exact historical receipt recovery
  * after an ambiguous write; never retry the mutation or infer rollback. */
