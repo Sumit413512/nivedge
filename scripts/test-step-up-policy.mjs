@@ -112,6 +112,15 @@ try {
     "A stale/non-latest TOTP method must not satisfy the latest-method requirement."
   );
 
+  for(const methods of [
+    [{method:"password",timestamp:now-10},{method:"totp",timestamp:now}],
+    [{method:"totp",timestamp:now},{method:"password",timestamp:now-10}],
+    [{method:"password",timestamp:now},{method:"totp",timestamp:now}],
+    [{method:"totp",timestamp:now},{method:"password",timestamp:now}]
+  ])assert(evaluateStepUp(identity({authenticationMethods:methods}),"broker.connect",now).satisfied===true,"Fresh signed TOTP must not depend on AMR order or same-second ties.");
+  assert(evaluateStepUp(identity({authenticationMethods:[{method:"totp",timestamp:now-10},{method:"password",timestamp:now}]}),"broker.connect",now).satisfied===false,"Newer password must deny regardless of array order.");
+  assert(evaluateStepUp(identity({authenticationMethods:[{method:"totp",timestamp:now},{method:"password",timestamp:NaN}]}),"broker.connect",now).satisfied===false,"Invalid signed method timestamps must fail closed.");
+
   const freshnessByCapability = new Map([
     ["execution.confirm_live", 300],
     ["broker.connect", 600],
