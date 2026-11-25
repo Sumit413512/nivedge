@@ -14,7 +14,7 @@ Reviewed 2026-11-20 against [product requirements](../03-requirements/01_PRODUCT
 |---|---|---|---|
 | PR-001 | Expert identity | Private development application and review workflow | Review a real application, verify registration and disclosures, then test expiry and suspension. |
 | PR-002 | Secure broker connection | Provider contracts plus tested session-bound one-time state and encrypted read-credential core | Complete an approved authorization, reconnect/disconnect and verify server-only credential storage. |
-| PR-003 | Broker evidence ingestion | Normalization and reconciliation contracts | Ingest real orders and fills, deduplicate replays and reconcile corrections with source provenance. |
+| PR-003 | Broker evidence ingestion | Tested Kite equity normalization and account-bound private read adapter | Ingest real orders and fills, deduplicate replays and reconcile corrections with source provenance. |
 | PR-004 | Immutable publication | Development draft, independent review, immutable snapshot and withdrawal | Approve and publish a real opportunity. Verify amendments, withdrawal and immutable history. |
 | PR-005 | Evidence Passport | Private reviewed publication provenance and SHA-256 fingerprint; broker evidence unavailable | Display approved broker-derived evidence with coverage and the applicable verification layer. |
 | PR-006 | Discovery and comparison | Private reviewed opportunity comparison and bounded author discovery/comparison | Discover and compare approved records through the same standardized measures. |
@@ -37,11 +37,11 @@ This is a planning measure, not a time or cost estimate, and not launch acceptan
 |---|---:|---|
 | PR-001 | 75 | Expert application/reviewer transitions rehearsed in dedicated development; real regulatory identity pending. |
 | PR-002 | 50 | Merged #200: functioning one-time state and AES-GCM credential envelope primitives, with concurrent replay/tamper fixtures; durable store, KMS, and approved broker authorization/revocation remain pending. |
-| PR-003 | 25 | Normalization and reconciliation contracts; no actual broker evidence. |
+| PR-003 | 50 | Merged #204/#205 fixture-tested scoped equity order/fill normalization, exact deduplication and private account-bound read transport; real broker rights, durable capture storage and actual source acceptance missing. |
 | PR-004 | 75 | Reviewed publication, withdrawal, immutable version and SQL rehearsal. |
 | PR-005 | 50 | Merged #198 publication source lineage and deterministic fingerprint; broker-derived evidence and regulatory verification missing. |
 | PR-006 | 75 | Merged #197/#198 private opportunity and author discovery/comparison; CI fixtures and 11 rollback-only multi-author RLS assertions passed; authenticated browser and broker-derived performance acceptance remain pending. |
-| PR-007 | 50 | Merged #196 interactive private equity scenario calculator and tested arithmetic; authenticated browser acceptance and evidence-dependent scenarios pending. |
+| PR-007 | 75 | Merged #196 and #202: tested arithmetic and actual isolated authenticated desktop Stress Lab result/reset journey; evidence-dependent scenarios and launch acceptance remain pending. |
 | PR-008 | 75 | Durable paper lifecycle, reviewed publication-to-plan integration, 154 ingestion/exit/client/snapshot assertions. |
 | PR-009 | 25 | Confirmation, submission and reconciliation contracts; no live execution. |
 | PR-010 | 50 | Development journal and deterministic delta calculation; actual broker fills pending. |
@@ -50,9 +50,9 @@ This is a planning measure, not a time or cost estimate, and not launch acceptan
 | PR-013 | 75 | Dedicated database RLS/privilege inspection, private APIs, development ownership tests; production secrets pending. |
 | PR-014 | 50 | Merged #198 independently reproduced closed simulated P&L, versioned input digest and private audit export; approved public broker metric reproduction pending. |
 | PR-015 | 50 | Unmounted private Kite adapter, ingestion and exact read-only lost-receipt recovery (#203); actual provider entitlement and mounted feed remain missing. |
-| PR-016 | 50 | Responsive shell and partial browser evidence, not full launch-device acceptance. |
+| PR-016 | 75 | Merged #202 actual isolated authenticated desktop/mobile discovery, comparison, Stress Lab, paper plan, export and access-revocation journey; full launch-device/accessibility acceptance pending. |
 
-Merged-source engineering maturity: 900/1600 = 56.25%; remaining 43.75%. Previous batch 875/1600 = 54.6875%; increase 25 points / 1600 = 1.5625 percentage points. This estimate counts merged source and focused development acceptance, not stable browser or production acceptance. #200 is merged after exact-head CI and preview verification. #202 browser acceptance and #204 broker evidence normalization remain unmerged at this observation; no maturity increase is credited for those yet. The target is approximately 10 percentage points per continuation when evidence and dependencies permit; do not inflate milestones to reach a quota. No requirement is marked 100 merely because a source or fixture check passes. Launch acceptance remains 0/16 (100% of launch acceptance checks outstanding). Other operations, legal dependencies, and post-MVP work are not included in the maturity denominator.
+Merged-source engineering maturity: 975/1600 = 60.9375%; remaining 39.0625%. Previous batch 900/1600 = 56.25%; increase 75 points / 1600 = 4.6875 percentage points. This estimate counts merged source and focused development acceptance, not stable browser or production acceptance. #200/#202/#204/#205 are merged after exact-head verification. #206 rollback-only broker state database draft passed 16 assertions but is unpromoted and not credited as a deployed store. The target is approximately 10 percentage points per continuation when evidence and dependencies permit; do not inflate milestones to reach a quota. No requirement is marked 100 merely because a source or fixture check passes. Launch acceptance remains 0/16 (100% of launch acceptance checks outstanding). Other operations, legal dependencies, and post-MVP work are not included in the maturity denominator.
 
 ## Earlier project controls
 
