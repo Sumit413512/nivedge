@@ -159,6 +159,7 @@ jobs:
             wrangler.jsonc
             cloudflare-worker.mjs
             worker-response-security.mjs
+            worker-request-budget.mjs
           include-hidden-files: true
           retention-days: 1
           if-no-files-found: error
