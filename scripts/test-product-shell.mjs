@@ -129,3 +129,5 @@ await import("./test-dedicated-broker-transaction-executor.mjs");
 await import("./test-private-json.mjs");
 
 await import("./test-thesis-review.mjs");
+
+await import("./test-thesis-replay.mjs");

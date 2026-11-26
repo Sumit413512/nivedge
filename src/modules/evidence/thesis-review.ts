@@ -44,7 +44,7 @@ function requireId(value: string): string {
 
 // Date.parse truncates fractions to milliseconds. Preserve the remaining
 // precision for ordering and replay cutoffs, including timezone offsets.
-function instant(value: string): bigint {
+export function thesisInstant(value: string): bigint {
   const normalized = requireIso8601Timestamp(value, "evidence timestamp");
   const fraction = /\.(\d{1,9})(?:Z|[+-]\d{2}:\d{2})$/.exec(normalized)?.[1] ?? "";
   return BigInt(Date.parse(normalized)) * 1_000_000n + BigInt(fraction.padEnd(9, "0").slice(3));
@@ -62,8 +62,8 @@ export function evaluateThesis(input: ThesisReviewInput) {
   if (typeof input.contentSha256 !== "string" || !/^[0-9a-f]{64}$/.test(input.contentSha256)) {
     throw new TypeError("Invalid publication fingerprint.");
   }
-  const published = instant(input.publishedAt);
-  const asOf = instant(input.asOf);
+  const published = thesisInstant(input.publishedAt);
+  const asOf = thesisInstant(input.asOf);
   if (asOf < published) throw new RangeError("Review precedes publication.");
   if (!Array.isArray(input.assumptions) || input.assumptions.length > MAX_ASSUMPTIONS ||
       !Array.isArray(input.observations) || input.observations.length > MAX_OBSERVATIONS) {
@@ -91,8 +91,8 @@ export function evaluateThesis(input: ThesisReviewInput) {
       throw new TypeError("Invalid observation.");
     }
     seen.add(observation.id);
-    const observed = instant(observation.observedAt);
-    const available = instant(observation.availableAt);
+    const observed = thesisInstant(observation.observedAt);
+    const available = thesisInstant(observation.availableAt);
     if (available < observed) throw new RangeError("Evidence availability precedes observation.");
     if (available > asOf || observation.sourceRights !== "permitted") continue;
     const bucket = buckets.get(policy.id)!;

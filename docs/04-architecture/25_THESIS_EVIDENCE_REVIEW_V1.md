@@ -7,3 +7,7 @@ Current statuses distinguish support, contradiction, conflict, stale and unasses
 Approved development publication detail is the initial server-only integration. Current schema does not contain structured assumptions or entitled evidence feeds, so the route deliberately reports unassessed. No database changes, licensed sources, AI calls, real trades, or customer-facing advice are enabled.
 
 Next gate: approved structured assumption revisions, authorized evidence ingestion with provenance/revocation and point-in-time availability, durable replay record, audit of source independence and rights, adversarial tests, and legal review before customer-facing intelligence. Tests run in product-shell CI; exact PR and deployment evidence required before merge.
+
+## Replay foundation
+
+The v1 replay envelope retains canonical assumption policies, only permitted observations available by the review cutoff (including stale ones), the publication fingerprint, methodology and deterministic result. Future or unconfirmed-rights identifiers and unmodeled metadata are excluded. Bounded serialized verification regenerates the record and its SHA-256 digest; a separately trusted digest is required for continuity with a prior record. A self-consistent digest is not a signature, source authentication, permission, or proof of completeness. No durable storage or export endpoint is activated. Historical rights must still be checked against current entitlements before disclosure.
