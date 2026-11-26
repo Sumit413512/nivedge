@@ -3,7 +3,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isDevelopmentAuthEnabled } from "@/modules/identity/development-auth-server";
 import { isApprovedDevelopmentUser } from "@/modules/identity/development-auth";
 import { opportunityId, publicationFields } from "@/modules/opportunities/development-opportunity";
-import { createPublicationManifest } from "@/modules/evidence/development-publication-manifest";
+import { createPublicationManifest, serializePublicationManifest, PublicationManifestCapacityError } from "@/modules/evidence/development-publication-manifest";
 
 export const dynamic="force-dynamic";
 const headers={"Cache-Control":"private, no-store","Vary":"Cookie","X-Content-Type-Options":"nosniff"};
@@ -23,8 +23,10 @@ export async function GET(request:Request){
     if(result.error)return json({error:"publication_unavailable"},503);
     if(!result.data)return json({error:"not_found"},404);
     const manifest=await createPublicationManifest(result.data);
-    const body=JSON.stringify(manifest,null,2);
-    if(new TextEncoder().encode(body).length>32768)return json({error:"publication_capacity_exceeded"},422);
+    const body=serializePublicationManifest(manifest);
     return new Response(body,{headers:{...headers,"Content-Type":"application/json; charset=utf-8","Content-Disposition":'attachment; filename="nivedge-publication-'+id.toLowerCase()+'.json"'}});
-  }catch{return json({error:"publication_unavailable"},503);}
+  }catch(error){
+    if(error instanceof PublicationManifestCapacityError)return json({error:"publication_capacity_exceeded"},422);
+    return json({error:"publication_unavailable"},503);
+  }
 }
