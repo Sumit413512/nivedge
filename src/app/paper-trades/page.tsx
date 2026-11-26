@@ -7,6 +7,9 @@ import {
 import { loadPaperTradesRoute } from "@/modules/paper-trading/route-controller";
 import { createPaperTradeRouteRuntime } from "@/modules/paper-trading/route-runtime";
 
+// This route may render account-scoped trade history when persistence is enabled.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Paper Trades",
   description:
