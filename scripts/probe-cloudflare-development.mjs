@@ -43,6 +43,7 @@ export async function probeDevelopment(origin, transport = fetch) {
     try {
       assert.equal(response.status, 200, path + ": expected page");
       assert.match(response.headers.get("content-type") ?? "", /^text\/html(?:;|$)/i, path + ": expected HTML");
+      if(path==="/paper-trades")noStore(response,path,true);
       checks++;
     } finally {
       await response.body?.cancel();
@@ -72,7 +73,7 @@ export async function testProbeDevelopment() {
     if (url.pathname === "/healthz") return Response.json({status: "ok", service: "nivedge-web"},
       {headers: {...headers, "cache-control": "no-store"}});
     if (publicPaths.includes(url.pathname)) return new Response("<html></html>",
-      {headers: {...headers, "content-type": "text/html"}});
+      {headers: {...headers, "content-type": "text/html", ...(url.pathname==="/paper-trades"?{"cache-control":"private, no-store",vary:"Cookie"}:{})}});
     const post = init.method === "POST";
     if (post) assert.equal(init.headers.origin, "https://invalid.example");
     return Response.json({error: post ? "origin_denied" : "authentication_required"},

@@ -20,7 +20,7 @@ const nextConfig: NextConfig = {
     return [
       { source: "/(.*)", headers: securityHeaders },
       {
-        source: "/:authPath(register|sign-in|account)/:path*",
+        source: "/:authPath(register|sign-in|account|paper-trades)/:path*",
         headers: [
           { key: "Cache-Control", value: "private, no-store" },
           { key: "Referrer-Policy", value: "no-referrer" },
