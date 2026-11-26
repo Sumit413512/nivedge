@@ -30,10 +30,8 @@ assert(config.assets?.directory === ".open-next/assets", "Cloudflare assets dire
 assert(config.assets?.binding === "ASSETS", "Cloudflare assets binding must remain ASSETS.");
 assert(JSON.stringify(config.assets?.run_worker_first) === JSON.stringify(["/*","!/_next/static/*"]), "All application paths must reach the Worker security policy; only immutable Next assets may bypass.");
 assert(config.assets?.html_handling === "none" && config.assets?.not_found_handling === "none", "Worker-first routing requires exact static paths and no asset fallback.");
-assert(JSON.stringify(config.ratelimits) === JSON.stringify([
-  { name: "NIVEDGE_READ_BUDGET", namespace_id: "846210101", simple: { limit: 120, period: 60 } },
-  { name: "NIVEDGE_WRITE_BUDGET", namespace_id: "846210102", simple: { limit: 60, period: 60 } }
-]), "Edge budget binding configuration requires explicit review.");
+assert(config.vars?.NIVEDGE_EDGE_ABUSE_ENABLED === "false" && config.previews?.vars?.NIVEDGE_EDGE_ABUSE_ENABLED === "false", "Edge budget activation requires a separately reviewed change.");
+assert(!config.ratelimits && !config.previews?.ratelimits, "Do not provision unverified rate-limit namespaces.");
 assert(worker.includes("await checkEdgeRequestBudget(request, env)") && worker.indexOf("await checkEdgeRequestBudget") < worker.indexOf("await handler.fetch"), "Request budget must run before OpenNext.");
 assert(workflow.includes("worker-request-budget.mjs"), "Preview artifact must include edge request budget module.");
 assert(workflow.includes("node scripts/probe-preview-private-budget.mjs"), "Preview must exercise both protected request classes.");

@@ -17,12 +17,15 @@
     "html_handling": "none",
     "not_found_handling": "none"
   },
-  "ratelimits": [
-    { "name": "NIVEDGE_READ_BUDGET", "namespace_id": "846210101", "simple": { "limit": 120, "period": 60 } },
-    { "name": "NIVEDGE_WRITE_BUDGET", "namespace_id": "846210102", "simple": { "limit": 60, "period": 60 } }
-  ],
   "observability": {
     "enabled": true
   },
-  "previews": {}
+  "previews": {
+    "vars": {
+      "NIVEDGE_EDGE_ABUSE_ENABLED": "false"
+    }
+  },
+  "vars": {
+    "NIVEDGE_EDGE_ABUSE_ENABLED": "false"
+  }
 }

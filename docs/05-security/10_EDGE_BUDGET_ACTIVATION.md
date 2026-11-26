@@ -1,0 +1,7 @@
+# Edge request budget — activation gate
+
+PR #243 supersedes the overlapping #242 implementation. Initial hosted private-route probe run 45873320565 returned 503 instead of expected 404. Cloudflare Previews use separate runtime bindings; the initial configuration only declared top-level rate limits. This is a plausible root cause, not confirmed runtime diagnosis. See https://developers.cloudflare.com/workers/previews/resources/ and https://developers.cloudflare.com/workers/previews/configuration/.
+
+Stable and preview flags explicitly false; no rate-limit namespaces in tracked config. No paid plan, account-level setting or namespace provisioning approved by this change. Unit fixtures exercise enabled behavior, while hosted probes verify disabled behavior and existing private route boundaries only. The previous 120 read / 60 write per 60 seconds are tentative development thresholds, not enforced.
+
+Activation requires account entitlement and namespace inventory, distinct development and Preview bindings, trusted Cloudflare IP provenance, privacy review, controlled non-mutating hosted verification of active binding, shared-IP impact assessment, rollback and monitoring. Use verified identity/tenant keys for application quotas; provider rate limits are approximate per location, not a transactional financial limit. See https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/. Do not treat a successful disabled probe as active protection. Never bypass authorization, RLS, execution confirmation or idempotency.

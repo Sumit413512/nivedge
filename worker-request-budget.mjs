@@ -5,7 +5,9 @@ const authRoots = ["/register", "/sign-in", "/account"];
 const readMethods = new Set(["GET", "HEAD", "OPTIONS"]);
 
 export function requestBudgetClass(request) {
-  const path = new URL(request.url).pathname;
+  let path;
+  try { path = decodeURIComponent(new URL(request.url).pathname); }
+  catch { return null; }
   if (under(path, "/api/development")) {
     return readMethods.has(request.method) ? "read" : "write";
   }
@@ -28,7 +30,8 @@ function deny(status) {
  */
 export async function checkEdgeRequestBudget(request, env) {
   const kind = requestBudgetClass(request);
-  if (!kind) return null;
+  if (!kind || env?.NIVEDGE_EDGE_ABUSE_ENABLED === undefined || env.NIVEDGE_EDGE_ABUSE_ENABLED === "false") return null;
+  if (env.NIVEDGE_EDGE_ABUSE_ENABLED !== "true") return deny(503);
   const ip = request.headers.get("CF-Connecting-IP");
   if (!ip || !isIP(ip)) return deny(503);
   const binding = kind === "read" ? env?.NIVEDGE_READ_BUDGET : env?.NIVEDGE_WRITE_BUDGET;

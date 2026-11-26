@@ -4,9 +4,9 @@ import { pathToFileURL } from "node:url";
 const profile = "/api/development/profile";
 
 /**
- * Exercise each budget class once, with no identity or valid mutation.
+ * Verify disabled-preview reachability for both request classes, with no identity or valid mutation.
  * Preview auth is intentionally disabled. Both requests must reach the
- * application's existing 404 boundary, not fail in the edge budget layer.
+ * application's existing 404 boundary while the edge budget is explicitly inactive.
  * This does not exhaust a real quota or demonstrate a strict global limit.
  */
 export async function probePreviewPrivateBudget(origin, transport = fetch) {
@@ -28,5 +28,5 @@ export async function probePreviewPrivateBudget(origin, transport = fetch) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  console.log("Preview private budget reachability checks passed:", await probePreviewPrivateBudget(process.argv[2]));
+  console.log("Preview private route reachability (budget inactive) passed:", await probePreviewPrivateBudget(process.argv[2]));
 }
