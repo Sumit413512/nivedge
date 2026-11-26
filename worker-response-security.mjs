@@ -15,19 +15,23 @@ const under = (path, root) => path === root || path.startsWith(root + "/");
 export function secureWorkerResponse(request, response) {
   // No WebSocket endpoints are mounted; do not attempt to clone an upgrade response.
   if (response.status === 101) return response;
-  const path = new URL(request.url).pathname;
+  const rawPath = new URL(request.url).pathname;
+  let path = rawPath;
+  try { path = decodeURIComponent(rawPath); } catch { /* invalid path is handled by router */ }
   const next = new Response(response.body, response);
   for (const [key,value] of Object.entries(securityHeaders)) next.headers.set(key,value);
   // Conservative containment baseline; preserve any existing application CSP.
   next.headers.append("Content-Security-Policy","base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'");
   const authPath = ["/account","/register","/sign-in"].some(root=>under(path,root));
-  const privatePath = authPath || ["/api/development","/development","/app","/settings","/broker","/paper","/execution","/expert","/admin"].some(root=>under(path,root));
-  const sensitive = privatePath || next.headers.has("Set-Cookie");
+  const privatePath = authPath || ["/api/development","/development","/app","/settings","/broker","/paper","/paper-trades","/execution","/expert","/admin"].some(root=>under(path,root));
+  const sensitive = privatePath || next.headers.has("Set-Cookie") || request.headers.has("Authorization");
   if (sensitive || next.headers.get("Referrer-Policy") === "no-referrer") next.headers.set("Referrer-Policy","no-referrer");
   else next.headers.set("Referrer-Policy","strict-origin-when-cross-origin");
   next.headers.delete("X-Powered-By");
   if (sensitive) {
     next.headers.set("Cache-Control","private, no-store");
+    // CDN-specific directives may take precedence over Cache-Control.
+    for (const key of ["CDN-Cache-Control", "Cloudflare-CDN-Cache-Control", "Surrogate-Control"]) next.headers.set(key, "no-store");
     const vary = (next.headers.get("Vary") ?? "").split(",").map(value=>value.trim()).filter(Boolean);
     if (!vary.includes("*") && !vary.some(value=>value.toLowerCase()==="cookie")) vary.push("Cookie");
     next.headers.set("Vary",vary.join(", "));

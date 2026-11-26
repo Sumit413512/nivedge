@@ -16,8 +16,16 @@ assert.equal(original.headers.get("cache-control"),"public,max-age=60");
 const auth=secureWorkerResponse(req("/account"),new Response(null,{status:302,headers:{location:"/sign-in"}}));
 assert.equal(auth.status,302);assert.equal(auth.headers.get("location"),"/sign-in");assert.equal(auth.headers.get("referrer-policy"),"no-referrer");
 assert.equal(auth.headers.get("cache-control"),"private, no-store");
-const publicResponse=secureWorkerResponse(req("/paper-trades"),new Response("public",{headers:{"cache-control":"public, max-age=60"}}));
+const publicResponse=secureWorkerResponse(req("/options"),new Response("public",{headers:{"cache-control":"public, max-age=60"}}));
 assert.equal(publicResponse.headers.get("cache-control"),"public, max-age=60");
+for (const path of ["/paper-trades","/paper-trades/fixture","/%70aper-trades/fixture"]) {
+  const privatePaper=secureWorkerResponse(req(path),new Response("fixture",{headers:{"cache-control":"public, max-age=60","cdn-cache-control":"max-age=600","cloudflare-cdn-cache-control":"max-age=600","surrogate-control":"max-age=600"}}));
+  assert.equal(privatePaper.headers.get("cache-control"),"private, no-store");
+  assert.equal(privatePaper.headers.get("referrer-policy"),"no-referrer");
+  for(const key of ["cdn-cache-control","cloudflare-cdn-cache-control","surrogate-control"])assert.equal(privatePaper.headers.get(key),"no-store");
+}
+const credentialed=secureWorkerResponse(new Request("https://nivedge.example/options",{headers:{authorization:"Bearer fixture"}}),new Response(null,{headers:{"cache-control":"public"}}));
+assert.equal(credentialed.headers.get("cache-control"),"private, no-store");
 assert.equal(secureWorkerResponse(req("/healthz"),new Response("ok")).headers.get("cache-control"),"no-store");
 assert.equal(secureWorkerResponse(req("/api/development/profile"),new Response(null,{headers:{vary:"Cookie, Accept"}})).headers.get("vary"),"Cookie, Accept");
 assert.match(response.headers.get("content-security-policy"),/frame-ancestors 'none'/);
