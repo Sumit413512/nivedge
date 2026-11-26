@@ -135,3 +135,5 @@ await import("./test-thesis-replay.mjs");
 await import("./test-research-records.mjs");
 
 await import("./test-research-audit.mjs");
+
+await import("./test-research-write.mjs");
