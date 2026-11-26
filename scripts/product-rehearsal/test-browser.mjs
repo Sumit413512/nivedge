@@ -72,6 +72,24 @@ try{
   await page.getByLabel("Display name",{exact:true}).fill("Disposable profile");
   await page.getByRole("button",{name:"Save profile",exact:true}).click();
   await page.getByText("Profile saved.",{exact:true}).waitFor();
+  // Actual authenticated API negative tests, not just anonymous edge probes.
+  const endpoint=base+"/api/development/profile";
+  const before=await getJson(page,"/api/development/profile");
+  assert.equal(before.status,200);
+  for(const [headers,body,status] of [
+    [{origin:"https://invalid.example","content-type":"application/json"},'{"display_name":"Denied"}',403],
+    [{"content-type":"application/json"},'{"display_name":"Denied"}',403],
+    [{origin:base,"content-type":"text/plain"},'{"display_name":"Denied"}',415],
+    [{origin:base,"content-type":"application/json"},'{',400],
+    [{origin:base,"content-type":"application/json"},JSON.stringify({display_name:"Denied",id:"00000000-0000-4000-8000-000000000000"}),400],
+    [{origin:base,"content-type":"application/json"},JSON.stringify({display_name:"x".repeat(3000)}),413]
+  ]){
+    const denied=await page.request.post(endpoint,{headers,data:body});
+    assert.equal(denied.status(),status);
+    assert.match(denied.headers()["cache-control"],/no-store/);
+  }
+  assert.deepEqual(await getJson(page,"/api/development/profile"),before);
+  console.log("Authenticated private API security: foreign/missing origin, media type, malformed body, owner injection and oversized body denied without profile changes.");
   publishConsentFixture(1);
   await page.goto(base+"/development/onboarding");
   await page.getByText("Display name saved.",{exact:true}).waitFor();

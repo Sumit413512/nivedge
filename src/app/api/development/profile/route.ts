@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readPrivateJson } from "@/lib/security/private-json";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isDevelopmentAuthEnabled } from "@/modules/identity/development-auth-server";
 import { isApprovedDevelopmentUser, isDevelopmentMutationOrigin, parseDevelopmentProfile } from "@/modules/identity/development-auth";
@@ -9,7 +10,7 @@ const json = (body: unknown, status = 200) => NextResponse.json(body, { status, 
 
 async function handle(request: Request, write: boolean) {
   if (!isDevelopmentAuthEnabled()) return json({ error: "not_found" }, 404);
-  if (write && !isDevelopmentMutationOrigin(request.headers.get("origin"), request.headers.get("host"), process.env.NODE_ENV)) return json({ error: "origin_denied" }, 403);
+  if (write && !isDevelopmentMutationOrigin(request.headers.get("origin"), request.headers.get("host"), process.env.NODE_ENV, request.headers.get("sec-fetch-site"))) return json({ error: "origin_denied" }, 403);
   try {
     const client = await createSupabaseServerClient();
     // Verify with Auth before database access; never trust a caller-provided owner ID.
@@ -22,25 +23,10 @@ async function handle(request: Request, write: boolean) {
       const { data, error } = await client.from("profiles").select(selection).eq("id", userId).maybeSingle();
       return error ? json({ error: "profile_unavailable" }, 503) : json({ profile: data });
     }
-    if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") return json({ error: "json_required" }, 415);
-    const reader = request.body?.getReader();
-    if (!reader) return json({ error: "invalid_profile" }, 400);
-    const chunks: Uint8Array[] = [];
-    let size = 0;
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      size += value.length;
-      if (size > 2048) { await reader.cancel(); return json({ error: "body_too_large" }, 413); }
-      chunks.push(value);
-    }
-    const bytes = new Uint8Array(size);
-    let offset = 0;
-    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
-    let input: unknown;
-    try { input = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)); }
-    catch { return json({ error: "invalid_profile" }, 400); }
-    const payload = parseDevelopmentProfile(input);
+    const parsed = await readPrivateJson(request, 2048);
+      if (!parsed.ok) return json({error: parsed.error === "invalid_request" ? "invalid_profile" : parsed.error}, parsed.status);
+      const input = parsed.value;
+      const payload = parseDevelopmentProfile(input);
     if (!payload) return json({ error: "invalid_profile" }, 400);
     const current = await client.from("profiles").select("id").eq("id", userId).maybeSingle();
     if (current.error) return json({ error: "profile_unavailable" }, 503);

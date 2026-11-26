@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readPrivateJson } from "@/lib/security/private-json";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isDevelopmentAuthEnabled } from "@/modules/identity/development-auth-server";
 import { isApprovedDevelopmentUser, isDevelopmentMutationOrigin } from "@/modules/identity/development-auth";
@@ -9,7 +10,7 @@ const headers = { "Cache-Control": "private, no-store", Vary: "Cookie", "X-Conte
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers });
 async function handle(request: Request, write: boolean) {
   if (!isDevelopmentAuthEnabled()) return json({ error: "not_found" }, 404);
-  if (write && !isDevelopmentMutationOrigin(request.headers.get("origin"), request.headers.get("host"), process.env.NODE_ENV)) return json({ error: "origin_denied" }, 403);
+  if (write && !isDevelopmentMutationOrigin(request.headers.get("origin"), request.headers.get("host"), process.env.NODE_ENV, request.headers.get("sec-fetch-site"))) return json({ error: "origin_denied" }, 403);
   try {
     const client = await createSupabaseServerClient();
     const { data: auth, error: authError } = await client.auth.getUser();
@@ -24,24 +25,9 @@ async function handle(request: Request, write: boolean) {
       requestId = id.toLowerCase();
       result = await client.rpc("read_development_paper", { p_request_id: requestId });
     } else {
-      if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") return json({ error: "json_required" }, 415);
-      const reader = request.body?.getReader();
-      if (!reader) return json({ error: "invalid_request" }, 400);
-      const chunks: Uint8Array[] = [];
-      let size = 0;
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        size += value.length;
-        if (size > developmentPaperBodyLimit) { await reader.cancel(); return json({ error: "body_too_large" }, 413); }
-        chunks.push(value);
-      }
-      const bytes = new Uint8Array(size);
-      let offset = 0;
-      for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
-      let input: unknown;
-      try { input = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)); }
-      catch { return json({ error: "invalid_request" }, 400); }
+      const parsed = await readPrivateJson(request, developmentPaperBodyLimit);
+      if (!parsed.ok) return json({error: parsed.error === "invalid_request" ? "invalid_request" : parsed.error}, parsed.status);
+      const input = parsed.value;
       const command = parseDevelopmentPaperCommand(input);
       if (!command) return json({ error: "invalid_request" }, 400);
       requestId = command.requestId;
