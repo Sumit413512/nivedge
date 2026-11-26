@@ -120,7 +120,7 @@ jobs:
 
       - name: Verify public build artifact policy
         run: |
-          node --test scripts/test-public-build-artifacts.mjs scripts/test-worker-request-budget.mjs
+          node --test scripts/test-public-build-artifacts.mjs scripts/test-worker-request-budget.mjs scripts/test-preview-private-budget.mjs
           node scripts/check-public-build-artifacts.mjs .next/static
       - name: Production runtime smoke test
         run: npm run smoke:foundation

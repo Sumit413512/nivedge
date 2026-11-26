@@ -36,6 +36,7 @@ assert(JSON.stringify(config.ratelimits) === JSON.stringify([
 ]), "Edge budget binding configuration requires explicit review.");
 assert(worker.includes("await checkEdgeRequestBudget(request, env)") && worker.indexOf("await checkEdgeRequestBudget") < worker.indexOf("await handler.fetch"), "Request budget must run before OpenNext.");
 assert(workflow.includes("worker-request-budget.mjs"), "Preview artifact must include edge request budget module.");
+assert(workflow.includes("node scripts/probe-preview-private-budget.mjs"), "Preview must exercise both protected request classes.");
 assert(config.observability?.enabled === true, "Cloudflare Worker observability must remain enabled.");
 assert(config.previews && typeof config.previews === "object", "Cloudflare previews configuration must remain explicit.");
 

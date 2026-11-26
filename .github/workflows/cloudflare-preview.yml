@@ -246,6 +246,7 @@ jobs:
         run: |
           curl --fail --show-error --silent "${{ steps.preview.outputs.preview_url }}/healthz"
           node scripts/probe-cloudflare-preview-security.mjs "${{ steps.preview.outputs.preview_url }}"
+          node scripts/probe-preview-private-budget.mjs "${{ steps.preview.outputs.preview_url }}"
 
       - name: Comment Cloudflare Preview URL
         if: steps.cloudflare_auth.outputs.configured == 'true'
