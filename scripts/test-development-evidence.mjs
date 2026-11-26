@@ -30,7 +30,7 @@ try {
     assert.notEqual((await createPublicationProvenance({...first,...patch})).contentSha256,p.contentSha256);
   for(const patch of [{id:"bad"},{expert_application_id:"bad"},{published_at:"2026-02-30T00:00:00Z"},{paper_market:null},{risks:" "}])
     await assert.rejects(createPublicationProvenance({...first,...patch}),TypeError);
-  const {createPublicationManifest,verifyPublicationManifest}=require(join(temp,"modules/evidence/development-publication-manifest.js"));
+  const {createPublicationManifest,verifyPublicationManifest,serializePublicationManifest,PublicationManifestCapacityError,PUBLICATION_MANIFEST_MAX_BYTES}=require(join(temp,"modules/evidence/development-publication-manifest.js"));
   const manifest=await createPublicationManifest({...first,privateReviewerNote:"never exported"});
   assert.deepEqual(manifest.snapshot,first);assert.deepEqual(manifest.provenance,p);
   assert.ok(await verifyPublicationManifest(manifest));
@@ -39,6 +39,24 @@ try {
     {...manifest,snapshot:{...first,thesis:"modified"}},{...manifest,snapshot:{...first,privateReviewerNote:"unexpected"}},
     {...manifest,provenance:{...p,contentSha256:"a".repeat(64)}},{...manifest,provenance:{...p,brokerEvidence:"verified"}},
     {...manifest,snapshot:{...first,thesis:"x".repeat(40000)}}])assert.equal(await verifyPublicationManifest(bad),false);
+  assert.deepEqual(JSON.parse(serializePublicationManifest(manifest)),manifest);
+  assert.equal(PUBLICATION_MANIFEST_MAX_BYTES,32768);
+  for(const thesis of ["x".repeat(40000),"€".repeat(12000),"\\".repeat(17000)]){
+    await assert.rejects(createPublicationManifest({...first,thesis}),PublicationManifestCapacityError);
+    assert.equal(await verifyPublicationManifest({...manifest,snapshot:{...first,thesis}}),false);
+  }
+  // Find the exact boundary including the pretty-printed envelope, not just snapshot bytes.
+  let lo=1,hi=32768;
+  while(lo<hi){
+    const mid=Math.ceil((lo+hi)/2);
+    try{await createPublicationManifest({...first,thesis:"x".repeat(mid)});lo=mid;}
+    catch(e){assert.ok(e instanceof PublicationManifestCapacityError);hi=mid-1;}
+  }
+  const boundary=await createPublicationManifest({...first,thesis:"x".repeat(lo)});
+  assert.equal(Buffer.byteLength(serializePublicationManifest(boundary)),PUBLICATION_MANIFEST_MAX_BYTES);
+  assert.equal(await verifyPublicationManifest(boundary),true);
+  await assert.rejects(createPublicationManifest({...first,thesis:"x".repeat(lo+1)}),PublicationManifestCapacityError);
+  assert.equal(await verifyPublicationManifest({...manifest,snapshot:{...first,paper_market:{},paper_direction:"long"}}),false);
   const authors=summarizeVisibleAuthors([third,first,second]);
   assert.deepEqual(authors,summarizeVisibleAuthors([second,third,first]));
   assert.equal(authors.length,2);assert.equal(authors[0].authorId,id(10));assert.equal(authors[0].visiblePublicationCount,2);
