@@ -61,7 +61,8 @@ export async function writeResearchRecord(
   }
   // Capture only declared fields before awaiting storage. The server, not a
   // request body, must resolve actor and scope before invoking this service.
-  const target = { ...scope };
+  const target: ResearchScope = { tenantId: scope.tenantId, publicationId: scope.publicationId,
+    contentSha256: scope.contentSha256, publishedAt: scope.publishedAt };
   const expected = command.expectedVersion;
   let apply: (snapshot: ResearchWriteSnapshot) => ResearchHistory;
   if (command.kind === "revise") {
