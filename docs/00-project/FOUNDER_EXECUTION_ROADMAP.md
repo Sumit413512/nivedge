@@ -35,5 +35,12 @@ Inventory public endpoints, preview aliases, caches, client bundles, source maps
 ## Commercial hypotheses
 B2B-first with individual subscriptions as a secondary channel. Validate research-team workflows before building broad automation. Evidence Passport, Thesis Decay and Counter-Evidence are hypotheses, not established novel inventions. Measure research time saved, evidence coverage, freshness and pilot willingness to pay. Pricing and domain choices remain proposals; no purchases authorized.
 
+## 26 November engineering evidence
+
+- PR #238: exact head ee2248aec73ddf54719f34d7bd2bc7828bce3841 passed CI 45868608466, isolated product browser 45868608541 and Cloudflare preview 45868608553; merged 00f52dd75836e4ee50987ae8ae71209b8b7aa0a2. Main CI 45870266385 and Cloudflare development 45870266283 passed. Main product rehearsal 45870266339 failed at disposable database startup before browser execution; one retry requested. Do not mark combined main accepted until rerun passes.
+- PR #241: exact head 51fbb29956aa82ca267b5db7532481e7443408d8 passed CI 45870425446 (including new source-map policy fixtures and Next static build check) and Cloudflare preview 45870425389. Open, no merged acceptance yet. Filename-based artifact guard does not guarantee client bundle secrecy.
+- PR #242: edge abuse adapter, exact head bb22e0e105eac334e610e0dfa1a76fa691c53a80, draft and verification pending. Explicit opt-in disabled by default; no live rate-limit binding configured. Provider counters are approximate and location-local, not global or financial quotas. Identity/tenant-aware quotas remain unimplemented.
+- PR #239 and roadmap #240 remain separate unmerged work. Maintain 1075/1600 historical engineering score and 0/16 launch gates pending formal reconciliation. No hosted schema migration, paid service, live order, production launch, or PlaceAI change in this batch.
+
 ## Batch exit record
 For each batch record commit SHA, PR, test commands and results, environment, migration impact, security findings, rollback steps, unresolved dependencies and explicit go/no-go. A documentation commit alone does not close an engineering or launch gate.
