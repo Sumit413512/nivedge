@@ -42,5 +42,9 @@ try{
   assert.equal((await replayResearchHistory(h3,scope,t3,grants)).replay.input.observations.length,0);
   assert.equal((await replayResearchHistory(h3,scope,scope.publishedAt,grants)).revision,0);
   await assert.rejects(replayResearchHistory(h3,{...scope,tenantId:"tenant-b"},t2,grants),/scope/);
+  // Rehydrated history must enforce the same rules as append operations.
+  await assert.rejects(replayResearchHistory({...h3,revisions:[...h3.revisions,{revision:3,recordedAt:t4,assumptions:[a]}]},scope,t4,grants),/Retired/);
+  await assert.rejects(replayResearchHistory({...h2,observations:[{...obs,sourceRights:"unconfirmed"}]},scope,t2,grants),/history/);
+  await assert.rejects(replayResearchHistory({...h1,revisions:[{...h1.revisions[0],recordedAt:scope.publishedAt}]},scope,t2,grants),/revision sequence/);
   console.log("Research history: scope, revision conflicts, recorded-time cutoffs, retirement, current rights and replay fixtures passed.");
 }finally{rmSync(dir,{recursive:true,force:true});}

@@ -57,25 +57,35 @@ function validateHistory(history: ResearchHistory, scope: ResearchScope) {
   if (!sameScope(history.scope,scope)) throw new Error("Research scope mismatch.");
   if (!Array.isArray(history.revisions) || history.revisions.length > MAX_REVISIONS ||
       !Array.isArray(history.observations) || history.observations.length > MAX_HISTORY_OBSERVATIONS) throw new RangeError("History capacity exceeded.");
+  // Array.isArray narrows readonly arrays to any[]; restore the declared types.
+  const revisions: readonly AssumptionRevision[] = history.revisions;
+  const observations: readonly ResearchObservation[] = history.observations;
   let previous = thesisInstant(scope.publishedAt);
   const knownIds = new Set<string>();
-  for (let i=0;i<history.revisions.length;i++) {
-    const revision=history.revisions[i];
+  let activeIds = new Set<string>();
+  for (let i=0;i<revisions.length;i++) {
+    const revision=revisions[i];
     const stamp=thesisInstant(revision.recordedAt);
-    if (revision.revision !== i+1 || stamp < previous || (i>0 && stamp === previous)) throw new TypeError("Invalid revision sequence.");
+    if (revision.revision !== i+1 || stamp <= previous) throw new TypeError("Invalid revision sequence.");
     evaluateThesis(baseInput(scope,revision.recordedAt,revision.assumptions,[]));
-    for (const a of revision.assumptions) knownIds.add(a.id);
+    const nextIds = new Set<string>();
+    for (const a of revision.assumptions) {
+      if (knownIds.has(a.id) && !activeIds.has(a.id)) throw new Error("Retired assumption ID.");
+      knownIds.add(a.id);
+      nextIds.add(a.id);
+    }
+    activeIds = nextIds;
     previous=stamp;
   }
   const seen=new Set<string>();
   let previousObservation=thesisInstant(scope.publishedAt);
-  for(const observation of history.observations) {
+  for(const observation of observations) {
     const recorded=thesisInstant(observation.recordedAt);
     if (recorded < previousObservation || recorded < thesisInstant(observation.availableAt) ||
-        !knownIds.has(observation.assumptionId) || seen.has(observation.id) ||
+        !knownIds.has(observation.assumptionId) || seen.has(observation.id) || observation.sourceRights !== "permitted" ||
         typeof observation.artifactSha256 !== "string" || !digestPattern.test(observation.artifactSha256)) throw new TypeError("Invalid observation history.");
     // Ensure the assumption existed in the revision visible at ingestion time.
-    const active=history.revisions.filter(r=>thesisInstant(r.recordedAt)<=recorded).at(-1);
+    const active=revisions.filter(r=>thesisInstant(r.recordedAt)<=recorded).at(-1);
     if (!active?.assumptions.some(a=>a.id===observation.assumptionId)) throw new TypeError("Observation has no active assumption.");
     evaluateThesis(baseInput(scope,observation.recordedAt,active.assumptions,[observation]));
     seen.add(observation.id);
