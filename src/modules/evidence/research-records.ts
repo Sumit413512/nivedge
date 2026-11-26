@@ -135,5 +135,9 @@ export async function replayResearchHistory(history:ResearchHistory,scope:Resear
   const active=new Set(assumptions.map(a=>a.id));
   const observations=history.observations.filter(o=>thesisInstant(o.recordedAt)<=cutoff &&
     o.sourceRights==="permitted" && permittedSources.has(o.sourceId) && active.has(o.assumptionId));
-  return {revision:revision?.revision??0,replay:await createThesisReplay(baseInput(scope,asOf,assumptions,observations))};
+  // Capture the selected artifact references before the async digest operation.
+  const artifacts=observations.map(o=>({observationId:o.id,artifactSha256:o.artifactSha256,recordedAt:o.recordedAt}))
+    .sort((a,b)=>a.observationId<b.observationId?-1:a.observationId>b.observationId?1:0);
+  const replay=await createThesisReplay(baseInput(scope,asOf,assumptions,observations));
+  return {revision:revision?.revision??0,replay,artifacts};
 }
