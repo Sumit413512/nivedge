@@ -13,6 +13,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  // Public browser source maps must not ship in deployment assets.
+  productionBrowserSourceMaps: false,
   reactStrictMode: true,
   async headers() {
     return [

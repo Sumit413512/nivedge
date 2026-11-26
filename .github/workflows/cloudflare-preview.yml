@@ -147,6 +147,9 @@ jobs:
       - name: Build Cloudflare Worker bundle
         run: npm run cloudflare:build:prepared
 
+      - name: Reject public source-map artifacts
+        run: node scripts/check-public-build-artifacts.mjs .open-next/assets
+
       - name: Package verified Cloudflare Worker bundle
         uses: actions/upload-artifact@v4
         with:

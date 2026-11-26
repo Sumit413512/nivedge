@@ -117,5 +117,10 @@ jobs:
       - run: npm run test:execution-reality-delta
       - run: npm run typecheck
       - run: npm run build
+
+      - name: Verify public build artifact policy
+        run: |
+          node --test scripts/test-public-build-artifacts.mjs
+          node scripts/check-public-build-artifacts.mjs .next/static
       - name: Production runtime smoke test
         run: npm run smoke:foundation
