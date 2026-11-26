@@ -10,8 +10,8 @@ export async function probePreviewSecurity(origin,transport=fetch){
     assert.equal(response.status,200,path+": status");
     for(const [name,value] of Object.entries(headers))assert.equal(response.headers.get(name),path==="/paper-trades"&&name==="referrer-policy"?"no-referrer":value,path+": "+name);
     if(path==="/paper-trades"){
-      assert.match(response.headers.get("cache-control")??"",/\\bprivate\\b/i);
-      assert.match(response.headers.get("cache-control")??"",/\\bno-store\\b/i);
+      assert.match(response.headers.get("cache-control")??"",/\bprivate\b/i);
+      assert.match(response.headers.get("cache-control")??"",/\bno-store\b/i);
     }
     assert.match(response.headers.get("content-security-policy")??"",/frame-ancestors 'none'/,path+": containment CSP");
     assert.equal(response.headers.get("x-permitted-cross-domain-policies"),"none");
