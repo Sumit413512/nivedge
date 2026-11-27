@@ -34,7 +34,7 @@ const globalStyles = readFileSync(
 );
 
 assert(
-  header.includes('["Trade", "/trader"]'),
+  header.includes('["Markets", "/markets"]'),
   "Primary navigation must expose the trader workspace using trader-familiar language."
 );
 

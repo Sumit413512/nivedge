@@ -75,6 +75,9 @@ export default async function OpportunityDetailPage({ params }: Props) {
             <p>This is a test tool only. It is not a prediction and it does not place an order.</p>
           </div>
           <Link href={`/opportunities/${opportunity.versionId}/stress`}>Open What-if Test →</Link>
+          {opportunity.direction !== "neutral" && (
+            <Link href={`/trader?idea=${encodeURIComponent(opportunity.versionId)}#paper-trade`}>Plan a Paper Trade</Link>
+          )}
         </section>
 
         <section className={styles.executionBoundary} aria-label="Live trading status">

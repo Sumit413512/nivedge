@@ -82,18 +82,43 @@ try{
   assert.equal(await sell.getAttribute("aria-pressed"), "true");
   await scenario.getByText("₹195", { exact: true }).waitFor();
   await scenario.getByText("Planned risk ₹45. Target reward ₹30 per unit.", { exact: true }).waitFor();
+  await page.getByRole("link", { name: "Open Markets" }).click();
+  await page.waitForURL(base + "/markets");
+  const search = page.getByRole("searchbox", { name: "Search by name or symbol" });
+  await search.fill("bank nifty");
+  await search.press("ArrowDown");
+  await page.keyboard.press("Escape");
+  assert.ok(await search.evaluate(el => document.activeElement === el));
+  await search.fill("bank nifty");
+  await search.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await page.waitForURL(base + "/markets?symbol=BANKNIFTY");
+  await page.getByRole("button", { name: "Add to watchlist" }).click();
+  await page.reload();
+  await page.getByRole("button", { name: "Remove from watchlist" }).waitFor();
   await page.getByRole("link", { name: "Open Option Chain" }).click();
-  await page.waitForURL(base + "/options");
+  await page.waitForURL(base + "/options?symbol=BANKNIFTY");
   await page.getByRole("heading", { name: "Indian Option Chain" }).waitFor();
   assert.equal(await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "Options" }).getAttribute("aria-current"), "page");
   await page.getByText("Option Chain prices are unavailable.", { exact: true }).waitFor();
+  await page.getByRole("link", { name: "Open Paper Trade" }).click();
+  await page.waitForURL(base + "/trader?symbol=BANKNIFTY#paper-trade");
+  const calculator = page.getByRole("region", { name: "BANKNIFTY paper risk calculator" });
+  for (const [name, value] of [["Quantity", "2"], ["Entry (₹)", "100"], ["Stop loss (₹)", "90"], ["Target (₹)", "130"], ["Total fees (₹)", "5"]]) {
+    await calculator.getByRole("spinbutton", { name, exact: true }).fill(value);
+  }
+  await calculator.getByRole("button", { name: "Calculate paper risk" }).click();
+  await calculator.getByText("₹25.00", { exact: true }).waitFor();
+  await page.getByRole("link", { name: "Research", exact: true }).click();
+  await page.getByRole("heading", { name: "Published trade ideas" }).waitFor();
 
   const publicMobile = await browser.newPage({ viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true });
   await publicMobile.goto(base);
   await publicMobile.getByRole("heading", { name: "Trading tools" }).waitFor();
   assert.ok(await publicMobile.locator("html").evaluate(root => root.scrollWidth <= root.clientWidth + 2), "Public layout must fit a 360 px screen");
-  await publicMobile.getByRole("link", { name: "Open Trade Workspace" }).click();
-  await publicMobile.waitForURL(base + "/trader");
+  await publicMobile.getByRole("link", { name: "Open Markets" }).click();
+  await publicMobile.waitForURL(base + "/markets");
+  await publicMobile.getByRole("heading", { name: "Markets", exact: true }).waitFor();
   await fit(publicMobile);
   await publicMobile.close();
   console.log("Public trading interface: paper example keyboard control, route links and 360 px layout passed.");
