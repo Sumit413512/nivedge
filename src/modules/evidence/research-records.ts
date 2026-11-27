@@ -26,7 +26,7 @@ const MAX_HISTORY_OBSERVATIONS = 256;
 const idPattern = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/;
 const digestPattern = /^[0-9a-f]{64}$/;
 
-function validateScope(scope: ResearchScope) {
+export function validateResearchScope(scope: ResearchScope) {
   if (typeof scope.tenantId !== "string" || !idPattern.test(scope.tenantId) ||
       typeof scope.publicationId !== "string" || !idPattern.test(scope.publicationId) ||
       typeof scope.contentSha256 !== "string" || !digestPattern.test(scope.contentSha256)) {
@@ -47,13 +47,13 @@ function baseInput(scope: ResearchScope,asOf: string, assumptions: readonly Thes
  * and supply server-recorded timestamps. This module is not a storage adapter
  * or an authorization service; it does not establish source authenticity. */
 export function emptyResearchHistory(scope: ResearchScope): ResearchHistory {
-  validateScope(scope);
+  validateResearchScope(scope);
   return {scope:{tenantId:scope.tenantId,publicationId:scope.publicationId,contentSha256:scope.contentSha256,publishedAt:scope.publishedAt},
     revisions:[],observations:[]};
 }
 function validateHistory(history: ResearchHistory, scope: ResearchScope) {
-  validateScope(scope);
-  validateScope(history.scope);
+  validateResearchScope(scope);
+  validateResearchScope(history.scope);
   if (!sameScope(history.scope,scope)) throw new Error("Research scope mismatch.");
   if (!Array.isArray(history.revisions) || history.revisions.length > MAX_REVISIONS ||
       !Array.isArray(history.observations) || history.observations.length > MAX_HISTORY_OBSERVATIONS) throw new RangeError("History capacity exceeded.");
@@ -79,15 +79,23 @@ function validateHistory(history: ResearchHistory, scope: ResearchScope) {
   }
   const seen=new Set<string>();
   let previousObservation=thesisInstant(scope.publishedAt);
+  let revisionIndex = 0;
+  let activeRevision: AssumptionRevision | undefined;
+  let nextRevisionTime = revisions.length ? thesisInstant(revisions[0].recordedAt) : undefined;
   for(const observation of observations) {
     const recorded=thesisInstant(observation.recordedAt);
     if (recorded < previousObservation || recorded < thesisInstant(observation.availableAt) ||
         !knownIds.has(observation.assumptionId) || seen.has(observation.id) || observation.sourceRights !== "permitted" ||
         typeof observation.artifactSha256 !== "string" || !digestPattern.test(observation.artifactSha256)) throw new TypeError("Invalid observation history.");
     // Ensure the assumption existed in the revision visible at ingestion time.
-    const active=revisions.filter(r=>thesisInstant(r.recordedAt)<=recorded).at(-1);
-    if (!active?.assumptions.some(a=>a.id===observation.assumptionId)) throw new TypeError("Observation has no active assumption.");
-    evaluateThesis(baseInput(scope,observation.recordedAt,active.assumptions,[observation]));
+    while (nextRevisionTime !== undefined && nextRevisionTime <= recorded) {
+      activeRevision = revisions[revisionIndex++];
+      nextRevisionTime = revisionIndex < revisions.length
+        ? thesisInstant(revisions[revisionIndex].recordedAt)
+        : undefined;
+    }
+    if (!activeRevision?.assumptions.some(a=>a.id===observation.assumptionId)) throw new TypeError("Observation has no active assumption.");
+    evaluateThesis(baseInput(scope,observation.recordedAt,activeRevision.assumptions,[observation]));
     seen.add(observation.id);
     previousObservation=recorded;
   }
