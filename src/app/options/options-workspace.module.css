@@ -375,16 +375,16 @@
 
 @media (prefers-color-scheme: dark) {
   .workspace {
-    --options-bg: #0d120f;
-    --options-panel: #131915;
-    --options-panel-muted: #19211c;
-    --options-ink: #edf3ee;
-    --options-soft: #bac5bd;
-    --options-muted: #8d9990;
-    --options-line: #2a342d;
-    --options-line-strong: #45534a;
-    --options-accent: #68ad9c;
-    --options-accent-soft: #17332c;
+    --options-bg: #1c141a;
+    --options-panel: #251b22;
+    --options-panel-muted: #2d2129;
+    --options-ink: #f5e9ed;
+    --options-soft: #ddc7d0;
+    --options-muted: #b39aa8;
+    --options-line: #49323e;
+    --options-line-strong: #785365;
+    --options-accent: #efadca;
+    --options-accent-soft: #4c273e;
     --options-warning: #dec177;
     --options-warning-soft: #342c19;
   }
@@ -459,12 +459,12 @@
 }
 
 .topbar {
-  background: linear-gradient(115deg, #112c24, #1c4839);
-  border-color: #315d4b;
-  color: #f0f7f3;
+  background: linear-gradient(115deg, #37162b, #632740);
+  border-color: #86556e;
+  color: #fff7ef;
 }
-.topbar .eyebrow { color: #b7efcf; }
-.topbar p:last-child { color: #d1e2d8; }
-.topActions a:hover { border-color: #95c0a6; background: #edf7f0; }
-.chainLegend span:first-child { color: #315d4b; background: #e5f2e9; }
+.topbar .eyebrow { color: #f1c4a5; }
+.topbar p:last-child { color: #ead1dc; }
+.topActions a:hover { border-color: #b98398; background: #f5e1e9; }
+.chainLegend span:first-child { color: #6a2143; background: #f4e3e9; }
 .chainLegend span:last-child { color: #7b3b35; background: #f5eae6; }

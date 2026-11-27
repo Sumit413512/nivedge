@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 export function SiteFooter() {
@@ -5,7 +6,10 @@ export function SiteFooter() {
     <footer className="site-footer">
       <div className="site-footer-inner">
         <div>
-          <strong>NIVEDGE</strong>
+          <div className="footer-wordmark">
+            <Image className="brand-mark" src="/nivedge-mark.png" alt="" width={27} height={27} unoptimized />
+            <strong>NIVEDGE</strong>
+          </div>
           <p>Plan trades. Check risk. Stay in control.</p>
         </div>
         <div className="footer-links" aria-label="Footer navigation">

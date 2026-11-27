@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -18,7 +19,7 @@ export function SiteHeader() {
     <header className="site-header">
       <div className="site-header-inner">
         <Link className="wordmark" href="/" aria-label="NIVEDGE home">
-          <span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>
+          <Image className="brand-mark" src="/nivedge-mark.png" alt="" width={33} height={33} loading="eager" unoptimized />
           NIVEDGE
         </Link>
         <nav className="primary-nav" aria-label="Primary navigation">

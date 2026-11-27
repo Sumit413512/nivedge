@@ -1,11 +1,11 @@
 .shell {
   --paper-surface: #ffffff;
-  --paper-surface-muted: #f6f7f4;
-  --paper-ink: #111713;
-  --paper-soft: #4f5a52;
-  --paper-muted: #758079;
-  --paper-line: #d9ddd8;
-  --paper-accent: #174d45;
+  --paper-surface-muted: #faf2ef;
+  --paper-ink: #271821;
+  --paper-soft: #4c3642;
+  --paper-muted: #6b505e;
+  --paper-line: #e1cfd2;
+  --paper-accent: #762444;
   --paper-positive: #17603d;
   --paper-negative: #9a342d;
   --paper-warning: #805f18;
@@ -248,13 +248,13 @@
 
 @media (prefers-color-scheme: dark) {
   .shell {
-    --paper-surface: #131915;
-    --paper-surface-muted: #19211c;
-    --paper-ink: #edf3ee;
-    --paper-soft: #bac5bd;
-    --paper-muted: #8d9990;
-    --paper-line: #2a342d;
-    --paper-accent: #68ad9c;
+    --paper-surface: #251b22;
+    --paper-surface-muted: #2d2129;
+    --paper-ink: #f5e9ed;
+    --paper-soft: #ddc7d0;
+    --paper-muted: #b39aa8;
+    --paper-line: #49323e;
+    --paper-accent: #efadca;
     --paper-positive: #7dc79d;
     --paper-negative: #e58f87;
     --paper-warning: #dec177;
