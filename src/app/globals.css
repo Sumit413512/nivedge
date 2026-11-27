@@ -224,6 +224,6 @@ button, input, textarea, select { font: inherit; }
   .primary-nav { padding-top: 7px; }
 }
 @media (max-width: 640px) {
-  .primary-nav { justify-content: flex-start; overflow-x: auto; scrollbar-width: thin; padding-bottom: 4px; }
-  .primary-nav a { min-height: 38px; display: inline-flex; align-items: center; }
+  .primary-nav { gap: 3px 8px; justify-content: stretch; padding-bottom: 2px; }
+  .primary-nav a { min-height: 44px; display: inline-flex; align-items: center; padding-inline: 8px; }
 }
