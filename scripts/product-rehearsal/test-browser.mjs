@@ -88,13 +88,13 @@ try{
     "Header mark must load as an image");
   assert.match(await page.locator('link[rel="icon"]').getAttribute("href"), /nivedge-mark\.png/);
   const scenario = page.getByRole("region", { name: "Plan risk preview" });
-  await scenario.getByText("₹120", { exact: true }).waitFor();
+  await scenario.getByText("?120", { exact: true }).waitFor();
   const sell = scenario.getByRole("button", { name: "Sell" });
   await tabTo(page, sell, 34);
   await page.keyboard.press("Enter");
   assert.equal(await sell.getAttribute("aria-pressed"), "true");
-  await scenario.getByText("₹195", { exact: true }).waitFor();
-  await scenario.getByText("Planned risk ₹45. Target reward ₹30 per unit.", { exact: true }).waitFor();
+  await scenario.getByText("?195", { exact: true }).waitFor();
+  await scenario.getByText("Planned risk ?45. Target reward ?30 per unit.", { exact: true }).waitFor();
   await page.getByRole("link", { name: "Open Markets" }).click();
   await page.waitForURL(base + "/markets");
   const search = page.getByRole("searchbox", { name: "Search by name or symbol" });
@@ -121,11 +121,11 @@ try{
   await page.getByRole("link", { name: "Open Paper Trade" }).click();
   await page.waitForURL(base + "/trader?symbol=BANKNIFTY#paper-trade");
   const calculator = page.getByRole("region", { name: "BANKNIFTY paper risk calculator" });
-  for (const [name, value] of [["Quantity", "2"], ["Entry (₹)", "100"], ["Stop loss (₹)", "90"], ["Target (₹)", "130"], ["Total fees (₹)", "5"]]) {
+  for (const [name, value] of [["Quantity", "2"], ["Entry (?)", "100"], ["Stop loss (?)", "90"], ["Target (?)", "130"], ["Total fees (?)", "5"]]) {
     await calculator.getByRole("spinbutton", { name, exact: true }).fill(value);
   }
   await calculator.getByRole("button", { name: "Calculate paper risk" }).click();
-  await calculator.getByText("₹25.00", { exact: true }).waitFor();
+  await calculator.getByText("?25.00", { exact: true }).waitFor();
   await calculator.getByRole("textbox", { name: "Journal note" }).fill("Review opening range");
   await calculator.getByRole("button", { name: "Save draft to this tab" }).click();
   await calculator.getByText("Draft saved to this tab.").waitFor();
@@ -137,6 +137,23 @@ try{
   assert.equal(await calculator.getByRole("textbox", { name: "Journal note" }).inputValue(), "Review opening range");
   if (screenshots) await page.screenshot({path: `${screenshots}/after-paper.png`});
   await calculator.getByRole("link", { name: "Open Paper Trades" }).click();
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download draft backup" }).click();
+  const draftDownload = await downloadPromise;
+  const chunks = [];
+  for await (const chunk of await draftDownload.createReadStream()) chunks.push(chunk);
+  const draftBackup = Buffer.concat(chunks);
+  assert.equal(JSON.parse(draftBackup.toString()).drafts[0].note, "Review opening range");
+  await page.getByRole("button", { name: "Remove BANKNIFTY draft" }).click();
+  await page.getByText("No drafts in this tab.").waitFor();
+  await page.getByLabel("Restore draft backup").setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: draftBackup });
+  await page.getByText("Restored 1 drafts.", { exact: false }).waitFor();
+  await page.getByLabel("Restore draft backup").setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: draftBackup });
+  await page.getByText("Kept 1 existing drafts unchanged.", { exact: false }).waitFor();
+  assert.equal(await page.getByRole("link", { name: "Reopen BANKNIFTY draft" }).count(), 1);
+  await page.getByLabel("Restore draft backup").setInputFiles({ name: "invalid.json", mimeType: "application/json", buffer: Buffer.from("{}") });
+  await page.getByText("Backup could not be restored.", { exact: false }).waitFor();
+  await page.getByText("Review opening range", { exact: true }).waitFor();
   await page.getByRole("button", { name: "Remove BANKNIFTY draft" }).click();
   await page.getByText("No drafts in this tab.").waitFor();
   await page.getByRole("link", { name: "Research", exact: true }).click();
@@ -151,6 +168,11 @@ try{
   await publicMobile.getByRole("heading", { name: "Markets", exact: true }).waitFor();
   await fit(publicMobile);
   if (screenshots) await publicMobile.screenshot({path: `${screenshots}/after-mobile-markets.png`});
+  await publicMobile.goto(base + "/paper-trades");
+  await publicMobile.getByLabel("Restore draft backup").setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: draftBackup });
+  await publicMobile.getByRole("link", { name: "Reopen BANKNIFTY draft" }).waitFor();
+  await fit(publicMobile);
+  if (screenshots) await publicMobile.screenshot({path: `${screenshots}/after-mobile-draft-restore.png`});
   await publicMobile.close();
   console.log("Public trading interface: paper example keyboard control, route links and 360 px layout passed.");
 
@@ -233,7 +255,7 @@ try{
   const fingerprint=createHash("sha256").update(JSON.stringify([manifest.provenance.methodologyVersion,snapshot.id.toLowerCase(),snapshot.expert_application_id.toLowerCase(),snapshot.published_at,snapshot.author_name,snapshot.title,snapshot.symbol,snapshot.thesis,snapshot.risks,snapshot.paper_market,snapshot.paper_direction])).digest("hex");
   assert.equal(fingerprint,visibleHash);assert.equal(manifest.provenance.contentSha256,visibleHash);
   assert.equal((await getJson(page,manifestPath+"&extra=1")).status,400);
-  const lab=page.getByRole("region",{name:"Stress Lab — what-if tests"});
+  const lab=page.getByRole("region",{name:"Stress Lab - what-if tests"});
   await lab.getByLabel("Assumed entry price").fill("100");
   await lab.getByLabel("Assumed exit price").fill("110");
   await lab.getByLabel("Quantity (whole shares)").fill("10");
@@ -320,7 +342,7 @@ try{
   assert.equal(await mobile.getByRole("columnheader").count(),3);
   await fit(mobile);
   await mobile.goto(base+"/development/opportunities/"+fixtures.publicationIds[1]);
-  await mobile.getByRole("heading",{name:"Stress Lab — what-if tests"}).waitFor();
+  await mobile.getByRole("heading",{name:"Stress Lab - what-if tests"}).waitFor();
   await fit(mobile);
   // Use the same authenticated peer at tablet, narrow reflow and desktop sizes.
   // This is viewport reflow coverage, not a claim of screen reader or browser zoom certification.
@@ -329,7 +351,7 @@ try{
     await fit(mobile);
     assert.equal(await mobile.getByRole("main").count(),1);
     assert.equal(await mobile.getByRole("heading",{level:1}).count(),1);
-    assert.ok(await mobile.getByRole("heading",{name:"Stress Lab — what-if tests"}).isVisible());
+    assert.ok(await mobile.getByRole("heading",{name:"Stress Lab - what-if tests"}).isVisible());
   }
   await mobile.setViewportSize({width:375,height:760});
   withdrawFixture(fixtures);
@@ -415,3 +437,4 @@ try{
   assert.ok([401,403].includes((await getJson(outsider,manifestPath)).status));
   console.log("Isolated authenticated desktop/mobile product journeys passed: versioned consent, re-consent, profile onboarding, expert application, real reviewer TOTP, approval, publication, suspension, comparison, fingerprint, authorized manifest download and withdrawal denial, keyboard selection/calculation and 320/768/1024 reflow, stress, journal persistence, quote-gated open/close, nonzero audit export, peer isolation, withdrawal, revocation and unapproved-user denial.");
 }finally{await browser.close();}
+
