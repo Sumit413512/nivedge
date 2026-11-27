@@ -21,7 +21,7 @@ const roadmap = readFileSync(
 
 assert(
   home.includes("Built for Indian traders") &&
-    home.includes("Open Option Chain") &&
+    home.includes("Open Markets") &&
     home.includes("Charts, Watchlist and Positions") &&
     home.includes("PaperPlanPreview") &&
     home.includes("Equity swing") &&
@@ -31,11 +31,10 @@ assert(
 );
 
 for (const [label, href] of [
-  ["Trade", "/trader"],
+  ["Markets", "/markets"],
   ["Options", "/options"],
-  ["Brokers", "/brokers"],
-  ["Experts", "/experts"],
-  ["Learn", "/methodology"]
+  ["Research", "/research"],
+  ["Paper Trades", "/paper-trades"],
 ]) {
   assert(
     header.includes(`["${label}", "${href}"]`),

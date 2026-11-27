@@ -1,17 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { instrumentHref } from "@/modules/options/instrument-context";
 
 import type {
   OptionsUnderlying,
   OptionsWorkspaceReadModel
 } from "@/modules/options/option-chain-read-model";
-import { selectOptionsWorkspaceUnderlying } from "@/modules/options/workspace-selection";
+import { createDisconnectedOptionsSnapshot, selectOptionsWorkspaceUnderlying } from "@/modules/options/workspace-selection";
 import styles from "./options-workspace.module.css";
 
 interface OptionsWorkspaceProps {
   readonly model: OptionsWorkspaceReadModel;
+  readonly underlying: OptionsUnderlying;
+  readonly requestedExpiry?: string;
 }
 
 function formatMetric(value: number | null, suffix = ""): string {
@@ -39,12 +41,13 @@ const chainColumns = [
   ["OI", "Puts open interest"]
 ] as const;
 
-export function OptionsWorkspace({ model }: OptionsWorkspaceProps) {
-  const [underlying, setUnderlying] =
-    useState<OptionsUnderlying>(model.snapshot.underlying);
+export function OptionsWorkspace({ model, underlying, requestedExpiry }: OptionsWorkspaceProps) {
 
   const activeModel = selectOptionsWorkspaceUnderlying(model, underlying);
-  const activeSnapshot = activeModel.snapshot;
+  const snapshot = activeModel.snapshot;
+  const expiryMismatch = Boolean(requestedExpiry && snapshot.expiry !== requestedExpiry);
+  const activeSnapshot = expiryMismatch ? createDisconnectedOptionsSnapshot(underlying) : snapshot;
+  const paperHref = instrumentHref("/trader", underlying, requestedExpiry ?? snapshot.expiry ?? undefined, "#paper-trade");
 
   return (
     <div className={styles.workspace}>
@@ -59,10 +62,10 @@ export function OptionsWorkspace({ model }: OptionsWorkspaceProps) {
         </div>
 
         <div className={styles.topActions}>
-          <Link href="/trader">Trade</Link>
+          <Link href={instrumentHref("/trader", underlying, requestedExpiry ?? undefined)}>Trade</Link>
           <Link href="/brokers">Brokers</Link>
           <span>
-            {activeModel.marketDataConnected ? "Market data connected" : "Market data unavailable"}
+            {activeModel.marketDataConnected && !expiryMismatch ? "Market data connected" : "Market data unavailable"}
           </span>
         </div>
       </section>
@@ -70,21 +73,16 @@ export function OptionsWorkspace({ model }: OptionsWorkspaceProps) {
       <section className={styles.controls} aria-label="Option Chain controls">
         <div className={styles.underlyingTabs}>
           {model.supportedUnderlyings.map((item) => (
-            <button
-              key={item}
-              className={underlying === item ? styles.activeUnderlying : undefined}
-              type="button"
-              aria-pressed={underlying === item}
-              onClick={() => setUnderlying(item)}
-            >
+            <Link key={item} className={underlying === item ? styles.activeUnderlying : undefined}
+              href={instrumentHref("/options", item)} aria-current={underlying === item ? "true" : undefined}>
               {item}
-            </button>
+            </Link>
           ))}
         </div>
 
         <div className={styles.contractControl}>
           <span>Expiry</span>
-          <strong>{activeSnapshot.expiry ?? "Unavailable"}</strong>
+          <strong>{activeSnapshot.expiry ?? requestedExpiry ?? "Unavailable"}</strong>
           <small>
             {activeSnapshot.daysToExpiry === null
               ? "Live market data needed"
@@ -178,7 +176,10 @@ export function OptionsWorkspace({ model }: OptionsWorkspaceProps) {
                   <td>{formatMetric(row.call.bid)}</td>
                   <td>{formatMetric(row.call.ltp)}</td>
                   <th scope="row" className={styles.strikeColumn}>
-                    {formatMetric(row.strike)}
+                    {activeSnapshot.expiry ? (
+                      <Link href={instrumentHref("/trader", underlying, activeSnapshot.expiry, "#paper-trade", row.strike)}
+                        aria-label={`Plan strike ${row.strike}`}>{formatMetric(row.strike)}</Link>
+                    ) : formatMetric(row.strike)}
                     {row.isAtm ? <small>ATM</small> : null}
                   </th>
                   <td>{formatMetric(row.put.ltp)}</td>
@@ -200,8 +201,8 @@ export function OptionsWorkspace({ model }: OptionsWorkspaceProps) {
             <div>
               <strong>Option Chain prices are unavailable.</strong>
               <p>
-                Premiums, OI, volume, IV and Greeks will appear when real market
-                data is connected. NIVEDGE does not show fake sample prices.
+                {expiryMismatch ? "No chain is available for the requested expiry." : "Premiums, OI, volume, IV and Greeks will appear when real market data is connected."}
+                {" "}NIVEDGE does not show fake sample prices.
               </p>
             </div>
           </div>
@@ -217,11 +218,8 @@ export function OptionsWorkspace({ model }: OptionsWorkspaceProps) {
         <article>
           <p className={styles.eyebrow}>Paper Strategy</p>
           <h2>Build the plan before the order.</h2>
-          <p>
-            Build multi-leg option strategies from this chain. They stay in
-            paper mode until paper trading records a simulated trade.
-          </p>
-          <Link href="/trader#paper-trade">Open Paper Trade →</Link>
+          <p>Carry this index and expiry into the paper planner.</p>
+          <Link href={paperHref}>Open Paper Trade →</Link>
         </article>
 
         <article>

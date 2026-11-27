@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { readExpiry, readUnderlying } from "@/modules/options/instrument-context";
 import { TraderWorkspace } from "./trader-workspace";
 import { readTraderWorkspaceOpportunities } from "@/modules/trader/workspace-read-model";
 
@@ -9,12 +10,18 @@ export const metadata: Metadata = {
     "Evidence-first NIVEDGE workspace for inspecting published trade setups, paper-trade planning and auditable decision context."
 };
 
-export default async function TraderPage() {
-  const opportunities = await readTraderWorkspaceOpportunities();
+export default async function TraderPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const [params, opportunities] = await Promise.all([searchParams, readTraderWorkspaceOpportunities()]);
+  const symbol = readUnderlying(params.symbol);
+  const expiry = symbol ? readExpiry(params.expiry) : undefined;
+  const strikeValue = typeof params.strike === "string" && /^[0-9]{1,12}(?:\.[0-9]{1,4})?$/.test(params.strike) ? Number(params.strike) : 0;
+  const strike = expiry && strikeValue > 0 ? strikeValue : undefined;
+  const published = typeof params.idea === "string" ? opportunities.find(item => item.versionId === params.idea)?.versionId : undefined;
+  const matching = symbol ? opportunities.filter(item => item.symbol.toUpperCase() === symbol) : opportunities;
 
   return (
     <main id="main-content">
-      <TraderWorkspace opportunities={opportunities} />
+      <TraderWorkspace key={JSON.stringify([symbol, expiry, strike, published])} opportunities={matching} symbol={symbol} expiry={expiry} strike={strike} initialIdea={published} />
     </main>
   );
 }

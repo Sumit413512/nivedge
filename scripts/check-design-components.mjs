@@ -82,7 +82,7 @@ assert(opportunitiesPage.includes("supported broker") && opportunitiesPage.inclu
 
 assert(!homePage.includes("Evidence before execution"), "Homepage must not reuse the prohibited cross-project signature phrase.");
 assert(!siteFooter.includes("Evidence before execution"), "Shared site footer must not reuse the prohibited cross-project signature phrase.");
-assert(homePage.includes("Open Option Chain") && homePage.includes("PaperPlanPreview"), "Homepage must surface the Indian option chain and a paper-plan preview.");
+assert(homePage.includes("Open Markets") && homePage.includes("PaperPlanPreview"), "Homepage must surface the Indian option chain and a paper-plan preview.");
 
 const combined = [evidenceTag, metric, risk, orderStatus, opportunityHeader, brokerCard, executionTicket, consentGate, registration, coverage, stress, compliance, audit, paperTradeDetail, expertsPage, opportunitiesPage, homePage, siteFooter].join("\n");
 for (const banned of [/guaranteed return/i, /risk[- ]?free/i, /sure[- ]?shot/i, /SEBI verified/i]) {

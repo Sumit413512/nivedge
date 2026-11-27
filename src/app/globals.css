@@ -227,3 +227,39 @@ button, input, textarea, select { font: inherit; }
   .primary-nav { gap: 3px 8px; justify-content: stretch; padding-bottom: 2px; }
   .primary-nav a { min-height: 44px; display: inline-flex; align-items: center; padding-inline: 8px; }
 }
+
+.terminal-page { padding-block: clamp(26px, 5vw, 64px); }
+.terminal-heading { padding: clamp(22px, 4vw, 42px); border-radius: 14px; background: linear-gradient(115deg, #321c2b, #641e40); color: #fff6ee; }
+.terminal-heading .kicker { color: #efc098; }
+.terminal-heading h1 { margin: .15em 0; font-size: clamp(2rem, 5vw, 3.7rem); line-height: 1.05; }
+.terminal-heading > p:last-child { margin-bottom: 0; }
+.terminal-grid { display: grid; grid-template-columns: minmax(240px, .85fr) minmax(0, 1.55fr); gap: 14px; margin-top: 14px; }
+.terminal-panel { min-width: 0; padding: clamp(16px, 3vw, 30px); border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.terminal-panel h2 { margin: 0 0 12px; }
+.terminal-instrument h2 { font-size: clamp(1.75rem, 4vw, 3rem); }
+.terminal-search { display: grid; gap: 6px; font-weight: 650; }
+.terminal-search input { width: 100%; min-height: 44px; padding: 8px 12px; color: var(--ink); background: var(--paper); border: 1px solid var(--line-strong); border-radius: 6px; }
+.terminal-filters, .terminal-actions { display: flex; gap: 8px 14px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+.terminal-panel button { min-height: 44px; padding: 6px 10px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel); color: var(--ink); cursor: pointer; }
+.terminal-panel button[aria-pressed="true"], .terminal-instruments [aria-current="true"] { color: var(--accent); background: var(--accent-soft); }
+.terminal-instruments { margin: 14px 0 0; padding: 0; list-style: none; }
+.terminal-instruments a { display: grid; gap: 2px; padding: 10px; border-bottom: 1px solid var(--line); text-decoration: none; }
+.terminal-instruments a:hover { text-decoration: underline; }
+.terminal-note, .terminal-instruments span { color: var(--muted); font-size: .875rem; }
+.terminal-panel dl { display: grid; gap: 8px; font-variant-numeric: tabular-nums; }
+.terminal-panel dl div { min-width: 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; border-bottom: 1px solid var(--line); }
+.terminal-panel dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  .terminal-grid { grid-template-columns: minmax(0, 1fr); }
+  .terminal-instrument { grid-row: 1; }
+}
+
+@media (max-width: 480px) {
+  .primary-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.terminal-plan-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+.terminal-plan-fields label { display: grid; gap: 5px; }
+.terminal-plan-fields input, .terminal-plan-fields select { width: 100%; min-height: 44px; padding: 6px; color: var(--ink); background: var(--paper); border: 1px solid var(--line-strong); border-radius: 6px; }
+.terminal-table { overflow-x: auto; }
+.terminal-table table { width: 100%; border-collapse: collapse; }
+.terminal-table th, .terminal-table td { padding: 10px; text-align: left; border-bottom: 1px solid var(--line); }

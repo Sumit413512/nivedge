@@ -18,12 +18,12 @@ try {
   const html = await home.text();
   assert(html.includes("NIVEDGE"), "Homepage does not contain the NIVEDGE wordmark.");
   assert(
-    html.includes("Built for Indian traders") && html.includes("Open Option Chain") && html.includes('id="paper-example-title"'),
+    html.includes("Built for Indian traders") && html.includes("Open Markets") && html.includes('id="paper-example-title"'),
     "Homepage does not render the India-first option-chain link and simulated paper preview."
   );
   assert(!html.includes("Evidence before execution"), "Homepage reintroduced a prohibited cross-project signature phrase.");
 
-  for (const path of ["/trader", "/options", "/brokers", "/verification", "/methodology", "/security", "/experts", "/opportunities"]) {
+  for (const path of ["/markets", "/research", "/trader", "/options", "/brokers", "/verification", "/methodology", "/security", "/experts", "/opportunities"]) {
     const response = await fetch(`${baseUrl}${path}`, { cache: "no-store" });
     assert(response.status === 200, `${path} returned ${response.status}`);
   }

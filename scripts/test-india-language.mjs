@@ -99,8 +99,8 @@ for (const phrase of [
 for (const phrase of [
   "Plan the trade.",
   "Built for Indian traders",
-  "Open Trade Workspace",
-  "Open Option Chain",
+  "Open Markets",
+  "Indian Option Chain",
   "Find a trade. Check the risk. Plan it.",
   "Trade Ideas",
   "Paper Trades",
@@ -122,10 +122,10 @@ for (const phrase of [
 }
 
 assert(
-  sources["src/components/site-header.tsx"].includes('["Trade", "/trader"]') &&
+  sources["src/components/site-header.tsx"].includes('["Markets", "/markets"]') &&
     sources["src/components/site-header.tsx"].includes('["Paper Trades", "/paper-trades"]') &&
     sources["src/components/site-header.tsx"].includes('["Options", "/options"]') &&
-    sources["src/components/site-header.tsx"].includes('["Brokers", "/brokers"]'),
+    sources["src/components/site-header.tsx"].includes('["Research", "/research"]'),
   "Primary navigation must keep familiar trading labels."
 );
 

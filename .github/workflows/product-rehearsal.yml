@@ -90,7 +90,16 @@ jobs:
           node scripts/product-rehearsal/test-broker-expiry-maintenance.mjs
           node scripts/product-rehearsal/test-broker-service.mjs
           node scripts/test-fixture-execution-rehearsal.mjs
+          export NIVEDGE_TERMINAL_SCREENSHOTS="$PRODUCT_REHEARSAL_DIR/terminal-screenshots"
+          mkdir -p "$NIVEDGE_TERMINAL_SCREENSHOTS"
           node scripts/product-rehearsal/test-browser.mjs
+      - name: Save public workflow screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: nivedge-terminal-screenshots
+          path: /tmp/nivedge-product-rehearsal/terminal-screenshots/*.png
+          if-no-files-found: ignore
       - name: Remove disposable stack
         if: always()
         run: |
