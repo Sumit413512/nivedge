@@ -497,6 +497,10 @@ export function createPaperTradePlan(
     input.opportunityVersionId,
     "opportunityVersionId"
   );
+  return { opportunityVersionId, ...calculatePaperPlan(input) };
+}
+
+export function calculatePaperPlan(input: Omit<PaperTradePlanInput, "opportunityVersionId">): Omit<PaperTradePlan, "opportunityVersionId"> {
   const direction = requirePaperTradeDirection(input.direction, "direction");
   const quantity = requirePositiveSafeInteger(input.quantity, "quantity");
   const intendedEntry = requirePositiveFinite(
@@ -541,7 +545,6 @@ export function createPaperTradePlan(
     rewardPerUnit === null ? null : rewardPerUnit * quantity;
 
   return {
-    opportunityVersionId,
     direction,
     quantity,
     intendedEntry,

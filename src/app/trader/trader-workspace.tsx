@@ -17,11 +17,18 @@ import {
 import type {
   TraderWorkspaceOpportunityProjection
 } from "@/modules/trader/workspace-read-model";
+import type { IndianOptionsUnderlying } from "@/domain/options-market-data";
+import { instrumentHref } from "@/modules/options/instrument-context";
+import { ManualPaperPlan } from "./manual-paper-plan";
 import styles from "./trader-workspace.module.css";
 
 type WorkspaceFilter = "all" | "evidence" | "expert" | "paper" | "watchlist";
 
 interface TraderWorkspaceProps {
+  readonly symbol?: IndianOptionsUnderlying;
+  readonly expiry?: string;
+  readonly strike?: number;
+  readonly initialIdea?: string;
   readonly opportunities: readonly TraderWorkspaceOpportunityProjection[];
 }
 
@@ -222,14 +229,14 @@ function humanizeToken(value: string): string {
 }
 
 export function TraderWorkspace({
-  opportunities
+  opportunities, symbol, expiry, strike, initialIdea
 }: TraderWorkspaceProps) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] =
     useState<WorkspaceFilter>("all");
   const [selectedVersionId, setSelectedVersionId] =
     useState<string | null>(
-      opportunities[0]?.versionId ?? null
+      initialIdea ?? opportunities[0]?.versionId ?? null
     );
   const [watchlist, setWatchlist] =
     useState<ReadonlySet<string>>(() => new Set());
@@ -513,7 +520,7 @@ export function TraderWorkspace({
 
       <section className={styles.marketDock} aria-label="Market workspace switcher">
         <div className={styles.marketTabs}>
-          <Link className={styles.marketTabActive} href="/options">
+          <Link className={styles.marketTabActive} href={symbol ? instrumentHref("/options", symbol, expiry) : "/options"}>
             <span>Options</span>
             <small>Primary</small>
           </Link>
@@ -610,7 +617,7 @@ export function TraderWorkspace({
           <div>
             <p className={styles.eyebrow}>Chart</p>
             <h2 id="chart-title">
-              {selected ? selected.symbol : "No instrument selected"}
+              {selected?.symbol ?? symbol ?? "No instrument selected"}
             </h2>
           </div>
           <div className={styles.chartMeta}>
@@ -633,11 +640,11 @@ export function TraderWorkspace({
           <aside className={styles.chartSide} aria-label="Instrument context">
             <div>
               <span>Instrument</span>
-              <strong>{selected?.symbol ?? "—"}</strong>
+              <strong>{selected?.symbol ?? symbol ?? "—"}</strong>
             </div>
             <div>
               <span>Market</span>
-              <strong>{selected?.market ?? "—"}</strong>
+              <strong>{selected?.market ?? (symbol ? "Indian index options" : "—")}</strong>
             </div>
             <div>
               <span>Direction</span>
@@ -1129,6 +1136,7 @@ export function TraderWorkspace({
           </strong>
         </div>
 
+        {symbol && <ManualPaperPlan symbol={symbol} expiry={expiry} strike={strike} />}
         <div className={styles.paperGrid}>
           <form
             className={styles.paperForm}

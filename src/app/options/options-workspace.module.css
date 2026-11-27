@@ -99,7 +99,7 @@
   background: var(--options-panel);
 }
 
-.underlyingTabs button {
+.underlyingTabs a {
   min-height: 46px;
   border: 1px solid transparent;
   border-radius: 8px;
@@ -110,7 +110,7 @@
   cursor: pointer;
 }
 
-.underlyingTabs button:hover {
+.underlyingTabs a:hover {
   background: var(--options-panel-muted);
 }
 
@@ -468,3 +468,6 @@
 .topActions a:hover { border-color: #b98398; background: #f5e1e9; }
 .chainLegend span:first-child { color: #6a2143; background: #f4e3e9; }
 .chainLegend span:last-child { color: #7b3b35; background: #f5eae6; }
+
+.underlyingTabs a { display: grid; place-items: center; text-decoration: none; padding: 4px; }
+.chainTable .strikeColumn a { color: inherit; text-underline-offset: 3px; }
