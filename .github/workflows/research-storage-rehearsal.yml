@@ -1,0 +1,46 @@
+name: Research Storage Rehearsal
+on:
+  pull_request:
+    paths:
+      - 'supabase/drafts/028_research_history.sql'
+      - 'supabase/tests/research_history_rehearsal.sql'
+      - '.github/workflows/research-storage-rehearsal.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/drafts/028_research_history.sql'
+      - 'supabase/tests/research_history_rehearsal.sql'
+      - '.github/workflows/research-storage-rehearsal.yml'
+permissions:
+  contents: read
+jobs:
+  research-storage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Rehearse the draft on disposable PostgreSQL
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          psql() { docker exec -i "$POSTGRES_CONTAINER" psql -X -U postgres -v ON_ERROR_STOP=1 "$@"; }
+          draft=supabase/drafts/028_research_history.sql
+          test "$(tail -n 1 "$draft")" = 'ROLLBACK;'
+          psql -q -c 'CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS;'
+          {
+            sed '$d' "$draft"
+            cat supabase/tests/research_history_rehearsal.sql
+            printf '\nROLLBACK;\n'
+          } | psql
+          test "$(psql -Atq -c "SELECT to_regnamespace('nivedge_research') IS NULL")" = 't'
