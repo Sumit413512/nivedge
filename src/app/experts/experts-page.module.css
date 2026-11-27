@@ -99,19 +99,19 @@
 }
 
 .profileContract .mini-label {
-  color: #9fb4b2;
+  color: #f0c8d3;
 }
 
 .profileContract ul {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 1px solid #4c534e;
+  border-top: 1px solid #92687a;
 }
 
 .profileContract li {
   padding: 18px 0;
-  border-bottom: 1px solid #4c534e;
+  border-bottom: 1px solid #92687a;
   font-size: .9rem;
   line-height: 1.5;
 }

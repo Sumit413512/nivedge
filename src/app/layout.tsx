@@ -6,6 +6,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: { default: "Nivedge", template: "%s · Nivedge" },
   description: "India-first broker-connected trading intelligence built around execution evidence, stress testing and user-directed broker execution.",
+  icons: { icon: "/nivedge-mark.png" },
   robots: { index: false, follow: false }
 };
 
