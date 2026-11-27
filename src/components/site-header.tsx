@@ -5,12 +5,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const navItems = [
-  ["Trade", "/trader"],
-  ["Paper Trades", "/paper-trades"],
+  ["Markets", "/markets"],
   ["Options", "/options"],
-  ["Brokers", "/brokers"],
-  ["Experts", "/experts"],
-  ["Learn", "/methodology"]
+  ["Paper Trades", "/paper-trades"],
+  ["Research", "/research"]
 ] as const;
 
 export function SiteHeader() {
@@ -28,6 +26,7 @@ export function SiteHeader() {
           ))}
         </nav>
         <nav className="account-nav" aria-label="Account">
+          <Link href="/brokers">Brokers</Link>
           <Link href="/sign-in" prefetch={false}>Sign in</Link>
           <Link href="/register" prefetch={false} className="register-link">Register</Link>
         </nav>

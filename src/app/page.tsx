@@ -19,8 +19,7 @@ export default function HomePage() {
             <h1 id="page-title">Plan the trade.<br /> <em>Know the risk.</em></h1>
             <p>Explore the Indian option chain, check your entry and stop loss, and practise your plan before placing an order.</p>
             <div className={styles.actions}>
-              <Link href="/trader" className={styles.actionPrimary}>Open Trade Workspace <span aria-hidden="true">↗</span></Link>
-              <Link href="/options" className={styles.actionSecondary}>Open Option Chain</Link>
+              <Link href="/markets" className={styles.actionPrimary}>Open Markets <span aria-hidden="true">↗</span></Link>
             </div>
           </div>
           <PaperPlanPreview />
