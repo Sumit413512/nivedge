@@ -46,5 +46,22 @@ try{
   await assert.rejects(replayResearchHistory({...h3,revisions:[...h3.revisions,{revision:3,recordedAt:t4,assumptions:[a]}]},scope,t4,grants),/Retired/);
   await assert.rejects(replayResearchHistory({...h2,observations:[{...obs,sourceRights:"unconfirmed"}]},scope,t2,grants),/history/);
   await assert.rejects(replayResearchHistory({...h1,revisions:[{...h1.revisions[0],recordedAt:scope.publishedAt}]},scope,t2,grants),/revision sequence/);
+  // Exercise equal timestamps and the full persisted revision and observation caps.
+  const fullRevisions = Array.from({length: 64}, (_, index) => ({
+    revision: index + 1,
+    recordedAt: `2026-11-25T01:00:00.${String(index + 1).padStart(9, "0")}Z`,
+    assumptions: [a]
+  }));
+  const fullObservations = Array.from({length: 256}, (_, index) => ({
+    ...obs, id: `e${index}`, recordedAt: fullRevisions[Math.floor(index / 4)].recordedAt
+  }));
+  const fullHistory = {scope, revisions: fullRevisions, observations: fullObservations};
+  const firstCutoff = fullRevisions[0].recordedAt;
+  const first = await replayResearchHistory(fullHistory, scope, firstCutoff, grants);
+  assert.equal(first.revision, 1);
+  assert.equal(first.artifacts.length, 4);
+  const last = await replayResearchHistory(fullHistory, scope, fullRevisions.at(-1).recordedAt, grants);
+  assert.equal(last.revision, 64);
+  assert.equal(last.artifacts.length, 256);
   console.log("Research history: scope, revision conflicts, recorded-time cutoffs, retirement, current rights and replay fixtures passed.");
 }finally{rmSync(dir,{recursive:true,force:true});}

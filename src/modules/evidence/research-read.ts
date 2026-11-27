@@ -1,5 +1,5 @@
 import { createResearchAudit, verifyResearchAudit, MAX_RESEARCH_AUDIT_BYTES } from "./research-audit";
-import type { ResearchHistory, ResearchScope } from "./research-records";
+import { validateResearchScope, type ResearchHistory, type ResearchScope } from "./research-records";
 import { thesisInstant } from "./thesis-review";
 
 export interface ResearchReadSnapshot {
@@ -29,6 +29,7 @@ function prepare(actorId: string, scope: ResearchScope, asOf: string) {
     tenantId: scope.tenantId, publicationId: scope.publicationId,
     contentSha256: scope.contentSha256, publishedAt: scope.publishedAt
   };
+  validateResearchScope(target);
   const cutoff = thesisInstant(asOf);
   if (cutoff < thesisInstant(target.publishedAt)) throw new RangeError("Review precedes publication.");
   return { target, cutoff };

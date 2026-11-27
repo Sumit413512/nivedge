@@ -1,5 +1,4 @@
 import { replayResearchHistory, type ResearchHistory, type ResearchScope } from "./research-records";
-import { verifyThesisReplay } from "./thesis-replay";
 
 export const researchAuditVersion = "research-audit-v1";
 export const MAX_RESEARCH_AUDIT_BYTES = 524288;
@@ -41,8 +40,8 @@ export async function verifyResearchAudit(text:string, history:ResearchHistory, 
     const record=JSON.parse(bounded(text));
     if (!record || record.version!==researchAuditVersion || record.tenantId!==scope.tenantId ||
       record.auditSha256!==expectedDigest || !/^[0-9a-f]{64}$/.test(expectedDigest)) return false;
-    if (!await verifyThesisReplay(JSON.stringify(record.replay))) return false;
+    // Regeneration validates the complete replay and its nested digest.
     const regenerated=await createResearchAudit(history,scope,asOf,permittedSources);
-    return regenerated.auditSha256===expectedDigest && JSON.stringify(record)===JSON.stringify(regenerated);
+    return regenerated.auditSha256===expectedDigest && text===JSON.stringify(regenerated);
   }catch{return false;}
 }

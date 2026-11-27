@@ -51,6 +51,8 @@ try {
   assert.equal(await verify("actor-a", scope, t2, receipt, "d".repeat(64)), false);
   const before = calls;
   assert.equal(await verify("actor-a", scope, t2, "x".repeat(524289)), false);
+  await assert.rejects(readResearchAudit(store, "actor-a", {...scope, tenantId: ""}, t2), /Invalid research scope/);
+  assert.equal(await verify("actor-a", {...scope, contentSha256: "invalid"}), false);
   assert.equal(calls, before);
   membership = false;
   await assert.rejects(readResearchAudit(store, "actor-a", scope, t2), /denied/);

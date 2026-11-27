@@ -1,5 +1,5 @@
 import {
-  appendAssumptionRevision, appendResearchObservation,
+  appendAssumptionRevision, appendResearchObservation, validateResearchScope,
   type ResearchHistory, type ResearchObservation, type ResearchScope
 } from "./research-records";
 import type { ThesisAssumption } from "./thesis-review";
@@ -63,6 +63,7 @@ export async function writeResearchRecord(
   // request body, must resolve actor and scope before invoking this service.
   const target: ResearchScope = { tenantId: scope.tenantId, publicationId: scope.publicationId,
     contentSha256: scope.contentSha256, publishedAt: scope.publishedAt };
+  validateResearchScope(target);
   const expected = command.expectedVersion;
   let apply: (snapshot: ResearchWriteSnapshot) => ResearchHistory;
   if (command.kind === "revise") {

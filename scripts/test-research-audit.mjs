@@ -29,7 +29,12 @@ try {
   assert.deepEqual(audit,await createResearchAudit(h2,scope,t2,grants));
   assert.equal(audit.independentlyAuthenticated,false);
   const verify=(text,history=h3,s=scope,rights=grants,digest=auditSha256)=>verifyResearchAudit(text,history,s,t2,rights,digest);
-  assert.equal(await verify(JSON.stringify(audit)),true);
+  const canonical = JSON.stringify(audit);
+  assert.equal(await verify(canonical),true);
+  assert.equal(await verify(JSON.stringify(audit, null, 2)),false);
+  assert.equal(await verify(` ${canonical}`),false);
+  assert.equal(await verify(canonical.replace('"revision":1', '"revision":1,"revision":1')),false);
+  assert.equal(await verify(JSON.stringify({...audit, replay: {...audit.replay, replaySha256: "d".repeat(64)}})),false);
   assert.equal(await verify(JSON.stringify(audit),h3,scope,new Set()),false);
   assert.equal(await verify(JSON.stringify(audit),h3,{...scope,tenantId:"tenant-b"}),false);
   assert.equal(await verify(JSON.stringify(audit),h3,scope,grants,"d".repeat(64)),false);

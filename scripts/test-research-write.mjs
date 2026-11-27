@@ -21,10 +21,12 @@ try {
   let tail = Promise.resolve();
   let ticks = 0;
   let failCommit = false;
+  let transactions = 0;
   const grants = new Set(["source-1"]);
   // Serialized in-memory fixture only. No database isolation is proven here.
   const store = {
     transact(actor, target, mutate) {
+      transactions++;
       const operation = tail.then(() => {
         if (actor !== "actor-a" || JSON.stringify(target) !== JSON.stringify(scope)) throw Error("denied");
         const recordedAt = new Date(Date.parse(scope.publishedAt) + ++ticks * 1000).toISOString();
@@ -39,6 +41,8 @@ try {
   };
   const write = command => writeResearchRecord(store, "actor-a", scope, command);
   const revise = { kind: "revise", expectedVersion: 0, assumptions: [{ id: "a", maxEvidenceAgeMs: 86400000 }] };
+  await assert.rejects(writeResearchRecord(store, "actor-a", {...scope, publicationId: ""}, revise), /Invalid research scope/);
+  assert.equal(transactions, 0);
   assert.deepEqual(await write(revise), { version: 1, revision: 1 });
   await assert.rejects(writeResearchRecord(store, "actor-b", scope, { ...revise, expectedVersion: 1 }), /denied/);
   await assert.rejects(writeResearchRecord(store, "actor-a", { ...scope, tenantId: "tenant-b" }, revise), /denied/);
