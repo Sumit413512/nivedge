@@ -1,0 +1,62 @@
+name: Research Storage Rehearsal
+on:
+  pull_request:
+    paths:
+      - 'supabase/drafts/028_research_history.sql'
+      - 'supabase/tests/research_history_rehearsal.sql'
+      - 'supabase/tests/research_history_concurrency.sql'
+      - '.github/workflows/research-storage-rehearsal.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/drafts/028_research_history.sql'
+      - 'supabase/tests/research_history_rehearsal.sql'
+      - 'supabase/tests/research_history_concurrency.sql'
+      - '.github/workflows/research-storage-rehearsal.yml'
+permissions:
+  contents: read
+jobs:
+  research-storage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Rehearse the draft on disposable PostgreSQL
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          psql() { docker exec -i "$POSTGRES_CONTAINER" psql -X -U postgres -v ON_ERROR_STOP=1 "$@"; }
+          draft=supabase/drafts/028_research_history.sql
+          test "$(tail -n 1 "$draft")" = 'ROLLBACK;'
+          psql -q -c 'CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS;'
+          {
+            sed '$d' "$draft"
+            cat supabase/tests/research_history_rehearsal.sql
+            printf '\nROLLBACK;\n'
+          } | psql
+          test "$(psql -Atq -c "SELECT to_regnamespace('nivedge_research') IS NULL")" = 't'
+          psql -q -c 'CREATE DATABASE nivedge_research_rehearsal;'
+          {
+            sed '$d' "$draft"
+            printf '\nCOMMIT;\n'
+            cat supabase/tests/research_history_concurrency.sql
+          } | psql -d nivedge_research_rehearsal
+          docker restart "$POSTGRES_CONTAINER" >/dev/null
+          for attempt in {1..20}; do
+            if docker exec "$POSTGRES_CONTAINER" pg_isready -U postgres -h 127.0.0.1; then break; fi
+            sleep 1
+          done
+          test "$(psql -d nivedge_research_rehearsal -Atq -c 'SELECT version FROM nivedge_research.history')" = '1'
+          test "$(psql -d nivedge_research_rehearsal -Atq -c 'SELECT count(*) FROM nivedge_research.event')" = '1'
+          test "$(psql -d nivedge_research_rehearsal -Atq -c 'SELECT active FROM nivedge_research.source_grant')" = 'f'

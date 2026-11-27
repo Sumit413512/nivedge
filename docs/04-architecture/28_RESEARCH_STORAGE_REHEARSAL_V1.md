@@ -1,0 +1,7 @@
+# Research storage rehearsal
+
+This draft keeps each history under its exact tenant, publication fingerprint and publication instant. The append function serializes writes on the history row, checks active membership and source permission while holding row locks, and updates the append sequence and event in one transaction. Grant and membership changes must preserve the lock order of history, membership and source when taking multiple locks. Callers must surface the version conflict instead of retrying the old command.
+
+Integer epoch nanoseconds preserve the publication instant. The trusted publication record remains the source of the original timestamp representation, and the application must preserve it when reproducing existing receipts. Database-generated recording times have microsecond precision and are captured after lock acquisition. Observation payloads and assumptions still require domain validation. An artifact fingerprint alone supplies no provenance guarantee.
+
+The first fixture rolls back on disposable PostgreSQL. A second disposable database exercises two independent connections and verifies persisted history and grant state after the test container restarts. The schema forces row-level security and grants no access to client roles. The fixtures run as their disposable database owner to exercise the SQL. Runtime roles, application adapter, read-side revocation at release, recovery after a committed response is lost, and independent artifact verification require separate acceptance.
