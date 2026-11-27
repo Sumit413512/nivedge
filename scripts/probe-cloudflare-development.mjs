@@ -43,10 +43,15 @@ export async function probeDevelopment(origin, transport = fetch) {
     try {
       assert.equal(response.status, 200, path + ": expected page");
       assert.match(response.headers.get("content-type") ?? "", /^text\/html(?:;|$)/i, path + ": expected HTML");
+      if (path === "/") {
+        const html = await response.text();
+        assert.ok(html.includes('id="paper-example-title"') && html.includes("Live market feed unavailable"),
+          "Stable homepage must render the redesigned paper plan and feed status");
+      }
       if(path==="/paper-trades")noStore(response,path,true);
       checks++;
     } finally {
-      await response.body?.cancel();
+      if (!response.bodyUsed) await response.body?.cancel();
     }
   }
   for (const path of privatePaths) {
@@ -72,7 +77,9 @@ export async function testProbeDevelopment() {
     assert.ok(init.signal instanceof AbortSignal);
     if (url.pathname === "/healthz") return Response.json({status: "ok", service: "nivedge-web"},
       {headers: {...headers, "cache-control": "no-store"}});
-    if (publicPaths.includes(url.pathname)) return new Response("<html></html>",
+    if (publicPaths.includes(url.pathname)) return new Response(url.pathname === "/"
+      ? '<html><h2 id="paper-example-title">Plan risk preview</h2>Live market feed unavailable</html>'
+      : "<html></html>",
       {headers: {...headers, "content-type": "text/html", ...(url.pathname==="/paper-trades"?{"cache-control":"private, no-store",vary:"Cookie"}:{})}});
     const post = init.method === "POST";
     if (post) assert.equal(init.headers.origin, "https://invalid.example");

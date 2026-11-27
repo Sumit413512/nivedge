@@ -66,6 +66,33 @@ const browser=await chromium.launch();
 try{
   const page=await browser.newPage({viewport:{width:1280,height:900},acceptDownloads:true});
   page.setDefaultTimeout(30000);
+  await page.goto(base);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("heading", { level: 1, name: "Plan the trade. Know the risk." }).waitFor();
+  const scenario = page.getByRole("region", { name: "Plan risk preview" });
+  await scenario.getByText("₹120", { exact: true }).waitFor();
+  const sell = scenario.getByRole("button", { name: "Sell" });
+  await tabTo(page, sell, 34);
+  await page.keyboard.press("Enter");
+  assert.equal(await sell.getAttribute("aria-pressed"), "true");
+  await scenario.getByText("₹195", { exact: true }).waitFor();
+  await scenario.getByText("Planned risk ₹45. Target reward ₹30 per unit.", { exact: true }).waitFor();
+  await page.getByRole("link", { name: "Open Option Chain" }).click();
+  await page.waitForURL(base + "/options");
+  await page.getByRole("heading", { name: "Indian Option Chain" }).waitFor();
+  assert.equal(await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "Options" }).getAttribute("aria-current"), "page");
+  await page.getByText("Option Chain prices are unavailable.", { exact: true }).waitFor();
+
+  const publicMobile = await browser.newPage({ viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true });
+  await publicMobile.goto(base);
+  await publicMobile.getByRole("heading", { name: "Trading tools" }).waitFor();
+  assert.ok(await publicMobile.locator("html").evaluate(root => root.scrollWidth <= root.clientWidth + 2), "Public layout must fit a 360 px screen");
+  await publicMobile.getByRole("link", { name: "Open Trade Workspace" }).click();
+  await publicMobile.waitForURL(base + "/trader");
+  await fit(publicMobile);
+  await publicMobile.close();
+  console.log("Public trading interface: paper example keyboard control, route links and 360 px layout passed.");
+
   assert.equal((await getJson(page,"/api/development/paper/portfolio")).status,401);
   assert.equal((await getJson(page,"/api/development/publication-evidence?id="+fixtures.publicationIds[0])).status,401);
   await signIn(page,"reader");

@@ -97,9 +97,9 @@ for (const phrase of [
 }
 
 for (const phrase of [
-  "Trade options with a cleaner, simpler screen.",
+  "Plan the trade.",
   "Built for Indian traders",
-  "Start Trading View",
+  "Open Trade Workspace",
   "Open Option Chain",
   "Find a trade. Check the risk. Plan it.",
   "Trade Ideas",
