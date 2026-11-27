@@ -15,7 +15,7 @@ export default async function ResearchPage({ searchParams }: { searchParams: Pro
     ["Direction", (item: typeof ideas[number]) => item.opportunity.direction],
     ["Published", (item: typeof ideas[number]) => item.opportunity.publishedAt ?? "Unavailable"],
     ["Evidence as of", (item: typeof ideas[number]) => item.evidence?.calculatedAt ?? "Unavailable"],
-    ["Publisher", (item: typeof ideas[number]) => item.expert.displayName]
+    ["Method version", (item: typeof ideas[number]) => item.evidence?.methodologyVersion ?? "Unavailable"]
   ] as const;
   return (
     <main id="main-content" className="page-frame terminal-page">
@@ -38,11 +38,11 @@ export default async function ResearchPage({ searchParams }: { searchParams: Pro
           <h2 id="published-ideas">Published trade ideas</h2>
           {ideas.length ? (
             <ul className="terminal-instruments">
-              {ideas.map(({ opportunity, expert, evidence }) => (
+              {ideas.map(({ opportunity, evidence }) => (
                 <li key={opportunity.versionId}>
                   <Link href={`/opportunities/${encodeURIComponent(opportunity.versionId)}`}>
                     <strong>{opportunity.instrument.symbol} · v{opportunity.versionNumber}</strong>
-                    <span>{expert.displayName} · {evidence ? "Supporting record available" : "Supporting record unavailable"}</span>
+                    <span>{evidence ? "Supporting record available" : "Supporting record unavailable"}</span>
                   </Link>
                 </li>
               ))}
