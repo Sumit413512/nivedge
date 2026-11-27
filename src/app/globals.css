@@ -1,18 +1,18 @@
 :root {
-  --paper: #f3f1ea;
-  --paper-deep: #e8e5dc;
-  --ink: #111512;
-  --ink-soft: #3e4540;
-  --muted: #697069;
-  --line: #cbc8bf;
-  --line-strong: #a7aaa3;
-  --panel: #faf9f5;
-  --accent: #315d63;
-  --accent-soft: #dce7e6;
-  --signal: #173a3e;
-  --focus: #1f5eff;
+  --paper: #f3f5f1;
+  --paper-deep: #e7eee8;
+  --ink: #15231c;
+  --ink-soft: #35493e;
+  --muted: #526359;
+  --line: #d3ded5;
+  --line-strong: #a0b6a8;
+  --panel: #fff;
+  --accent: #1c6349;
+  --accent-soft: #e3f2e9;
+  --signal: #184334;
+  --focus: #348b6a;
   --max: 1380px;
-  --radius: 3px;
+  --radius: 8px;
 }
 
 * { box-sizing: border-box; }
@@ -203,4 +203,27 @@ button, input, textarea, select { font: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+.site-header { background: #fbfdfb; }
+.site-header-inner { min-height: 70px; }
+.wordmark { display: inline-flex; align-items: center; gap: 9px; font-size: 1.13rem; letter-spacing: -.045em; }
+.brand-mark { display: inline-flex; flex: none; align-items: end; justify-content: center; gap: 2px; width: 28px; height: 28px; padding: 6px; background: #174637; border-radius: 7px; }
+.brand-mark i { width: 3px; height: 7px; background: #b7efcf; border-radius: 1px; }
+.brand-mark i:nth-child(2) { height: 11px; }
+.brand-mark i:nth-child(3) { height: 16px; }
+.primary-nav { gap: clamp(9px, 1.25vw, 20px); }
+.primary-nav a { padding: .44rem .53rem; border-radius: 6px; white-space: nowrap; }
+.primary-nav a[aria-current="page"] { background: #e5f2e9; color: #1a513d; font-weight: 720; }
+.account-nav a:not(.register-link) { text-decoration: none; }
+.account-nav a:not(.register-link):hover { text-decoration: underline; }
+.account-nav .register-link { background: #184334; border-color: #184334; color: #fff; }
+.site-footer { background: #eaf0ea; }
+@media (max-width: 960px) {
+  .site-header-inner { gap: 11px; padding-block: 12px; }
+  .primary-nav { padding-top: 7px; }
+}
+@media (max-width: 640px) {
+  .primary-nav { justify-content: flex-start; overflow-x: auto; scrollbar-width: thin; padding-bottom: 4px; }
+  .primary-nav a { min-height: 38px; display: inline-flex; align-items: center; }
 }

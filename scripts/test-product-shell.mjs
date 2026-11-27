@@ -20,8 +20,10 @@ const roadmap = readFileSync(
 );
 
 assert(
-  home.includes("Trade options with a cleaner, simpler screen.") &&
-    home.includes("Option Chain, Charts, Watchlist, Paper Trades, Positions") &&
+  home.includes("Built for Indian traders") &&
+    home.includes("Open Option Chain") &&
+    home.includes("Charts, Watchlist and Positions") &&
+    home.includes("PaperPlanPreview") &&
     home.includes("Equity swing") &&
     home.includes("Crypto") &&
     home.includes("Forex"),

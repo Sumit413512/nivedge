@@ -1,14 +1,14 @@
 .workspace {
-  --options-bg: #f4f5f2;
-  --options-panel: #ffffff;
-  --options-panel-muted: #eef0ec;
-  --options-ink: #111713;
-  --options-soft: #465049;
-  --options-muted: #6c756f;
-  --options-line: #d6dad5;
-  --options-line-strong: #aab2ac;
-  --options-accent: #174d45;
-  --options-accent-soft: #e0eeea;
+  --options-bg: var(--paper);
+  --options-panel: var(--panel);
+  --options-panel-muted: var(--paper-deep);
+  --options-ink: var(--ink);
+  --options-soft: var(--ink-soft);
+  --options-muted: var(--muted);
+  --options-line: var(--line);
+  --options-line-strong: var(--line-strong);
+  --options-accent: var(--accent);
+  --options-accent-soft: var(--accent-soft);
   --options-warning: #7d5a17;
   --options-warning-soft: #f7efd9;
   --options-radius: 14px;
@@ -457,3 +457,14 @@
     animation: none !important;
   }
 }
+
+.topbar {
+  background: linear-gradient(115deg, #112c24, #1c4839);
+  border-color: #315d4b;
+  color: #f0f7f3;
+}
+.topbar .eyebrow { color: #b7efcf; }
+.topbar p:last-child { color: #d1e2d8; }
+.topActions a:hover { border-color: #95c0a6; background: #edf7f0; }
+.chainLegend span:first-child { color: #315d4b; background: #e5f2e9; }
+.chainLegend span:last-child { color: #7b3b35; background: #f5eae6; }
