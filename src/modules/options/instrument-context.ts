@@ -9,8 +9,9 @@ export function readExpiry(value: string | string[] | undefined): string | undef
   try { return requireIsoDate(value, "expiry"); } catch { return undefined; }
 }
 
-export function instrumentHref(path: string, symbol: IndianOptionsUnderlying, expiry?: string, fragment = "") {
+export function instrumentHref(path: string, symbol: IndianOptionsUnderlying, expiry?: string, fragment = "", strike?: number) {
   const query = new URLSearchParams({ symbol });
   if (expiry) query.set("expiry", expiry);
+  if (strike !== undefined) query.set("strike", String(strike));
   return `${path}?${query}${fragment}`;
 }

@@ -22,11 +22,13 @@ export function MarketDiscovery({ model, symbol }: { model: OptionsWorkspaceRead
     try {
       const value: unknown = JSON.parse(sessionStorage.getItem(storageKey) ?? "[]");
       if (Array.isArray(value)) {
-        setSaved(model.supportedUnderlyings.filter(item => value.includes(item)));
+        const instruments = value.map(item => typeof item === "string" ? readUnderlying(item) : undefined)
+          .filter((item): item is OptionsUnderlying => item !== undefined);
+        setSaved([...new Set(instruments)]);
       }
     } catch { setStorageError(true); }
     setReady(true);
-  }, [model.supportedUnderlyings]);
+  }, []);
 
   const {snapshot, marketDataConnected} = selectOptionsWorkspaceUnderlying(model, symbol);
   const normalized = query.trim().replace(/\s+/g, "").toLowerCase();

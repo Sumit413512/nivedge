@@ -66,8 +66,21 @@ const browser=await chromium.launch();
 try{
   const page=await browser.newPage({viewport:{width:1280,height:900},acceptDownloads:true});
   page.setDefaultTimeout(30000);
+  const screenshots = process.env.NIVEDGE_TERMINAL_SCREENSHOTS;
+  if (screenshots && process.env.GITHUB_EVENT_NAME === "pull_request") {
+    const before = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    try {
+      for (const [name, route] of [["home", "/"], ["options", "/options"], ["trader", "/trader"]]) {
+        await before.goto("https://nivedge.jagtapsumit192005.workers.dev" + route, { waitUntil: "domcontentloaded", timeout: 12000 });
+        await before.locator("main").waitFor({ timeout: 6000 });
+        await before.screenshot({ path: `${screenshots}/before-${name}.png`, timeout: 6000 });
+      }
+    } catch { console.log("Stable baseline was unreachable for screenshots."); }
+    finally { await before.close(); }
+  }
   await page.goto(base);
   await page.waitForLoadState("networkidle");
+  if (screenshots) await page.screenshot({path: `${screenshots}/after-home.png`});
   await page.getByRole("heading", { level: 1, name: "Plan the trade. Know the risk." }).waitFor();
   const brand = page.getByRole("link", { name: "NIVEDGE home" });
   await brand.locator("img").waitFor();
@@ -96,11 +109,15 @@ try{
   await page.getByRole("button", { name: "Add to watchlist" }).click();
   await page.reload();
   await page.getByRole("button", { name: "Remove from watchlist" }).waitFor();
+  if (screenshots) await page.screenshot({path: `${screenshots}/after-markets.png`});
+  await page.getByRole("button", { name: "Remove from watchlist" }).click();
+  await page.getByRole("button", { name: "Add to watchlist" }).waitFor();
   await page.getByRole("link", { name: "Open Option Chain" }).click();
   await page.waitForURL(base + "/options?symbol=BANKNIFTY");
   await page.getByRole("heading", { name: "Indian Option Chain" }).waitFor();
   assert.equal(await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "Options" }).getAttribute("aria-current"), "page");
   await page.getByText("Option Chain prices are unavailable.", { exact: true }).waitFor();
+  if (screenshots) await page.screenshot({path: `${screenshots}/after-options.png`});
   await page.getByRole("link", { name: "Open Paper Trade" }).click();
   await page.waitForURL(base + "/trader?symbol=BANKNIFTY#paper-trade");
   const calculator = page.getByRole("region", { name: "BANKNIFTY paper risk calculator" });
@@ -109,6 +126,7 @@ try{
   }
   await calculator.getByRole("button", { name: "Calculate paper risk" }).click();
   await calculator.getByText("₹25.00", { exact: true }).waitFor();
+  if (screenshots) await page.screenshot({path: `${screenshots}/after-paper.png`});
   await page.getByRole("link", { name: "Research", exact: true }).click();
   await page.getByRole("heading", { name: "Published trade ideas" }).waitFor();
 
@@ -120,6 +138,7 @@ try{
   await publicMobile.waitForURL(base + "/markets");
   await publicMobile.getByRole("heading", { name: "Markets", exact: true }).waitFor();
   await fit(publicMobile);
+  if (screenshots) await publicMobile.screenshot({path: `${screenshots}/after-mobile-markets.png`});
   await publicMobile.close();
   console.log("Public trading interface: paper example keyboard control, route links and 360 px layout passed.");
 

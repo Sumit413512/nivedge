@@ -177,7 +177,7 @@ export function OptionsWorkspace({ model, underlying, requestedExpiry }: Options
                   <td>{formatMetric(row.call.ltp)}</td>
                   <th scope="row" className={styles.strikeColumn}>
                     {activeSnapshot.expiry ? (
-                      <Link href={instrumentHref("/trader", underlying, activeSnapshot.expiry, "#paper-trade").replace("#", `&strike=${row.strike}#`)}
+                      <Link href={instrumentHref("/trader", underlying, activeSnapshot.expiry, "#paper-trade", row.strike)}
                         aria-label={`Plan strike ${row.strike}`}>{formatMetric(row.strike)}</Link>
                     ) : formatMetric(row.strike)}
                     {row.isAtm ? <small>ATM</small> : null}
