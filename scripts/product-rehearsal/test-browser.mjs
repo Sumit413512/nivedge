@@ -126,7 +126,19 @@ try{
   }
   await calculator.getByRole("button", { name: "Calculate paper risk" }).click();
   await calculator.getByText("₹25.00", { exact: true }).waitFor();
+  await calculator.getByRole("textbox", { name: "Journal note" }).fill("Review opening range");
+  await calculator.getByRole("button", { name: "Save draft to this tab" }).click();
+  await calculator.getByText("Draft saved to this tab.").waitFor();
+  await calculator.getByRole("link", { name: "Open Paper Trades" }).click();
+  await page.getByText("Review opening range", { exact: true }).waitFor();
+  await page.reload();
+  await page.getByRole("link", { name: "Reopen BANKNIFTY draft" }).click();
+  await calculator.getByRole("textbox", { name: "Journal note" }).waitFor();
+  assert.equal(await calculator.getByRole("textbox", { name: "Journal note" }).inputValue(), "Review opening range");
   if (screenshots) await page.screenshot({path: `${screenshots}/after-paper.png`});
+  await calculator.getByRole("link", { name: "Open Paper Trades" }).click();
+  await page.getByRole("button", { name: "Remove BANKNIFTY draft" }).click();
+  await page.getByText("No drafts in this tab.").waitFor();
   await page.getByRole("link", { name: "Research", exact: true }).click();
   await page.getByRole("heading", { name: "Published trade ideas" }).waitFor();
 

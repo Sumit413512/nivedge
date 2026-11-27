@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SessionDrafts } from "./session-drafts";
 
 import {
   PaperTradeAuthenticationRequiredState,
@@ -23,6 +24,7 @@ export default async function PaperTradesPage() {
 
   return (
     <main id="main-content" className="page-frame content-page">
+      <SessionDrafts />
       {result.status === "authentication_required" ? (
         <PaperTradeAuthenticationRequiredState />
       ) : (
