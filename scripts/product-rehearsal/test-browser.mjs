@@ -106,6 +106,7 @@ try{
   await search.press("ArrowDown");
   await page.keyboard.press("Enter");
   await page.waitForURL(base + "/markets?symbol=BANKNIFTY");
+  assert.equal(await page.getByRole("link", { name: /Plan a Paper Trade/ }).getAttribute("href"), "/trader?symbol=BANKNIFTY#paper-trade");
   await page.getByRole("button", { name: "Add to watchlist" }).click();
   await page.reload();
   await page.getByRole("button", { name: "Remove from watchlist" }).waitFor();
@@ -126,6 +127,10 @@ try{
   }
   await calculator.getByRole("button", { name: "Calculate paper risk" }).click();
   await calculator.getByText("₹25.00", { exact: true }).waitFor();
+  const scenarios = calculator.getByRole("table", { name: "Hypothetical exit outcomes after costs" });
+  assert.match(await scenarios.getByRole("row", { name: /Stop loss/ }).textContent(), /-₹25\.00/);
+  assert.match(await scenarios.getByRole("row", { name: /Target/ }).textContent(), /₹55\.00/);
+  await calculator.getByText("Break-even exit per unit ₹102.50.", {exact: true}).waitFor();
   await calculator.getByRole("textbox", { name: "Journal note" }).fill("Review opening range");
   await calculator.getByRole("button", { name: "Save draft to this tab" }).click();
   await calculator.getByText("Draft saved to this tab.").waitFor();
