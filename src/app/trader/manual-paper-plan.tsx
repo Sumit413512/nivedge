@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { draftKey, estimateManualDraft, readManualDrafts, saveManualDraft, type ManualDraft } from "@/modules/paper-trading/manual-drafts";
 
-type Estimates = { risk: number; reward: number | null; costs: number };
+type Estimates = { risk: number; reward: number | null; costs: number; breakEven: number };
 const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
 
 export function ManualPaperPlan({ symbol, expiry, strike }: { symbol: string; expiry?: string; strike?: number }) {
@@ -32,7 +32,10 @@ export function ManualPaperPlan({ symbol, expiry, strike }: { symbol: string; ex
         target: values.get("target") === "" ? null : field("target"),
         fees: field("fees"), slippage: field("slippage"), note: String(values.get("note") ?? "").trim()
       };
-      setResult(estimateManualDraft(draft)); setIssue("");
+      const estimate = estimateManualDraft(draft);
+      const breakEven = draft.entry + (draft.direction === "long" ? 1 : -1) * estimate.costs / draft.quantity;
+      if (!Number.isFinite(breakEven)) throw new RangeError("Invalid break-even");
+      setResult({ ...estimate, breakEven }); setIssue("");
       const submitter = (event.nativeEvent as SubmitEvent).submitter;
       if (submitter?.getAttribute("value") === "save") {
         try { saveManualDraft(draft); setNotice("Draft saved to this tab."); }
@@ -66,12 +69,25 @@ export function ManualPaperPlan({ symbol, expiry, strike }: { symbol: string; ex
         <div className="terminal-actions"><button type="submit">Calculate paper risk</button><button type="submit" value="save">Save draft to this tab</button><Link className="text-link" href="/paper-trades">Open Paper Trades</Link></div>
       </form>}
       {issue && <p role="alert">{issue}</p>}
-      {result && <dl aria-live="polite">
+      {result && <div aria-live="polite"><dl>
         <div><dt>Estimated costs</dt><dd>{money.format(result.costs)}</dd></div>
         <div><dt>Planned risk including costs</dt><dd>{money.format(result.risk)}</dd></div>
         <div><dt>Target reward after costs</dt><dd>{result.reward === null ? "No target" : money.format(result.reward)}</dd></div>
         <div><dt>Reward to risk</dt><dd>{result.reward === null ? "No target" : `${(result.reward / result.risk).toFixed(2)} : 1`}</dd></div>
-      </dl>}
+      </dl>
+        <div className="terminal-table paper-scenarios" role="region" aria-label="Paper outcome scenarios" tabIndex={0}>
+          <table>
+            <caption>Hypothetical exit outcomes after costs</caption>
+            <thead><tr><th scope="col">Exit scenario</th><th scope="col">Estimated result</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Stop loss</th><td>{money.format(-result.risk)}</td></tr>
+              <tr><th scope="row">Exit at entry</th><td>{money.format(-result.costs || 0)}</td></tr>
+              <tr><th scope="row">Target</th><td>{result.reward === null ? "No target" : money.format(result.reward)}</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Break-even exit per unit {result.breakEven <= 0 ? "Unavailable at a positive price" : money.format(result.breakEven)}.</p>
+      </div>}
     </section>
   );
 }

@@ -20,6 +20,7 @@ async function requestCode(page, email) {
   await page.getByLabel("Email address").fill(email);
   await page.getByRole("button", { name: "Send email code" }).click({ timeout: 35_000 });
   await page.getByLabel("Email code").waitFor();
+  assert.equal(await page.getByLabel("Email code").evaluate(input => document.activeElement === input), true, "Focus must move to the code field");
   return getCode(email);
 }
 
@@ -52,6 +53,8 @@ try {
   await desktop.goto(base);
   await desktop.getByRole("link", { name: "Register", exact: true }).click();
   await desktop.waitForURL(base + "/register");
+  await desktop.getByRole("link", { name: "Back to Markets", exact: true }).waitFor();
+  assert.ok(await desktop.locator("main").evaluate(main => main.scrollWidth <= main.clientWidth + 1), "Desktop account entry must fit");
   const code = await requestCode(desktop, email);
   const wrongCode = String((Number(code[0]) + 1) % 10) + code.slice(1);
   await verifyCode(desktop, wrongCode);
@@ -64,6 +67,7 @@ try {
 
   const mobile = await browser.newPage({ viewport: { width: 375, height: 760 }, isMobile: true, hasTouch: true });
   await mobile.goto(base + "/sign-in");
+  assert.ok(await mobile.locator("main").evaluate(main => main.scrollWidth <= main.clientWidth + 1), "Mobile sign-in must fit before code entry");
   await verifyCode(mobile, await requestCode(mobile, email));
   await checkAccount(mobile, email);
   const mainFits = await mobile.locator("main").evaluate((main) => main.scrollWidth <= main.clientWidth + 1);
@@ -73,3 +77,4 @@ try {
 } finally {
   await browser.close();
 }
+

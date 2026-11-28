@@ -97,6 +97,7 @@ jobs:
       - run: npm run test:paper-trading-commands
       - run: npm run test:paper-trading-service
       - run: npm run test:paper-storage-codec
+      - run: node scripts/test-manual-draft-backup.mjs
       - run: npm run test:development-paper
       - run: npm run test:development-paper-history
       - run: npm run test:development-paper-portfolio
@@ -124,3 +125,4 @@ jobs:
           node scripts/check-public-build-artifacts.mjs .next/static
       - name: Production runtime smoke test
         run: npm run smoke:foundation
+
