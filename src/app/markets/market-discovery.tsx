@@ -44,8 +44,40 @@ export function MarketDiscovery({ model, symbol }: { model: OptionsWorkspaceRead
   }
 
   return (
-    <div className="terminal-grid">
-      <section className="terminal-panel" aria-labelledby="instruments-title" onKeyDown={event => {
+    <div className="market-desk-grid">
+      <section className="market-focus" aria-labelledby="instrument-title">
+        <header className="market-focus-header">
+          <div className="market-symbol" aria-hidden="true">{names[symbol].split(" ").map(word => word[0]).slice(0, 2).join("")}</div>
+          <div>
+            <p>{names[symbol]}</p>
+            <h2 id="instrument-title">{symbol}</h2>
+          </div>
+          <button className="market-bookmark" type="button" disabled={!ready} onClick={toggleSaved}>
+            {isSaved ? "Remove from watchlist" : "Add to watchlist"}
+          </button>
+        </header>
+        <div className="market-data-strip">
+          <span className="market-data-status">{marketDataConnected ? "Option chain data available" : "Market data unavailable"}</span>
+          <dl>
+            <div><dt>Spot</dt><dd>{snapshot.underlyingPrice === null ? "Unavailable" : new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(snapshot.underlyingPrice)}</dd></div>
+            <div><dt>Source</dt><dd>{snapshot.sourceLabel ?? "Not connected"}</dd></div>
+            <div><dt>As of</dt><dd>{snapshot.asOf ?? "Unavailable"}</dd></div>
+          </dl>
+        </div>
+        <nav className="market-workflows" aria-label="Selected instrument actions">
+          <Link className="market-workflow-primary" href={instrumentHref("/options", symbol, snapshot.expiry ?? undefined)}>
+            <strong>Open Option Chain</strong><span>Compare calls, strikes and puts</span>
+          </Link>
+          <Link href={instrumentHref("/trader", symbol, snapshot.expiry ?? undefined, "#paper-trade")}>
+            <strong>Plan a Paper Trade</strong><span>Check entry, costs and risk</span>
+          </Link>
+          <Link href={instrumentHref("/trader", symbol)}>
+            <strong>Open Chart Workspace</strong><span>Inspect the instrument and its data status</span>
+          </Link>
+        </nav>
+      </section>
+
+      <section className="market-index terminal-panel" aria-labelledby="instruments-title" onKeyDown={event => {
         if (event.key === "Escape") { setQuery(""); search.current?.focus(); }
       }}>
         <h2 id="instruments-title">Instruments</h2>
@@ -66,22 +98,6 @@ export function MarketDiscovery({ model, symbol }: { model: OptionsWorkspaceRead
         </ul>
         {options.length === 0 && <p role="status">{watchOnly && !normalized ? "Your watchlist is empty." : "No matching instruments."}</p>}
         <p className="terminal-note">{storageError ? "Watchlist storage unavailable. Changes apply to this page." : "Watchlist is saved for this browser tab session."}</p>
-      </section>
-      <section className="terminal-panel terminal-instrument" aria-labelledby="instrument-title">
-        <p className="kicker">{names[symbol]}</p>
-        <h2 id="instrument-title">{symbol}</h2>
-        <p>{marketDataConnected ? "Option chain data available" : "Market data unavailable"}</p>
-        <dl>
-          <div><dt>Spot</dt><dd>{snapshot.underlyingPrice === null ? "Unavailable" : new Intl.NumberFormat("en-IN", {maximumFractionDigits: 2}).format(snapshot.underlyingPrice)}</dd></div>
-          <div><dt>Source</dt><dd>{snapshot.sourceLabel ?? "Not connected"}</dd></div>
-          <div><dt>As of</dt><dd>{snapshot.asOf ?? "Unavailable"}</dd></div>
-        </dl>
-        <div className="terminal-actions">
-          <Link className="primary-link" href={instrumentHref("/options", symbol, snapshot.expiry ?? undefined)}>Open Option Chain</Link>
-          <Link className="text-link" href={instrumentHref("/trader", symbol)}>Open Chart Workspace</Link>
-          <button type="button" disabled={!ready} onClick={toggleSaved}>{isSaved ? "Remove from watchlist" : "Add to watchlist"}</button>
-        </div>
-        <p className="terminal-note">Coverage is currently limited to the three Indian indices listed here.</p>
       </section>
     </div>
   );

@@ -106,6 +106,7 @@ try{
   await search.press("ArrowDown");
   await page.keyboard.press("Enter");
   await page.waitForURL(base + "/markets?symbol=BANKNIFTY");
+  assert.equal(await page.getByRole("link", { name: /Plan a Paper Trade/ }).getAttribute("href"), "/trader?symbol=BANKNIFTY#paper-trade");
   await page.getByRole("button", { name: "Add to watchlist" }).click();
   await page.reload();
   await page.getByRole("button", { name: "Remove from watchlist" }).waitFor();
@@ -126,10 +127,31 @@ try{
   }
   await calculator.getByRole("button", { name: "Calculate paper risk" }).click();
   await calculator.getByText("₹25.00", { exact: true }).waitFor();
+  const scenarios = calculator.getByRole("table", { name: "Hypothetical exit outcomes after costs" });
+  assert.match(await scenarios.getByRole("row", { name: /Stop loss/ }).textContent(), /-₹25\.00/);
+  assert.match(await scenarios.getByRole("row", { name: /Target/ }).textContent(), /₹55\.00/);
+  await calculator.getByText("Break-even exit per unit ₹102.50.", {exact: true}).waitFor();
   await calculator.getByRole("textbox", { name: "Journal note" }).fill("Review opening range");
   await calculator.getByRole("button", { name: "Save draft to this tab" }).click();
   await calculator.getByText("Draft saved to this tab.").waitFor();
   await calculator.getByRole("link", { name: "Open Paper Trades" }).click();
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download draft backup" }).click();
+  const draftDownload = await downloadPromise;
+  const chunks = [];
+  for await (const chunk of await draftDownload.createReadStream()) chunks.push(chunk);
+  const draftBackup = Buffer.concat(chunks);
+  assert.equal(JSON.parse(draftBackup.toString()).drafts[0].note, "Review opening range");
+  await page.getByRole("button", { name: "Remove BANKNIFTY draft" }).click();
+  await page.getByText("No drafts in this tab.").waitFor();
+  await page.getByLabel("Restore draft backup").setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: draftBackup });
+  await page.getByText("Restored 1 drafts.", { exact: false }).waitFor();
+  await page.getByLabel("Restore draft backup").setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: draftBackup });
+  await page.getByText("Kept 1 existing drafts unchanged.", { exact: false }).waitFor();
+  assert.equal(await page.getByRole("link", { name: "Reopen BANKNIFTY draft" }).count(), 1);
+  await page.getByLabel("Restore draft backup").setInputFiles({ name: "invalid.json", mimeType: "application/json", buffer: Buffer.from("{}") });
+  await page.getByText("Backup could not be restored.", { exact: false }).waitFor();
+  await page.getByText("Review opening range", { exact: true }).waitFor();
   await page.getByText("Review opening range", { exact: true }).waitFor();
   await page.reload();
   await page.getByRole("link", { name: "Reopen BANKNIFTY draft" }).click();
@@ -151,6 +173,11 @@ try{
   await publicMobile.getByRole("heading", { name: "Markets", exact: true }).waitFor();
   await fit(publicMobile);
   if (screenshots) await publicMobile.screenshot({path: `${screenshots}/after-mobile-markets.png`});
+  await publicMobile.goto(base + "/paper-trades");
+  await publicMobile.getByLabel("Restore draft backup").setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: draftBackup });
+  await publicMobile.getByRole("link", { name: "Reopen BANKNIFTY draft" }).waitFor();
+  await fit(publicMobile);
+  if (screenshots) await publicMobile.screenshot({path: `${screenshots}/after-mobile-draft-restore.png`});
   await publicMobile.close();
   console.log("Public trading interface: paper example keyboard control, route links and 360 px layout passed.");
 
