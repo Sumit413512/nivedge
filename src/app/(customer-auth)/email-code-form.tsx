@@ -18,11 +18,12 @@ export function EmailCodeForm({ intent, siteKey }: { intent: EmailCodeIntent; si
     return (
       <>
         <p>If the address can be used here, a code will be sent to <strong>{sendState.email}</strong>.</p>
-        <form action={verify}>
+        <form action={verify} aria-busy={verifying}>
           <input type="hidden" name="email" value={sendState.email} />
           <label htmlFor="account-code">Email code</label>
-          <input id="account-code" name="code" type="text" inputMode="numeric" autoComplete="one-time-code"
-            pattern="[0-9]{6}" maxLength={6} required aria-describedby={verifyState.error ? "code-error" : undefined} />
+          <input id="account-code" name="code" type="text" inputMode="numeric" autoComplete="one-time-code" autoFocus
+            pattern="[0-9]{6}" maxLength={6} required aria-invalid={Boolean(verifyState.error)} aria-describedby={verifyState.error ? "code-help code-error" : "code-help"} />
+          <p id="code-help">Enter the six-digit code from your email. Check your spam folder if it hasn’t arrived.</p>
           {verifyState.error && <p id="code-error" role="alert">{verifyState.error}</p>}
           <button type="submit" disabled={verifying}>{verifying ? "Checking code…" : "Verify and continue"}</button>
         </form>
@@ -32,18 +33,19 @@ export function EmailCodeForm({ intent, siteKey }: { intent: EmailCodeIntent; si
   }
 
   return (
-    <form action={(form) => {
+    <form aria-busy={sending} action={(form) => {
       send(form);
       setChallengeReady(false);
       setChallengeVersion((version) => version + 1);
     }}>
       <label htmlFor="account-email">Email address</label>
       <input id="account-email" name="email" type="email" autoComplete="email" maxLength={254}
-        value={email} onChange={(event) => setEmail(event.currentTarget.value)} required />
-      {sendState.error && <p role="alert">{sendState.error}</p>}
+        value={email} onChange={(event) => setEmail(event.currentTarget.value)} required aria-invalid={Boolean(sendState.error)} aria-describedby={sendState.error ? "email-error" : undefined} />
+      {sendState.error && <p id="email-error" role="alert">{sendState.error}</p>}
       <Turnstile key={challengeVersion} siteKey={siteKey} onReady={setChallengeReady} />
       <button type="submit" disabled={sending || !challengeReady}>{sending ? "Sending code…" : "Send email code"}</button>
       <noscript><p>Enable JavaScript to complete the security check.</p></noscript>
     </form>
   );
 }
+
