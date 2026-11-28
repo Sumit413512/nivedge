@@ -7,6 +7,7 @@ import { EvidenceCoverage } from "@/components/trust";
 import { OpportunityHeader } from "@/components/workflows";
 import { evidenceTagKindFor } from "@/modules/marketplace/evidence-presentation";
 import { createPublicMarketplaceReadModel } from "@/modules/marketplace/public-read-model";
+import { researchPaperPlanHref } from "@/modules/marketplace/research-navigation";
 import styles from "./opportunity-detail.module.css";
 
 const readModel = createPublicMarketplaceReadModel();
@@ -27,6 +28,7 @@ export default async function OpportunityDetailPage({ params }: Props) {
 
   const { opportunity, expert, evidence } = record;
   const evidenceKind = evidenceTagKindFor(evidence, opportunity.executionMode);
+  const paperPlanHref = researchPaperPlanHref(opportunity);
 
   return (
     <main id="main-content" className="page-frame content-page">
@@ -75,9 +77,7 @@ export default async function OpportunityDetailPage({ params }: Props) {
             <p>This is a test tool only. It is not a prediction and it does not place an order.</p>
           </div>
           <Link href={`/opportunities/${opportunity.versionId}/stress`}>Open What-if Test →</Link>
-          {opportunity.direction !== "neutral" && (
-            <Link href={`/trader?idea=${encodeURIComponent(opportunity.versionId)}#paper-trade`}>Plan a Paper Trade</Link>
-          )}
+          {paperPlanHref && <Link href={paperPlanHref}>Plan a Paper Trade</Link>}
         </section>
 
         <section className={styles.executionBoundary} aria-label="Live trading status">

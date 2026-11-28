@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { createPublicMarketplaceReadModel } from "@/modules/marketplace/public-read-model";
+import { researchPaperPlanHref } from "@/modules/marketplace/research-navigation";
 
 export const metadata: Metadata = { title: "Research" };
 
@@ -15,7 +16,9 @@ export default async function ResearchPage({ searchParams }: { searchParams: Pro
     ["Direction", (item: typeof ideas[number]) => item.opportunity.direction],
     ["Published", (item: typeof ideas[number]) => item.opportunity.publishedAt ?? "Unavailable"],
     ["Evidence as of", (item: typeof ideas[number]) => item.evidence?.calculatedAt ?? "Unavailable"],
-    ["Method version", (item: typeof ideas[number]) => item.evidence?.methodologyVersion ?? "Unavailable"]
+    ["Method version", (item: typeof ideas[number]) => item.evidence?.methodologyVersion ?? "Unavailable"],
+    ["Evidence coverage", (item: typeof ideas[number]) => item.evidence ? `${item.evidence.coverage.evidencedRecords} of ${item.evidence.coverage.eligibleRecords} eligible records` : "Unavailable"],
+    ["Known limitation", (item: typeof ideas[number]) => item.evidence ? "Coverage does not establish future returns." : "No eligible supporting record is available."]
   ] as const;
   return (
     <main id="main-content" className="page-frame terminal-page">
@@ -42,8 +45,9 @@ export default async function ResearchPage({ searchParams }: { searchParams: Pro
                 <li key={opportunity.versionId}>
                   <Link href={`/opportunities/${encodeURIComponent(opportunity.versionId)}`}>
                     <strong>{opportunity.instrument.symbol} · v{opportunity.versionNumber}</strong>
-                    <span>{evidence ? "Supporting record available" : "Supporting record unavailable"}</span>
+                    <span>{evidence ? `Supporting record as of ${evidence.calculatedAt ?? "an unavailable time"} · ${evidence.methodologyVersion ?? "Method unavailable"}` : "Supporting record unavailable"}</span>
                   </Link>
+                  {researchPaperPlanHref(opportunity) && <Link className="text-link" href={researchPaperPlanHref(opportunity)!}>Plan paper trade with this version</Link>}
                 </li>
               ))}
             </ul>
