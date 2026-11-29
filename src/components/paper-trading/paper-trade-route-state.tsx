@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type {
   PaperTradeDetailLoadResult,
   PaperTradePortfolioLoadResult,
@@ -41,6 +42,15 @@ function PersistenceUnavailableState({
           ? "NIVEDGE is waiting for its own verified trade-storage environment. Your paper-trade history will not be loaded from an unverified source."
           : "NIVEDGE has not connected durable Paper Trade storage for this environment yet. No sample trades or made-up P&L are shown instead."}
       </p>
+      <div className={styles.statusGrid} aria-label="Paper storage status">
+        <div><span>Session drafts</span><strong>Available in this tab</strong></div>
+        <div><span>Account history</span><strong>{environmentUnverified ? "Awaiting verified storage" : "Not connected"}</strong></div>
+        <div><span>Broker orders</span><strong>Not enabled</strong></div>
+      </div>
+      <div className={styles.actions}>
+        <Link className={styles.primaryAction} href="/markets">Create another paper plan</Link>
+        <Link href="/security">Review account safety</Link>
+      </div>
       <div className={styles.boundary}>
         <strong>PAPER / SIMULATED — NO BROKER EXECUTION</strong>
         <span>No live broker order is created by this screen.</span>
@@ -83,6 +93,10 @@ export function PaperTradeAuthenticationRequiredState() {
         Trade storage is available, sign in to view your own simulated trades
         and history.
       </p>
+      <div className={styles.actions}>
+        <Link className={styles.primaryAction} href="/sign-in">Sign in</Link>
+        <Link href="/register">Create an account</Link>
+      </div>
       <div className={styles.boundary}>
         <strong>PAPER / SIMULATED — NO BROKER EXECUTION</strong>
         <span>Signing in does not place a broker order.</span>
@@ -128,6 +142,10 @@ export function PaperTradeDetailRouteState({
           We could not find this paper trade. Check the link or return to your
           Paper Trades list when the feature is available.
         </p>
+        <div className={styles.actions}>
+          <Link className={styles.primaryAction} href="/paper-trades">Return to Paper Trades</Link>
+          <Link href="/markets">Open Markets</Link>
+        </div>
         <div className={styles.boundary}>
           <strong>PAPER / SIMULATED — NO BROKER EXECUTION</strong>
           <span>No account or trade details are revealed by this state.</span>

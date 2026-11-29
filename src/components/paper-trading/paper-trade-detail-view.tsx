@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { PaperTradeDetailReadModel } from "@/modules/paper-trading/trade-detail-read-model";
 import { createPaperTradeDetailPresentation } from "@/modules/paper-trading/trade-detail-presentation";
 import styles from "./paper-trade-detail-view.module.css";
@@ -11,6 +12,10 @@ export function PaperTradeDetailView({ trade }: PaperTradeDetailViewProps) {
 
   return (
     <article className={styles.shell} aria-labelledby={`paper-trade-${model.requestId}`}>
+      <nav className={styles.contextNav} aria-label="Paper trade context">
+        <Link href="/paper-trades">← All Paper Trades</Link>
+        <Link href={`/markets?symbol=${encodeURIComponent(model.symbol)}`}>Open {model.symbol} in Markets</Link>
+      </nav>
       <header className={styles.header}>
         <div>
           <p className={styles.eyebrow}>Paper Trade</p>
@@ -85,6 +90,10 @@ export function PaperTradeDetailView({ trade }: PaperTradeDetailViewProps) {
             <dd>{model.setupVersion ?? "Unavailable"}</dd>
           </div>
         </dl>
+        <div className={styles.setupActions}>
+          <Link href={`/research?symbol=${encodeURIComponent(model.symbol)}`}>Review supporting research</Link>
+          <Link href={`/trader?symbol=${encodeURIComponent(model.symbol)}#paper-trade`}>Build another paper plan</Link>
+        </div>
       </section>
 
       <section className={styles.section} aria-labelledby={`journal-${model.requestId}`}>

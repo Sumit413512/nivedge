@@ -11,9 +11,13 @@
   --paper-warning: #805f18;
 
   display: grid;
-  gap: 14px;
+  gap: 1rem;
   color: var(--paper-ink);
 }
+
+.contextNav { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.contextNav a,.setupActions a { color: #652943; font-size: .82rem; font-weight: 850; text-underline-offset: 3px; }
+.contextNav a:focus-visible,.setupActions a:focus-visible { outline: 3px solid #c8784d; outline-offset: 3px; }
 
 .header,
 .section,
@@ -28,14 +32,17 @@
   justify-content: space-between;
   align-items: flex-start;
   gap: 24px;
-  padding: 20px;
-  border-radius: 14px;
+  overflow: hidden;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border-radius: 1rem;
+  background: #2d1826;
+  color: #fff8ec;
 }
 
 .eyebrow {
   margin: 0;
   color: var(--paper-muted);
-  font-size: .66rem;
+  font-size: .72rem;
   font-weight: 780;
   letter-spacing: .08em;
   text-transform: uppercase;
@@ -89,7 +96,8 @@
 .meta {
   margin: 8px 0 0;
   color: var(--paper-soft);
-  font-size: .76rem;
+  color: #d9c6cf;
+  font-size: .82rem;
 }
 
 .pnl {
@@ -101,14 +109,15 @@
 
 .pnl span {
   color: var(--paper-muted);
-  font-size: .64rem;
+  color: #d9c6cf;
+  font-size: .7rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: .04em;
 }
 
 .pnl strong {
-  font-size: 1.45rem;
+  font-size: 1.65rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -130,8 +139,9 @@
 }
 
 .section {
-  padding: 18px;
-  border-radius: 14px;
+  padding: clamp(1rem, 2.5vw, 1.4rem);
+  border-radius: 1rem;
+  box-shadow: 0 .8rem 2rem rgba(43,21,33,.05);
 }
 
 .sectionHead {
@@ -168,7 +178,7 @@
 .stats dt,
 .setupGrid dt {
   color: var(--paper-muted);
-  font-size: .58rem;
+  font-size: .68rem;
   font-weight: 760;
   text-transform: uppercase;
   letter-spacing: .04em;
@@ -178,7 +188,7 @@
 .setupGrid dd {
   margin: 5px 0 0;
   color: var(--paper-ink);
-  font-size: .73rem;
+  font-size: .82rem;
   font-weight: 680;
   line-height: 1.35;
   overflow-wrap: anywhere;
@@ -207,19 +217,19 @@
 }
 
 .journalHead strong {
-  font-size: .7rem;
+  font-size: .8rem;
 }
 
 .journalHead time {
   color: var(--paper-muted);
-  font-size: .61rem;
+  font-size: .7rem;
 }
 
 .journal p,
 .emptyText {
   margin: 7px 0 0;
   color: var(--paper-soft);
-  font-size: .72rem;
+  font-size: .8rem;
   line-height: 1.5;
 }
 
@@ -234,17 +244,19 @@
 
 .footer strong {
   color: var(--paper-ink);
-  font-size: .65rem;
+  font-size: .72rem;
   letter-spacing: .02em;
 }
 
 .footer span {
   max-width: 62ch;
   color: var(--paper-muted);
-  font-size: .63rem;
+  font-size: .72rem;
   line-height: 1.4;
   text-align: right;
 }
+
+.setupActions { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1rem; border-top: 1px solid var(--paper-line); padding-top: 1rem; }
 
 @media (prefers-color-scheme: dark) {
   .shell {
@@ -262,6 +274,10 @@
 }
 
 @media (max-width: 760px) {
+  .contextNav {
+    align-items: flex-start;
+    flex-direction: column;
+  }
   .header,
   .footer,
   .sectionHead,
