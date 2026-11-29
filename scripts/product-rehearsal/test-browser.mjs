@@ -102,7 +102,7 @@ try{
   assert.equal(await sell.getAttribute("aria-pressed"), "true");
   await scenario.getByText("₹195", { exact: true }).waitFor();
   await scenario.getByText("Planned risk ₹45. Target reward ₹30 per unit.", { exact: true }).waitFor();
-  await page.getByRole("link", { name: "Open Markets" }).click();
+  await page.getByRole("link", { name: "Open Markets" }).first().click();
   await page.waitForURL(base + "/markets");
   const search = page.getByRole("searchbox", { name: "Search by name or symbol" });
   await search.fill("bank nifty");
@@ -175,7 +175,7 @@ try{
   await publicMobile.goto(base);
   await publicMobile.getByRole("heading", { name: "Focused tools, shared context." }).waitFor();
   assert.ok(await publicMobile.locator("html").evaluate(root => root.scrollWidth <= root.clientWidth + 2), "Public layout must fit a 360 px screen");
-  await publicMobile.getByRole("link", { name: "Open Markets" }).click();
+  await publicMobile.getByRole("link", { name: "Open Markets" }).first().click();
   await publicMobile.waitForURL(base + "/markets");
   await publicMobile.getByRole("heading", { name: "Markets", exact: true }).waitFor();
   await fit(publicMobile);
