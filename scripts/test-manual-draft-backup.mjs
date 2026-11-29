@@ -37,6 +37,7 @@ try {
   const invalid = ["{", "null", "[]", wrap([draft, draft]), wrap([{ ...draft, direction: "invalid" }]),
     wrap([{ ...draft, stop: 101 }]), wrap([{ ...draft, quantity: 1.5 }]), wrap([{ ...draft, symbol: "UNKNOWN" }]),
     wrap([{ ...draft, expiry: "2026-02-30" }]), wrap([{ ...draft, strike: 100 }]),
+    wrap([{ ...draft, optionSide: "call" }]), wrap([{ ...draft, expiry: "2026-12-31", strike: 200, optionSide: "invalid" }]),
     wrap([{ ...draft, note: "x".repeat(501) }]), wrap([{ ...draft, fees: -1 }]),
     wrap([{ ...draft, executionStatus: "filled" }]), wrap(Array(31).fill(draft)),
     JSON.stringify({ format: "nivedge-paper-drafts", version: 2, drafts: [draft] }),
@@ -54,6 +55,11 @@ try {
   failWrite = false;
   assert.equal(api.importManualDrafts(wrap([extra])).added, 1);
   assert.equal(api.readManualDrafts().length, 2);
+  const call = { ...extra, optionSide: "call", note: "Call contract" };
+  const put = { ...extra, optionSide: "put", note: "Put contract" };
+  assert.equal(api.importManualDrafts(wrap([call, put])).added, 2);
+  assert.equal(api.readManualDrafts().length, 4, "call and put drafts at one strike must remain distinct");
+  assert.notEqual(api.draftKey(call), api.draftKey(put));
   stored = JSON.stringify(Array.from({ length: 30 }, (_, i) => ({ ...extra, strike: i + 1 })));
   const full = stored;
   assert.throws(() => api.importManualDrafts(wrap([draft])), RangeError);

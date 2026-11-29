@@ -21,7 +21,7 @@
 .eyebrow {
   margin: 0;
   color: var(--options-muted);
-  font: 760 .68rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+  font: 760 .82rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
   letter-spacing: .085em;
   text-transform: uppercase;
 }
@@ -49,7 +49,7 @@
   max-width: 68ch;
   margin: 14px 0 0;
   color: var(--options-soft);
-  font-size: .88rem;
+  font-size: 1rem;
   line-height: 1.55;
 }
 
@@ -71,7 +71,7 @@
   border-radius: 9px;
   background: var(--options-panel);
   color: var(--options-soft);
-  font-size: .7rem;
+  font-size: .88rem;
   font-weight: 720;
   text-decoration: none;
 }
@@ -105,7 +105,7 @@
   border-radius: 8px;
   background: transparent;
   color: var(--options-soft);
-  font-size: .76rem;
+  font-size: .9rem;
   font-weight: 760;
   cursor: pointer;
 }
@@ -135,20 +135,20 @@
 .marketMetrics span,
 .chainStatus span {
   color: var(--options-muted);
-  font-size: .6rem;
+  font-size: .78rem;
   font-weight: 720;
   text-transform: uppercase;
   letter-spacing: .05em;
 }
 
 .contractControl strong {
-  font-size: .78rem;
+  font-size: .92rem;
 }
 
 .contractControl small,
 .contractControl a {
   color: var(--options-muted);
-  font-size: .62rem;
+  font-size: .78rem;
 }
 
 .contractControl a {
@@ -181,7 +181,7 @@
 
 .marketMetrics small {
   color: var(--options-muted);
-  font-size: .64rem;
+  font-size: .78rem;
 }
 
 .chainPanel {
@@ -213,9 +213,18 @@
   gap: 4px;
 }
 
+.chainMeta { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 1.1rem; }
+
 .chainStatus strong {
-  font-size: .72rem;
+  max-width: 28ch;
+  font-size: .82rem;
+  font-variant-numeric: tabular-nums;
 }
+
+.workflowRail { display: grid; grid-template-columns: repeat(3,1fr); border-bottom: 1px solid var(--options-line); background: #fffaf0; }
+.workflowRail span { padding: .75rem 1rem; color: var(--options-soft); font-size: .84rem; }
+.workflowRail span + span { border-left: 1px solid var(--options-line); }
+.workflowRail strong { display: block; color: #5b213d; font-size: .76rem; letter-spacing: .06em; text-transform: uppercase; }
 
 .chainLegend {
   display: grid;
@@ -229,7 +238,7 @@
   padding: 8px 12px;
   background: var(--options-panel-muted);
   color: var(--options-muted);
-  font: 760 .62rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+  font: 760 .76rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
   text-align: center;
   letter-spacing: .07em;
 }
@@ -244,7 +253,7 @@
 
 .chainTable {
   width: 100%;
-  min-width: 1180px;
+  min-width: 1320px;
   border-collapse: collapse;
   table-layout: fixed;
   font-variant-numeric: tabular-nums;
@@ -256,7 +265,7 @@
   border-bottom: 1px solid var(--options-line);
   border-right: 1px solid var(--options-line);
   color: var(--options-soft);
-  font-size: .68rem;
+  font-size: .8rem;
   text-align: right;
   white-space: nowrap;
 }
@@ -267,7 +276,7 @@
   z-index: 2;
   background: var(--options-panel-muted);
   color: var(--options-muted);
-  font-size: .6rem;
+  font-size: .72rem;
   text-transform: uppercase;
   letter-spacing: .03em;
 }
@@ -287,8 +296,13 @@
   border-radius: 999px;
   background: var(--options-accent);
   color: white;
-  font-size: .52rem;
+  font-size: .68rem;
 }
+
+.contractLink { display: inline-flex; min-width: 70px; flex-direction: column; align-items: flex-end; gap: 2px; color: #5f213f; font-weight: 800; text-decoration: none; }
+.contractLink small { color: #875068; font-size: .66rem; font-weight: 750; text-transform: uppercase; letter-spacing: .03em; }
+.contractLink:hover small { text-decoration: underline; text-underline-offset: 3px; }
+.contractLink:focus-visible { border-radius: 3px; outline: 3px solid #c8784d; outline-offset: 3px; }
 
 .emptyChain {
   min-height: 220px;
@@ -322,7 +336,7 @@
   max-width: 68ch;
   margin: 8px 0 0;
   color: var(--options-soft);
-  font-size: .75rem;
+  font-size: .9rem;
   line-height: 1.5;
 }
 
@@ -471,3 +485,10 @@
 
 .underlyingTabs a { display: grid; place-items: center; text-decoration: none; padding: 4px; }
 .chainTable .strikeColumn a { color: inherit; text-underline-offset: 3px; }
+
+@media (max-width: 720px) {
+  .chainMeta { width: 100%; justify-content: flex-start; }
+  .chainStatus { justify-items: start; }
+  .workflowRail { grid-template-columns: 1fr; }
+  .workflowRail span + span { border-left: 0; border-top: 1px solid var(--options-line); }
+}

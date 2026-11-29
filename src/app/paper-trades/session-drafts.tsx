@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { instrumentHref, readUnderlying } from "@/modules/options/instrument-context";
 import { draftKey, estimateManualDraft, readManualDrafts, removeManualDraft, exportManualDrafts, importManualDrafts, manualDraftBackupMaxBytes, type ManualDraft } from "@/modules/paper-trading/manual-drafts";
+import styles from "./session-drafts.module.css";
 
 const money = new Intl.NumberFormat("en-IN", {style: "currency", currency: "INR"});
 
@@ -41,33 +42,38 @@ export function SessionDrafts() {
   }
 
   return (
-    <section className="terminal-panel" aria-labelledby="session-drafts-title">
-      <h2 id="session-drafts-title">This tab's paper drafts</h2>
-      <p>Drafts and journal notes are stored in this browser tab. They contain hypothetical inputs and are separate from account trade history.</p>
-      <p>Download a backup before closing the tab. Restore it here to continue on another device. Backups are not account sync or evidence of executed trades.</p>
-      <div className="terminal-actions">
+    <section className={styles.panel} aria-labelledby="session-drafts-title">
+      <div className={styles.heading}>
+        <div><p className={styles.eyebrow}>Paper workspace</p><h2 id="session-drafts-title">This tab's paper drafts</h2></div>
+        <span>SESSION ONLY</span>
+      </div>
+      <p className={styles.intro}>Drafts and journal notes are stored in this browser tab. They contain hypothetical inputs and are separate from account trade history.</p>
+      <div className={styles.transfer}>
+        <p>Download a backup before closing the tab. Restore it here to continue on another device. Backups are not account sync or evidence of executed trades.</p>
+        <div className={styles.actions}>
         <button type="button" disabled={!drafts?.length || restoring} onClick={downloadBackup}>Download draft backup</button>
         <label>Restore draft backup<input type="file" accept=".json,application/json" disabled={restoring} onChange={event => {
           const file = event.currentTarget.files?.[0];
           event.currentTarget.value = "";
           if (file) void restoreBackup(file);
         }} /></label>
+        </div>
       </div>
-      {restoring && <p role="status">Validating backup.</p>}
-      {notice && <p role="status">{notice}</p>}
-      {error && <p role="status">Draft storage could not be accessed or updated.</p>}
-      {drafts?.length === 0 && <p>No drafts in this tab.</p>}
-      <ul className="terminal-instruments">
+      {restoring && <p className={styles.status} role="status">Validating backup.</p>}
+      {notice && <p className={styles.status} role="status">{notice}</p>}
+      {error && <p className={styles.status} role="status">Draft storage could not be accessed or updated.</p>}
+      {drafts?.length === 0 && <p className={styles.empty}>No drafts in this tab.</p>}
+      <ul className={styles.drafts}>
         {drafts?.map(draft => {
           const key = draftKey(draft);
           const symbol = readUnderlying(draft.symbol);
           if (!symbol) return null;
           return (
             <li key={key}>
-              <Link href={instrumentHref("/trader", symbol, draft.expiry, "#paper-trade", draft.strike)}><strong>Reopen {symbol} draft</strong></Link>
-              <p>{draft.expiry ?? "No expiry"}{draft.strike ? ` · Strike ${draft.strike}` : ""} · {draft.direction} · Planned risk {money.format(estimateManualDraft(draft).risk)}</p>
+              <div className={styles.draftHead}><Link href={instrumentHref("/trader", symbol, draft.expiry, "#paper-trade", draft.strike, draft.optionSide)}><strong>Reopen {symbol} draft</strong></Link><span>SAVED DRAFT</span></div>
+              <p className={styles.contract}>{draft.expiry ?? "No expiry"}{draft.strike ? ` · Strike ${draft.strike}` : ""}{draft.optionSide ? ` · ${draft.optionSide.toUpperCase()}` : ""} · {draft.direction} · Planned risk {money.format(estimateManualDraft(draft).risk)}</p>
               {draft.note && <blockquote>{draft.note}</blockquote>}
-              <button type="button" onClick={() => {
+              <button className={styles.remove} type="button" onClick={() => {
                 try { setDrafts(removeManualDraft(key)); setError(false); } catch { setError(true); }
               }}>Remove {symbol} draft</button>
             </li>
