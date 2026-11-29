@@ -81,12 +81,19 @@ try{
   await page.goto(base);
   await page.waitForLoadState("networkidle");
   if (screenshots) await page.screenshot({path: `${screenshots}/after-home.png`});
-  await page.getByRole("heading", { level: 1, name: "Plan the trade. Know the risk." }).waitFor();
+  await page.getByRole("heading", { level: 1, name: "Research globally. Plan with proof." }).waitFor();
   const brand = page.getByRole("link", { name: "NIVEDGE home" });
   await brand.locator("img").waitFor();
   assert.ok(await brand.locator("img").evaluate(async mark => { await mark.decode(); return mark.naturalWidth > 0; }),
     "Header mark must load as an image");
   assert.match(await page.locator('link[rel="icon"]').getAttribute("href"), /nivedge-mark\.png/);
+  const commandTrigger = page.getByRole("button", { name: "Find /" });
+  await page.keyboard.press("/");
+  const commandDialog = page.getByRole("dialog", { name: "Find a Nivedge destination" });
+  await commandDialog.waitFor();
+  assert.ok(await commandDialog.getByRole("textbox", { name: "Find a Nivedge destination" }).evaluate(el => document.activeElement === el));
+  await page.keyboard.press("Escape");
+  assert.ok(await commandTrigger.evaluate(el => document.activeElement === el));
   const scenario = page.getByRole("region", { name: "Plan risk preview" });
   await scenario.getByText("₹120", { exact: true }).waitFor();
   const sell = scenario.getByRole("button", { name: "Sell" });
@@ -166,7 +173,7 @@ try{
 
   const publicMobile = await browser.newPage({ viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true });
   await publicMobile.goto(base);
-  await publicMobile.getByRole("heading", { name: "Trading tools" }).waitFor();
+  await publicMobile.getByRole("heading", { name: "Focused tools, shared context." }).waitFor();
   assert.ok(await publicMobile.locator("html").evaluate(root => root.scrollWidth <= root.clientWidth + 2), "Public layout must fit a 360 px screen");
   await publicMobile.getByRole("link", { name: "Open Markets" }).click();
   await publicMobile.waitForURL(base + "/markets");
