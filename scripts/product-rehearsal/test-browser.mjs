@@ -170,7 +170,7 @@ try{
   await page.getByText("No drafts in this tab.").waitFor();
   await page.getByRole("link", { name: "Research", exact: true }).click();
   await page.getByRole("heading", { level: 1, name: "Evidence before conviction." }).waitFor();
-  await page.getByRole("heading", { name: "Published trade ideas" }).waitFor();
+  await page.getByRole("heading", { name: "Published trade ideas", exact: true }).waitFor();
   await page.getByRole("heading", { name: "One place for the questions that matter." }).waitFor();
   await page.getByRole("heading", { name: "Compare two saved versions" }).waitFor();
   await fit(page);
