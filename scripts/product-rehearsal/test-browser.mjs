@@ -175,6 +175,17 @@ try{
   await page.getByRole("heading", { name: "Compare two saved versions" }).waitFor();
   await fit(page);
   if (screenshots) await page.screenshot({path: `${screenshots}/after-research.png`});
+  const researchTools = page.getByRole("navigation", { name: "Research tools" });
+  await researchTools.getByRole("link", { name: /Trade Ideas/ }).click();
+  await page.getByRole("heading", { level: 1, name: "Check the trade. Check the risk. Then decide for yourself." }).waitFor();
+  await page.getByText("No trade ideas are available right now.", { exact: true }).waitFor();
+  await fit(page);
+  await page.getByRole("link", { name: "Research", exact: true }).click();
+  await page.getByRole("navigation", { name: "Research tools" }).getByRole("link", { name: /Experts/ }).click();
+  await page.getByRole("heading", { level: 1, name: "Know who the idea comes from before you follow it." }).waitFor();
+  await page.getByText("No expert profiles are available right now.", { exact: true }).waitFor();
+  await fit(page);
+  if (screenshots) await page.screenshot({path: `${screenshots}/after-experts.png`});
 
   const publicMobile = await browser.newPage({ viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true });
   await publicMobile.goto(base);

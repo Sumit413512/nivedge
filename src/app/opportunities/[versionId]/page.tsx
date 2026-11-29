@@ -29,16 +29,23 @@ export default async function OpportunityDetailPage({ params }: Props) {
   const { opportunity, expert, evidence } = record;
   const evidenceKind = evidenceTagKindFor(evidence, opportunity.executionMode);
   const paperPlanHref = researchPaperPlanHref(opportunity);
+  const sourceReference = evidence?.externalVerificationReference ?? expert.sourceLabel ?? "Unavailable";
+  const methodVersion = evidence?.methodologyVersion ?? "Unavailable";
+  const evidenceAsOf = evidence?.calculatedAt ?? "Unavailable";
 
   return (
-    <main id="main-content" className="page-frame content-page">
-      <header className={`content-hero compact-hero ${styles.hero}`}>
-        <p className="kicker">Trade Idea</p>
-        <h1>{opportunity.instrument.symbol}</h1>
-        <p>
-          This page keeps one saved version of the idea. It is for checking the trade,
-          not a personalised recommendation and not an order ticket.
-        </p>
+    <main id="main-content" className={styles.page}>
+      <header className={styles.hero}>
+        <div>
+          <p className={styles.eyebrow}>Published research · saved version {opportunity.versionNumber}</p>
+          <h1>{opportunity.instrument.symbol}</h1>
+          <p>This page keeps the published version, evidence boundary and paper-planning context together. It is not a personalised recommendation or an order ticket.</p>
+        </div>
+        <dl className={styles.heroFacts}>
+          <div><dt>Direction</dt><dd>{opportunity.direction}</dd></div>
+          <div><dt>Status</dt><dd>{opportunity.status}</dd></div>
+          <div><dt>Mode</dt><dd>{opportunity.executionMode}</dd></div>
+        </dl>
       </header>
 
       <div className={styles.stack}>
@@ -57,11 +64,24 @@ export default async function OpportunityDetailPage({ params }: Props) {
         />
 
         {evidence ? (
-          <EvidenceCoverage coverage={evidence.coverage} methodologyHref="/methodology" />
+          <section className={styles.evidenceDossier} aria-labelledby="evidence-dossier-title">
+            <div className={styles.dossierHead}>
+              <div><p className={styles.eyebrow}>Evidence dossier</p><h2 id="evidence-dossier-title">What supports this saved version</h2></div>
+              <EvidenceTag kind={evidenceKind} freshness={evidence.calculatedAt} />
+            </div>
+            <dl className={styles.evidenceMeta}>
+              <div><dt>Source reference</dt><dd>{sourceReference}</dd></div>
+              <div><dt>Evidence as of</dt><dd>{evidenceAsOf}</dd></div>
+              <div><dt>Method version</dt><dd>{methodVersion}</dd></div>
+              <div><dt>Highest verification layer</dt><dd>{evidence.highestVerificationLayer.replaceAll("_", " ")}</dd></div>
+            </dl>
+            <EvidenceCoverage coverage={evidence.coverage} methodologyHref="/methodology" />
+            <p className={styles.limitation}><strong>Limitation:</strong> available evidence and coverage do not establish future returns or remove market risk.</p>
+          </section>
         ) : (
           <section className={styles.notice}>
             <EvidenceTag kind="insufficient" />
-            <p>No source record details are available for this saved version yet.</p>
+            <div><h2>Evidence record unavailable</h2><p>No eligible source, as-of timestamp, method version or coverage record is available for this saved version. Paper planning remains hypothetical.</p></div>
           </section>
         )}
 
@@ -72,12 +92,11 @@ export default async function OpportunityDetailPage({ params }: Props) {
 
         <section className={styles.actionBoundary} aria-labelledby="stress-title">
           <div>
-            <p className="mini-label">What-if Test</p>
+            <p className={styles.eyebrow}>Risk and next action</p>
             <h2 id="stress-title">Check how the trade changes when conditions get worse.</h2>
             <p>This is a test tool only. It is not a prediction and it does not place an order.</p>
           </div>
-          <Link href={`/opportunities/${opportunity.versionId}/stress`}>Open What-if Test →</Link>
-          {paperPlanHref && <Link href={paperPlanHref}>Plan a Paper Trade</Link>}
+          <div className={styles.actions}><Link href={`/opportunities/${opportunity.versionId}/stress`}>Open what-if test</Link>{paperPlanHref && <Link className={styles.primaryAction} href={paperPlanHref}>Build paper plan</Link>}</div>
         </section>
 
         <section className={styles.executionBoundary} aria-label="Live trading status">
@@ -90,9 +109,10 @@ export default async function OpportunityDetailPage({ params }: Props) {
       </div>
 
       <nav className={styles.footerLinks} aria-label="Trade idea links">
-        <Link href="/opportunities">← Trade Ideas</Link>
-        <Link href={`/experts/${expert.publicSlug}`}>Expert Details</Link>
-        <Link href="/methodology">How It Works</Link>
+        <Link href="/research">Research</Link>
+        <Link href="/opportunities">Trade Ideas</Link>
+        <Link href={`/experts/${expert.publicSlug}`}>Expert details</Link>
+        <Link href="/methodology">Methodology</Link>
       </nav>
     </main>
   );
