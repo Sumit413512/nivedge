@@ -29,6 +29,7 @@ export function SiteHeader() {
         <GlobalCommand />
         <nav className="account-nav" aria-label="Account">
           <Link href="/sign-in" prefetch={false}>Sign in</Link>
+          <Link href="/register" prefetch={false} className="auth-register-link">Register</Link>
           <Link href="/account" prefetch={false} className="register-link">Account</Link>
         </nav>
       </div>
