@@ -144,7 +144,7 @@ try{
   await calculator.getByRole("link", { name: "Open Paper Trades" }).click();
   await page.waitForURL(base + "/paper-trades");
   await page.getByRole("heading", { level: 1, name: "Plan the trade. Record the decision. Review the outcome." }).waitFor();
-  await page.getByRole("region", { name: "Paper trade lifecycle" }).getByText("Draft", { exact: true }).waitFor();
+  await page.getByRole("complementary", { name: "Paper trade lifecycle" }).getByText("Draft", { exact: true }).waitFor();
   await page.getByRole("heading", { name: "Plans saved in this tab" }).waitFor();
   await page.getByText("Combined planned risk", { exact: true }).waitFor();
   await fit(page);
