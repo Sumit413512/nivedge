@@ -41,6 +41,18 @@ const chainColumns = [
   ["OI", "Puts open interest"]
 ] as const;
 
+function ContractPlanLink({ underlying, expiry, strike, side, value }: {
+  underlying: OptionsUnderlying; expiry: string | null; strike: number; side: "call" | "put"; value: number | null;
+}) {
+  if (!expiry) return <>{formatMetric(value)}</>;
+  return (
+    <Link className={styles.contractLink} href={instrumentHref("/trader", underlying, expiry, "#paper-trade", strike, side)}
+      aria-label={`Plan ${underlying} ${strike} ${side} paper trade`}>
+      <span>{formatMetric(value)}</span><small>Plan {side}</small>
+    </Link>
+  );
+}
+
 export function OptionsWorkspace({ model, underlying, requestedExpiry }: OptionsWorkspaceProps) {
 
   const activeModel = selectOptionsWorkspaceUnderlying(model, underlying);
@@ -132,10 +144,17 @@ export function OptionsWorkspace({ model, underlying, requestedExpiry }: Options
             <p className={styles.eyebrow}>Option Chain</p>
             <h2 id="chain-title">{underlying}</h2>
           </div>
-          <div className={styles.chainStatus}>
-            <span>Expiry</span>
-            <strong>{activeSnapshot.expiry ?? "Unavailable"}</strong>
+          <div className={styles.chainMeta}>
+            <div className={styles.chainStatus}><span>Expiry</span><strong>{activeSnapshot.expiry ?? "Unavailable"}</strong></div>
+            <div className={styles.chainStatus}><span>Source</span><strong>{activeSnapshot.sourceLabel ?? "Not connected"}</strong></div>
+            <div className={styles.chainStatus}><span>Freshness</span><strong>{activeSnapshot.asOf ? `Fresh · ${activeSnapshot.asOf}` : "Unavailable"}</strong></div>
           </div>
+        </div>
+
+        <div className={styles.workflowRail} aria-label="Option planning workflow">
+          <span><strong>Contract</strong> choose call or put</span>
+          <span><strong>Evidence</strong> inspect source and freshness</span>
+          <span><strong>Paper plan</strong> set entry, stop and target</span>
         </div>
 
         <div className={styles.chainLegend} aria-hidden="true">
@@ -174,7 +193,7 @@ export function OptionsWorkspace({ model, underlying, requestedExpiry }: Options
                   <td>{formatMetric(row.call.impliedVolatility)}</td>
                   <td>{formatMetric(row.call.delta)}</td>
                   <td>{formatMetric(row.call.bid)}</td>
-                  <td>{formatMetric(row.call.ltp)}</td>
+                  <td><ContractPlanLink underlying={underlying} expiry={activeSnapshot.expiry} strike={row.strike} side="call" value={row.call.ltp} /></td>
                   <th scope="row" className={styles.strikeColumn}>
                     {activeSnapshot.expiry ? (
                       <Link href={instrumentHref("/trader", underlying, activeSnapshot.expiry, "#paper-trade", row.strike)}
@@ -182,7 +201,7 @@ export function OptionsWorkspace({ model, underlying, requestedExpiry }: Options
                     ) : formatMetric(row.strike)}
                     {row.isAtm ? <small>ATM</small> : null}
                   </th>
-                  <td>{formatMetric(row.put.ltp)}</td>
+                  <td><ContractPlanLink underlying={underlying} expiry={activeSnapshot.expiry} strike={row.strike} side="put" value={row.put.ltp} /></td>
                   <td>{formatMetric(row.put.ask)}</td>
                   <td>{formatMetric(row.put.delta)}</td>
                   <td>{formatMetric(row.put.impliedVolatility)}</td>
@@ -219,7 +238,7 @@ export function OptionsWorkspace({ model, underlying, requestedExpiry }: Options
           <p className={styles.eyebrow}>Paper Strategy</p>
           <h2>Build the plan before the order.</h2>
           <p>Carry this index and expiry into the paper planner.</p>
-          <Link href={paperHref}>Open Paper Trade →</Link>
+          <Link href={paperHref}>Open Paper Trade</Link>
         </article>
 
         <article>
@@ -229,7 +248,7 @@ export function OptionsWorkspace({ model, underlying, requestedExpiry }: Options
             Zerodha, Upstox and Dhan are the first broker connections planned.
             A live order will still need your review and confirmation.
           </p>
-          <Link href="/brokers">Connect Broker →</Link>
+          <Link href="/brokers">Connect Broker</Link>
         </article>
       </section>
     </div>

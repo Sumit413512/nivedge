@@ -22,6 +22,7 @@ const optionsMarketData = readFileSync(
   "utf8"
 );
 const selection = readFileSync("src/modules/options/workspace-selection.ts", "utf8");
+const instrumentContext = readFileSync("src/modules/options/instrument-context.ts", "utf8");
 
 assert(
   page.includes("readOptionsWorkspace") &&
@@ -97,6 +98,16 @@ assert(
     workspace.includes("Delta") &&
     workspace.includes("Strike"),
   "Option chain must expose familiar Indian options columns."
+);
+
+assert(
+  instrumentContext.includes('export type OptionSide = "call" | "put"') &&
+    instrumentContext.includes('query.set("option", optionSide)') &&
+    workspace.includes('side="call"') &&
+    workspace.includes('side="put"') &&
+    workspace.includes("Source") &&
+    workspace.includes("Freshness"),
+  "Call/put contract identity, source and freshness must carry from the Option Chain into paper planning."
 );
 
 assert(

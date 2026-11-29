@@ -18,7 +18,7 @@ import type {
   TraderWorkspaceOpportunityProjection
 } from "@/modules/trader/workspace-read-model";
 import type { IndianOptionsUnderlying } from "@/domain/options-market-data";
-import { instrumentHref } from "@/modules/options/instrument-context";
+import { instrumentHref, type OptionSide } from "@/modules/options/instrument-context";
 import { ManualPaperPlan } from "./manual-paper-plan";
 import styles from "./trader-workspace.module.css";
 
@@ -28,6 +28,7 @@ interface TraderWorkspaceProps {
   readonly symbol?: IndianOptionsUnderlying;
   readonly expiry?: string;
   readonly strike?: number;
+  readonly optionSide?: OptionSide;
   readonly initialIdea?: string;
   readonly opportunities: readonly TraderWorkspaceOpportunityProjection[];
 }
@@ -229,7 +230,7 @@ function humanizeToken(value: string): string {
 }
 
 export function TraderWorkspace({
-  opportunities, symbol, expiry, strike, initialIdea
+  opportunities, symbol, expiry, strike, optionSide, initialIdea
 }: TraderWorkspaceProps) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] =
@@ -1136,7 +1137,7 @@ export function TraderWorkspace({
           </strong>
         </div>
 
-        {symbol && <ManualPaperPlan symbol={symbol} expiry={expiry} strike={strike} />}
+        {symbol && <ManualPaperPlan symbol={symbol} expiry={expiry} strike={strike} optionSide={optionSide} />}
         <div className={styles.paperGrid}>
           <form
             className={styles.paperForm}

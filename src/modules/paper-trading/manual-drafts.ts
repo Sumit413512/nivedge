@@ -1,10 +1,11 @@
 import { calculatePaperPlan, type PaperTradeDirection } from "../../domain/paper-trading";
-import { readUnderlying, readExpiry } from "../options/instrument-context";
+import { readUnderlying, readExpiry, readOptionSide, type OptionSide } from "../options/instrument-context";
 
 export type ManualDraft = {
   symbol: string;
   expiry?: string;
   strike?: number;
+  optionSide?: OptionSide;
   direction: PaperTradeDirection;
   quantity: number;
   entry: number;
@@ -18,10 +19,10 @@ export type ManualDraft = {
 const storageKey = "nivedge.manual-paper-drafts.v1";
 const limit = 30;
 export const manualDraftBackupMaxBytes = 128000;
-const fields = new Set(["symbol", "expiry", "strike", "direction", "quantity", "entry", "stop", "target", "fees", "slippage", "note"]);
+const fields = new Set(["symbol", "expiry", "strike", "optionSide", "direction", "quantity", "entry", "stop", "target", "fees", "slippage", "note"]);
 
-export function draftKey({ symbol, expiry, strike }: Pick<ManualDraft, "symbol" | "expiry" | "strike">) {
-  return JSON.stringify([symbol, expiry ?? null, strike ?? null]);
+export function draftKey({ symbol, expiry, strike, optionSide }: Pick<ManualDraft, "symbol" | "expiry" | "strike" | "optionSide">) {
+  return JSON.stringify([symbol, expiry ?? null, strike ?? null, optionSide ?? null]);
 }
 
 export function estimateManualDraft(draft: ManualDraft) {
@@ -45,6 +46,7 @@ function readDraft(value: unknown): ManualDraft | null {
   if (!readUnderlying(draft.symbol) ||
       (draft.expiry !== undefined && !readExpiry(draft.expiry)) ||
       (draft.strike !== undefined && (!draft.expiry || !Number.isFinite(draft.strike) || draft.strike <= 0)) ||
+      (draft.optionSide !== undefined && (!draft.expiry || !draft.strike || !readOptionSide(draft.optionSide))) ||
       typeof draft.note !== "string" || draft.note.length > 500) return null;
   try { estimateManualDraft(draft); return draft; } catch { return null; }
 }
