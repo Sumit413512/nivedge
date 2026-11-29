@@ -1,0 +1,108 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useId, useRef, useState } from "react";
+
+const destinations = [
+  { label: "Markets", detail: "Discover supported instruments", href: "/markets", group: "Terminal" },
+  { label: "Options", detail: "Inspect supported option chains", href: "/options", group: "Terminal" },
+  { label: "Paper Trades", detail: "Review simulated plans and outcomes", href: "/paper-trades", group: "Terminal" },
+  { label: "Research", detail: "Compare eligible published evidence", href: "/research", group: "Evidence" },
+  { label: "Trade Ideas", detail: "Browse verified published setups", href: "/opportunities", group: "Evidence" },
+  { label: "Experts", detail: "Inspect eligible research contributors", href: "/experts", group: "Evidence" },
+  { label: "Brokers", detail: "Check provider availability", href: "/brokers", group: "Account" },
+  { label: "Account", detail: "Manage access and security", href: "/account", group: "Account" },
+  { label: "Learn", detail: "Open trading and risk guides", href: "/learn", group: "Support" },
+  { label: "Verification", detail: "See how Nivedge checks records", href: "/verification", group: "Support" }
+] as const;
+
+export function GlobalCommand() {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const titleId = useId();
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const isTyping = target?.matches("input, textarea, select, [contenteditable='true']");
+      if (event.key === "/" && !isTyping && !event.metaKey && !event.ctrlKey && !event.altKey) {
+        event.preventDefault();
+        setOpen(true);
+      }
+      if (event.key === "Escape" && open) {
+        event.preventDefault();
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open]);
+
+  useEffect(() => {
+    if (open) {
+      setQuery("");
+      requestAnimationFrame(() => inputRef.current?.focus());
+    }
+  }, [open]);
+
+  const normalized = query.trim().toLowerCase();
+  const matches = destinations.filter((item) =>
+    `${item.label} ${item.detail} ${item.group}`.toLowerCase().includes(normalized)
+  );
+
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        className="command-trigger"
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen(true)}
+      >
+        <span aria-hidden="true">⌕</span>
+        <span>Find</span>
+        <kbd>/</kbd>
+      </button>
+      {open && (
+        <div className="command-backdrop" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) {
+            setOpen(false);
+            triggerRef.current?.focus();
+          }
+        }}>
+          <section className="command-dialog" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+            <div className="command-search-row">
+              <span aria-hidden="true">⌕</span>
+              <label className="sr-only" htmlFor={`${titleId}-input`} id={titleId}>Find a Nivedge destination</label>
+              <input
+                ref={inputRef}
+                id={`${titleId}-input`}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search tools, research, or account…"
+                autoComplete="off"
+              />
+              <button type="button" onClick={() => {
+                setOpen(false);
+                triggerRef.current?.focus();
+              }}>Esc</button>
+            </div>
+            <div className="command-results" aria-live="polite">
+              {matches.length ? matches.map((item) => (
+                <Link key={item.href} href={item.href} onClick={() => setOpen(false)}>
+                  <span><strong>{item.label}</strong><small>{item.detail}</small></span>
+                  <em>{item.group}</em>
+                </Link>
+              )) : <p>No matching Nivedge destination.</p>}
+            </div>
+            <p className="command-foot">Type to filter · Enter to open · Escape to return</p>
+          </section>
+        </div>
+      )}
+    </>
+  );
+}

@@ -49,7 +49,7 @@ export function PaperPlanPreview() {
         <p className={styles.srOnly}>Planned risk ₹{risk}. Target reward ₹{reward} per unit.</p>
         <p className={styles.exampleNote}>Hypothetical prices · per unit, before fees and slippage</p>
       </div>
-      <Link href="/trader" className={styles.previewLink}>Build your own plan <span aria-hidden="true">↗</span></Link>
+      <Link href="/trader#paper-trade" className={styles.previewLink}>Build your own paper plan</Link>
     </section>
   );
 }

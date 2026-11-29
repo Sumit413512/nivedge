@@ -8,6 +8,7 @@ function assert(condition, message) {
 
 const home = readFileSync("src/app/page.tsx", "utf8");
 const header = readFileSync("src/components/site-header.tsx", "utf8");
+const command = readFileSync("src/components/global-command.tsx", "utf8");
 const optionsPage = readFileSync("src/app/options/page.tsx", "utf8");
 const optionsWorkspace = readFileSync("src/app/options/options-workspace.tsx", "utf8");
 const optionsReadModel = readFileSync("src/modules/options/option-chain-read-model.ts", "utf8");
@@ -20,14 +21,24 @@ const roadmap = readFileSync(
 );
 
 assert(
-  home.includes("Built for Indian traders") &&
+  home.includes("Built for Indian traders · global architecture staged") &&
+    home.includes("Research globally.") &&
     home.includes("Open Markets") &&
-    home.includes("Charts, Watchlist and Positions") &&
     home.includes("PaperPlanPreview") &&
-    home.includes("Equity swing") &&
-    home.includes("Crypto") &&
-    home.includes("Forex"),
-  "Homepage must clearly express the market priority and familiar trader workflow."
+    home.includes("Provider-gated") &&
+    home.includes("without presenting unavailable data as fact") &&
+    home.includes("United States") &&
+    home.includes("Data-gated"),
+  "Homepage must express global ambition while preserving honest active-market boundaries."
+);
+
+assert(
+  command.includes('event.key === "/"') &&
+    command.includes('event.key === "Escape"') &&
+    command.includes('role="dialog"') &&
+    command.includes('aria-modal="true"') &&
+    command.includes('triggerRef.current?.focus()'),
+  "Global command must support keyboard opening, dismissal, dialog semantics and focus restoration."
 );
 
 for (const [label, href] of [
@@ -99,7 +110,7 @@ assert(
 );
 
 console.log(
-  "Product shell tests passed: India-first language, familiar trading navigation, safe broker entry, no fabricated live data and staged rebuild roadmap verified."
+  "Product shell tests passed: global-ready language, familiar trading navigation, keyboard command access, safe broker entry and staged coverage verified."
 );
 
 // Independently gated reviewed-publication comparison regressions.

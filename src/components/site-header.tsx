@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { GlobalCommand } from "@/components/global-command";
 
 const navItems = [
   ["Markets", "/markets"],
@@ -25,10 +26,11 @@ export function SiteHeader() {
             <Link key={href} href={href} aria-current={path === href || path?.startsWith(href + "/") ? "page" : undefined}>{label}</Link>
           ))}
         </nav>
+        <GlobalCommand />
         <nav className="account-nav" aria-label="Account">
-          <Link href="/brokers">Brokers</Link>
           <Link href="/sign-in" prefetch={false}>Sign in</Link>
-          <Link href="/register" prefetch={false} className="register-link">Register</Link>
+          <Link href="/register" prefetch={false} className="auth-register-link">Register</Link>
+          <Link href="/account" prefetch={false} className="register-link">Account</Link>
         </nav>
       </div>
     </header>
