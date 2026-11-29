@@ -5,7 +5,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "Nivedge", template: "%s · Nivedge" },
-  description: "India-first broker-connected trading intelligence built around execution evidence, stress testing and user-directed broker execution.",
+  description: "Evidence-first market research and paper-trading terminal. India tools are active while additional global markets remain staged behind verified data and provider access.",
   icons: { icon: "/nivedge-mark.png" },
   robots: { index: false, follow: false }
 };
@@ -13,7 +13,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  colorScheme: "light"
+  colorScheme: "light dark",
+  themeColor: "#2b1422"
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
