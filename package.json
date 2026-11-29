@@ -72,6 +72,7 @@
     "test:options-underlying-selection": "node scripts/test-options-underlying-selection.mjs",
     "test:manual-draft-backup": "node scripts/test-manual-draft-backup.mjs",
     "test:research-workspace": "node scripts/test-research-workspace.mjs",
+    "test:research-detail-journey": "node scripts/test-research-detail-journey.mjs",
     "test:india-language": "node scripts/test-india-language.mjs",
     "test:paper-trading": "node scripts/test-paper-trading.mjs",
     "test:paper-trading-repository": "node scripts/test-paper-trading-repository.mjs",

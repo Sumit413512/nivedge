@@ -26,14 +26,18 @@ export default async function ExpertEvidencePassportPage({ params }: Props) {
   const { expert, evidence } = record;
 
   return (
-    <main id="main-content" className="page-frame content-page">
-      <header className={`content-hero compact-hero ${styles.hero}`}>
-        <p className="kicker">Expert Details</p>
-        <h1>{expert.displayName}</h1>
-        <p>
-          {expert.organizationName}. Check registration details, whether the profile can publish,
-          and how much source history is available.
-        </p>
+    <main id="main-content" className={styles.page}>
+      <header className={styles.hero}>
+        <div>
+          <p className={styles.eyebrow}>Eligible expert profile</p>
+          <h1>{expert.displayName}</h1>
+          <p>{expert.organizationName}. Check registration identity, publication eligibility, evidence coverage and missing history before reviewing an idea.</p>
+        </div>
+        <dl className={styles.heroFacts}>
+          <div><dt>Can publish</dt><dd>{expert.publicationPermission.replaceAll("_", " ")}</dd></div>
+          <div><dt>Source</dt><dd>{expert.sourceLabel ?? "Unavailable"}</dd></div>
+          <div><dt>Record sets</dt><dd>{evidence.length}</dd></div>
+        </dl>
       </header>
 
       <div className={styles.stack}>
@@ -47,7 +51,7 @@ export default async function ExpertEvidencePassportPage({ params }: Props) {
           <section className={styles.passport} key={passport.id} aria-label="Expert record details">
             <div className={styles.passportHead}>
               <div>
-                <p className="mini-label">Available records</p>
+                <p className={styles.eyebrow}>Available records</p>
                 <h2>{passport.executionMode.replaceAll("_", " ")} records</h2>
               </div>
               <EvidenceTag kind={evidenceTagKindFor(passport, passport.executionMode)} freshness={passport.calculatedAt} />
@@ -61,6 +65,7 @@ export default async function ExpertEvidencePassportPage({ params }: Props) {
               <div><dt>Last calculated</dt><dd>{passport.calculatedAt ?? "Not supplied"}</dd></div>
               <div><dt>Outside reference</dt><dd>{passport.externalVerificationReference ?? "Not supplied"}</dd></div>
             </dl>
+            <p className={styles.limitation}><strong>Limitation:</strong> this record set describes available evidence coverage. It is not a ranking, a recommendation or proof of future returns.</p>
           </section>
         )) : (
           <section className="empty-ledger" aria-labelledby="passport-empty-title">
@@ -80,9 +85,10 @@ export default async function ExpertEvidencePassportPage({ params }: Props) {
       </div>
 
       <nav className={styles.footerLinks} aria-label="Expert detail links">
-        <Link href="/experts">← Experts</Link>
-        <Link href="/verification">How We Check</Link>
-        <Link href="/methodology">How It Works</Link>
+        <Link href="/research">Research</Link>
+        <Link href="/experts">Experts</Link>
+        <Link href="/verification">Evidence standard</Link>
+        <Link href="/methodology">Methodology</Link>
       </nav>
     </main>
   );
