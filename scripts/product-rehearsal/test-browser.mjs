@@ -169,7 +169,12 @@ try{
   await page.getByRole("button", { name: "Remove BANKNIFTY draft" }).click();
   await page.getByText("No drafts in this tab.").waitFor();
   await page.getByRole("link", { name: "Research", exact: true }).click();
+  await page.getByRole("heading", { level: 1, name: "Evidence before conviction." }).waitFor();
   await page.getByRole("heading", { name: "Published trade ideas" }).waitFor();
+  await page.getByRole("heading", { name: "One place for the questions that matter." }).waitFor();
+  await page.getByRole("heading", { name: "Compare two saved versions" }).waitFor();
+  await fit(page);
+  if (screenshots) await page.screenshot({path: `${screenshots}/after-research.png`});
 
   const publicMobile = await browser.newPage({ viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true });
   await publicMobile.goto(base);
