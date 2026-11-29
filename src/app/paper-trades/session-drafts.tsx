@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { instrumentHref, readUnderlying } from "@/modules/options/instrument-context";
 import { draftKey, estimateManualDraft, readManualDrafts, removeManualDraft, exportManualDrafts, importManualDrafts, manualDraftBackupMaxBytes, type ManualDraft } from "@/modules/paper-trading/manual-drafts";
 import styles from "./session-drafts.module.css";
@@ -13,6 +13,12 @@ export function SessionDrafts() {
   const [error, setError] = useState(false);
   const [notice, setNotice] = useState("");
   const [restoring, setRestoring] = useState(false);
+  const summary = useMemo(() => {
+    if (!drafts) return null;
+    const instruments = new Set(drafts.map(draft => readUnderlying(draft.symbol)).filter(Boolean));
+    const totalRisk = drafts.reduce((sum, draft) => sum + estimateManualDraft(draft).risk, 0);
+    return { count: drafts.length, instruments: instruments.size, totalRisk };
+  }, [drafts]);
   useEffect(() => {
     try { setDrafts(readManualDrafts()); } catch { setError(true); }
   }, []);
@@ -44,10 +50,18 @@ export function SessionDrafts() {
   return (
     <section className={styles.panel} aria-labelledby="session-drafts-title">
       <div className={styles.heading}>
-        <div><p className={styles.eyebrow}>Paper workspace</p><h2 id="session-drafts-title">This tab's paper drafts</h2></div>
+        <div><p className={styles.eyebrow}>Draft desk</p><h2 id="session-drafts-title">Plans saved in this tab</h2></div>
         <span>SESSION ONLY</span>
       </div>
-      <p className={styles.intro}>Drafts and journal notes are stored in this browser tab. They contain hypothetical inputs and are separate from account trade history.</p>
+      <p className={styles.intro}>Drafts and journal notes are stored only in this browser tab. They are hypothetical inputs—not fills, positions or account performance.</p>
+      {summary ? (
+        <dl className={styles.summary} aria-label="Session draft summary">
+          <div><dt>Draft plans</dt><dd>{summary.count}</dd></div>
+          <div><dt>Instruments</dt><dd>{summary.instruments}</dd></div>
+          <div><dt>Combined planned risk</dt><dd>{money.format(summary.totalRisk)}</dd></div>
+          <div><dt>Storage</dt><dd>Browser tab</dd></div>
+        </dl>
+      ) : <p className={styles.status} role="status">Reading this tab's drafts.</p>}
       <div className={styles.transfer}>
         <p>Download a backup before closing the tab. Restore it here to continue on another device. Backups are not account sync or evidence of executed trades.</p>
         <div className={styles.actions}>
@@ -62,20 +76,31 @@ export function SessionDrafts() {
       {restoring && <p className={styles.status} role="status">Validating backup.</p>}
       {notice && <p className={styles.status} role="status">{notice}</p>}
       {error && <p className={styles.status} role="status">Draft storage could not be accessed or updated.</p>}
-      {drafts?.length === 0 && <p className={styles.empty}>No drafts in this tab.</p>}
+      {drafts?.length === 0 && <div className={styles.empty}><strong>No drafts in this tab.</strong><p>Choose an instrument first, then add your own entry, stop, target and size.</p><Link href="/markets">Find an instrument</Link></div>}
       <ul className={styles.drafts}>
         {drafts?.map(draft => {
           const key = draftKey(draft);
           const symbol = readUnderlying(draft.symbol);
+          const estimate = estimateManualDraft(draft);
           if (!symbol) return null;
           return (
             <li key={key}>
-              <div className={styles.draftHead}><Link href={instrumentHref("/trader", symbol, draft.expiry, "#paper-trade", draft.strike, draft.optionSide)}><strong>Reopen {symbol} draft</strong></Link><span>SAVED DRAFT</span></div>
-              <p className={styles.contract}>{draft.expiry ?? "No expiry"}{draft.strike ? ` · Strike ${draft.strike}` : ""}{draft.optionSide ? ` · ${draft.optionSide.toUpperCase()}` : ""} · {draft.direction} · Planned risk {money.format(estimateManualDraft(draft).risk)}</p>
+              <div className={styles.draftHead}><div><small>{draft.expiry ?? "Cash / no expiry"}{draft.strike ? ` · ${draft.strike}` : ""}{draft.optionSide ? ` ${draft.optionSide.toUpperCase()}` : ""}</small><strong>{symbol}</strong></div><span>SAVED DRAFT</span></div>
+              <dl className={styles.draftMetrics}>
+                <div><dt>Direction</dt><dd>{draft.direction}</dd></div>
+                <div><dt>Quantity</dt><dd>{draft.quantity}</dd></div>
+                <div><dt>Entry</dt><dd>{money.format(draft.entry)}</dd></div>
+                <div><dt>Stop</dt><dd>{money.format(draft.stop)}</dd></div>
+                <div><dt>Target</dt><dd>{draft.target === null ? "Not set" : money.format(draft.target)}</dd></div>
+                <div><dt>Planned risk</dt><dd>{money.format(estimate.risk)}</dd></div>
+              </dl>
               {draft.note && <blockquote>{draft.note}</blockquote>}
-              <button className={styles.remove} type="button" onClick={() => {
-                try { setDrafts(removeManualDraft(key)); setError(false); } catch { setError(true); }
-              }}>Remove {symbol} draft</button>
+              <div className={styles.draftActions}>
+                <Link className={styles.reopen} href={instrumentHref("/trader", symbol, draft.expiry, "#paper-trade", draft.strike, draft.optionSide)}>Reopen {symbol} draft</Link>
+                <button className={styles.remove} type="button" onClick={() => {
+                  try { setDrafts(removeManualDraft(key)); setError(false); } catch { setError(true); }
+                }}>Remove {symbol} draft</button>
+              </div>
             </li>
           );
         })}

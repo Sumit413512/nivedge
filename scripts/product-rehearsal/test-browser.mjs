@@ -142,6 +142,13 @@ try{
   await calculator.getByRole("button", { name: "Save draft to this tab" }).click();
   await calculator.getByText("Draft saved to this tab.").waitFor();
   await calculator.getByRole("link", { name: "Open Paper Trades" }).click();
+  await page.waitForURL(base + "/paper-trades");
+  await page.getByRole("heading", { level: 1, name: "Plan the trade. Record the decision. Review the outcome." }).waitFor();
+  await page.getByRole("complementary", { name: "Paper trade lifecycle" }).getByText("Draft", { exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Plans saved in this tab" }).waitFor();
+  await page.getByText("Combined planned risk", { exact: true }).waitFor();
+  await fit(page);
+  if (screenshots) await page.screenshot({path: `${screenshots}/after-paper-trades.png`});
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download draft backup" }).click();
   const draftDownload = await downloadPromise;

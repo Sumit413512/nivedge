@@ -66,6 +66,7 @@ jobs:
       - run: npm run test:manual-draft-backup
       - run: npm run test:research-workspace
       - run: npm run test:research-detail-journey
+      - run: npm run test:paper-trades-workspace
       - run: node scripts/test-options-market-data.mjs
       - run: node scripts/test-options-complete-chain-metrics.mjs
       - run: node scripts/test-options-complete-workspace.mjs
