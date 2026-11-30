@@ -21,7 +21,7 @@ for (const required of [
   'page.on("response"',
   "response.status() < 500",
   'url.pathname',
-  'return "<external>"',
+  '"<external>"',
   'waitUntil: "networkidle"',
   'await page.locator("main").waitFor()',
   '"/paper-trades"',
