@@ -33,6 +33,7 @@ Use Node.js 22 or newer and install the committed application graph with `npm ci
 - `npm run check:cloudflare-tooling-audit` resolves and audits the isolated application/tooling graph without changing the committed application lockfile.
 - `npm run typecheck`, `npm run build` and `npm run smoke:foundation` verify the normal application build/runtime.
 - `npm run test:maintenance-write-gate` verifies the maintenance control contract; after a build, `npm run smoke:maintenance` proves unsafe private mutations return a non-cacheable 503 before development Auth/database handling while public/read-only routes remain available.
+- `npm run smoke:public-performance` runs a warmed local production-build regression budget across the public trading workflow, including bounded response size, per-route p95 timing and a concurrent burst. It is development evidence, not a production/network SLA.
 - GitHub CI is the complete deployment gate; it also runs additional Options/Paper Trading tests and full/production application dependency audits.
 
 See the current working checkpoint for the verification results of the exact commit being reviewed.
