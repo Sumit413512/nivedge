@@ -5,6 +5,7 @@ import { isDevelopmentAuthEnabled } from "@/modules/identity/development-auth-se
 import { getCustomerAuthConfigForHost } from "@/modules/identity/customer-auth-server";
 import {
   maintenanceRetryAfterSeconds,
+  readMaintenanceModeEnvironment,
   shouldBlockMutationForMaintenance
 } from "@/modules/operations/maintenance";
 
@@ -12,7 +13,7 @@ export async function proxy(request: NextRequest) {
   if (
     shouldBlockMutationForMaintenance(
       request.method,
-      process.env.NIVEDGE_MAINTENANCE_MODE
+      readMaintenanceModeEnvironment()
     )
   ) {
     return NextResponse.json(
