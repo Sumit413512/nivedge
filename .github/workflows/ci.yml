@@ -29,6 +29,7 @@ jobs:
       - run: npm run check:cloudflare-deployment
       - run: npm run test:edge-request-budget
       - run: npm run check:cloudflare-development
+      - run: npm run test:cloudflare-deployment-evidence
       - run: npm run check:product-gate
       - run: npm run check:supabase-change-control
       - run: node scripts/test-m001-promotion.mjs
