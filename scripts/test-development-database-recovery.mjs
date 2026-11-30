@@ -17,18 +17,21 @@ for (const required of [
   'isLoopbackHost(sourceUrl.hostname)',
   '"pg_dump"',
   '"pg_restore"',
-  '"createdb"',
-  '"dropdb"',
+  '"supabase"',
+  '"db", "reset", "--local"',
+  '"--schema=recovery_rehearsal"',
   '"--no-owner"',
   '"--no-privileges"',
   '"--exit-on-error"',
   "recovery_rehearsal.probe",
   "supabase_migrations.schema_migrations",
+  "information_schema.columns",
+  "pg_constraint",
+  "pg_indexes",
   "pg_policies",
   "relrowsecurity",
-  "archiveSha256",
-  "restoredFingerprintSha256",
-  "recoveryDatabaseRemoved",
+  "applicationSchemaFingerprintMatchedAfterReset",
+  "syntheticDataFingerprintMatched",
   "sourceProbeRemoved",
   "finally"
 ]) {
@@ -43,6 +46,12 @@ assert(
     recovery.includes('hostname === "localhost"') &&
     recovery.includes('hostname === "::1"'),
   "Recovery rehearsal must be restricted to loopback database hosts."
+);
+
+assert(
+  recovery.includes('cwd: rehearsalDir') &&
+    recovery.includes('"supabase", resetArgs'),
+  "Recovery rehearsal must rebuild the disposable Supabase database from reviewed migrations in its isolated project directory."
 );
 
 for (const forbidden of [
@@ -87,15 +96,15 @@ assert(
 assert(
   workflow.includes("nivedge-database-recovery-evidence") &&
     workflow.includes("database-recovery-evidence.json"),
-  "Recovery evidence must be uploaded separately from the disposable database archive."
+  "Recovery evidence must be uploaded separately from the disposable synthetic-data archive."
 );
 
 assert(
-  !workflow.includes("development-recovery.dump\n") &&
-    !workflow.includes("development-recovery.dump\r"),
-  "The raw database archive must never be uploaded as a workflow artifact."
+  !workflow.includes("synthetic-application-data.dump\n") &&
+    !workflow.includes("synthetic-application-data.dump\r"),
+  "The raw synthetic-data archive must never be uploaded as a workflow artifact."
 );
 
 console.log(
-  "Development database recovery contract passed: loopback-only dump/restore, exact schema/RLS/function/migration/data fingerprinting, cleanup and evidence-upload boundaries verified."
+  "Development database recovery contract passed: loopback-only migration rebuild plus synthetic data dump/restore, exact schema/RLS/function/policy/migration/data fingerprinting, cleanup and evidence-upload boundaries verified."
 );
