@@ -14,6 +14,8 @@ Preserve source history, database integrity, legal/audit evidence and recoverabi
 ## Current development boundary
 - Dedicated NIVEDGE Development Supabase is `pnnnujpxugsuiqmcatcz`; the PlaceAI-associated project remains forbidden.
 - Cloudflare Workers is the verified development/preview hosting path.
+- The isolated product rehearsal now includes a loopback-only full PostgreSQL dump/restore exercise into a separate disposable database. It verifies schema/RLS/function/policy/migration and synthetic-data fingerprints, then removes the recovery database and raw dump.
+- The executable development drill is documented in `docs/09-testing/23_DEVELOPMENT_DATABASE_RECOVERY_2026-12-01.md`; its JSON artifact is evidence of local mechanics only.
 - Development backup/recovery evidence does not establish production RPO/RTO or production restore acceptance.
 - Production persistence/hosting is not yet designated.
 
@@ -49,7 +51,7 @@ P3: restore non-critical analytics/content tooling.
 10. Complete post-incident review.
 
 ## Required restore exercises
-Before production acceptance:
+The disposable local database dump/restore mechanics are continuously rehearsed in the isolated product workflow. Before production acceptance, that evidence must be extended to the actually designated production/recovery model:
 - test application rollback/redeployment using the selected production hosting platform;
 - test the database restore procedure available under the actual production Supabase plan;
 - test failed-migration recovery;
