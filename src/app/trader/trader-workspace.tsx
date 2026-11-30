@@ -532,7 +532,7 @@ export function TraderWorkspace({
 
       <section className={styles.marketDock} aria-label="Market workspace switcher">
         <div className={styles.marketTabs}>
-          <Link className={styles.marketTabActive} href={symbol ? instrumentHref("/options", symbol, expiry) : "/options"}>
+          <Link className={styles.marketTabActive} href={symbol ? instrumentHref("/options", symbol, expiry, "", strike, optionSide) : "/options"}>
             <span>Options</span>
             <small>Primary</small>
           </Link>
@@ -1611,9 +1611,9 @@ export function TraderWorkspace({
           </p>
         </div>
         <div className={styles.footerLinks}>
-          <Link href="/verification">How We Check</Link>
-          <Link href="/methodology">How It Works</Link>
-          <Link href="/opportunities">
+          <Link href={symbol ? instrumentHref("/verification", symbol, expiry, "", strike, optionSide) : "/verification"}>How We Check</Link>
+          <Link href={symbol ? instrumentHref("/methodology", symbol, expiry, "", strike, optionSide) : "/methodology"}>How It Works</Link>
+          <Link href={symbol ? instrumentHref("/opportunities", symbol, expiry, "", strike, optionSide) : "/opportunities"}>
             Trade Ideas
           </Link>
         </div>
