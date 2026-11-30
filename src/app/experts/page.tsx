@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { EvidenceTag } from "@/components/evidence/evidence-tag";
+import { InstrumentContextBar } from "@/components/instrument-context-bar";
 import { createPublicMarketplaceReadModel } from "@/modules/marketplace/public-read-model";
+import { instrumentHref, readInstrumentContext } from "@/modules/options/instrument-context";
 import styles from "./experts-page.module.css";
 
 export const metadata: Metadata = {
@@ -26,8 +28,14 @@ const profileContract = [
 
 const readModel = createPublicMarketplaceReadModel();
 
-export default async function ExpertsPage() {
-  const publishedExperts = await readModel.listExperts();
+export default async function ExpertsPage({ searchParams }: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [params, publishedExperts] = await Promise.all([searchParams, readModel.listExperts()]);
+  const { symbol, expiry, strike, optionSide } = readInstrumentContext(params);
+  const contextHref = (path: string) => symbol
+    ? instrumentHref(path, symbol, expiry, "", strike, optionSide)
+    : path;
 
   return (
     <main id="main-content" className="page-frame content-page">
@@ -40,6 +48,16 @@ export default async function ExpertsPage() {
           the profile stays hidden.
         </p>
       </header>
+
+      {symbol ? (
+        <InstrumentContextBar
+          symbol={symbol}
+          expiry={expiry}
+          strike={strike}
+          optionSide={optionSide}
+          current="research"
+        />
+      ) : null}
 
       <section className={styles.criteriaSection} aria-labelledby="criteria-title">
         <div className={styles.sectionIntro}>
@@ -91,7 +109,7 @@ export default async function ExpertsPage() {
               <li key={expert.id}>
                 <span className={styles.index}>{String(index + 1).padStart(2, "0")}</span>
                 <div>
-                  <h3><Link href={`/experts/${expert.publicSlug}`}>{expert.displayName}</Link></h3>
+                  <h3><Link href={contextHref(`/experts/${encodeURIComponent(expert.publicSlug)}`)}>{expert.displayName}</Link></h3>
                   <p>
                     {expert.organizationName} · {expert.regulatoryIdentity.registrationType.replaceAll("_", " ")} · {evidence.length} record set{evidence.length === 1 ? "" : "s"}
                   </p>
@@ -114,8 +132,8 @@ export default async function ExpertsPage() {
             </div>
           </div>
           <div className={styles.emptyFooter}>
-            <Link href="/verification">How We Check →</Link>
-            <Link href="/methodology">How It Works →</Link>
+            <Link href={contextHref("/verification")}>How We Check →</Link>
+            <Link href={contextHref("/methodology")}>How It Works →</Link>
           </div>
         </section>
       )}
