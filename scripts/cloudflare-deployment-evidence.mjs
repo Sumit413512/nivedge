@@ -175,10 +175,6 @@ export function deploymentIdFingerprint(value) {
   return createHash("sha256").update(id).digest("hex").slice(0, 16);
 }
 
-function appendOutput(file, name, value) {
-  appendFileSync(file, `${name}=${value}\n`, "utf8");
-}
-
 function loadJsonFile(path) {
   return JSON.parse(readFileSync(resolve(path), "utf8"));
 }
@@ -201,61 +197,31 @@ async function runCli(argv) {
   const [mode, ...args] = argv;
 
   if (mode === "capture-before") {
-    const [beforePath, outputPath] = args;
-    assert.ok(beforePath && outputPath, "capture-before requires JSON and output paths.");
-    const active = readActiveWorkerDeployment(
+    const [beforePath] = args;
+    assert.ok(beforePath, "capture-before requires the deployment JSON path.");
+    readActiveWorkerDeployment(
       loadJsonFile(beforePath),
       "before"
-    );
-    appendOutput(outputPath, "previous_deployment_id", active.deploymentId);
-    appendOutput(outputPath, "previous_version_id", active.versionId);
-    appendOutput(
-      outputPath,
-      "previous_deployment_fingerprint",
-      deploymentIdFingerprint(active.deploymentId)
-    );
-    appendOutput(
-      outputPath,
-      "previous_version_fingerprint",
-      deploymentIdFingerprint(active.versionId)
     );
     return;
   }
 
   if (mode === "verify-after") {
-    const [beforePath, afterPath, outputPath, summaryPath] = args;
+    const [beforePath, afterPath, summaryPath] = args;
     assert.ok(
-      beforePath && afterPath && outputPath && summaryPath,
-      "verify-after requires before/after JSON, output and summary paths."
+      beforePath && afterPath && summaryPath,
+      "verify-after requires before/after JSON and summary paths."
     );
     const evidence = verifyWorkerDeploymentTransition(
       loadJsonFile(beforePath),
       loadJsonFile(afterPath)
-    );
-    appendOutput(outputPath, "current_deployment_id", evidence.current.deploymentId);
-    appendOutput(outputPath, "current_version_id", evidence.current.versionId);
-    appendOutput(outputPath, "rollback_target_version_id", evidence.previous.versionId);
-    appendOutput(
-      outputPath,
-      "current_deployment_fingerprint",
-      deploymentIdFingerprint(evidence.current.deploymentId)
-    );
-    appendOutput(
-      outputPath,
-      "current_version_fingerprint",
-      deploymentIdFingerprint(evidence.current.versionId)
-    );
-    appendOutput(
-      outputPath,
-      "rollback_target_fingerprint",
-      deploymentIdFingerprint(evidence.previous.versionId)
     );
     appendFileSync(summaryPath, publicSummary(evidence), "utf8");
     return;
   }
 
   throw new TypeError(
-    "Usage: cloudflare-deployment-evidence.mjs capture-before <before.json> <GITHUB_OUTPUT> | verify-after <before.json> <after.json> <GITHUB_OUTPUT> <GITHUB_STEP_SUMMARY>"
+    "Usage: cloudflare-deployment-evidence.mjs capture-before <before.json> | verify-after <before.json> <after.json> <GITHUB_STEP_SUMMARY>"
   );
 }
 
