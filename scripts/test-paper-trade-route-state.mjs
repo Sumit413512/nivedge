@@ -77,9 +77,17 @@ assert(
 );
 
 assert(
-  component.includes("<PaperTradeListView portfolio={result.portfolio} />") &&
+  component.includes("filterPaperPortfolioByOptionSelection") &&
+    component.includes("<PaperTradeListView portfolio={portfolio} />") &&
     component.includes("<PaperTradeDetailView trade={result.trade} />"),
-  "Ready states must reuse the established Paper Trade list/detail views."
+  "Ready list state must apply stored-identity filtering before reusing the established Paper Trade list view, while detail keeps its established view."
+);
+
+assert(
+  component.includes("Account history filtered by stored contract identity.") &&
+    component.includes("older or unclassified record") &&
+    component.includes('href="/paper-trades"'),
+  "Filtered account history must disclose durable-identity matching, legacy exclusion and a clear-all action."
 );
 
 const exactBoundary = "PAPER / SIMULATED — NO BROKER EXECUTION";
