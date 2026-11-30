@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
 import { createRequire } from "node:module";
 import { isAbsolute } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -27,6 +28,54 @@ async function requestCode(page, email) {
 async function verifyCode(page, code) {
   await page.getByLabel("Email code").fill(code);
   await page.getByRole("button", { name: "Verify and continue" }).click();
+}
+
+function totpCode(secret) {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  const normalized = secret.trim().replace(/=+$/,"").toUpperCase();
+  assert.match(normalized, /^[A-Z2-7]{16,128}$/, "Expected valid transient TOTP setup secret");
+  let bits = 0;
+  let value = 0;
+  const bytes = [];
+  for (const char of normalized) {
+    value = (value << 5) | alphabet.indexOf(char);
+    bits += 5;
+    if (bits >= 8) {
+      bytes.push((value >> (bits - 8)) & 255);
+      bits -= 8;
+    }
+  }
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+  const mac = createHmac("sha1", Buffer.from(bytes)).update(counter).digest();
+  const offset = mac[mac.length - 1] & 15;
+  const code = (mac.readUInt32BE(offset) & 0x7fffffff) % 1000000;
+  return String(code).padStart(6, "0");
+}
+
+async function exerciseAccountSecurity(page) {
+  await page.getByRole("heading", { name: "Protect your NIVEDGE account" }).waitFor();
+  await page.getByText("Email verification code", { exact: true }).waitFor();
+  await page.getByText("No authenticator app is set up yet.", { exact: true }).waitFor();
+
+  await page.getByRole("button", { name: "Add authenticator", exact: true }).click();
+  await page.getByText("Authenticator setup code", { exact: true }).waitFor();
+  const secret = (await page.locator("code").first().textContent())?.trim() ?? "";
+  assert.ok(secret, "Expected transient authenticator setup secret");
+  await page.getByLabel("6-digit authenticator code").fill(totpCode(secret));
+  await page.getByRole("button", { name: "Verify app", exact: true }).click();
+  await page.getByRole("status").filter({ hasText: "Authenticator verified." }).waitFor();
+  await page.getByText("2-step verification", { exact: true }).first().waitFor();
+
+  const otherSessions = page.getByText("Other sessions", { exact: true }).locator("..");
+  await otherSessions.getByRole("button", { name: "Review", exact: true }).click();
+  await otherSessions.getByRole("button", { name: "Confirm", exact: true }).click();
+  await page.getByRole("status").filter({ hasText: "Other devices were signed out." }).waitFor();
+
+  await page.getByRole("button", { name: "Remove", exact: true }).click();
+  await page.getByRole("button", { name: "Confirm remove", exact: true }).click();
+  await page.getByRole("status").filter({ hasText: "Authenticator removed." }).waitFor();
+  await page.getByText("No authenticator app is set up yet.", { exact: true }).waitFor();
 }
 
 async function checkAccount(page, email) {
@@ -61,15 +110,17 @@ try {
   await desktop.getByRole("alert").filter({ hasText: "That code could not be verified" }).waitFor();
   await verifyCode(desktop, code);
   await checkAccount(desktop, email);
+  await exerciseAccountSecurity(desktop);
   await signOut(desktop);
   await desktop.close();
-  console.log("Passed desktop registration, wrong code recovery, verified account, and sign-out");
+  console.log("Passed desktop registration, wrong code recovery, verified account, TOTP/session security controls, factor removal, and sign-out");
 
   const mobile = await browser.newPage({ viewport: { width: 375, height: 760 }, isMobile: true, hasTouch: true });
   await mobile.goto(base + "/sign-in");
   assert.ok(await mobile.locator("main").evaluate(main => main.scrollWidth <= main.clientWidth + 1), "Mobile sign-in must fit before code entry");
   await verifyCode(mobile, await requestCode(mobile, email));
   await checkAccount(mobile, email);
+  await mobile.getByRole("heading", { name: "Protect your NIVEDGE account" }).waitFor();
   const mainFits = await mobile.locator("main").evaluate((main) => main.scrollWidth <= main.clientWidth + 1);
   assert.ok(mainFits, "The mobile account page must fit its viewport");
   await signOut(mobile);
