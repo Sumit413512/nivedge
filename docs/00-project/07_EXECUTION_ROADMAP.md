@@ -24,10 +24,10 @@ Implement only traced requirements. No speculative pages or metrics.
 RLS/advisors, authorization tests, input validation, dependency/secret checks, accessibility, responsive, performance and regression suites.
 
 ## Gate 7 — Production deployment
-Use Vercel production with rollback path and secure environment separation.
+Use the explicitly approved production hosting target with rollback and secure environment separation. The current verified development path is Cloudflare Workers; Vercel references are historical/optional and do not define the production target by themselves.
 
 ## Gates 8–9 — Live verification + repair
-Open real site; test routes/flows; console/network/runtime logs; mobile/tablet/desktop/wide screenshots; severity triage; repair root causes; regression; redeploy; reverify.
+Open the actual approved deployment; test routes/flows, Auth boundaries, console/network/runtime logs and mobile/tablet/desktop/wide behavior; severity-triage findings; repair root causes; run regression; redeploy and reverify. Development Worker acceptance does not itself constitute production acceptance.
 
 ## Gate 10 — Acceptance/handover
 Only after requirements trace, security, accessibility, responsive QA, tests, live screenshots, regression and documentation are evidence-complete.
