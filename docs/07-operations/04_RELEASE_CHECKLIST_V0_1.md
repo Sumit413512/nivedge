@@ -39,8 +39,11 @@ When applicable:
 ## Deployment
 - [ ] Preview/integration environment verified.
 - [ ] Environment variable names/scopes reviewed without exposing values.
-- [ ] Vercel production deploy tied to approved SHA.
-- [ ] Database migration ordering compatible with application deployment.
+- [ ] Deployment target and environment classification are explicit; development evidence is not labelled production.
+- [ ] Stable Cloudflare development deploy, when applicable, is tied to the reviewed SHA and captures the pre-deploy active version as a rollback candidate.
+- [ ] Post-deploy Cloudflare history confirms a new active 100% version and retention of the immediately previous rollback target; no automatic rollback is performed.
+- [ ] Any production deployment is tied to an explicitly approved production target/SHA and has a separately approved rollback procedure.
+- [ ] Database migration ordering and data/binding compatibility are compatible with application deployment and any intended rollback target.
 
 ## Live verification
 - [ ] Real production routes opened.
@@ -50,4 +53,4 @@ When applicable:
 - [ ] Screenshots captured and inspected at required viewports.
 - [ ] Regression pass completed.
 
-No release is accepted solely because Vercel or GitHub reports success.
+No release is accepted solely because a hosting provider or GitHub reports success. Development rollback-target evidence is not production rollback acceptance.
