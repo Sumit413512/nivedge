@@ -20,5 +20,12 @@
   "observability": {
     "enabled": true
   },
-  "previews": {}
+  "previews": {
+    "vars": {
+      "NIVEDGE_EDGE_ABUSE_ENABLED": "false"
+    }
+  },
+  "vars": {
+    "NIVEDGE_EDGE_ABUSE_ENABLED": "false"
+  }
 }
