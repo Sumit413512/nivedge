@@ -13,6 +13,12 @@ const required = [
   "npm run cloudflare:prepare",
   "npm run check:cloudflare-tooling-audit",
   "npm run cloudflare:build:prepared",
+  "Capture current development rollback target",
+  "/workers/scripts/nivedge/deployments?per_page=20",
+  "node scripts/cloudflare-deployment-evidence.mjs capture-before",
+  "Verify development rollback target remains available",
+  "verify-after",
+  "Previous 100% Worker version retained as immediate rollback candidate: PASS",
   "Enable stable workers.dev script route",
   '"enabled":true',
   "/workers/scripts/nivedge/subdomain",
@@ -38,7 +44,8 @@ const forbidden = [
   "custom_domain",
   "routes:",
   "CLOUDFLARE_API_KEY",
-  "CLOUDFLARE_EMAIL"
+  "CLOUDFLARE_EMAIL",
+  "wrangler rollback"
 ];
 
 for (const marker of forbidden) {
@@ -47,6 +54,8 @@ for (const marker of forbidden) {
   }
 }
 
+const rollbackCaptureIndex = workflow.indexOf("Capture current development rollback target");
+const rollbackCaptureScriptIndex = workflow.indexOf("cloudflare-deployment-evidence.mjs capture-before");
 const buildIndex = workflow.indexOf("npm run cloudflare:build:prepared");
 const toolingAuditIndex = workflow.indexOf("npm run check:cloudflare-tooling-audit");
 const toolingPrepareIndex = workflow.indexOf("npm run cloudflare:prepare");
@@ -60,22 +69,29 @@ const resolveUrlIndex = workflow.indexOf("Resolve stable workers.dev development
 const subdomainApiIndex = workflow.indexOf("/workers/subdomain");
 const healthIndex = workflow.indexOf("/healthz");
 const privacyProbeIndex = workflow.indexOf("node scripts/probe-cloudflare-development.mjs");
+const rollbackVerifyIndex = workflow.indexOf("Verify development rollback target remains available");
+const rollbackVerifyScriptIndex = workflow.indexOf("verify-after");
 const summaryIndex = workflow.indexOf("Publish deployment summary");
 
 if (
   !(
-    buildIndex >= 0 &&
+    rollbackCaptureIndex >= 0 &&
+    rollbackCaptureScriptIndex > rollbackCaptureIndex &&
+    buildIndex > rollbackCaptureScriptIndex &&
     deployIndex > buildIndex &&
     routeEnableIndex > deployIndex &&
     scriptSubdomainApiIndex > deployIndex &&
     resolveUrlIndex > routeEnableIndex &&
     subdomainApiIndex > routeEnableIndex &&
     healthIndex > resolveUrlIndex &&
-    privacyProbeIndex > healthIndex && summaryIndex > privacyProbeIndex
+    privacyProbeIndex > healthIndex &&
+    rollbackVerifyIndex > privacyProbeIndex &&
+    rollbackVerifyScriptIndex > rollbackVerifyIndex &&
+    summaryIndex > rollbackVerifyScriptIndex
   )
 ) {
   throw new Error(
-    "Cloudflare development must build, deploy, enable the stable script route, resolve workers.dev URL from API state, then health-probe in that order."
+    "Cloudflare development must capture the active rollback baseline, build/deploy, enable the stable route, health/privacy probe, then verify the prior version remains available before publishing success."
   );
 }
 
