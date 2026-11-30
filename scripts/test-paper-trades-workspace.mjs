@@ -23,8 +23,9 @@ for (const stage of ["Draft", "Waiting", "Simulated"]) {
 }
 assert(page.includes("PAPER / SIMULATED — NO BROKER EXECUTION") || states.includes("PAPER / SIMULATED — NO BROKER EXECUTION"), "Paper-only boundary must remain visible.");
 assert(page.includes("<SessionDrafts") && page.includes("PaperTradePortfolioRouteState"), "Page must compose session drafts and account history without conflating them.");
+assert(page.includes("accountHistorySelection") && page.includes("selection={accountHistorySelection}"), "Validated instrument context must be passed as a filter request only at the ready account-history presentation boundary.");
 assert(page.includes("readInstrumentContext") && page.includes('current="paper-trades"') && page.includes("symbol={symbol}") && page.includes("expiry={expiry}") && page.includes("strike={strike}") && page.includes("optionSide={optionSide}"), "Paper Trades must preserve validated instrument and contract context without using URL state as account-history evidence.");
-assert(page.includes("are not filtered merely because this URL carries a selected contract"), "Private account history must explicitly remain authoritative to its stored records rather than URL filters.");
+assert(page.includes("filters only against durable stored option identity") && page.includes("never inferred from a trading symbol"), "Private account history must use URL selection only to filter durable stored option identity, never to infer legacy records.");
 
 for (const label of ["Draft plans", "Instruments", "Combined planned risk", "Browser tab"]) {
   assert(drafts.includes(label), `Session summary is missing ${label}.`);
@@ -53,4 +54,4 @@ for (const forbidden of ["live profit", "guaranteed", "risk-free", "sample P&L",
   assert(!combined.toLowerCase().includes(forbidden.toLowerCase()), `Paper workspace contains unsupported behavior or claim: ${forbidden}`);
 }
 
-console.log("Paper Trades workspace tests passed: lifecycle, validated instrument-scoped session drafts, authoritative account-history separation, contract-aware planner/reopen links, full-scope portable backups, connected detail navigation, focus and mobile behavior verified.");
+console.log("Paper Trades workspace tests passed: lifecycle, validated instrument-scoped session drafts, durable stored-identity account filtering, contract-aware planner/reopen links, full-scope portable backups, connected detail navigation, focus and mobile behavior verified.");
