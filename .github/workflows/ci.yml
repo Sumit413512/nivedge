@@ -78,6 +78,7 @@ jobs:
       - run: node scripts/test-options-provider-registry.mjs
       - run: node scripts/test-options-chain-empty.mjs
       - run: npm run check:documentation-set
+      - run: npm run check:current-platform-docs
       - run: npm run check:auth-foundation
       - run: npm run test:step-up-policy
       - run: npm run check:read-model-foundation
