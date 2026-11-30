@@ -8,7 +8,7 @@ Last updated: 2026-11-30
 | ISS-002 | #2 | Medium / provider-specific | OPEN | Vercel-specific connector inspection remains scope-limited; Cloudflare PR previews and stable workers.dev development rendering/health are independently verified, so this no longer blocks development preview acceptance. |
 | ISS-003 | #3 | Medium | CLOSED | Reproducible npm lockfile committed; CI uses deterministic `npm ci`. |
 | ISS-006 | #6 | High / Production-blocking | OPEN | SEBI operating model, platform regulatory status, performance-claim policy and execution agency require qualified legal/compliance sign-off. |
-| ISS-007 | #7 | High / Production-blocking | OPEN | Production broker agreements, market-data entitlement, registered static-IP/live-access approval and provider production credentials remain external dependencies. |
+| ISS-007 | #7 | High / Production-blocking | OPEN | Production broker/API approval, licensed market-data entitlement and explicit production deployment/environment acceptance remain external dependencies. Cloudflare is the verified development/preview path; Vercel is optional unless re-selected. |
 | ISS-008 | #8 | Medium / Supply-chain hardening | OPEN | Repository is currently public, `main` is unprotected and no ruleset exists. Enable GitHub-enforced PR/status/force-push/deletion controls; connected tooling lacks repository-admin permission to do this automatically. |
 | ISS-016 | #16 | High / Production-blocking | OPEN | PlaceAI-associated Supabase remains forbidden. Dedicated NIVEDGE Development isolation and development migrations are complete; production designation, production Auth/onboarding and application-persistence acceptance remain open. |
 
@@ -33,6 +33,12 @@ Last updated: 2026-11-30
 - MVP live orders require explicit user confirmation.
 - Broker-derived evidence is not labelled as PaRRVA/SEBI performance verification.
 
+## ISS-007 current control
+- Cloudflare Workers is the verified PR-preview and stable development hosting path. That evidence does not constitute production deployment acceptance.
+- Vercel-specific access is historical/optional and is not a release dependency unless Vercel is explicitly selected later.
+- Production broker/API rights, any required static-IP/algo approvals, server-side production credentials and licensed market-data display/redistribution rights remain external dependencies.
+- Until those approvals exist, live broker submission and licensed-feed-dependent market claims stay disabled/fail closed.
+
 ## ISS-008 current control
 - Fresh GitHub verification on 2026-11-30 reports repository visibility `public`, `main` protected=`false`, and zero repository rulesets.
 - The older private-repository plan limitation is no longer the current blocker.
@@ -44,7 +50,7 @@ Last updated: 2026-11-30
 - PlaceAI-associated Supabase ref `cnpsvfpcxbrygynihlxs` remains forbidden for all NIVEDGE runtime, Auth, persistence and DDL; existing PlaceAI data must not be modified.
 - Dedicated NIVEDGE Development `pnnnujpxugsuiqmcatcz` in `ap-south-1` is the isolated development environment. Reviewed development migrations, RLS/privilege rehearsals and controlled development Auth/paper/broker work have been performed there under the committed change-control rules.
 - Runtime configuration still rejects the known PlaceAI project and CI requires that isolation invariant.
-- The remaining blocker is no longer "find a dedicated development project". It is explicit production environment/designation, production Auth/onboarding, production application-persistence acceptance and the separate legal/provider release gates.
+- The remaining blocker is no longer "find a dedicated development project". It is explicit production environment/designation, production Auth/onboarding, production migration/RLS/secret/recovery acceptance, production application-persistence verification and the separate legal/provider release gates.
 
 ## CI recovery evidence
 - Prior head `5aa2339b3525777b1650b3c8340f9331ebcc78ef` failed CI #63 because the ERD test runner depended on a TypeScript compiler API no longer available in TypeScript 7.
