@@ -3,7 +3,7 @@ import type { IndianOptionsUnderlying } from "@/domain/options-market-data";
 import { instrumentHref, type OptionSide } from "@/modules/options/instrument-context";
 import styles from "./instrument-context-bar.module.css";
 
-export type InstrumentContextTool = "markets" | "options" | "trader" | "research";
+export type InstrumentContextTool = "markets" | "options" | "trader" | "research" | "paper-trades";
 
 export interface InstrumentContextBarProps {
   readonly symbol: IndianOptionsUnderlying;
@@ -17,7 +17,8 @@ const tools = [
   ["markets", "Markets", "/markets"],
   ["options", "Option Chain", "/options"],
   ["trader", "Chart & Plan", "/trader"],
-  ["research", "Research", "/research"]
+  ["research", "Research", "/research"],
+  ["paper-trades", "Paper Trades", "/paper-trades"]
 ] as const;
 
 export function InstrumentContextBar({ symbol, expiry, strike, optionSide, current }: InstrumentContextBarProps) {

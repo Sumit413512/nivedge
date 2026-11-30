@@ -144,9 +144,13 @@ try{
   await calculator.getByRole("button", { name: "Save draft to this tab" }).click();
   await calculator.getByText("Draft saved to this tab.").waitFor();
   await calculator.getByRole("link", { name: "Open Paper Trades" }).click();
-  await page.waitForURL(base + "/paper-trades");
+  await page.waitForURL(base + "/paper-trades?symbol=BANKNIFTY");
   await page.getByRole("heading", { level: 1, name: "Plan the trade. Record the decision. Review the outcome." }).waitFor();
   await page.getByRole("complementary", { name: "Paper trade lifecycle" }).getByText("Draft", { exact: true }).waitFor();
+  const paperWorkflow = page.getByRole("navigation", { name: "BANKNIFTY workflow" });
+  assert.equal(await paperWorkflow.getByRole("link", { name: /Paper Trades/ }).getAttribute("aria-current"), "page");
+  assert.equal(await paperWorkflow.getByRole("link", { name: /Research/ }).getAttribute("href"), "/research?symbol=BANKNIFTY");
+  await page.getByText("Showing this tab's drafts for", { exact: false }).waitFor();
   await page.getByRole("heading", { name: "Plans saved in this tab" }).waitFor();
   await page.getByText("Combined planned risk", { exact: true }).waitFor();
   await fit(page);
@@ -159,7 +163,7 @@ try{
   const draftBackup = Buffer.concat(chunks);
   assert.equal(JSON.parse(draftBackup.toString()).drafts[0].note, "Review opening range");
   await page.getByRole("button", { name: "Remove BANKNIFTY draft" }).click();
-  await page.getByText("No drafts in this tab.").waitFor();
+  await page.getByText("No BANKNIFTY drafts match this selection.", { exact: true }).waitFor();
   await page.getByLabel("Restore draft backup").setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: draftBackup });
   await page.getByText("Restored 1 drafts.", { exact: false }).waitFor();
   await page.getByLabel("Restore draft backup").setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: draftBackup });
@@ -175,9 +179,10 @@ try{
   assert.equal(await calculator.getByRole("textbox", { name: "Journal note" }).inputValue(), "Review opening range");
   if (screenshots) await page.screenshot({path: `${screenshots}/after-paper.png`});
   await calculator.getByRole("link", { name: "Open Paper Trades" }).click();
+  await page.waitForURL(base + "/paper-trades?symbol=BANKNIFTY");
   await page.getByRole("button", { name: "Remove BANKNIFTY draft" }).click();
-  await page.getByText("No drafts in this tab.").waitFor();
-  await page.getByRole("link", { name: "Research", exact: true }).click();
+  await page.getByText("No BANKNIFTY drafts match this selection.", { exact: true }).waitFor();
+  await page.getByRole("navigation", { name: "BANKNIFTY workflow" }).getByRole("link", { name: /Research/ }).click();
   await page.getByRole("heading", { level: 1, name: "Evidence before conviction." }).waitFor();
   await page.getByRole("heading", { name: "Published trade ideas", exact: true }).waitFor();
   await page.getByRole("heading", { name: "One place for the questions that matter." }).waitFor();

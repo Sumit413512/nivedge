@@ -2,12 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SessionDrafts } from "./session-drafts";
 
+import { InstrumentContextBar } from "@/components/instrument-context-bar";
+
 import {
   PaperTradeAuthenticationRequiredState,
   PaperTradePortfolioRouteState
 } from "@/components/paper-trading";
 import { loadPaperTradesRoute } from "@/modules/paper-trading/route-controller";
 import { createPaperTradeRouteRuntime } from "@/modules/paper-trading/route-runtime";
+import { instrumentHref, readInstrumentContext } from "@/modules/options/instrument-context";
 import styles from "./paper-trades-page.module.css";
 
 // This route may render account-scoped trade history when persistence is enabled.
@@ -19,10 +22,17 @@ export const metadata: Metadata = {
     "Review NIVEDGE paper trades and simulated trade history without broker execution."
 };
 
-export default async function PaperTradesPage() {
-  const result = await loadPaperTradesRoute(
-    createPaperTradeRouteRuntime()
-  );
+export default async function PaperTradesPage({ searchParams }: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [params, result] = await Promise.all([
+    searchParams,
+    loadPaperTradesRoute(createPaperTradeRouteRuntime())
+  ]);
+  const { symbol, expiry, strike, optionSide } = readInstrumentContext(params);
+  const contextHref = (path: string) => symbol
+    ? instrumentHref(path, symbol, expiry, "", strike, optionSide)
+    : path;
 
   return (
     <main id="main-content" className={`page-frame content-page ${styles.page}`}>
@@ -36,8 +46,8 @@ export default async function PaperTradesPage() {
             result with broker execution.
           </p>
           <div className={styles.heroActions}>
-            <Link className={styles.primaryAction} href="/markets">Find an instrument</Link>
-            <Link className={styles.secondaryAction} href="/research">Open Research</Link>
+            <Link className={styles.primaryAction} href={contextHref("/markets")}>Find an instrument</Link>
+            <Link className={styles.secondaryAction} href={contextHref("/research")}>Open Research</Link>
           </div>
         </div>
         <aside className={styles.lifecycle} aria-label="Paper trade lifecycle">
@@ -51,12 +61,22 @@ export default async function PaperTradesPage() {
         </aside>
       </header>
 
+      {symbol ? (
+        <InstrumentContextBar
+          symbol={symbol}
+          expiry={expiry}
+          strike={strike}
+          optionSide={optionSide}
+          current="paper-trades"
+        />
+      ) : null}
+
       <div className={styles.boundary} role="note">
         <strong>PAPER / SIMULATED — NO BROKER EXECUTION</strong>
         <span>Nothing on this page sends an order to a broker.</span>
       </div>
 
-      <SessionDrafts />
+      <SessionDrafts symbol={symbol} expiry={expiry} strike={strike} optionSide={optionSide} />
 
       <section className={styles.history} aria-labelledby="account-history-title">
         <div className={styles.sectionHeading}>
@@ -64,7 +84,7 @@ export default async function PaperTradesPage() {
             <p className={styles.eyebrow}>Private account record</p>
             <h2 id="account-history-title">Paper Trades and journal</h2>
           </div>
-          <p>Saved plans, simulated fills, closed outcomes and notes stay separate from session drafts.</p>
+          <p>Saved plans, simulated fills, closed outcomes and notes stay separate from session drafts. {symbol ? "Private account records below keep their own stored instrument identity and are not filtered merely because this URL carries a selected contract." : ""}</p>
         </div>
         {result.status === "authentication_required" ? (
           <PaperTradeAuthenticationRequiredState />

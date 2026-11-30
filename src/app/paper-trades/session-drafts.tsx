@@ -2,23 +2,41 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { instrumentHref, readUnderlying } from "@/modules/options/instrument-context";
+import type { IndianOptionsUnderlying } from "@/domain/options-market-data";
+import { instrumentHref, readUnderlying, type OptionSide } from "@/modules/options/instrument-context";
 import { draftKey, estimateManualDraft, readManualDrafts, removeManualDraft, exportManualDrafts, importManualDrafts, manualDraftBackupMaxBytes, type ManualDraft } from "@/modules/paper-trading/manual-drafts";
 import styles from "./session-drafts.module.css";
 
 const money = new Intl.NumberFormat("en-IN", {style: "currency", currency: "INR"});
 
-export function SessionDrafts() {
+interface SessionDraftsProps {
+  readonly symbol?: IndianOptionsUnderlying;
+  readonly expiry?: string;
+  readonly strike?: number;
+  readonly optionSide?: OptionSide;
+}
+
+export function SessionDrafts({ symbol, expiry, strike, optionSide }: SessionDraftsProps) {
   const [drafts, setDrafts] = useState<ManualDraft[] | null>(null);
   const [error, setError] = useState(false);
   const [notice, setNotice] = useState("");
   const [restoring, setRestoring] = useState(false);
-  const summary = useMemo(() => {
+  const visibleDrafts = useMemo(() => {
     if (!drafts) return null;
-    const instruments = new Set(drafts.map(draft => readUnderlying(draft.symbol)).filter(Boolean));
-    const totalRisk = drafts.reduce((sum, draft) => sum + estimateManualDraft(draft).risk, 0);
-    return { count: drafts.length, instruments: instruments.size, totalRisk };
-  }, [drafts]);
+    return drafts.filter(draft => {
+      if (symbol && readUnderlying(draft.symbol) !== symbol) return false;
+      if (expiry !== undefined && draft.expiry !== expiry) return false;
+      if (strike !== undefined && draft.strike !== strike) return false;
+      if (optionSide !== undefined && draft.optionSide !== optionSide) return false;
+      return true;
+    });
+  }, [drafts, symbol, expiry, strike, optionSide]);
+  const summary = useMemo(() => {
+    if (!visibleDrafts) return null;
+    const instruments = new Set(visibleDrafts.map(draft => readUnderlying(draft.symbol)).filter(Boolean));
+    const totalRisk = visibleDrafts.reduce((sum, draft) => sum + estimateManualDraft(draft).risk, 0);
+    return { count: visibleDrafts.length, instruments: instruments.size, totalRisk };
+  }, [visibleDrafts]);
   useEffect(() => {
     try { setDrafts(readManualDrafts()); } catch { setError(true); }
   }, []);
@@ -54,6 +72,14 @@ export function SessionDrafts() {
         <span>SESSION ONLY</span>
       </div>
       <p className={styles.intro}>Drafts and journal notes are stored only in this browser tab. They are hypothetical inputs—not fills, positions or account performance.</p>
+      {symbol ? (
+        <p className={styles.scope}>
+          Showing this tab&apos;s drafts for <strong>{symbol}</strong>
+          {expiry ? ` · ${expiry}` : ""}
+          {strike !== undefined ? ` · strike ${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 4 }).format(strike)}` : ""}
+          {optionSide ? ` · ${optionSide.toUpperCase()}` : ""}. Backup and restore still cover every draft in this tab.
+        </p>
+      ) : null}
       {summary ? (
         <dl className={styles.summary} aria-label="Session draft summary">
           <div><dt>Draft plans</dt><dd>{summary.count}</dd></div>
@@ -76,9 +102,18 @@ export function SessionDrafts() {
       {restoring && <p className={styles.status} role="status">Validating backup.</p>}
       {notice && <p className={styles.status} role="status">{notice}</p>}
       {error && <p className={styles.status} role="status">Draft storage could not be accessed or updated.</p>}
-      {drafts?.length === 0 && <div className={styles.empty}><strong>No drafts in this tab.</strong><p>Choose an instrument first, then add your own entry, stop, target and size.</p><Link href="/markets">Find an instrument</Link></div>}
+      {visibleDrafts?.length === 0 && (
+        <div className={styles.empty}>
+          <strong>{symbol ? `No ${symbol} drafts match this selection.` : "No drafts in this tab."}</strong>
+          <p>{symbol ? "The selected instrument context is still active. Build a plan for it, or clear the filter to review every session draft." : "Choose an instrument first, then add your own entry, stop, target and size."}</p>
+          <div className={styles.emptyActions}>
+            {symbol ? <Link href={instrumentHref("/trader", symbol, expiry, "#paper-trade", strike, optionSide)}>Build {symbol} plan</Link> : <Link href="/markets">Find an instrument</Link>}
+            {symbol ? <Link className={styles.secondaryEmptyAction} href="/paper-trades">Show all session drafts</Link> : null}
+          </div>
+        </div>
+      )}
       <ul className={styles.drafts}>
-        {drafts?.map(draft => {
+        {visibleDrafts?.map(draft => {
           const key = draftKey(draft);
           const symbol = readUnderlying(draft.symbol);
           const estimate = estimateManualDraft(draft);

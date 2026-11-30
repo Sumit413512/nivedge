@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
-import type { OptionSide } from "@/modules/options/instrument-context";
+import type { IndianOptionsUnderlying } from "@/domain/options-market-data";
+import { instrumentHref, type OptionSide } from "@/modules/options/instrument-context";
 import { draftKey, estimateManualDraft, readManualDrafts, saveManualDraft, type ManualDraft } from "@/modules/paper-trading/manual-drafts";
 import styles from "./manual-paper-plan.module.css";
 
@@ -44,7 +45,7 @@ function ErrorText({ name, errors }: { name: FieldName; errors: FieldErrors }) {
 }
 
 export function ManualPaperPlan({ symbol, expiry, strike, optionSide }: {
-  symbol: string; expiry?: string; strike?: number; optionSide?: OptionSide;
+  symbol: IndianOptionsUnderlying; expiry?: string; strike?: number; optionSide?: OptionSide;
 }) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [issue, setIssue] = useState("");
@@ -118,7 +119,7 @@ export function ManualPaperPlan({ symbol, expiry, strike, optionSide }: {
           <label className={styles.note}>Journal note<textarea name="note" maxLength={500} defaultValue={initial?.note} placeholder="Why this setup, what invalidates it, and what you will review" /></label>
         </div>
         {issue && <p className={styles.issue} role="alert">{issue}</p>}
-        <div className={styles.actions}><button type="submit">Calculate paper risk</button><button className={styles.secondaryButton} type="submit" value="save">Save draft to this tab</button><Link href="/paper-trades">Open Paper Trades</Link></div>
+        <div className={styles.actions}><button type="submit">Calculate paper risk</button><button className={styles.secondaryButton} type="submit" value="save">Save draft to this tab</button><Link href={instrumentHref("/paper-trades", symbol, expiry, "", strike, optionSide)}>Open Paper Trades</Link></div>
       </form>}
       {result && <div className={styles.result} aria-live="polite">
         <div className={styles.metrics}>
