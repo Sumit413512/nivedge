@@ -535,8 +535,17 @@ try {
     /different instrument than requested/
   );
 
+  await assertTypeErrorAsync(
+    () => readFreshMarketQuote({
+      async readQuote(requestedInstrument) {
+        requestedInstrument.market = "NSE";
+        return { ...quote, instrument: { ...requestedInstrument } };
+      }
+    }, instrument, "2026-10-03T10:00:04+05:30", policy),
+    /requires an options market/
+  );
+
   for (const drift of [
-    { market: "NSE" },
     { symbol: "DIFFERENT" },
     { instrumentId: "NFO:DIFFERENT" },
     { brokerInstrumentId: "different-provider-token" },
