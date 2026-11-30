@@ -25,6 +25,7 @@
     "check:m001-rehearsal-evidence": "node scripts/check-m001-rehearsal-evidence.mjs",
     "check:domain-invariants": "node scripts/check-domain-invariants.mjs",
     "check:documentation-set": "node scripts/check-documentation-set.mjs",
+    "check:current-platform-docs": "node scripts/check-current-platform-docs.mjs",
     "check:auth-foundation": "node scripts/check-auth-foundation.mjs",
     "check:read-model-foundation": "node scripts/check-read-model-foundation.mjs",
     "check:design-components": "node scripts/check-design-components.mjs",
