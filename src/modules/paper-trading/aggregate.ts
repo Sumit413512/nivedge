@@ -1,3 +1,4 @@
+import { sameCanonicalInstrumentRef } from "../../domain/broker";
 import {
   validatePaperFollowRequest,
   type PaperFollowRequest
@@ -21,24 +22,12 @@ function directionForRequest(
   return request.orderDraft.side === "buy" ? "long" : "short";
 }
 
-function sameInstrument(
-  left: PaperFollowRequest["orderDraft"]["instrument"],
-  right: PaperFollowRequest["orderDraft"]["instrument"]
-): boolean {
-  return (
-    left.market === right.market &&
-    left.symbol === right.symbol &&
-    left.instrumentId === right.instrumentId &&
-    left.brokerInstrumentId === right.brokerInstrumentId
-  );
-}
-
 function sameOrderDraft(
   left: PaperFollowRequest["orderDraft"],
   right: PaperFollowRequest["orderDraft"]
 ): boolean {
   return (
-    sameInstrument(left.instrument, right.instrument) &&
+    sameCanonicalInstrumentRef(left.instrument, right.instrument) &&
     left.side === right.side &&
     left.quantity === right.quantity &&
     left.orderType === right.orderType &&
@@ -199,7 +188,7 @@ export function validatePaperTradingState(
       "Paper position direction must match the request order side."
     );
   }
-  if (!sameInstrument(position.instrument, request.orderDraft.instrument)) {
+  if (!sameCanonicalInstrumentRef(position.instrument, request.orderDraft.instrument)) {
     throw new TypeError(
       "Paper position instrument must match the request instrument."
     );
