@@ -185,7 +185,7 @@ export async function ingestApprovedKitePaperQuote(
   const bytes = new TextEncoder().encode(JSON.stringify([
     payload.approvalId, payload.userId, payload.requestId, payload.phase, scope.instrument.market,
     scope.instrument.symbol, scope.instrument.instrumentId, scope.instrument.brokerInstrumentId ?? null,
-    observedAt, lastPrice, bid, ask,
+    scope.instrument.optionContract ?? null, observedAt, lastPrice, bid, ask,
   ]));
   const digest = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))).map(v => v.toString(16).padStart(2, "0")).join("");
   const id = digest.slice(0, 8) + "-" + digest.slice(8, 12) + "-8" + digest.slice(13, 16) +
