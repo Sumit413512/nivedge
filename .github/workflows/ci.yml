@@ -123,6 +123,7 @@ jobs:
       - run: npm run test:paper-portfolio-freshness
       - run: npm run test:paper-portfolio-filter
       - run: npm run test:maintenance-write-gate
+      - run: npm run test:development-database-recovery
       - run: npm run test:project-isolation
       - run: npm run test:execution-reality-delta
       - run: npm run typecheck
