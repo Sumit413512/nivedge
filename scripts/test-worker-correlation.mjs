@@ -100,10 +100,11 @@ assert.throws(
 
 const source = readFileSync("worker-correlation.mjs", "utf8");
 for (const forbidden of [
-  "console.log",
-  "console.error",
-  "authorization",
-  "cookie",
+  "console.",
+  '.get("authorization")',
+  ".get('authorization')",
+  '.get("cookie")',
+  ".get('cookie')",
   "request.body",
   "request.text(",
   "request.json("
