@@ -30,6 +30,13 @@ async function verifyCode(page, code) {
   await page.getByRole("button", { name: "Verify and continue" }).click();
 }
 
+async function stableTotpCode(secret) {
+  while (Date.now() % 30000 > 24000) {
+    await delay(500);
+  }
+  return totpCode(secret);
+}
+
 function totpCode(secret) {
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
   const normalized = secret.trim().replace(/=+$/,"").toUpperCase();
@@ -62,7 +69,7 @@ async function exerciseAccountSecurity(page) {
   await page.getByText("Authenticator setup code", { exact: true }).waitFor();
   const secret = (await page.locator("code").first().textContent())?.trim() ?? "";
   assert.ok(secret, "Expected transient authenticator setup secret");
-  await page.getByLabel("6-digit authenticator code").fill(totpCode(secret));
+  await page.getByLabel("6-digit authenticator code").fill(await stableTotpCode(secret));
   await page.getByRole("button", { name: "Verify app", exact: true }).click();
   await page.getByRole("status").filter({ hasText: "Authenticator verified." }).waitFor();
   await page.getByText("2-step verification", { exact: true }).first().waitFor();
