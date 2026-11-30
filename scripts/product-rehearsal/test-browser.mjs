@@ -196,11 +196,14 @@ try{
   const researchTools = page.getByRole("navigation", { name: "Research tools" });
   await researchTools.getByRole("link", { name: /Trade Ideas/ }).click();
   await page.getByRole("heading", { level: 1, name: "Check the trade. Check the risk. Then decide for yourself." }).waitFor();
-  await page.getByText("No trade ideas are available right now.", { exact: true }).waitFor();
+  await page.getByText("No eligible trade ideas currently match BANKNIFTY.", { exact: true }).waitFor();
+  const tradeIdeasWorkflow = page.getByRole("navigation", { name: "BANKNIFTY workflow" });
+  assert.equal(await tradeIdeasWorkflow.getByRole("link", { name: /Research/ }).getAttribute("href"), "/research?symbol=BANKNIFTY&expiry=2026-12-31&strike=60000&option=call");
   await fit(page);
-  await page.getByRole("link", { name: "Research", exact: true }).click();
+  await tradeIdeasWorkflow.getByRole("link", { name: /Research/ }).click();
   await page.getByRole("navigation", { name: "Research tools" }).getByRole("link", { name: /Experts/ }).click();
   await page.getByRole("heading", { level: 1, name: "Know who the idea comes from before you follow it." }).waitFor();
+  await page.getByRole("navigation", { name: "BANKNIFTY workflow" }).getByRole("link", { name: /Research/ }).waitFor();
   await page.getByText("No expert profiles are available right now.", { exact: true }).waitFor();
   await fit(page);
   if (screenshots) await page.screenshot({path: `${screenshots}/after-experts.png`});
