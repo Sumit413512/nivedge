@@ -58,6 +58,6 @@ assert(accountSecurityManager.includes("pendingFactorRemoval") && accountSecurit
 for (const scope of ["local", "others", "global"]) assert(accountSecurityManager.includes(`["${scope}"`) || accountSecurityManager.includes(`"${scope}"`), `Account security manager missing visible session scope ${scope}.`);
 assert(accountSecurityManager.includes("pendingRevocation") && accountSecurityManager.includes("Review"), "Session sign-out must require review before confirmation.");
 for (const forbidden of ["localStorage", "sessionStorage", "console.", "fetch(", "access_token", "refresh_token"]) assert(!accountSecurityManager.includes(forbidden), `Account security manager must not use forbidden secret/session sink ${forbidden}.`);
-assert(accountSecurityManager.includes("Keep this setup code private") && accountSecurityManager.includes("not available in the live product yet"), "Account security manager must disclose private authenticator setup material and the current environment gate.");
+assert(accountSecurityManager.includes("Keep this setup code private") && accountSecurityManager.includes("They do not enable market data, broker access or live order submission."), "Account security manager must disclose private authenticator setup material and preserve the non-broker/non-market-data boundary.");
 
 console.log("Auth foundation checks passed: verified claims, default-deny authorization, TOTP/AAL2, provider-neutral access methods and scoped session security are intact.");
