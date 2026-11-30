@@ -33,9 +33,12 @@ function maintenanceEnabled(value) {
 }
 
 export function isMaintenanceMutation(request) {
-  const path = decodedPath(request);
-  if (path === null || safeMethods.has(request.method.toUpperCase())) {
+  if (safeMethods.has(request.method.toUpperCase())) {
     return false;
+  }
+  const path = decodedPath(request);
+  if (path === null) {
+    return true;
   }
   return mutationRoots.some((root) => under(path, root));
 }
