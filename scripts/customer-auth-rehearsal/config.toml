@@ -34,6 +34,10 @@ max_frequency = "1s"
 otp_length = 6
 otp_expiry = 30
 
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
 [auth.email.template.confirmation]
 subject = "NIVEDGE registration code"
 content_path = "./supabase/email-code.html"
