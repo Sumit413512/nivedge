@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 
+import { InstrumentContextBar } from "@/components/instrument-context-bar";
+import { readInstrumentContext } from "@/modules/options/instrument-context";
+
 export const metadata: Metadata = { title: "How It Works" };
 
 const stressors = [
@@ -11,7 +14,11 @@ const stressors = [
   ["Losing streak", "See how repeated losing trades can affect capital."]
 ] as const;
 
-export default function MethodologyPage() {
+export default async function MethodologyPage({ searchParams }: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { symbol, expiry, strike, optionSide } = readInstrumentContext(await searchParams);
+
   return (
     <main id="main-content" className="page-frame content-page">
       <header className="content-hero">
@@ -22,6 +29,16 @@ export default function MethodologyPage() {
           rules should be clear. Paper and what-if results are always labelled separately.
         </p>
       </header>
+
+      {symbol ? (
+        <InstrumentContextBar
+          symbol={symbol}
+          expiry={expiry}
+          strike={strike}
+          optionSide={optionSide}
+          current="research"
+        />
+      ) : null}
 
       <section className="method-grid" aria-label="How calculations work">
         <article><span className="mini-label">Data</span><h2>What was used</h2><p>Which broker records, trade ideas and market inputs were included, and what was missing.</p></article>
