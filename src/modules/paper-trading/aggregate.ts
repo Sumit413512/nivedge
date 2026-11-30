@@ -112,11 +112,7 @@ function sameOpenPositionIdentity(
     left.id === right.id &&
     left.paperFollowRequestId === right.paperFollowRequestId &&
     left.opportunityVersionId === right.opportunityVersionId &&
-    left.instrument.market === right.instrument.market &&
-    left.instrument.symbol === right.instrument.symbol &&
-    left.instrument.instrumentId === right.instrument.instrumentId &&
-    left.instrument.brokerInstrumentId ===
-      right.instrument.brokerInstrumentId &&
+    sameCanonicalInstrumentRef(left.instrument, right.instrument) &&
     left.direction === right.direction &&
     left.quantity === right.quantity &&
     left.entryPrice === right.entryPrice &&
