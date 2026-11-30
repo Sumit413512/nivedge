@@ -117,7 +117,14 @@ try {
         instrument: {
           market: "NFO",
           symbol,
-          instrumentId: `NFO:${symbol}`
+          instrumentId: `NFO:${symbol}`,
+          optionContract: {
+            kind: "option",
+            underlying: "NIFTY",
+            expiry: "2026-10-29",
+            strike: 22000,
+            optionSide: "call"
+          }
         },
         side: "buy",
         quantity,
@@ -373,6 +380,17 @@ try {
     "Portfolio must perform exactly one quote read per open position and none for draft/closed items."
   );
   assert(
+    mixed.openTrades.every((trade) =>
+      trade.optionContract?.underlying === "NIFTY" &&
+      trade.optionContract?.expiry === "2026-10-29" &&
+      trade.optionContract?.strike === 22000 &&
+      trade.optionContract?.optionSide === "call"
+    ) &&
+    mixed.closedTrades.every((trade) => trade.optionContract?.expiry === "2026-10-29") &&
+    mixed.pendingRequests.every((trade) => trade.optionContract?.expiry === "2026-10-29"),
+    "Portfolio projections must retain stored option contract identity for every lifecycle state."
+  );
+  assert(
     mixed.summary.openTrades === 3 &&
       mixed.summary.closedTrades === 1 &&
       mixed.summary.pendingRequests === 1,
@@ -621,7 +639,7 @@ try {
   }
 
   console.log(
-    "Paper portfolio freshness tests passed: owner-scoped lifecycle projection, fresh/stale/future/unavailable marks, fail-closed portfolio P&L, provider read counts, closed-position no-read behavior and provider-error transparency verified."
+    "Paper portfolio freshness tests passed: durable option-contract lifecycle projection, owner-scoped lifecycle projection, fresh/stale/future/unavailable marks, fail-closed portfolio P&L, provider read counts, closed-position no-read behavior and provider-error transparency verified."
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });

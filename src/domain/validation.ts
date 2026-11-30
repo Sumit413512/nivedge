@@ -1,3 +1,4 @@
+const ISO_8601_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const ISO_8601_TIMESTAMP_WITH_TIMEZONE =
   /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?(Z|[+-](\d{2}):(\d{2}))$/;
 
@@ -26,6 +27,28 @@ function daysInMonth(year: number, month: number): number {
     default:
       return 31;
   }
+}
+
+export function requireIsoDate(value: string, name: string): string {
+  const normalized = requireNonEmptyText(value, name);
+  const match = ISO_8601_DATE.exec(normalized);
+  if (!match) {
+    throw new TypeError(`${name} must be a valid YYYY-MM-DD date.`);
+  }
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (
+    month < 1 ||
+    month > 12 ||
+    day < 1 ||
+    day > daysInMonth(year, month)
+  ) {
+    throw new TypeError(`${name} must be a valid YYYY-MM-DD date.`);
+  }
+
+  return normalized;
 }
 
 export function requireIso8601Timestamp(value: string, name: string): string {

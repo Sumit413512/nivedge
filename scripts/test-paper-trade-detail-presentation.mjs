@@ -92,6 +92,13 @@ try {
       status: "active",
       symbol: "NIFTY26OCT22000CE",
       market: "NFO",
+      optionContract: {
+        kind: "option",
+        underlying: "NIFTY",
+        expiry: "2026-10-29",
+        strike: 22000,
+        optionSide: "call"
+      },
       side: "buy",
       quantity: 50,
       createdAt: "2026-10-05T09:05:00+05:30",
@@ -124,6 +131,11 @@ try {
   });
 
   assert(open.statusLabel === "Open", "Active paper trade must display Open.");
+  assert(
+    open.contractLabel === "NIFTY · 2026-10-29 · 22,000 CALL" &&
+      open.optionContract?.underlying === "NIFTY",
+    "Detail presentation must expose stored option contract identity without symbol parsing."
+  );
   assert(open.side === "BUY", "Buy paper trade must display BUY.");
   assert(open.pnlValue === null, "Open detail must not fabricate current P&L.");
   assert(
@@ -235,6 +247,12 @@ try {
     componentSource.includes("PAPER / SIMULATED — NO BROKER EXECUTION"),
     "Paper detail UI must retain the exact simulation boundary."
   );
+  assert(
+    componentSource.includes("model.optionContract") &&
+      componentSource.includes("instrumentHref(") &&
+      componentSource.includes("readUnderlying("),
+    "Paper detail navigation must derive workflow links from stored contract identity."
+  );
   for (const forbidden of [
     "Evidence passport",
     "Expert provenance",
@@ -250,7 +268,7 @@ try {
   }
 
   console.log(
-    "Paper trade detail presentation tests passed: India-friendly status/levels, no fabricated open P&L, gross/charges/net closed accounting, setup history, journal labels, IST formatting and paper-only boundary verified."
+    "Paper trade detail presentation tests passed: stored option-contract identity/navigation, India-friendly status/levels, no fabricated open P&L, gross/charges/net closed accounting, setup history, journal labels, IST formatting and paper-only boundary verified."
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });

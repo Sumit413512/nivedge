@@ -284,7 +284,14 @@ try {
   const instrument = {
     market: "NFO",
     symbol: "NIFTY26OCT22000CE",
-    instrumentId: "NFO:NIFTY26OCT22000CE"
+    instrumentId: "NFO:NIFTY26OCT22000CE",
+    optionContract: {
+      kind: "option",
+      underlying: "NIFTY",
+      expiry: "2026-10-29",
+      strike: 22000,
+      optionSide: "call"
+    }
   };
 
   const policy = createMarketDataFreshnessPolicy({
@@ -528,11 +535,23 @@ try {
     /different instrument than requested/
   );
 
+  await assertTypeErrorAsync(
+    () => readFreshMarketQuote({
+      async readQuote(requestedInstrument) {
+        requestedInstrument.market = "NSE";
+        return { ...quote, instrument: { ...requestedInstrument } };
+      }
+    }, instrument, "2026-10-03T10:00:04+05:30", policy),
+    /requires an options market/
+  );
+
   for (const drift of [
-    { market: "NSE" },
     { symbol: "DIFFERENT" },
     { instrumentId: "NFO:DIFFERENT" },
-    { brokerInstrumentId: "different-provider-token" }
+    { brokerInstrumentId: "different-provider-token" },
+    { optionContract: { ...instrument.optionContract, expiry: "2026-11-26" } },
+    { optionContract: { ...instrument.optionContract, strike: 22100 } },
+    { optionContract: { ...instrument.optionContract, optionSide: "put" } }
   ]) {
     let calls = 0;
     await assertTypeErrorAsync(
@@ -617,7 +636,7 @@ try {
   }
 
   console.log(
-    "Market data tests passed: quote/freshness validation, immutable request and policy binding across provider waits, no retry on identity drift, permit revalidation and unavailable states verified."
+    "Market data tests passed: quote/freshness validation, durable option-contract identity, immutable request and policy binding across provider waits, no retry on identity drift, permit revalidation and unavailable states verified."
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });

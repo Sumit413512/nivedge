@@ -60,6 +60,7 @@ try {
 
   const require = createRequire(import.meta.url);
   const { createCanonicalOrderDraft } = require(join(tempDir, "execution.js"));
+  const { sameCanonicalInstrumentIdentity } = require(join(tempDir, "broker.js"));
 
   const base = {
     instrument: {
@@ -85,6 +86,79 @@ try {
     market.instrument.brokerInstrumentId === "1594",
     "Broker instrument ID should be normalized when present."
   );
+
+  const optionDraft = createCanonicalOrderDraft({
+    ...base,
+    instrument: {
+      market: "NFO",
+      symbol: "NIFTY26DEC22000CE",
+      instrumentId: "NFO:NIFTY26DEC22000CE",
+      brokerInstrumentId: " 12345 ",
+      optionContract: {
+        kind: "option",
+        underlying: " NIFTY ",
+        expiry: "2026-12-31",
+        strike: 22000,
+        optionSide: "call"
+      }
+    }
+  });
+  assert(
+    optionDraft.instrument.optionContract?.underlying === "NIFTY" &&
+      optionDraft.instrument.optionContract?.expiry === "2026-12-31" &&
+      optionDraft.instrument.optionContract?.strike === 22000 &&
+      optionDraft.instrument.optionContract?.optionSide === "call",
+    "Canonical option contract identity must be normalized and retained."
+  );
+  for (const optionContract of [
+    { ...optionDraft.instrument.optionContract, expiry: "2026-02-30" },
+    { ...optionDraft.instrument.optionContract, strike: 0 },
+    { ...optionDraft.instrument.optionContract, optionSide: "ce" }
+  ]) {
+    assertTypeError(
+      () => createCanonicalOrderDraft({
+        ...base,
+        instrument: {
+          ...optionDraft.instrument,
+          optionContract
+        }
+      }),
+      /optionContract|valid YYYY-MM-DD/
+    );
+  }
+  assertTypeError(
+    () => createCanonicalOrderDraft({
+      ...base,
+      instrument: {
+        ...base.instrument,
+        optionContract: optionDraft.instrument.optionContract
+      }
+    }),
+    /requires an options market/
+  );
+  assert(
+    sameCanonicalInstrumentIdentity(
+      optionDraft.instrument,
+      { ...optionDraft.instrument, optionContract: { ...optionDraft.instrument.optionContract } }
+    ),
+    "Equivalent option contracts must preserve canonical instrument equality."
+  );
+  for (const drift of [
+    { expiry: "2027-01-28" },
+    { strike: 22100 },
+    { optionSide: "put" }
+  ]) {
+    assert(
+      !sameCanonicalInstrumentIdentity(
+        optionDraft.instrument,
+        {
+          ...optionDraft.instrument,
+          optionContract: { ...optionDraft.instrument.optionContract, ...drift }
+        }
+      ),
+      "Expiry, strike or option-side drift must change canonical instrument identity."
+    );
+  }
 
   const limit = createCanonicalOrderDraft({
     ...base,
@@ -267,7 +341,7 @@ try {
   );
 
   console.log(
-    "Canonical order draft tests passed: instrument identity, quantity, validity, order-type pricing, side and product invariants verified."
+    "Canonical order draft tests passed: equity and durable option-contract identity, drift detection, quantity, validity, order-type pricing, side and product invariants verified."
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });

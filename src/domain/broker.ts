@@ -1,4 +1,4 @@
-import { requireNonEmptyText } from "./validation";
+import { requireIsoDate, requireNonEmptyText } from "./validation";
 
 export const brokerCapabilities = [
   "read_orders",
@@ -48,11 +48,69 @@ export const canonicalInstrumentMarkets = [
 
 export type CanonicalInstrumentMarket = (typeof canonicalInstrumentMarkets)[number];
 
+export const canonicalOptionSides = ["call", "put"] as const;
+export type CanonicalOptionSide = (typeof canonicalOptionSides)[number];
+
+export interface CanonicalOptionContractRef {
+  readonly kind: "option";
+  readonly underlying: string;
+  readonly expiry: string;
+  readonly strike: number;
+  readonly optionSide: CanonicalOptionSide;
+}
+
 export interface CanonicalInstrumentRef {
   readonly market: CanonicalInstrumentMarket;
   readonly symbol: string;
   readonly instrumentId: string;
   readonly brokerInstrumentId?: string;
+  readonly optionContract?: CanonicalOptionContractRef;
+}
+
+function createCanonicalOptionContractRef(
+  input: CanonicalOptionContractRef,
+  market: CanonicalInstrumentMarket
+): CanonicalOptionContractRef {
+  if (input.kind !== "option") {
+    throw new TypeError("instrument.optionContract.kind must be option.");
+  }
+  if (market !== "NFO" && market !== "BFO") {
+    throw new TypeError("instrument.optionContract requires an options market.");
+  }
+  if (!(canonicalOptionSides as readonly string[]).includes(input.optionSide)) {
+    throw new TypeError("instrument.optionContract.optionSide must be call or put.");
+  }
+  if (!Number.isFinite(input.strike) || input.strike <= 0) {
+    throw new TypeError("instrument.optionContract.strike must be a positive finite number.");
+  }
+
+  return {
+    kind: "option",
+    underlying: requireNonEmptyText(
+      input.underlying,
+      "instrument.optionContract.underlying"
+    ),
+    expiry: requireIsoDate(
+      input.expiry,
+      "instrument.optionContract.expiry"
+    ),
+    strike: input.strike,
+    optionSide: input.optionSide
+  };
+}
+
+function sameOptionContract(
+  left: CanonicalOptionContractRef | undefined,
+  right: CanonicalOptionContractRef | undefined
+): boolean {
+  if (left === undefined || right === undefined) return left === right;
+  return (
+    left.kind === right.kind &&
+    left.underlying === right.underlying &&
+    left.expiry === right.expiry &&
+    left.strike === right.strike &&
+    left.optionSide === right.optionSide
+  );
 }
 
 /**
@@ -71,11 +129,31 @@ export function createCanonicalInstrumentRef(
     input.brokerInstrumentId === undefined
       ? undefined
       : requireNonEmptyText(input.brokerInstrumentId, "instrument.brokerInstrumentId");
+  const optionContract =
+    input.optionContract === undefined
+      ? undefined
+      : createCanonicalOptionContractRef(input.optionContract, input.market);
 
   return {
     ...input,
     symbol: requireNonEmptyText(input.symbol, "instrument.symbol"),
     instrumentId: requireNonEmptyText(input.instrumentId, "instrument.instrumentId"),
-    ...(brokerInstrumentId === undefined ? {} : { brokerInstrumentId })
+    ...(brokerInstrumentId === undefined ? {} : { brokerInstrumentId }),
+    ...(optionContract === undefined ? {} : { optionContract })
   };
+}
+
+export function sameCanonicalInstrumentIdentity(
+  leftInput: CanonicalInstrumentRef,
+  rightInput: CanonicalInstrumentRef
+): boolean {
+  const left = createCanonicalInstrumentRef(leftInput);
+  const right = createCanonicalInstrumentRef(rightInput);
+  return (
+    left.market === right.market &&
+    left.symbol === right.symbol &&
+    left.instrumentId === right.instrumentId &&
+    left.brokerInstrumentId === right.brokerInstrumentId &&
+    sameOptionContract(left.optionContract, right.optionContract)
+  );
 }

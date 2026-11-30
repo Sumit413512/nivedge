@@ -5,9 +5,12 @@ import {
 } from "./market-data";
 import {
   iso8601TimestampMs,
+  requireIsoDate,
   requireIso8601Timestamp,
   requireNonEmptyText
 } from "./validation";
+
+export { requireIsoDate } from "./validation";
 
 export const indianOptionsUnderlyings = [
   "NIFTY",
@@ -67,44 +70,6 @@ export interface FreshOptionChainPermit {
   readonly policyReference: string;
   readonly maxAgeMs: number;
   readonly maxFutureSkewMs: number;
-}
-
-const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
-
-function isLeapYear(year: number): boolean {
-  return year % 4 === 0 &&
-    (year % 100 !== 0 || year % 400 === 0);
-}
-
-function daysInMonth(year: number, month: number): number {
-  if (month === 2) return isLeapYear(year) ? 29 : 28;
-  if ([4, 6, 9, 11].includes(month)) return 30;
-  return 31;
-}
-
-export function requireIsoDate(
-  value: string,
-  name: string
-): string {
-  const normalized = requireNonEmptyText(value, name);
-  const match = ISO_DATE.exec(normalized);
-  if (!match) {
-    throw new TypeError(`${name} must be a valid YYYY-MM-DD date.`);
-  }
-
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  if (
-    month < 1 ||
-    month > 12 ||
-    day < 1 ||
-    day > daysInMonth(year, month)
-  ) {
-    throw new TypeError(`${name} must be a valid YYYY-MM-DD date.`);
-  }
-
-  return normalized;
 }
 
 function requireUnderlying(

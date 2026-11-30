@@ -1,3 +1,4 @@
+import type { CanonicalOptionContractRef } from "../../domain/broker";
 import type { PaperFollowStatus } from "../../domain/paper-follow";
 import {
   validatePaperTradeContextForRequest,
@@ -30,6 +31,7 @@ export interface PaperTradeDetailRequest {
   readonly status: PaperFollowStatus;
   readonly symbol: string;
   readonly market: string;
+  readonly optionContract: CanonicalOptionContractRef | null;
   readonly side: "buy" | "sell";
   readonly quantity: number;
   readonly createdAt: string;
@@ -137,6 +139,7 @@ function projectRequest(
     status: request.status,
     symbol: request.orderDraft.instrument.symbol,
     market: request.orderDraft.instrument.market,
+    optionContract: request.orderDraft.instrument.optionContract ?? null,
     side: request.orderDraft.side,
     quantity: request.orderDraft.quantity,
     createdAt: request.createdAt,

@@ -458,6 +458,56 @@ try {
     /marketReference\.instrument does not match/
   );
 
+  const optionInstrument = {
+    market: "NFO",
+    symbol: "NIFTY26DEC22000CE",
+    instrumentId: "NFO:NIFTY26DEC22000CE",
+    optionContract: {
+      kind: "option",
+      underlying: "NIFTY",
+      expiry: "2026-12-31",
+      strike: 22000,
+      optionSide: "call"
+    }
+  };
+  const optionIntent = {
+    ...intent,
+    id: "intent-option-001",
+    orderDraft: { ...intent.orderDraft, instrument: optionInstrument }
+  };
+  const optionOpportunity = {
+    ...opportunity,
+    instrument: optionInstrument
+  };
+  const optionMarketReference = {
+    ...marketReference,
+    instrument: optionInstrument
+  };
+  for (const drift of [
+    { expiry: "2027-01-28" },
+    { strike: 22100 },
+    { optionSide: "put" }
+  ]) {
+    assertTypeError(
+      () => evaluate({
+        intent: optionIntent,
+        opportunity: optionOpportunity,
+        marketReference: {
+          ...optionMarketReference,
+          instrument: {
+            ...optionInstrument,
+            optionContract: { ...optionInstrument.optionContract, ...drift }
+          }
+        },
+        riskAcknowledgement: {
+          ...riskAcknowledgement,
+          executionIntentId: optionIntent.id
+        }
+      }),
+      /marketReference\.instrument does not match/
+    );
+  }
+
   assertTypeError(
     () => evaluate({
       riskAcknowledgement: {
@@ -528,7 +578,7 @@ try {
   );
 
   console.log(
-    "Pre-trade safety tests passed: intent/opportunity expiry, broker status/sync freshness/capability, quote/market state, quantity/notional/price tolerance, risk acknowledgement, margin evidence and exact resource binding verified."
+    "Pre-trade safety tests passed: exact option-contract resource binding, intent/opportunity expiry, broker status/sync freshness/capability, quote/market state, quantity/notional/price tolerance, risk acknowledgement and margin evidence verified."
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });

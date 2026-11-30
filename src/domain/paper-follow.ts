@@ -1,3 +1,4 @@
+import { sameCanonicalInstrumentIdentity } from "./broker";
 import {
   createCanonicalOrderDraft,
   orderSides,
@@ -356,18 +357,6 @@ function validateWindow(createdAt: string, expiresAt: string): {
   };
 }
 
-function sameCanonicalInstrument(
-  left: CanonicalOrderDraft["instrument"],
-  right: CanonicalOrderDraft["instrument"]
-): boolean {
-  return (
-    left.market === right.market &&
-    left.symbol === right.symbol &&
-    left.instrumentId === right.instrumentId &&
-    left.brokerInstrumentId === right.brokerInstrumentId
-  );
-}
-
 function validateSetupSnapshotBinding(
   snapshotInput: PaperSetupSnapshot | undefined,
   opportunityVersionId: string,
@@ -384,7 +373,7 @@ function validateSetupSnapshotBinding(
       "setupSnapshot.opportunityVersionId must match opportunityVersionId."
     );
   }
-  if (!sameCanonicalInstrument(snapshot.instrument, orderDraft.instrument)) {
+  if (!sameCanonicalInstrumentIdentity(snapshot.instrument, orderDraft.instrument)) {
     throw new TypeError(
       "setupSnapshot.instrument must match orderDraft.instrument."
     );

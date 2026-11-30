@@ -27,6 +27,7 @@ function TradeRow({ trade, detailBasePath }: { readonly trade: PaperTradeListIte
           </span>
         </div>
         <p>{trade.market} · Qty {trade.quantity}</p>
+        {trade.contractLabel ? <p>{trade.contractLabel}</p> : null}
         <Link
           className={styles.detailsLink}
           href={`${detailBasePath}${encodeURIComponent(trade.requestId)}`}
