@@ -3,14 +3,19 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { EvidenceTag } from "@/components/evidence";
+import { InstrumentContextBar } from "@/components/instrument-context-bar";
 import { EvidenceCoverage, RegistrationIdentity } from "@/components/trust";
 import { evidenceTagKindFor } from "@/modules/marketplace/evidence-presentation";
 import { createPublicMarketplaceReadModel } from "@/modules/marketplace/public-read-model";
+import { instrumentHref, readInstrumentContext } from "@/modules/options/instrument-context";
 import styles from "./evidence-passport-page.module.css";
 
 const readModel = createPublicMarketplaceReadModel();
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -18,12 +23,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return record ? { title: `${record.expert.displayName} · Expert Details` } : { title: "Expert not found" };
 }
 
-export default async function ExpertEvidencePassportPage({ params }: Props) {
-  const { slug } = await params;
+export default async function ExpertEvidencePassportPage({ params, searchParams }: Props) {
+  const [{ slug }, query] = await Promise.all([params, searchParams]);
   const record = await readModel.findExpertBySlug(slug);
   if (!record) notFound();
 
   const { expert, evidence } = record;
+  const { symbol, expiry, strike, optionSide } = readInstrumentContext(query);
+  const contextHref = (path: string) => symbol
+    ? instrumentHref(path, symbol, expiry, "", strike, optionSide)
+    : path;
 
   return (
     <main id="main-content" className={styles.page}>
@@ -39,6 +48,16 @@ export default async function ExpertEvidencePassportPage({ params }: Props) {
           <div><dt>Record sets</dt><dd>{evidence.length}</dd></div>
         </dl>
       </header>
+
+      {symbol ? (
+        <InstrumentContextBar
+          symbol={symbol}
+          expiry={expiry}
+          strike={strike}
+          optionSide={optionSide}
+          current="research"
+        />
+      ) : null}
 
       <div className={styles.stack}>
         <RegistrationIdentity
@@ -57,7 +76,7 @@ export default async function ExpertEvidencePassportPage({ params }: Props) {
               <EvidenceTag kind={evidenceTagKindFor(passport, passport.executionMode)} freshness={passport.calculatedAt} />
             </div>
 
-            <EvidenceCoverage coverage={passport.coverage} methodologyHref="/methodology" />
+            <EvidenceCoverage coverage={passport.coverage} methodologyHref={contextHref("/methodology")} />
 
             <dl className={styles.meta}>
               <div><dt>Highest check</dt><dd>{passport.highestVerificationLayer.replaceAll("_", " ")}</dd></div>
@@ -85,10 +104,10 @@ export default async function ExpertEvidencePassportPage({ params }: Props) {
       </div>
 
       <nav className={styles.footerLinks} aria-label="Expert detail links">
-        <Link href="/research">Research</Link>
-        <Link href="/experts">Experts</Link>
-        <Link href="/verification">Evidence standard</Link>
-        <Link href="/methodology">Methodology</Link>
+        <Link href={contextHref("/research")}>Research</Link>
+        <Link href={contextHref("/experts")}>Experts</Link>
+        <Link href={contextHref("/verification")}>Evidence standard</Link>
+        <Link href={contextHref("/methodology")}>Methodology</Link>
       </nav>
     </main>
   );
