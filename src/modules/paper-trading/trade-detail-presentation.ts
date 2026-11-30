@@ -1,3 +1,4 @@
+import type { CanonicalOptionContractRef } from "../../domain/broker";
 import type {
   PaperTradeDetailReadModel,
   PaperTradeDetailPosition
@@ -28,6 +29,8 @@ export interface PaperTradeDetailJournalItem {
 export interface PaperTradeDetailPresentation {
   readonly symbol: string;
   readonly market: string;
+  readonly optionContract: CanonicalOptionContractRef | null;
+  readonly contractLabel: string | null;
   readonly side: "BUY" | "SELL";
   readonly quantity: string;
   readonly statusLabel: string;
@@ -64,6 +67,13 @@ function statusPresentation(
     case "expired":
       return { statusLabel: "Expired", statusTone: "neutral" };
   }
+}
+
+function optionContractLabel(
+  contract: CanonicalOptionContractRef | null | undefined
+): string | null {
+  if (contract === null || contract === undefined) return null;
+  return `${contract.underlying} · ${contract.expiry} · ${formatPaperNumber(contract.strike)} ${contract.optionSide.toUpperCase()}`;
 }
 
 function journalLabel(kind: string): string {
@@ -173,6 +183,8 @@ export function createPaperTradeDetailPresentation(
   return Object.freeze({
     symbol: trade.request.symbol,
     market: trade.request.market,
+    optionContract: trade.request.optionContract ?? null,
+    contractLabel: optionContractLabel(trade.request.optionContract),
     side: trade.request.side === "buy" ? "BUY" : "SELL",
     quantity: formatPaperNumber(trade.request.quantity),
     ...status,
