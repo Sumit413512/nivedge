@@ -1,8 +1,34 @@
 # NIVEDGE Current Working Checkpoint
 
-Date: 2026-11-25 (IST)
+Date: 2026-11-30 (IST)
 Gate: 4 — Development Foundation / In Progress
 Project separation: NIVEDGE's dedicated development database only.
+
+## November 30 — current authoritative checkpoint
+
+Exact verified main: `052f891329d0e2f9b3fac0f8aaa8576956a58347` (PR #270).
+
+- PR #268 preserved validated symbol/expiry/strike/call-put context from the core workflow into Research. It was merged after CI, isolated browser rehearsal and Cloudflare Preview passed.
+- PR #269 extended that context through Research cards, Trade Ideas, saved-version detail, Experts, Evidence, Methodology and what-if testing. Matching saved Trade Ideas retain contract context only when the incoming symbol matches the saved instrument, preventing stale cross-instrument contract leakage. Merged as `d7fca947f2c41ed932af4ca5c553154c4c91a43f` after CI #799, browser #141 and Preview #659 passed; merged-main CI #800, browser #142 and Development #183 also passed.
+- PR #270 added Paper Trades as the fifth shared workflow step. The manual paper planner now carries validated contract context into Paper Trades; only browser-tab session drafts are filtered by that context; backup/restore remains full-scope; private account history keeps its own stored instrument truth and is not re-labelled from URL state. Merged as `052f891329d0e2f9b3fac0f8aaa8576956a58347`.
+- Exact merged-main verification for #270: CI #802 passed the full verify suite, TypeScript, production build/runtime smoke and customer Auth lifecycle; isolated product browser rehearsal #144 passed; Cloudflare Development #184 passed Worker build/deploy, stable-route health and privacy checks.
+- The shared workflow is now Markets → Option Chain → Chart & Plan → Research → Paper Trades. Research subtools/details and the planner/Paper Trades handoff preserve validated context without treating URL selection as market data or execution evidence.
+- No licensed production market-data source, live broker transport, live order submission, production promotion or fabricated market values were activated.
+- GitHub currently reports the repository as public, `main` unprotected and zero repository rulesets. Issue #8 has been refreshed with the current state. The connected GitHub App lacks repository-administration permission, so branch protection must be enabled through GitHub administration and then verified with a test PR.
+
+### Exact remaining boundaries
+
+- Issue #6: qualified Indian securities legal/compliance operating-model sign-off.
+- Issue #7: licensed/authorized market-data entitlement and approved production broker/API path.
+- Issue #8: GitHub-enforced `main` protection/ruleset.
+- Issue #16: dedicated NIVEDGE Development isolation is complete; production environment designation, production Auth/onboarding and application-persistence acceptance remain open.
+- Durable paper records currently carry canonical instrument identity, but the generic canonical instrument contract does not expose expiry/strike/call-put as first-class persisted fields. Do not infer those fields from a Paper Trades URL for existing account history. A future provider-backed option-paper path should add reviewed durable contract identity before exact option-contract history filtering is claimed.
+
+### Next internal work
+
+Continue only with source-verifiable internal work that does not pretend external approvals exist. High-value next areas are: keep the status/checkpoint set current; harden durable option-contract identity before provider-backed option paper history; continue security/operational acceptance that can be performed against the dedicated development environment; and retain fail-closed empty states until licensed data/broker/legal production gates are satisfied.
+
+Older sections below are historical checkpoints. Their dated "next" instructions do not override this section.
 
 ## November 25 batch 16 — restricted runtime promotion and internal recovery acceptance
 
