@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 
+import { InstrumentContextBar } from "@/components/instrument-context-bar";
+import { readInstrumentContext } from "@/modules/options/instrument-context";
+
 export const metadata: Metadata = { title: "How We Check" };
 
 const layers = [
@@ -9,7 +12,11 @@ const layers = [
   ["04", "Independent check", "If an outside or regulatory check applies, we show it separately.", "An independent check is not mixed with broker trades or NIVEDGE calculations."]
 ] as const;
 
-export default function VerificationPage() {
+export default async function VerificationPage({ searchParams }: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { symbol, expiry, strike, optionSide } = readInstrumentContext(await searchParams);
+
   return (
     <main id="main-content" className="page-frame content-page">
       <header className="content-hero">
@@ -20,6 +27,16 @@ export default function VerificationPage() {
           independent checks clear so you can understand what you are looking at.
         </p>
       </header>
+
+      {symbol ? (
+        <InstrumentContextBar
+          symbol={symbol}
+          expiry={expiry}
+          strike={strike}
+          optionSide={optionSide}
+          current="research"
+        />
+      ) : null}
 
       <section className="definition-callout" aria-label="Checking rule">
         <span>Simple rule</span>
