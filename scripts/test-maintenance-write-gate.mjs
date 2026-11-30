@@ -69,7 +69,7 @@ try {
     "Dynamic maintenance reader must use request-time environment state."
   );
 
-  for (const value of [undefined, "", "   ", "false", "FALSE", " False "]) {
+  for (const value of [undefined, "", "   ", "false", " false "]) {
     assert.equal(
       isMaintenanceWriteGateEnabled(value),
       false,
@@ -77,7 +77,7 @@ try {
     );
   }
 
-  for (const value of ["true", "TRUE", "1", "on", "tru", "false-ish"]) {
+  for (const value of ["true", "TRUE", "1", "on", "tru", "false-ish", "FALSE", "False"]) {
     assert.equal(
       isMaintenanceWriteGateEnabled(value),
       true,
