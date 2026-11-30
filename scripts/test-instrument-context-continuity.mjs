@@ -19,9 +19,12 @@ const experts = read("src/app/experts/page.tsx");
 const expertDetail = read("src/app/experts/[slug]/page.tsx");
 const verification = read("src/app/verification/page.tsx");
 const methodology = read("src/app/methodology/page.tsx");
+const paperTrades = read("src/app/paper-trades/page.tsx");
+const sessionDrafts = read("src/app/paper-trades/session-drafts.tsx");
+const manualPaperPlan = read("src/app/trader/manual-paper-plan.tsx");
 const navigation = read("src/modules/marketplace/research-navigation.ts");
 
-for (const label of ["Selected instrument", "Markets", "Option Chain", "Chart & Plan", "Research", "Paper first", "no order sent"]) {
+for (const label of ["Selected instrument", "Markets", "Option Chain", "Chart & Plan", "Research", "Paper Trades", "Paper first", "no order sent"]) {
   assert(contextBar.includes(label), `Instrument context rail is missing ${label}.`);
 }
 assert(contextBar.includes("instrumentHref(path, symbol, expiry") && contextBar.includes("strike") && contextBar.includes("optionSide"),
@@ -29,14 +32,14 @@ assert(contextBar.includes("instrumentHref(path, symbol, expiry") && contextBar.
 assert(contextBar.includes('aria-current={current === tool ? "page"') && contextBar.includes('aria-label={`${symbol} workflow`}'),
   "Context rail must identify the current tool and expose named navigation.");
 
-for (const source of [markets, options, trader, research, opportunities, opportunityDetail, stress, experts, expertDetail, verification, methodology]) {
+for (const source of [markets, options, trader, research, opportunities, opportunityDetail, stress, experts, expertDetail, verification, methodology, paperTrades]) {
   assert(source.includes("InstrumentContextBar"), "Every instrument-aware workflow surface must share the context rail.");
 }
 assert(instrumentContext.includes("readInstrumentContext") && instrumentContext.includes("readUnderlying(params.symbol)") &&
   instrumentContext.includes("readExpiry(params.expiry)") && instrumentContext.includes("readOptionSide(params.option)") &&
   instrumentContext.includes("strikeValue > 0") && instrumentContext.includes("Number.isFinite(strikeValue)"),
   "Shared query parsing must validate symbol, expiry, strike and option side in one fail-closed boundary.");
-for (const source of [research, opportunities, opportunityDetail, stress, experts, expertDetail, verification, methodology]) {
+for (const source of [research, opportunities, opportunityDetail, stress, experts, expertDetail, verification, methodology, paperTrades]) {
   assert(source.includes("readInstrumentContext"), "Research and its subtools must parse instrument state through the validated helper.");
 }
 for (const source of [marketsPage, optionsPage]) {
@@ -64,6 +67,12 @@ assert(stress.includes("requested.symbol === symbol") && stress.includes("contex
 assert(experts.includes("contextHref(`/experts/") && expertDetail.includes('contextHref("/research")') &&
   expertDetail.includes('contextHref("/verification")') && expertDetail.includes('contextHref("/methodology")'),
   "Expert discovery and detail must preserve active research context without inventing expert-instrument relationships.");
+assert(manualPaperPlan.includes('instrumentHref("/paper-trades", symbol, expiry, "", strike, optionSide)'),
+  "Paper planner must carry the exact selected contract into Paper Trades.");
+assert(paperTrades.includes('current="paper-trades"') && paperTrades.includes("readInstrumentContext") && paperTrades.includes("<SessionDrafts"),
+  "Paper Trades must join the shared instrument workflow and pass only validated context to session drafts.");
+assert(sessionDrafts.includes("visibleDrafts") && sessionDrafts.includes("readUnderlying(draft.symbol) !== symbol") && sessionDrafts.includes("draft.optionSide !== optionSide"),
+  "Paper Trades session drafts must scope by validated instrument context without changing account-history truth.");
 assert(trader.includes('instrumentHref("/options", symbol, expiry, "", strike, optionSide)') &&
   trader.includes('instrumentHref("/verification", symbol, expiry, "", strike, optionSide)') &&
   trader.includes('instrumentHref("/methodology", symbol, expiry, "", strike, optionSide)') &&
@@ -74,12 +83,12 @@ for (const hidden of ['name="symbol"', 'name="expiry"', 'name="strike"', 'name="
 }
 assert(navigation.includes("ResearchInstrumentContext") && navigation.includes('query.set("expiry"') && navigation.includes('query.set("strike"') && navigation.includes('query.set("option"'),
   "Eligible research-to-plan handoff must preserve supported contract context.");
-assert(contextStyles.includes("@media (max-width: 560px)") && contextStyles.includes(":focus-visible") && contextStyles.includes("prefers-reduced-motion"),
+assert(contextStyles.includes("@media (max-width: 560px)") && contextStyles.includes("nth-child(5)") && contextStyles.includes(":focus-visible") && contextStyles.includes("prefers-reduced-motion"),
   "Shared context rail must be mobile-safe, keyboard-visible and reduced-motion aware.");
 
-const combined = [contextBar, markets, options, trader, research, opportunities, opportunityDetail, stress, experts, expertDetail, verification, methodology, navigation].join("\n");
+const combined = [contextBar, markets, options, trader, research, opportunities, opportunityDetail, stress, experts, expertDetail, verification, methodology, paperTrades, sessionDrafts, manualPaperPlan, navigation].join("\n");
 for (const forbidden of ["submitOrder(", "createClient(", "supabase.", "guaranteed return", "sure-shot"]) {
   assert(!combined.toLowerCase().includes(forbidden.toLowerCase()), `Context continuity must not activate unsupported behavior: ${forbidden}`);
 }
 
-console.log("Instrument context continuity tests passed: validated query parsing, Markets/Options/Trader/Research navigation, Research subtool/detail continuity, exact contract paper handoff, scoped evidence states and safe non-execution boundaries verified.");
+console.log("Instrument context continuity tests passed: validated query parsing, Markets/Options/Trader/Research/Paper Trades navigation, Research subtool/detail continuity, exact contract paper handoff, scoped session drafts, authoritative account-history separation and safe non-execution boundaries verified.");
