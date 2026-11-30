@@ -94,7 +94,8 @@
   opacity: .7;
 }
 
-.notice > span {
+.notice > span,
+.noticeAction {
   flex: 0 0 auto;
   padding: 5px 8px;
   border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
@@ -102,6 +103,20 @@
   font-size: .58rem;
   font-weight: 760;
   opacity: .72;
+}
+
+.noticeAction {
+  color: inherit;
+  text-decoration: none;
+}
+
+.noticeAction:hover {
+  opacity: 1;
+}
+
+.noticeAction:focus-visible {
+  outline: 3px solid #c8784d;
+  outline-offset: 2px;
 }
 
 @media (max-width: 620px) {
@@ -120,7 +135,8 @@
     flex-direction: column;
   }
 
-  .notice > span {
+  .notice > span,
+  .noticeAction {
     align-self: flex-start;
   }
 
