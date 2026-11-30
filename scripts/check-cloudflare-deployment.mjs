@@ -21,7 +21,7 @@ const gitignore = read(".gitignore");
 assert(config.name === "nivedge", "Cloudflare Worker name must remain nivedge.");
 assert(config.main === "cloudflare-worker.mjs", "Cloudflare Worker entry must enforce the final response policy.");
 const worker = read("cloudflare-worker.mjs");
-assert(worker.includes('from "./.open-next/worker.js"') && worker.includes("secureWorkerResponse(request, await handler.fetch(request,env,ctx))"), "Worker must delegate to OpenNext and enforce response security.");
+assert(worker.includes('from "./.open-next/worker.js"') && worker.includes('from "./worker-request-budget.mjs"') && worker.includes("await checkEdgeRequestBudget(request, env)") && worker.includes("secureWorkerResponse(request, await handler.fetch(request,env,ctx))"), "Worker must run the opt-in request budget before delegating to OpenNext and enforce response security.");
 assert(config.compatibility_date === "2026-09-28", "Cloudflare compatibility date must remain explicit and reviewed.");
 assert(Array.isArray(config.compatibility_flags) && config.compatibility_flags.includes("nodejs_compat"), "Cloudflare deployment must retain nodejs_compat.");
 assert(config.workers_dev === false, "Wrangler config must not implicitly manage the stable workers.dev route; workflows own development and preview routing.");
@@ -32,6 +32,9 @@ assert(JSON.stringify(config.assets?.run_worker_first) === JSON.stringify(["/*",
 assert(config.assets?.html_handling === "none" && config.assets?.not_found_handling === "none", "Worker-first routing requires exact static paths and no asset fallback.");
 assert(config.observability?.enabled === true, "Cloudflare Worker observability must remain enabled.");
 assert(config.previews && typeof config.previews === "object", "Cloudflare previews configuration must remain explicit.");
+assert(config.vars?.NIVEDGE_EDGE_ABUSE_ENABLED === "false", "Stable development edge budget must remain explicitly inactive until a separately reviewed activation.");
+assert(config.previews?.vars?.NIVEDGE_EDGE_ABUSE_ENABLED === "false", "Preview edge budget must remain explicitly inactive until a separately reviewed activation.");
+assert(!config.ratelimits && !config.previews?.ratelimits, "Tracked config must not provision unapproved Cloudflare rate-limit namespaces.");
 
 assert(
   pkg.scripts["cloudflare:prepare"] ===
@@ -76,6 +79,8 @@ for (const required of [
   "npm run cloudflare:build:prepared",
   "cloudflare-worker.mjs",
   "worker-response-security.mjs",
+  "worker-request-budget.mjs",
+  "node scripts/probe-preview-private-budget.mjs",
   "npx --no-install wrangler preview",
   "wrangler-preview-output.txt",
   "Cloudflare created the Preview but returned no immutable deployment URL.",
@@ -111,6 +116,13 @@ assert(
     authValidationIndex > credentialCheckIndex &&
     workerBuildIndex > authValidationIndex,
   "Cloudflare credentials must be checked and authenticated before the Worker build."
+);
+
+const budgetIndex = worker.indexOf("await checkEdgeRequestBudget(request, env)");
+const handlerIndex = worker.indexOf("await handler.fetch(request,env,ctx)");
+assert(
+  budgetIndex >= 0 && handlerIndex > budgetIndex,
+  "Edge request budget must execute before OpenNext application routing."
 );
 
 const workerBootstrapIndex = workflow.indexOf("Ensure undeployed Cloudflare Worker identity exists");
