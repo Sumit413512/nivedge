@@ -15,7 +15,7 @@ Preserve source history, database integrity, legal/audit evidence and recoverabi
 - Dedicated NIVEDGE Development Supabase is `pnnnujpxugsuiqmcatcz`; the PlaceAI-associated project remains forbidden.
 - Cloudflare Workers is the verified development/preview hosting path.
 - The isolated product rehearsal now performs a loopback-only destructive recovery cycle on its disposable database: it fingerprints the NIVEDGE application schema, backs up deterministic synthetic application data, rebuilds the database from reviewed migrations with `supabase db reset --local`, restores the synthetic archive, verifies exact schema/data fingerprints, then removes the probe and raw dump.
-- The executable development drill is documented in `docs/09-testing/23_DEVELOPMENT_DATABASE_RECOVERY_2026-12-01.md`; its JSON artifact is evidence of local mechanics only.
+- The executable development database drill is documented in `docs/09-testing/23_DEVELOPMENT_DATABASE_RECOVERY_2026-12-01.md`, and the intentional failed-migration recovery drill in `docs/09-testing/24_DEVELOPMENT_FAILED_MIGRATION_RECOVERY_2026-12-01.md`; their JSON artifacts are evidence of local mechanics only.
 - Development backup/recovery evidence does not establish production RPO/RTO or production restore acceptance.
 - Production persistence/hosting is not yet designated.
 
@@ -54,7 +54,7 @@ P3: restore non-critical analytics/content tooling.
 The disposable local migration-rebuild plus synthetic-data backup/restore mechanics are continuously rehearsed in the isolated product workflow. Before production acceptance, that evidence must be extended to the actually designated production/recovery model:
 - test application rollback/redeployment using the selected production hosting platform;
 - test the database restore procedure available under the actual production Supabase plan;
-- test failed-migration recovery;
+- local failed-migration recovery is now rehearsed by injecting a disposable intentional failure, verifying no receipt/partial DDL survives, then rebuilding the exact reviewed catalog; repeat this against the designated production/recovery change-control process before launch;
 - test broker reconciliation from an interrupted/unknown order state;
 - verify maintenance-mode containment does not substitute for backup/restore itself.
 
