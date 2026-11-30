@@ -90,6 +90,19 @@ jobs:
           name: nivedge-database-recovery-evidence
           path: /tmp/nivedge-product-rehearsal/database-recovery-evidence.json
           if-no-files-found: ignore
+      - name: Rehearse intentional failed migration recovery
+        run: |
+          set -euo pipefail
+          status="$(cd "$PRODUCT_REHEARSAL_DIR" && supabase status -o json)"
+          export NIVEDGE_PRODUCT_REHEARSAL_DB_URL="$(jq -er '.DB_URL' <<< "$status")"
+          node scripts/product-rehearsal/test-failed-migration-recovery.mjs
+      - name: Save failed migration recovery evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: nivedge-failed-migration-recovery-evidence
+          path: /tmp/nivedge-product-rehearsal/failed-migration-recovery-evidence.json
+          if-no-files-found: ignore
       - name: Run actual Auth and browser journeys on loopback
         env:
           NEXT_TELEMETRY_DISABLED: "1"
