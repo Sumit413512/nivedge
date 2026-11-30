@@ -1,9 +1,17 @@
-# Nivedge System Architecture — v0.1
+# Nivedge System Architecture — v0.2
 
-Status: architecture candidate pending Gate 2/3 review.
+Last updated: 2026-12-01
+Status: Gate 4 development architecture; production provider/environment boundaries remain conditional.
 
 ## High-level topology
-Browser → Vercel Next.js App Router → server actions/route handlers/domain services → Supabase Postgres/Auth/Storage + broker adapters + market-data provider + future transactional email/observability.
+
+Current development topology:
+
+Browser → Cloudflare Worker/OpenNext + Next.js App Router → server route/actions/domain services → dedicated NIVEDGE Development Supabase Postgres/Auth + controlled paper/research/broker-domain adapters.
+
+Future approved integrations may add licensed market-data providers, broker APIs, transactional email and observability systems behind reviewed server-side boundaries.
+
+Production hosting/persistence/provider topology is not yet designated. Development architecture must not be described as production merely because the same technology may later be selected.
 
 ## Architectural domains
 1. Identity & Authorization.
@@ -14,17 +22,22 @@ Browser → Vercel Next.js App Router → server actions/route handlers/domain s
 6. Performance / Evidence Analytics.
 7. Stress Testing / Paper Engine.
 8. User-confirmed Execution.
-9. Marketplace Entitlements/Commercial.
+9. Marketplace Entitlements / Commercial.
 10. Audit / Security / Incidents.
 
 ## Boundary rules
-- React Server Components default for read-heavy non-interactive pages.
-- Broker tokens and privileged service credentials are server-only.
-- Public and user-scoped data use different cache policies.
-- Raw broker payloads are restricted; normalized minimum fields are exposed according to RLS.
-- Order placement is isolated in a dedicated execution service with idempotency and explicit user-confirmation evidence.
-- Analytics calculations are versioned and reproducible.
-- Regulatory display eligibility is a separate state from calculation completion.
+- React Server Components remain the default for read-heavy non-interactive pages where appropriate.
+- Broker tokens, service credentials and privileged database material are server-only.
+- PlaceAI and NIVEDGE persistence/deployment identities remain isolated; the known PlaceAI Supabase project is explicitly forbidden.
+- Public and user-scoped data use different cache/privacy policies.
+- Raw broker/provider payloads are restricted; normalized minimum fields are exposed only through authorized boundaries.
+- Order placement is isolated from research/paper paths and requires explicit confirmation plus the reviewed execution safety permits before any future provider submission.
+- Unknown provider submission state is reconciled before retry; no blind resubmission.
+- Analytics/evidence calculations are versioned and reproducible.
+- Regulatory display eligibility is separate from calculation completion.
+- Exact option-contract identity is persisted and filtered only where that durable identity exists; symbol/URL inference is not account truth.
+- Maintenance mode can freeze protected unsafe application writes before normal Auth/database handling while preserving safe reads/liveness.
+- Coarse Cloudflare request budgeting is defense-in-depth and remains inactive until explicitly approved.
 
 ## Event concepts
 - broker.connection.authorized
@@ -42,9 +55,16 @@ Browser → Vercel Next.js App Router → server actions/route handlers/domain s
 - compliance.registration.expiring/expired
 - consent.accepted
 - security.high_risk_action
+- operations.maintenance.enabled/disabled
 
 ## Reliability model
-Broker webhooks accelerate state; periodic reconciliation against broker order/trade books is authoritative recovery. Ambiguous order-placement timeouts are reconciled before any retry to prevent duplicate live orders.
+
+Broker webhooks/callbacks may accelerate reconciliation but are not authoritative order truth. Periodic/manual reconciliation against approved provider order/trade evidence is the recovery path. Ambiguous order-placement outcomes are reconciled before any retry to prevent duplicate live orders.
+
+Current development runtime includes fail-closed mutation maintenance controls, stable health/privacy probes, project-isolation guards and bounded performance-regression smoke. These are operational foundations, not production SLO/SLA evidence.
 
 ## Observability
-Structured logs use event IDs/correlation IDs and never broker access tokens, passwords, authorization codes, full PAN/account numbers or sensitive raw payloads.
+
+Structured logs use event/correlation IDs and must never include broker access tokens, passwords, authorization codes, full PAN/account numbers or sensitive raw payloads.
+
+Cloudflare development observability may be used for the current development Worker. Production logging/retention/alerting ownership must be explicitly approved with the production environment.
