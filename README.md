@@ -18,7 +18,7 @@ Dated audits and older implementation checkpoints are historical evidence. Use t
 
 - Repository: `Sumit413512/nivedge`.
 - Cloudflare Workers is the verified preview/development deployment path. Development deployment is not production-launch acceptance.
-- CI verifies domain and UI contracts, security controls, dependency audits, both Cloudflare workflow guards, TypeScript, production build and runtime smoke.
+- CI verifies domain and UI contracts, security controls, dependency audits, both Cloudflare workflow guards, TypeScript, production build, normal runtime smoke and a maintenance-mode fail-closed mutation smoke.
 - OpenNext/Wrangler tooling receives a separate high/critical vulnerability audit before build/deployment preparation.
 - The known PlaceAI-associated backend is explicitly rejected. NIVEDGE requires a dedicated, verified backend before Auth/persistence activation.
 - Real market-data and broker integrations require the external approvals tracked in issue #7; legal operating-model sign-off is tracked in issue #6.
@@ -31,7 +31,8 @@ Use Node.js 22 or newer and install the committed application graph with `npm ci
 
 - `npm run verify` runs the local foundation/regression chain.
 - `npm run check:cloudflare-tooling-audit` resolves and audits the isolated application/tooling graph without changing the committed application lockfile.
-- `npm run typecheck`, `npm run build` and `npm run smoke:foundation` verify the application build/runtime.
+- `npm run typecheck`, `npm run build` and `npm run smoke:foundation` verify the normal application build/runtime.
+- `npm run test:maintenance-write-gate` verifies the maintenance control contract; after a build, `npm run smoke:maintenance` proves unsafe private mutations return a non-cacheable 503 before development Auth/database handling while public/read-only routes remain available.
 - GitHub CI is the complete deployment gate; it also runs additional Options/Paper Trading tests and full/production application dependency audits.
 
 See the current working checkpoint for the verification results of the exact commit being reviewed.

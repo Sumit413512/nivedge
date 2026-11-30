@@ -22,10 +22,12 @@
   },
   "previews": {
     "vars": {
-      "NIVEDGE_EDGE_ABUSE_ENABLED": "false"
+      "NIVEDGE_EDGE_ABUSE_ENABLED": "false",
+      "NIVEDGE_MAINTENANCE_MODE": "false"
     }
   },
   "vars": {
-    "NIVEDGE_EDGE_ABUSE_ENABLED": "false"
+    "NIVEDGE_EDGE_ABUSE_ENABLED": "false",
+    "NIVEDGE_MAINTENANCE_MODE": "false"
   }
 }

@@ -8,6 +8,7 @@ Values are intentionally never stored in this document.
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Browser-safe publishable credential | Supabase client initialization with RLS | baseline required when Supabase client used |
 | `NEXT_PUBLIC_APP_ENV` | Browser-safe metadata | environment label | baseline |
 | `NEXT_PUBLIC_SITE_URL` | Browser-safe | canonical/current site origin for app behavior; HTTPS required outside localhost/loopback development | baseline |
+| `NIVEDGE_MAINTENANCE_MODE` | Server-only operational flag | fail-closed private mutation gate during incident/recovery maintenance; unset/blank/`false` disables, any other configured value blocks unsafe methods | implemented development-foundation control |
 
 ## Future server-only categories — names defined only when implementation exists
 - broker application/client secrets;
@@ -22,7 +23,7 @@ No generic `SUPABASE_SECRET_KEY` is requested until a specific reviewed privileg
 ## Rules
 - `NEXT_PUBLIC_` is prohibited for privileged secrets.
 - GitHub repository files contain names/examples only, never live values.
-- Vercel environment scope is explicit: preview vs production.
+- Deployment environment scope is explicit: Cloudflare development/preview is verified; production values remain separately approved and must not be inferred from development configuration.
 - Rotation procedure and owning integration are documented before adding a secret.
 - Logs/errors must redact environment values.
 
@@ -30,3 +31,10 @@ No generic `SUPABASE_SECRET_KEY` is requested until a specific reviewed privileg
 - `NEXT_PUBLIC_SITE_URL` must be an origin only; credentials, paths, query strings and fragments are rejected.
 - HTTPS is mandatory outside localhost/loopback development.
 - `NEXT_PUBLIC_SUPABASE_URL` must be a clean HTTPS origin and is separately checked against blocked cross-project Supabase refs.
+
+
+## Maintenance write gate
+- `NIVEDGE_MAINTENANCE_MODE` is not browser-visible and must never be prefixed with `NEXT_PUBLIC_`.
+- Operators should use only `true` or `false`.
+- The parser is intentionally fail-closed: a non-empty value other than exact `false` keeps unsafe private-route methods blocked.
+- This flag is an incident containment control, not a substitute for deployment rollback, database backup/restore or provider kill controls.

@@ -160,6 +160,7 @@ jobs:
             cloudflare-worker.mjs
             worker-response-security.mjs
             worker-request-budget.mjs
+            worker-maintenance.mjs
           include-hidden-files: true
           retention-days: 1
           if-no-files-found: error

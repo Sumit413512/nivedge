@@ -121,6 +121,7 @@ jobs:
       - run: npm run test:paper-portfolio-accounting
       - run: npm run test:paper-portfolio-freshness
       - run: npm run test:paper-portfolio-filter
+      - run: npm run test:maintenance-write-gate
       - run: npm run test:project-isolation
       - run: npm run test:execution-reality-delta
       - run: npm run typecheck
@@ -132,4 +133,6 @@ jobs:
           node scripts/check-public-build-artifacts.mjs .next/static
       - name: Production runtime smoke test
         run: npm run smoke:foundation
+      - name: Maintenance-mode runtime smoke test
+        run: npm run smoke:maintenance
 

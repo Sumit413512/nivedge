@@ -11,7 +11,7 @@ Incident commander, engineering lead, security/privacy lead, compliance/legal ow
 
 ## Lifecycle
 1. Detect and classify.
-2. Contain: disable affected capability/connector, revoke/rotate credentials where needed, stop deployments/writes if they increase risk.
+2. Contain: disable affected capability/connector, revoke/rotate credentials where needed, stop deployments/writes if they increase risk. For application-level containment, enable `NIVEDGE_MAINTENANCE_MODE=true` to fail closed unsafe private-route mutations while preserving read-only/public access.
 3. Preserve evidence: timestamps, logs, source/deploy SHA, provider status, audit records; do not erase evidence during repair.
 4. Investigate root cause and blast radius.
 5. Eradicate/repair.
@@ -21,6 +21,8 @@ Incident commander, engineering lead, security/privacy lead, compliance/legal ow
 
 ## Execution-specific kill controls
 Architecture must support disabling: all live execution, a specific broker adapter, a specific expert/opportunity, or a specific account connection without disabling evidence viewing unnecessarily.
+
+The maintenance write gate is broader than an execution kill switch: it blocks unsafe matched private-route methods before Auth/database handling. Use the narrower capability kill controls when only one execution/provider surface is affected; use maintenance mode when application writes themselves should be frozen.
 
 ## Secret incident
 Revoke/rotate provider credential, invalidate sessions if implicated, inspect logs for misuse, re-establish least privilege and verify no secret was committed/logged/client-exposed.
