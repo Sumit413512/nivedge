@@ -1,6 +1,6 @@
 import {
   createCanonicalInstrumentRef,
-  sameCanonicalInstrumentRef,
+  sameCanonicalInstrumentIdentity,
   type CanonicalInstrumentRef
 } from "./broker";
 import {
@@ -479,7 +479,7 @@ function requirePositionRequestBinding(
 
   const requestInstrument = request.orderDraft.instrument;
   const positionInstrument = position.instrument;
-  if (!sameCanonicalInstrumentRef(requestInstrument, positionInstrument)) {
+  if (!sameCanonicalInstrumentIdentity(requestInstrument, positionInstrument)) {
     throw new TypeError(
       "Paper position instrument must match the paper follow request instrument."
     );
