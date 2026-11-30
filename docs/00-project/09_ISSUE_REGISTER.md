@@ -10,7 +10,7 @@ Last updated: 2026-12-01
 | ISS-006 | #6 | High / Production-blocking | OPEN | SEBI operating model, platform regulatory status, performance-claim policy and execution agency require qualified legal/compliance sign-off. |
 | ISS-007 | #7 | High / Production-blocking | OPEN | Production broker/API approval, licensed market-data entitlement and explicit production deployment/environment acceptance remain external dependencies. Cloudflare is the verified development/preview path; Vercel is optional unless re-selected. |
 | ISS-008 | #8 | Medium / Supply-chain hardening | OPEN | Repository is currently public, `main` is unprotected and no ruleset exists. Enable GitHub-enforced PR/status/force-push/deletion controls; connected tooling lacks repository-admin permission to do this automatically. |
-| ISS-016 | #16 | High / Production-blocking | OPEN | PlaceAI-associated Supabase remains forbidden. Dedicated NIVEDGE Development isolation and development migrations are complete; production designation, production Auth/onboarding and application-persistence acceptance remain open. |
+| ISS-016 | #16 | High / Production-blocking | OPEN | PlaceAI-associated Supabase remains forbidden. Dedicated NIVEDGE Development isolation, reviewed development migrations, local database recovery and failed-migration recovery are verified; production designation, production Auth/onboarding, hosted backup/restore and application-persistence acceptance remain open. |
 
 ## ISS-001 resolution
 - Authoritative Nivedge product definition received 2026-09-04.
@@ -40,13 +40,13 @@ Last updated: 2026-12-01
 - Vercel-specific access is historical/optional and is not a release dependency unless Vercel is explicitly selected later.
 - Production broker/API rights, any required static-IP/algo approvals, server-side production credentials and licensed market-data display/redistribution rights remain external dependencies.
 - Until those approvals exist, live broker submission and licensed-feed-dependent market claims stay disabled/fail closed.
-- Cloudflare Development #192 verifies the current development Worker deployment only. The local production-runtime performance smoke is regression evidence only and must not be used as production capacity, geographic-latency or SLA acceptance.
+- Cloudflare Development #197 verifies the current development Worker deployment only. The local production-runtime performance smoke is regression evidence only and must not be used as production capacity, geographic-latency or SLA acceptance.
 
 ## ISS-008 current control
 - Fresh GitHub verification on 2026-11-30 reports repository visibility `public`, `main` protected=`false`, and zero repository rulesets.
 - The older private-repository plan limitation is no longer the current blocker.
 - The connected GitHub App installation does not have repository-administration permission, so it cannot enable/read the protected-branch administration endpoint required to finish this control.
-- Until protection is enabled through GitHub administration, every mainline change retains deterministic CI, secret scanning, migration change control, domain/auth invariants, TypeScript, production build/runtime smoke, fail-closed maintenance regression, bounded development performance regression, applicable isolated browser rehearsal and Cloudflare deployment gates.
+- Until protection is enabled through GitHub administration, every mainline change retains deterministic CI, secret scanning, migration change control, domain/auth invariants, TypeScript, production build/runtime smoke, fail-closed maintenance regression, bounded development performance regression, local database/failed-migration recovery contracts, applicable isolated browser rehearsal and Cloudflare deployment gates.
 - Issue #8 must remain open until GitHub-enforced PR/status checks, force-push/deletion blocking and minimal bypass policy are enabled and tested.
 
 ## ISS-016 current control
@@ -54,6 +54,7 @@ Last updated: 2026-12-01
 - Dedicated NIVEDGE Development `pnnnujpxugsuiqmcatcz` in `ap-south-1` is the isolated development environment. Reviewed development migrations, RLS/privilege rehearsals and controlled development Auth/paper/broker work have been performed there under the committed change-control rules.
 - Runtime configuration still rejects the known PlaceAI project and CI requires that isolation invariant.
 - Fail-closed maintenance/recovery write blocking is now verified in development/CI and at the Cloudflare Worker source boundary. This does not designate or validate a production Auth/persistence environment.
+- Local recovery mechanics are now executable rather than documentation-only: PR #282 rebuilds the disposable NIVEDGE application schema from reviewed migrations and restores deterministic synthetic data with exact fingerprints; PR #283 proves an intentional failed migration receives no receipt/partial DDL and a clean reviewed reset restores the exact baseline. These local results do not prove hosted production backup/PITR or production recovery acceptance.
 - The remaining blocker is no longer "find a dedicated development project". It is explicit production environment/designation, production Auth/onboarding, production migration/RLS/secret/recovery acceptance, production application-persistence verification and the separate legal/provider release gates.
 
 ## CI recovery evidence

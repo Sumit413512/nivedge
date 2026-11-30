@@ -1,19 +1,22 @@
 # Nivedge Project Status
 
-Version: 1.0.44 — verified platform architecture and operations documentation baseline
+Version: 1.0.45 — verified development database and failed-migration recovery acceptance
 Date: 2026-12-01
 
 For the exact verified commit, deployment evidence and current branch, start with [the current working checkpoint](docs/00-project/CURRENT_WORKING_CHECKPOINT.md). Older dated implementation records retain their historical scope.
 
 ## Current verified main
-- Exact main: `0108ed5aab074d0f5f8c7990115eaf0f9fcc5e71` (merged PR #280).
-- Main CI #852 passed the full verify suite, current-platform documentation consistency guard, durable Paper Trades regressions, edge-budget and maintenance controls, TypeScript, production build/public-artifact policy, production runtime smoke, maintenance runtime smoke, development performance smoke and isolated customer Auth/Chromium lifecycle.
-- Cloudflare Development #194 passed Worker build/deploy, stable workers.dev route enablement, health and privacy-boundary verification.
+- Exact main: `4765994844b4cc242adc2ec6afec413853312bcf` (merged PR #283).
+- Main CI #863 passed the full verify suite, current-platform documentation consistency guard, durable Paper Trades regressions, edge-budget/maintenance controls, development database-recovery and failed-migration recovery contracts, TypeScript, production build/public-artifact policy, production runtime smoke, maintenance runtime smoke, development performance smoke and isolated customer Auth/Chromium lifecycle.
+- Isolated Product Browser Rehearsal #188 passed the real disposable database recovery cycle, intentional failed-migration recovery, authenticated product journeys, screenshots and cleanup on the exact merged main.
+- Cloudflare Development #197 passed Worker build/deploy, stable workers.dev route enablement, health and privacy-boundary verification.
+- PR #282 added executable local database recovery evidence: reviewed migrations rebuilt 25 NIVEDGE application tables / 38 functions with an exact application-schema fingerprint; 3 deterministic synthetic rows were restored from archive and the recovery probe was removed. Merged as `3d86b09743bae68a7bbdf87b61882ab1096761e5`.
+- PR #283 added intentional failed-migration recovery: disposable migration `20991201000000` failed without a receipt or partial DDL; 21 reviewed migration receipts remained authoritative; removing the bad migration and performing a clean reset restored the exact application fingerprint before normal browser journeys resumed. Merged as `4765994844b4cc242adc2ec6afec413853312bcf`.
 - PR #280 removed superseded living-document assumptions that Vercel is canonical, Cloudflare is excluded or NIVEDGE lacks a dedicated development Supabase project. Charter, architecture, environment, security, recovery, release, DNS/hosting and CI/CD plans now share the same verified development boundary.
 - Cloudflare Workers is the verified PR-preview/stable-development path; production hosting is still not explicitly designated.
 - Dedicated NIVEDGE Development `pnnnujpxugsuiqmcatcz` is the approved development persistence/Auth environment; the PlaceAI-associated project remains forbidden.
 - Vercel is historical/optional unless explicitly selected again.
-- PR #276's fail-closed maintenance write control and PR #278's bounded performance regression remain verified development controls, not production acceptance evidence.
+- PR #276's fail-closed maintenance write control, PR #278's bounded performance regression, PR #282's local migration-rebuild/data-restore rehearsal and PR #283's failed-migration recovery remain verified development controls, not production acceptance evidence.
 - PR #275's coarse Cloudflare request-budget hook remains explicitly inactive by default; no rate-limit binding or paid/provider commitment has been activated.
 - Durable option-contract identity and exact Paper Trades history filtering remain authoritative only where the contract identity was actually stored; legacy/unclassified records are never inferred from symbol or URL text.
 - Repository visibility is currently public, but `main` remains unprotected and no repository ruleset exists; issue #8 tracks the required GitHub-admin hardening.
