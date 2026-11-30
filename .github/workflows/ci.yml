@@ -128,6 +128,7 @@ jobs:
       - run: npm run test:failed-migration-recovery
       - run: npm run test:accessibility-smoke
       - run: npm run test:runtime-diagnostics-smoke
+      - run: npm run test:server-runtime-log-safety
       - run: npm run test:project-isolation
       - run: npm run test:execution-reality-delta
       - run: npm run typecheck
