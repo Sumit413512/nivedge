@@ -129,6 +129,7 @@ jobs:
           mkdir -p "$NIVEDGE_TERMINAL_SCREENSHOTS"
           node scripts/product-rehearsal/test-browser.mjs
           node scripts/product-rehearsal/test-accessibility-smoke.mjs
+          node scripts/product-rehearsal/test-runtime-diagnostics-smoke.mjs
       - name: Save public workflow screenshots
         if: always()
         uses: actions/upload-artifact@v7
