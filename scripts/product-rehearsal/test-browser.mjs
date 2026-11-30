@@ -223,7 +223,9 @@ try{
   await fit(publicMobile);
   if (screenshots) await publicMobile.screenshot({path: `${screenshots}/after-mobile-markets.png`});
   await publicMobile.goto(base + "/paper-trades");
+  await publicMobile.getByText("No drafts in this tab.", { exact: true }).waitFor();
   await publicMobile.getByLabel("Restore draft backup").setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: draftBackup });
+  await publicMobile.getByText("Restored 1 drafts.", { exact: false }).waitFor();
   await publicMobile.getByRole("link", { name: "Reopen BANKNIFTY draft" }).waitFor();
   await fit(publicMobile);
   if (screenshots) await publicMobile.screenshot({path: `${screenshots}/after-mobile-draft-restore.png`});
