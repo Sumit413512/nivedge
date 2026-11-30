@@ -73,6 +73,7 @@ export interface PaperPortfolioBasePosition {
   readonly openedAt: string;
   readonly stopLoss: number;
   readonly target: number | null;
+  readonly entrySimulatedCharges: number;
 }
 
 export interface PaperPortfolioFreshMark {
@@ -133,7 +134,6 @@ export interface PaperPortfolioClosedTrade
   readonly realizedReturnPct: number;
   readonly grossRealizedPnl: number;
   readonly grossRealizedReturnPct: number;
-  readonly entrySimulatedCharges: number;
   readonly exitSimulatedCharges: number;
   readonly totalSimulatedCharges: number;
   readonly netRealizedPnl: number;
@@ -253,7 +253,8 @@ function basePosition(
     entryPrice: position.entryPrice,
     openedAt: position.openedAt,
     stopLoss: position.stopLoss,
-    target: position.target
+    target: position.target,
+    entrySimulatedCharges: paperFillSimulatedCharges(position.entryEvidence)
   };
 }
 
