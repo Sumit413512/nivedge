@@ -3,7 +3,7 @@ import Link from "next/link";
 import { createPublicMarketplaceReadModel } from "@/modules/marketplace/public-read-model";
 import { researchPaperPlanHref } from "@/modules/marketplace/research-navigation";
 import { InstrumentContextBar } from "@/components/instrument-context-bar";
-import { instrumentHref, readExpiry, readOptionSide, readUnderlying } from "@/modules/options/instrument-context";
+import { instrumentHref, readInstrumentContext } from "@/modules/options/instrument-context";
 import styles from "./research-page.module.css";
 
 export const metadata: Metadata = {
@@ -24,11 +24,10 @@ export default async function ResearchPage({ searchParams }: {
     readModel.listOpportunities(),
     readModel.listExperts()
   ]);
-  const symbol = readUnderlying(params.symbol);
-  const expiry = symbol ? readExpiry(params.expiry) : undefined;
-  const strikeValue = typeof params.strike === "string" && /^[0-9]{1,12}(?:\.[0-9]{1,4})?$/.test(params.strike) ? Number(params.strike) : 0;
-  const strike = expiry && strikeValue > 0 ? strikeValue : undefined;
-  const optionSide = strike ? readOptionSide(params.option) : undefined;
+  const { symbol, expiry, strike, optionSide } = readInstrumentContext(params);
+  const contextHref = (path: string) => symbol
+    ? instrumentHref(path, symbol, expiry, "", strike, optionSide)
+    : path;
   const allIdeas = published.slice(0, 8);
   const ideas = symbol ? allIdeas.filter(item => item.opportunity.instrument.symbol.toUpperCase() === symbol) : allIdeas;
   const leftId = typeof params.left === "string" ? params.left : undefined;
@@ -67,10 +66,10 @@ export default async function ResearchPage({ searchParams }: {
       ) : null}
 
       <nav className={styles.toolRail} aria-label="Research tools">
-        <Link href={symbol ? instrumentHref("/opportunities", symbol, expiry, "", strike, optionSide) : "/opportunities"}><strong>Trade Ideas</strong><span>Saved, published versions</span></Link>
-        <Link href={symbol ? instrumentHref("/experts", symbol, expiry, "", strike, optionSide) : "/experts"}><strong>Experts</strong><span>Identity and eligibility</span></Link>
-        <Link href={symbol ? instrumentHref("/verification", symbol, expiry, "", strike, optionSide) : "/verification"}><strong>Evidence</strong><span>Coverage and checking limits</span></Link>
-        <Link href={symbol ? instrumentHref("/methodology", symbol, expiry, "", strike, optionSide) : "/methodology"}><strong>Methodology</strong><span>Inputs and assumptions</span></Link>
+        <Link href={contextHref("/opportunities")}><strong>Trade Ideas</strong><span>Saved, published versions</span></Link>
+        <Link href={contextHref("/experts")}><strong>Experts</strong><span>Identity and eligibility</span></Link>
+        <Link href={contextHref("/verification")}><strong>Evidence</strong><span>Coverage and checking limits</span></Link>
+        <Link href={contextHref("/methodology")}><strong>Methodology</strong><span>Inputs and assumptions</span></Link>
       </nav>
 
       <section className={styles.ledger} aria-labelledby="published-ideas">
@@ -86,7 +85,7 @@ export default async function ResearchPage({ searchParams }: {
               return (
                 <li key={opportunity.versionId}>
                   <div className={styles.ideaTopline}><span>{opportunity.instrument.market}</span><span>Version {opportunity.versionNumber}</span></div>
-                  <div className={styles.ideaTitle}><h3><Link href={`/opportunities/${encodeURIComponent(opportunity.versionId)}`}>{opportunity.instrument.symbol}</Link></h3><span className={styles.direction}>{opportunity.direction}</span></div>
+                  <div className={styles.ideaTitle}><h3><Link href={contextHref(`/opportunities/${encodeURIComponent(opportunity.versionId)}`)}>{opportunity.instrument.symbol}</Link></h3><span className={styles.direction}>{opportunity.direction}</span></div>
                   <dl className={styles.evidenceFacts}>
                     <div><dt>Evidence as of</dt><dd>{formatTime(evidence?.calculatedAt)}</dd></div>
                     <div><dt>Method</dt><dd>{evidence?.methodologyVersion ?? "Unavailable"}</dd></div>
@@ -95,7 +94,7 @@ export default async function ResearchPage({ searchParams }: {
                   </dl>
                   <p className={styles.limitation}>{evidence ? "Limitation: evidence coverage does not establish future returns." : "Limitation: no eligible supporting record is available for this version."}</p>
                   <div className={styles.ideaActions}>
-                    <Link href={`/opportunities/${encodeURIComponent(opportunity.versionId)}`}>Inspect evidence</Link>
+                    <Link href={contextHref(`/opportunities/${encodeURIComponent(opportunity.versionId)}`)}>Inspect evidence</Link>
                     {paperHref && <Link className={styles.primaryAction} href={paperHref}>Build paper plan</Link>}
                   </div>
                 </li>
@@ -109,7 +108,7 @@ export default async function ResearchPage({ searchParams }: {
               <h3>No published trade ideas are available right now.</h3>
               <p>{symbol ? `No eligible published record currently matches ${symbol}. ` : ""}Nivedge will not insert sample calls, invented performance, or synthetic expert records to make this workspace look active.</p>
             </div>
-            <Link href={symbol ? instrumentHref("/verification", symbol, expiry, "", strike, optionSide) : "/verification"}>Review the evidence standard</Link>
+            <Link href={contextHref("/verification")}>Review the evidence standard</Link>
           </div>
         )}
       </section>
@@ -129,7 +128,7 @@ export default async function ResearchPage({ searchParams }: {
           <p className={styles.eyebrow}>Boundary</p>
           <h2>Research is not execution.</h2>
           <p>Opening a record or building a plan does not place a broker order. Paper drafts, simulated fills, and live execution remain separate states.</p>
-          <Link href="/methodology">Read the methodology</Link>
+          <Link href={contextHref("/methodology")}>Read the methodology</Link>
         </aside>
       </section>
 
@@ -161,9 +160,9 @@ export default async function ResearchPage({ searchParams }: {
 
       <section className={styles.expertStrip} aria-labelledby="expert-title">
         <div><p className={styles.eyebrow}>Eligible directory</p><h2 id="expert-title">Experts behind published research</h2></div>
-        {approvedExperts.length ? <ul>{approvedExperts.slice(0, 4).map(({ expert, evidence }) => <li key={expert.id}><Link href={`/experts/${expert.publicSlug}`}><strong>{expert.displayName}</strong><span>{expert.organizationName}</span><small>{expert.sourceLabel ?? "Source label unavailable"} · {evidence.length} eligible record set{evidence.length === 1 ? "" : "s"}</small></Link></li>)}</ul>
+        {approvedExperts.length ? <ul>{approvedExperts.slice(0, 4).map(({ expert, evidence }) => <li key={expert.id}><Link href={contextHref(`/experts/${encodeURIComponent(expert.publicSlug)}`)}><strong>{expert.displayName}</strong><span>{expert.organizationName}</span><small>{expert.sourceLabel ?? "Source label unavailable"} · {evidence.length} eligible record set{evidence.length === 1 ? "" : "s"}</small></Link></li>)}</ul>
           : <p>No expert profiles meet the public eligibility boundary right now.</p>}
-        <Link className={styles.directoryLink} href="/experts">Open expert directory</Link>
+        <Link className={styles.directoryLink} href={contextHref("/experts")}>Open expert directory</Link>
       </section>
     </main>
   );

@@ -3,15 +3,20 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { EvidenceTag, RiskBlock } from "@/components/evidence";
+import { InstrumentContextBar } from "@/components/instrument-context-bar";
 import { EvidenceCoverage } from "@/components/trust";
 import { OpportunityHeader } from "@/components/workflows";
 import { evidenceTagKindFor } from "@/modules/marketplace/evidence-presentation";
 import { createPublicMarketplaceReadModel } from "@/modules/marketplace/public-read-model";
 import { researchPaperPlanHref } from "@/modules/marketplace/research-navigation";
+import { instrumentHref, readInstrumentContext, readUnderlying } from "@/modules/options/instrument-context";
 import styles from "./opportunity-detail.module.css";
 
 const readModel = createPublicMarketplaceReadModel();
-type Props = { params: Promise<{ versionId: string }> };
+type Props = {
+  params: Promise<{ versionId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { versionId } = await params;
@@ -21,14 +26,23 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     : { title: "Trade idea not found" };
 }
 
-export default async function OpportunityDetailPage({ params }: Props) {
-  const { versionId } = await params;
+export default async function OpportunityDetailPage({ params, searchParams }: Props) {
+  const [{ versionId }, query] = await Promise.all([params, searchParams]);
   const record = await readModel.findOpportunityVersion(versionId);
   if (!record) notFound();
 
   const { opportunity, expert, evidence } = record;
+  const requested = readInstrumentContext(query);
+  const symbol = readUnderlying(opportunity.instrument.symbol);
+  const keepContract = Boolean(symbol && requested.symbol === symbol);
+  const expiry = keepContract ? requested.expiry : undefined;
+  const strike = keepContract ? requested.strike : undefined;
+  const optionSide = keepContract ? requested.optionSide : undefined;
+  const contextHref = (path: string) => symbol
+    ? instrumentHref(path, symbol, expiry, "", strike, optionSide)
+    : path;
   const evidenceKind = evidenceTagKindFor(evidence, opportunity.executionMode);
-  const paperPlanHref = researchPaperPlanHref(opportunity);
+  const paperPlanHref = researchPaperPlanHref(opportunity, { symbol, expiry, strike, optionSide });
   const sourceReference = evidence?.externalVerificationReference ?? expert.sourceLabel ?? "Unavailable";
   const methodVersion = evidence?.methodologyVersion ?? "Unavailable";
   const evidenceAsOf = evidence?.calculatedAt ?? "Unavailable";
@@ -47,6 +61,16 @@ export default async function OpportunityDetailPage({ params }: Props) {
           <div><dt>Mode</dt><dd>{opportunity.executionMode}</dd></div>
         </dl>
       </header>
+
+      {symbol ? (
+        <InstrumentContextBar
+          symbol={symbol}
+          expiry={expiry}
+          strike={strike}
+          optionSide={optionSide}
+          current="research"
+        />
+      ) : null}
 
       <div className={styles.stack}>
         <OpportunityHeader
@@ -75,7 +99,7 @@ export default async function OpportunityDetailPage({ params }: Props) {
               <div><dt>Method version</dt><dd>{methodVersion}</dd></div>
               <div><dt>Highest verification layer</dt><dd>{evidence.highestVerificationLayer.replaceAll("_", " ")}</dd></div>
             </dl>
-            <EvidenceCoverage coverage={evidence.coverage} methodologyHref="/methodology" />
+            <EvidenceCoverage coverage={evidence.coverage} methodologyHref={contextHref("/methodology")} />
             <p className={styles.limitation}><strong>Limitation:</strong> available evidence and coverage do not establish future returns or remove market risk.</p>
           </section>
         ) : (
@@ -96,7 +120,7 @@ export default async function OpportunityDetailPage({ params }: Props) {
             <h2 id="stress-title">Check how the trade changes when conditions get worse.</h2>
             <p>This is a test tool only. It is not a prediction and it does not place an order.</p>
           </div>
-          <div className={styles.actions}><Link href={`/opportunities/${opportunity.versionId}/stress`}>Open what-if test</Link>{paperPlanHref && <Link className={styles.primaryAction} href={paperPlanHref}>Build paper plan</Link>}</div>
+          <div className={styles.actions}><Link href={contextHref(`/opportunities/${encodeURIComponent(opportunity.versionId)}/stress`)}>Open what-if test</Link>{paperPlanHref && <Link className={styles.primaryAction} href={paperPlanHref}>Build paper plan</Link>}</div>
         </section>
 
         <section className={styles.executionBoundary} aria-label="Live trading status">
@@ -109,10 +133,10 @@ export default async function OpportunityDetailPage({ params }: Props) {
       </div>
 
       <nav className={styles.footerLinks} aria-label="Trade idea links">
-        <Link href="/research">Research</Link>
-        <Link href="/opportunities">Trade Ideas</Link>
-        <Link href={`/experts/${expert.publicSlug}`}>Expert details</Link>
-        <Link href="/methodology">Methodology</Link>
+        <Link href={contextHref("/research")}>Research</Link>
+        <Link href={contextHref("/opportunities")}>Trade Ideas</Link>
+        <Link href={contextHref(`/experts/${encodeURIComponent(expert.publicSlug)}`)}>Expert details</Link>
+        <Link href={contextHref("/methodology")}>Methodology</Link>
       </nav>
     </main>
   );

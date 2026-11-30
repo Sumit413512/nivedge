@@ -74,7 +74,7 @@ assert(expertsPage.includes("No expert profiles are available right now."), "Exp
 assert(expertsPage.includes("These checks do not rank experts and do not promise profit."), "Experts directory must distinguish checks from ranking/advice.");
 
 assert(opportunitiesPage.includes("createPublicMarketplaceReadModel"), "Opportunity feed must consume the controlled marketplace read-model boundary.");
-assert(opportunitiesPage.includes("await readModel.listOpportunities()"), "Opportunity feed must derive visible records from composed repository output rather than hard-coded calls.");
+assert(opportunitiesPage.includes("readModel.listOpportunities()") && opportunitiesPage.includes("published.filter"), "Opportunity feed must derive visible records from composed repository output and may only scope that controlled output by the selected instrument.");
 assert(publicReadModel.includes("InMemoryPublishedOpportunityRepository") && publicReadModel.includes("All repositories are empty by default"), "Preview marketplace read model must bottom out in empty controlled repositories.");
 assert(opportunitiesPage.includes("No trade ideas are available right now."), "Trade Ideas feed must preserve a clear empty state when there are no eligible records.");
 assert(opportunitiesPage.includes("Opening a trade idea never places an order."), "Trade idea viewing must stay separate from execution.");
