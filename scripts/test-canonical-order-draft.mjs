@@ -60,7 +60,7 @@ try {
 
   const require = createRequire(import.meta.url);
   const { createCanonicalOrderDraft } = require(join(tempDir, "execution.js"));
-  const { sameCanonicalInstrumentRef } = require(join(tempDir, "broker.js"));
+  const { sameCanonicalInstrumentIdentity } = require(join(tempDir, "broker.js"));
 
   const base = {
     instrument: {
@@ -137,7 +137,7 @@ try {
     /requires an options market/
   );
   assert(
-    sameCanonicalInstrumentRef(
+    sameCanonicalInstrumentIdentity(
       optionDraft.instrument,
       { ...optionDraft.instrument, optionContract: { ...optionDraft.instrument.optionContract } }
     ),
@@ -149,7 +149,7 @@ try {
     { optionSide: "put" }
   ]) {
     assert(
-      !sameCanonicalInstrumentRef(
+      !sameCanonicalInstrumentIdentity(
         optionDraft.instrument,
         {
           ...optionDraft.instrument,
