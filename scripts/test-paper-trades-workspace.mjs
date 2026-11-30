@@ -40,7 +40,7 @@ for (const link of ['href="/sign-in"', 'href="/register"', 'href="/markets"', 'h
   assert(states.includes(link), `Blocked account states must provide a useful ${link} action.`);
 }
 assert(states.includes("Awaiting verified storage") && states.includes("Broker orders") && states.includes("Not enabled"), "Unavailable persistence must explain each capability honestly.");
-assert(detail.includes("All Paper Trades") && detail.includes("Open {model.symbol} in Markets") && detail.includes("Review supporting research") && detail.includes("Build another paper plan"), "Detail must reconnect the record to Markets, Research and planning.");
+assert(detail.includes("All Paper Trades") && detail.includes('workflowHref("/markets")') && detail.includes('workflowHref("/research")') && detail.includes('workflowHref("/trader", "#paper-trade")') && detail.includes("Review supporting research") && detail.includes("Build another paper plan"), "Detail must reconnect the stored instrument/contract identity to Markets, Research and planning.");
 
 for (const css of [pageStyles, draftStyles]) {
   assert(css.includes("@media (max-width:"), "Paper workspace must include a dedicated mobile layout.");
