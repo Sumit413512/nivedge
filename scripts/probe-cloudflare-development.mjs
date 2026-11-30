@@ -6,15 +6,21 @@ const stableOrigin = "https://nivedge.jagtapsumit192005.workers.dev";
 const publicPaths = ["/", "/trader", "/options", "/paper-trades", "/security"];
 const privatePaths = ["/api/development/profile", "/api/development/paper",
   "/api/development/paper/history", "/api/development/paper/portfolio", "/api/development/publication-evidence"];
+const correlationPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export async function probeDevelopment(origin, transport = fetch) {
   assert.equal(origin, stableOrigin, "Only the dedicated stable development target is permitted.");
   let checks = 0;
+  const correlations=new Set();
   async function request(path, init = {}) {
     const response = await transport(new URL(path, origin), {
       ...init, redirect: "error", cache: "no-store", credentials: "omit",
       signal: AbortSignal.timeout(15_000)
     });
+    const correlation=response.headers.get("x-nivedge-correlation-id")??"";
+    assert.match(correlation,correlationPattern,path+": missing/invalid correlation id");
+    assert.ok(!correlations.has(correlation),path+": correlation id must be unique per request");
+    correlations.add(correlation);
     assert.equal(response.headers.get("x-content-type-options"), "nosniff", path + ": missing nosniff");
     assert.equal(response.headers.get("x-frame-options"), "DENY", path + ": missing frame protection");
     assert.match(response.headers.get("content-security-policy")??"",/frame-ancestors 'none'/,path+": containment CSP");
@@ -71,21 +77,22 @@ export async function testProbeDevelopment() {
   let requests = 0;
   function fixture(url, init) {
     requests++;
+    const correlation=`00000000-0000-4000-8000-${String(requests).padStart(12,"0")}`;
     assert.equal(url.origin, stableOrigin);
     assert.equal(init.redirect, "error");
     assert.equal(init.credentials, "omit");
     assert.equal(init.headers?.authorization, undefined);
     assert.ok(init.signal instanceof AbortSignal);
     if (url.pathname === "/healthz") return Response.json({status: "ok", service: "nivedge-web"},
-      {headers: {...headers, "cache-control": "no-store"}});
+      {headers: {...headers, "x-nivedge-correlation-id":correlation, "cache-control": "no-store"}});
     if (publicPaths.includes(url.pathname)) return new Response(url.pathname === "/"
       ? '<html><h2 id="paper-example-title">Plan risk preview</h2>Live market feed unavailable <a href="/markets">Open Markets</a> <img src="/nivedge-mark.png"></html>'
       : "<html></html>",
-      {headers: {...headers, "content-type": "text/html", ...(url.pathname==="/paper-trades"?{"cache-control":"private, no-store",vary:"Cookie"}:{})}});
+      {headers: {...headers, "x-nivedge-correlation-id":correlation, "content-type": "text/html", ...(url.pathname==="/paper-trades"?{"cache-control":"private, no-store",vary:"Cookie"}:{})}});
     const post = init.method === "POST";
     if (post) assert.equal(init.headers.origin, "https://invalid.example");
     return Response.json({error: post ? "origin_denied" : "authentication_required"},
-      {status: post ? 403 : 401, headers: {...headers, "cache-control": "private, no-store", vary: "Cookie"}});
+      {status: post ? 403 : 401, headers: {...headers, "x-nivedge-correlation-id":correlation, "cache-control": "private, no-store", vary: "Cookie"}});
   }
   assert.equal(await probeDevelopment(stableOrigin, fixture), 12);
   assert.equal(requests, 12);

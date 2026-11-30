@@ -32,6 +32,7 @@ When applicable:
 - [ ] Typecheck passes.
 - [ ] Production build passes.
 - [ ] Public-build artifact policy passes.
+- [ ] Edge correlation/source-redaction regression passes when Worker/request-boundary code is in scope.
 - [ ] Production-mode runtime smoke passes.
 - [ ] Maintenance-mode regression passes when request/runtime controls are in scope.
 - [ ] Development performance regression passes; treat it only as a regression guard, not production capacity evidence.
@@ -49,6 +50,7 @@ When applicable:
 - [ ] Preview/integration environment verified when applicable.
 - [ ] Environment variable names/scopes reviewed without exposing values.
 - [ ] Current development path: Cloudflare Preview/Development evidence is tied to the approved SHA.
+- [ ] Cloudflare Preview/Development probes return a valid unique server-owned correlation ID on tested requests when edge request handling is in scope.
 - [ ] Database migration ordering is compatible with application deployment.
 - [ ] Production deployment is **not** claimed until the production hosting/environment target is explicitly approved.
 - [ ] If production target differs from current Cloudflare development path, its own rollback, secrets and health/security verification are documented first.

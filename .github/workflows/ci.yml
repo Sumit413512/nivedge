@@ -28,6 +28,7 @@ jobs:
         run: npm run check:cloudflare-tooling-audit
       - run: npm run check:cloudflare-deployment
       - run: npm run test:edge-request-budget
+      - run: npm run test:edge-correlation
       - run: npm run check:cloudflare-development
       - run: npm run check:product-gate
       - run: npm run check:supabase-change-control

@@ -3,10 +3,12 @@ import {secureWorkerResponse} from "../worker-response-security.mjs";
 import {probePreviewSecurity} from "./probe-cloudflare-preview-security.mjs";
 
 const req=path=>new Request("https://nivedge.jagtapsumit192005.workers.dev"+path);
+const correlationPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const original=new Response("secret",{status:401,headers:{"cache-control":"public,max-age=60",vary:"Accept-Encoding","x-powered-by":"Next.js","set-cookie":"first=1; Path=/"}});
 original.headers.append("set-cookie","second=2; Path=/");
 const response=secureWorkerResponse(req("/api/development/paper"),original);
 assert.equal(response.status,401);
+assert.match(response.headers.get("x-nivedge-correlation-id")??"",correlationPattern);
 assert.equal(response.headers.get("cache-control"),"private, no-store");
 assert.equal(response.headers.get("vary"),"Accept-Encoding, Cookie");
 assert.equal(response.headers.get("x-powered-by"),null);
@@ -14,6 +16,8 @@ assert.deepEqual(response.headers.getSetCookie(),original.headers.getSetCookie()
 assert.equal(await response.text(),"secret");
 assert.equal(original.headers.get("cache-control"),"public,max-age=60");
 const auth=secureWorkerResponse(req("/account"),new Response(null,{status:302,headers:{location:"/sign-in"}}));
+assert.match(auth.headers.get("x-nivedge-correlation-id")??"",correlationPattern);
+assert.notEqual(auth.headers.get("x-nivedge-correlation-id"),response.headers.get("x-nivedge-correlation-id"));
 assert.equal(auth.status,302);assert.equal(auth.headers.get("location"),"/sign-in");assert.equal(auth.headers.get("referrer-policy"),"no-referrer");
 assert.equal(auth.headers.get("cache-control"),"private, no-store");
 const publicResponse=secureWorkerResponse(req("/options"),new Response("public",{headers:{"cache-control":"public, max-age=60"}}));
@@ -46,5 +50,14 @@ const fixture=async(url,init)=>{
 assert.equal(await probePreviewSecurity(preview,fixture),6);
 await assert.rejects(probePreviewSecurity("https://example.com",fixture),/Only immutable/);
 assert.equal(calls,6);
-await assert.rejects(probePreviewSecurity(preview,async()=>Response.json({status:"ok",service:"nivedge-web"})),/x-content-type-options/);
+await assert.rejects(
+  probePreviewSecurity(
+    preview,
+    async()=>Response.json(
+      {status:"ok",service:"nivedge-web"},
+      {headers:{"x-nivedge-correlation-id":"323e4567-e89b-42d3-a456-426614174000"}}
+    )
+  ),
+  /x-content-type-options/
+);
 console.log("Worker response policy and immutable preview security probe tests passed.");

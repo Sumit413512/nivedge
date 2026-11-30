@@ -3,6 +3,8 @@
 ## Correlation
 Every server request gets/propagates a safe correlation ID. High-risk broker operations additionally carry execution-intent and provider-attempt IDs. IDs are references, not credentials.
 
+Current verified development edge behavior: the Cloudflare Worker generates a fresh UUIDv4-style `X-NIVEDGE-Correlation-ID` before maintenance, abuse-budget and OpenNext handling; any caller-supplied value using that header is overwritten; the generated ID is forwarded into the application request and returned on the final Worker response. The correlation helper does not inspect or log authorization headers, cookies or request bodies. Immutable preview and stable-development probes require a valid unique ID per tested request. This is development/preview edge evidence only, not proof of a production telemetry pipeline, alert backend or retention policy.
+
 ## Metrics domains
 Web/API latency/error rate; Supabase query/auth failures; broker adapter latency/status/rate limits; evidence ingestion freshness/backlog; reconciliation unknown/mismatch count; execution outcomes; email delivery once active; compliance queue age; CI/deployment state.
 
