@@ -41,6 +41,7 @@ When applicable:
 ## Product QA
 - [ ] Empty/loading/error/unauthorized/session-expired states checked for changed flows.
 - [ ] Keyboard/accessibility checks completed for changed UI.
+- [ ] Browser runtime diagnostics checked for console errors, page exceptions, unexpected same-origin request failures and same-origin 5xx responses when the product-browser rehearsal applies.
 - [ ] Mobile/tablet/desktop/wide responsive checks completed for changed UI.
 - [ ] Evidence provenance labels remain correct.
 - [ ] Paper/simulation/live boundaries remain correct.
