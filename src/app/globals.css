@@ -282,7 +282,7 @@ button, input, textarea, select { font: inherit; }
 .market-data-strip dl { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin: 14px 0 0; font-variant-numeric: tabular-nums; }
 .market-data-strip dt { color: var(--muted); font-size: .875rem; }
 .market-data-strip dd { margin: 3px 0 0; font-weight: 700; overflow-wrap: anywhere; }
-.market-workflows { padding: 18px clamp(16px,3vw,32px); display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 9px; }
+.market-workflows { padding: 18px clamp(16px,3vw,32px); display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 9px; }
 .market-workflows a { display: grid; gap: 4px; padding: 13px; border: 1px solid var(--line); border-radius: 9px; text-decoration: none; overflow-wrap: anywhere; }
 .market-workflows span { color: var(--muted); font-size: .875rem; }
 .market-workflows a:hover { border-color: var(--accent); background: var(--accent-soft); }

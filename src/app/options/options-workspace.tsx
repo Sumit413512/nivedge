@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { instrumentHref } from "@/modules/options/instrument-context";
+import { instrumentHref, type OptionSide } from "@/modules/options/instrument-context";
+import { InstrumentContextBar } from "@/components/instrument-context-bar";
 
 import type {
   OptionsUnderlying,
@@ -14,6 +15,8 @@ interface OptionsWorkspaceProps {
   readonly model: OptionsWorkspaceReadModel;
   readonly underlying: OptionsUnderlying;
   readonly requestedExpiry?: string;
+  readonly requestedStrike?: number;
+  readonly requestedOptionSide?: OptionSide;
 }
 
 function formatMetric(value: number | null, suffix = ""): string {
@@ -53,13 +56,13 @@ function ContractPlanLink({ underlying, expiry, strike, side, value }: {
   );
 }
 
-export function OptionsWorkspace({ model, underlying, requestedExpiry }: OptionsWorkspaceProps) {
+export function OptionsWorkspace({ model, underlying, requestedExpiry, requestedStrike, requestedOptionSide }: OptionsWorkspaceProps) {
 
   const activeModel = selectOptionsWorkspaceUnderlying(model, underlying);
   const snapshot = activeModel.snapshot;
   const expiryMismatch = Boolean(requestedExpiry && snapshot.expiry !== requestedExpiry);
   const activeSnapshot = expiryMismatch ? createDisconnectedOptionsSnapshot(underlying) : snapshot;
-  const paperHref = instrumentHref("/trader", underlying, requestedExpiry ?? snapshot.expiry ?? undefined, "#paper-trade");
+  const paperHref = instrumentHref("/trader", underlying, requestedExpiry ?? snapshot.expiry ?? undefined, "#paper-trade", requestedStrike, requestedOptionSide);
 
   return (
     <div className={styles.workspace}>
@@ -74,13 +77,21 @@ export function OptionsWorkspace({ model, underlying, requestedExpiry }: Options
         </div>
 
         <div className={styles.topActions}>
-          <Link href={instrumentHref("/trader", underlying, requestedExpiry ?? undefined)}>Trade</Link>
+          <Link href={instrumentHref("/trader", underlying, requestedExpiry ?? undefined, "", requestedStrike, requestedOptionSide)}>Trade</Link>
           <Link href="/brokers">Brokers</Link>
           <span>
             {activeModel.marketDataConnected && !expiryMismatch ? "Market data connected" : "Market data unavailable"}
           </span>
         </div>
       </section>
+
+      <InstrumentContextBar
+        symbol={underlying}
+        expiry={requestedExpiry ?? activeSnapshot.expiry ?? undefined}
+        strike={requestedStrike}
+        optionSide={requestedOptionSide}
+        current="options"
+      />
 
       <section className={styles.controls} aria-label="Option Chain controls">
         <div className={styles.underlyingTabs}>

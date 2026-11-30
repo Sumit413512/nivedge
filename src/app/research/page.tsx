@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { createPublicMarketplaceReadModel } from "@/modules/marketplace/public-read-model";
 import { researchPaperPlanHref } from "@/modules/marketplace/research-navigation";
+import { InstrumentContextBar } from "@/components/instrument-context-bar";
+import { instrumentHref, readExpiry, readOptionSide, readUnderlying } from "@/modules/options/instrument-context";
 import styles from "./research-page.module.css";
 
 export const metadata: Metadata = {
@@ -14,7 +16,7 @@ const formatTime = (value?: string) => value
   : "Unavailable";
 
 export default async function ResearchPage({ searchParams }: {
-  searchParams: Promise<{ left?: string | string[]; right?: string | string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const readModel = createPublicMarketplaceReadModel();
   const [params, published, approvedExperts] = await Promise.all([
@@ -22,7 +24,13 @@ export default async function ResearchPage({ searchParams }: {
     readModel.listOpportunities(),
     readModel.listExperts()
   ]);
-  const ideas = published.slice(0, 8);
+  const symbol = readUnderlying(params.symbol);
+  const expiry = symbol ? readExpiry(params.expiry) : undefined;
+  const strikeValue = typeof params.strike === "string" && /^[0-9]{1,12}(?:\.[0-9]{1,4})?$/.test(params.strike) ? Number(params.strike) : 0;
+  const strike = expiry && strikeValue > 0 ? strikeValue : undefined;
+  const optionSide = strike ? readOptionSide(params.option) : undefined;
+  const allIdeas = published.slice(0, 8);
+  const ideas = symbol ? allIdeas.filter(item => item.opportunity.instrument.symbol.toUpperCase() === symbol) : allIdeas;
   const leftId = typeof params.left === "string" ? params.left : undefined;
   const rightId = typeof params.right === "string" ? params.right : undefined;
   const left = ideas.find(item => item.opportunity.versionId === leftId);
@@ -54,23 +62,27 @@ export default async function ResearchPage({ searchParams }: {
         </div>
       </header>
 
+      {symbol ? (
+        <InstrumentContextBar symbol={symbol} expiry={expiry} strike={strike} optionSide={optionSide} current="research" />
+      ) : null}
+
       <nav className={styles.toolRail} aria-label="Research tools">
-        <Link href="/opportunities"><strong>Trade Ideas</strong><span>Saved, published versions</span></Link>
-        <Link href="/experts"><strong>Experts</strong><span>Identity and eligibility</span></Link>
-        <Link href="/verification"><strong>Evidence</strong><span>Coverage and checking limits</span></Link>
-        <Link href="/methodology"><strong>Methodology</strong><span>Inputs and assumptions</span></Link>
+        <Link href={symbol ? instrumentHref("/opportunities", symbol, expiry, "", strike, optionSide) : "/opportunities"}><strong>Trade Ideas</strong><span>Saved, published versions</span></Link>
+        <Link href={symbol ? instrumentHref("/experts", symbol, expiry, "", strike, optionSide) : "/experts"}><strong>Experts</strong><span>Identity and eligibility</span></Link>
+        <Link href={symbol ? instrumentHref("/verification", symbol, expiry, "", strike, optionSide) : "/verification"}><strong>Evidence</strong><span>Coverage and checking limits</span></Link>
+        <Link href={symbol ? instrumentHref("/methodology", symbol, expiry, "", strike, optionSide) : "/methodology"}><strong>Methodology</strong><span>Inputs and assumptions</span></Link>
       </nav>
 
       <section className={styles.ledger} aria-labelledby="published-ideas">
         <div className={styles.sectionHead}>
           <div><p className={styles.eyebrow}>Published ledger</p><h2 id="published-ideas">Published trade ideas</h2></div>
-          <p>Only records returned by the eligible public read model appear here. Missing evidence stays missing.</p>
+          <p>{symbol ? `Showing eligible published records for ${symbol}. ` : ""}Only records returned by the eligible public read model appear here. Missing evidence stays missing.</p>
         </div>
 
         {ideas.length ? (
           <ol className={styles.ideaGrid}>
             {ideas.map(({ opportunity, evidence }) => {
-              const paperHref = researchPaperPlanHref(opportunity);
+              const paperHref = researchPaperPlanHref(opportunity, { symbol, expiry, strike, optionSide });
               return (
                 <li key={opportunity.versionId}>
                   <div className={styles.ideaTopline}><span>{opportunity.instrument.market}</span><span>Version {opportunity.versionNumber}</span></div>
@@ -95,9 +107,9 @@ export default async function ResearchPage({ searchParams }: {
             <span>NO ELIGIBLE RECORDS</span>
             <div>
               <h3>No published trade ideas are available right now.</h3>
-              <p>Nivedge will not insert sample calls, invented performance, or synthetic expert records to make this workspace look active.</p>
+              <p>{symbol ? `No eligible published record currently matches ${symbol}. ` : ""}Nivedge will not insert sample calls, invented performance, or synthetic expert records to make this workspace look active.</p>
             </div>
-            <Link href="/verification">Review the evidence standard</Link>
+            <Link href={symbol ? instrumentHref("/verification", symbol, expiry, "", strike, optionSide) : "/verification"}>Review the evidence standard</Link>
           </div>
         )}
       </section>
@@ -129,6 +141,10 @@ export default async function ResearchPage({ searchParams }: {
         {ideas.length >= 2 ? (
           <>
             <form action="/research" className={styles.compareForm}>
+              {symbol ? <input type="hidden" name="symbol" value={symbol} /> : null}
+              {expiry ? <input type="hidden" name="expiry" value={expiry} /> : null}
+              {strike !== undefined ? <input type="hidden" name="strike" value={strike} /> : null}
+              {optionSide ? <input type="hidden" name="option" value={optionSide} /> : null}
               <label>First idea<select name="left" defaultValue={left?.opportunity.versionId ?? ""} required><option value="">Choose an idea</option>{ideas.map(({ opportunity }) => <option key={opportunity.versionId} value={opportunity.versionId}>{opportunity.instrument.symbol} · v{opportunity.versionNumber}</option>)}</select></label>
               <label>Second idea<select name="right" defaultValue={right?.opportunity.versionId ?? ""} required><option value="">Choose an idea</option>{ideas.map(({ opportunity }) => <option key={opportunity.versionId} value={opportunity.versionId}>{opportunity.instrument.symbol} · v{opportunity.versionNumber}</option>)}</select></label>
               <button type="submit">Compare ideas</button>
