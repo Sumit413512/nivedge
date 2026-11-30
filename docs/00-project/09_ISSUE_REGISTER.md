@@ -5,7 +5,7 @@ Last updated: 2026-11-30
 | ID | GitHub issue | Severity | State | Summary |
 |---|---:|---:|---|---|
 | ISS-001 | #1 | High / Gate-blocking | CLOSED | Product purpose/primary user/JTBD supplied; Gate 0 passed and Gate 1 architecture committed. |
-| ISS-002 | #2 | Medium / provider-specific | OPEN | Vercel-specific connector inspection remains scope-limited; Cloudflare PR previews and stable workers.dev development rendering/health are independently verified, so this no longer blocks development preview acceptance. |
+| ISS-002 | #2 | Medium / provider-specific | CLOSED / NOT PLANNED | Vercel-specific 403 blocker is superseded: Cloudflare is the verified development/preview path and production hosting acceptance is tracked by #7. Reopen only if Vercel is explicitly selected again. |
 | ISS-003 | #3 | Medium | CLOSED | Reproducible npm lockfile committed; CI uses deterministic `npm ci`. |
 | ISS-006 | #6 | High / Production-blocking | OPEN | SEBI operating model, platform regulatory status, performance-claim policy and execution agency require qualified legal/compliance sign-off. |
 | ISS-007 | #7 | High / Production-blocking | OPEN | Production broker/API approval, licensed market-data entitlement and explicit production deployment/environment acceptance remain external dependencies. Cloudflare is the verified development/preview path; Vercel is optional unless re-selected. |
@@ -17,10 +17,12 @@ Last updated: 2026-11-30
 - Gate 0 rerun as PASS WITH OPEN legal/commercial decisions.
 - Product vision, PRD, personas/JTBD, feature architecture, IA, compliance research, broker architecture, data model, auth/RLS/API plans and test strategy committed in `5c8e0093619a931e8c8a7478b91cfe9e12c26327`.
 
-## ISS-002 root cause
-- GitHub Vercel deployment status is successful.
-- Direct Vercel connector live fetch/team discovery is currently not authorized for the deployment scope. Re-test on 2026-09-26 still returned zero authorized teams and denied `nivedge.vercel.app` live fetch.
-- This remains a Vercel-specific inspection limitation, not evidence of a source build failure. Cloudflare workers.dev development rendering and `/healthz` are now independently verified, so the Vercel limitation no longer blocks development preview acceptance.
+## ISS-002 closure
+- Issue #2 was opened when live verification depended on a Vercel deployment that connected tooling could not inspect.
+- Cloudflare Workers is now the verified PR-preview and stable development path, with build/deploy, health/privacy probes and isolated product-browser rehearsal evidence.
+- Vercel is historical/optional rather than a current release dependency.
+- Production deployment/environment approval remains open under issue #7, so closing #2 does not claim production acceptance.
+- Issue #2 was closed as not planned on 2026-11-30 and should be reopened only if Vercel is explicitly selected again.
 
 ## ISS-003 resolution
 - Lockfile v3 was generated from the pinned dependency graph and committed.
