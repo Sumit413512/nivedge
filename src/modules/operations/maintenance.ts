@@ -22,7 +22,7 @@ export function isMaintenanceWriteGateEnabled(
   value: string | undefined
 ): boolean {
   if (value === undefined) return false;
-  const normalized = value.trim().toLowerCase();
+  const normalized = value.trim();
   return normalized !== "" && normalized !== "false";
 }
 
