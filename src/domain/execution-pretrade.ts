@@ -1,6 +1,7 @@
 import {
   brokerCapabilities,
   createCanonicalInstrumentRef,
+  sameCanonicalInstrumentRef,
   type BrokerConnectionSummary,
   type CanonicalInstrumentRef
 } from "./broker";
@@ -221,10 +222,7 @@ function requireMatchingInstrument(
   const normalizedActual = createCanonicalInstrumentRef(actual);
   const normalizedExpected = createCanonicalInstrumentRef(expected);
 
-  if (
-    normalizedActual.market !== normalizedExpected.market ||
-    normalizedActual.instrumentId !== normalizedExpected.instrumentId
-  ) {
+  if (!sameCanonicalInstrumentRef(normalizedActual, normalizedExpected)) {
     throw new TypeError(
       `${name} does not match the execution intent canonical instrument.`
     );
