@@ -1,4 +1,4 @@
-import { sameCanonicalInstrumentRef } from "./broker";
+import { sameCanonicalInstrumentIdentity } from "./broker";
 import {
   createCanonicalOrderDraft,
   orderSides,
@@ -373,7 +373,7 @@ function validateSetupSnapshotBinding(
       "setupSnapshot.opportunityVersionId must match opportunityVersionId."
     );
   }
-  if (!sameCanonicalInstrumentRef(snapshot.instrument, orderDraft.instrument)) {
+  if (!sameCanonicalInstrumentIdentity(snapshot.instrument, orderDraft.instrument)) {
     throw new TypeError(
       "setupSnapshot.instrument must match orderDraft.instrument."
     );
