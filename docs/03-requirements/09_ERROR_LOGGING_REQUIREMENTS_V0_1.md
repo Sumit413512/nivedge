@@ -11,6 +11,8 @@ Timestamp, environment, service, severity, event name/code, correlation/request 
 
 The current Cloudflare development/preview edge establishes a server-owned correlation reference before request handling and returns it to the caller. Client-supplied values cannot select that internal identity. Correlation is deliberately metadata-only: request bodies, authorization headers, cookies and credentials are not inspected or copied into the ID.
 
+Development browser acceptance also inspects the captured loopback Next server log after the completed product journey. The bounded smoke rejects selected fatal/unhandled runtime markers and exact exposure of the disposable rehearsal DB URL/admin key, while never printing raw log lines or secret values. This is development redaction/runtime evidence only; it is not a production telemetry, retention or alerting implementation.
+
 ## Never log
 - access/refresh tokens;
 - API/service-role/database secrets;
