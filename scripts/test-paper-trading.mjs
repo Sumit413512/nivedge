@@ -85,7 +85,14 @@ try {
   const instrument = {
     market: "NFO",
     symbol: "NIFTY26OCT22000CE",
-    instrumentId: "NFO:NIFTY26OCT22000CE"
+    instrumentId: "NFO:NIFTY26OCT22000CE",
+    optionContract: {
+      kind: "option",
+      underlying: "NIFTY",
+      expiry: "2026-10-29",
+      strike: 22000,
+      optionSide: "call"
+    }
   };
 
   const draftRequest = createPaperFollowRequest({
@@ -395,8 +402,34 @@ try {
     /instrument must match/
   );
 
+  for (const drift of [
+    { expiry: "2026-11-26" },
+    { strike: 22100 },
+    { optionSide: "put" }
+  ]) {
+    assertTypeError(
+      () =>
+        closePaperPosition({
+          request: opened.request,
+          position: {
+            ...opened.position,
+            instrument: {
+              ...opened.position.instrument,
+              optionContract: {
+                ...opened.position.instrument.optionContract,
+                ...drift
+              }
+            }
+          },
+          exitEvidence,
+          exitReason: "manual"
+        }),
+      /instrument must match/
+    );
+  }
+
   console.log(
-    "Paper trading domain tests passed: plan math, request lifecycle, provenance-bound fills, long/short P&L, stop/target triggers and close semantics verified."
+    "Paper trading domain tests passed: durable option-contract binding, plan math, request lifecycle, provenance-bound fills, long/short P&L, stop/target triggers and close semantics verified."
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });
