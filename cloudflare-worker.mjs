@@ -1,5 +1,6 @@
 // OpenNext's build generates this module. Keep all routing inside that handler.
 import handler from "./.open-next/worker.js";
+import { correlateWorkerRequest } from "./worker-correlation.mjs";
 import { secureWorkerResponse } from "./worker-response-security.mjs";
 import { checkEdgeRequestBudget } from "./worker-request-budget.mjs";
 import { checkWorkerMaintenance } from "./worker-maintenance.mjs";
@@ -7,10 +8,29 @@ export * from "./.open-next/worker.js";
 
 export default {
   async fetch(request, env, ctx) {
-    const maintenance = checkWorkerMaintenance(request, env);
-    if (maintenance) return secureWorkerResponse(request, maintenance);
-    const denied = await checkEdgeRequestBudget(request, env);
-    if (denied) return secureWorkerResponse(request, denied);
-    return secureWorkerResponse(request, await handler.fetch(request,env,ctx));
+    const correlated = correlateWorkerRequest(request);
+    const maintenance = checkWorkerMaintenance(correlated.request, env);
+    if (maintenance) {
+      return secureWorkerResponse(
+        correlated.request,
+        maintenance,
+        correlated.correlationId
+      );
+    }
+
+    const denied = await checkEdgeRequestBudget(correlated.request, env);
+    if (denied) {
+      return secureWorkerResponse(
+        correlated.request,
+        denied,
+        correlated.correlationId
+      );
+    }
+
+    return secureWorkerResponse(
+      correlated.request,
+      await handler.fetch(correlated.request, env, ctx),
+      correlated.correlationId
+    );
   }
 };
