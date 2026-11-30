@@ -15,6 +15,7 @@ const optionsReadModel = readFileSync("src/modules/options/option-chain-read-mod
 const optionsMarketData = readFileSync("src/domain/options-market-data.ts", "utf8");
 const options = `${optionsPage}\n${optionsWorkspace}\n${optionsReadModel}\n${optionsMarketData}`;
 const brokers = readFileSync("src/app/brokers/page.tsx", "utf8");
+const security = readFileSync("src/app/security/page.tsx", "utf8");
 const roadmap = readFileSync(
   "docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md",
   "utf8"
@@ -72,6 +73,19 @@ assert(
   "Broker entry must use simple Indian-trader language while keeping connection separate from live execution."
 );
 
+assert(
+  security.includes("Live feed not enabled") &&
+    security.includes("No production broker session or broker credential is active") &&
+    security.includes("Live broker order submission is disabled") &&
+    security.includes("Paper-only") &&
+    security.includes("Paper outcomes are not live broker records") &&
+    security.includes("NIVEDGE does not ask you to type your broker password") &&
+    security.includes('href="/markets"') &&
+    security.includes('href="/research"') &&
+    security.includes('href="/paper-trades"'),
+  "Trust page must disclose current data, broker and paper-execution boundaries and reconnect users to the safe workflow."
+);
+
 for (const forbidden of [
   "guaranteed call",
   "sure-shot",
@@ -82,7 +96,8 @@ for (const forbidden of [
   assert(
     !home.toLowerCase().includes(forbidden) &&
       !options.toLowerCase().includes(forbidden) &&
-      !brokers.toLowerCase().includes(forbidden),
+      !brokers.toLowerCase().includes(forbidden) &&
+      !security.toLowerCase().includes(forbidden),
     `Product shell contains prohibited hype language: ${forbidden}`
   );
 }
