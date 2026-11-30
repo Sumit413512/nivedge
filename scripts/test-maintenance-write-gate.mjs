@@ -44,6 +44,7 @@ try {
   const {
     isMaintenanceWriteGateEnabled,
     isSafeRequestMethod,
+    readMaintenanceModeEnvironment,
     shouldBlockMutationForMaintenance,
     maintenanceModeEnvironmentKey,
     maintenanceRetryAfterSeconds
@@ -54,6 +55,17 @@ try {
     "NIVEDGE_MAINTENANCE_MODE"
   );
   assert.equal(maintenanceRetryAfterSeconds, 60);
+
+  assert.equal(
+    readMaintenanceModeEnvironment({}),
+    undefined,
+    "Dynamic maintenance reader must tolerate an unset runtime flag."
+  );
+  assert.equal(
+    readMaintenanceModeEnvironment({ NIVEDGE_MAINTENANCE_MODE: "true" }),
+    "true",
+    "Dynamic maintenance reader must use request-time environment state."
+  );
 
   for (const value of [undefined, "", "   ", "false", "FALSE", " False "]) {
     assert.equal(
@@ -96,6 +108,10 @@ try {
 
   const proxy = readFileSync("proxy.ts", "utf8");
   const functionStart = proxy.indexOf("export async function proxy");
+  const runtimeReaderIndex = proxy.indexOf(
+    "readMaintenanceModeEnvironment()",
+    functionStart
+  );
   const gateIndex = proxy.indexOf(
     "shouldBlockMutationForMaintenance(",
     functionStart
@@ -110,6 +126,7 @@ try {
   );
 
   assert.ok(functionStart >= 0, "Proxy function is missing.");
+  assert.ok(runtimeReaderIndex > functionStart, "Proxy must read maintenance state dynamically at request time.");
   assert.ok(gateIndex > functionStart, "Maintenance gate is missing from proxy.");
   assert.ok(
     sessionIndex > gateIndex,
