@@ -89,6 +89,13 @@ try {
         revision: 3,
         symbol: "NIFTY26OCT22000CE",
         market: "NFO",
+        optionContract: {
+          kind: "option",
+          underlying: "NIFTY",
+          expiry: "2026-10-29",
+          strike: 22000,
+          optionSide: "call"
+        },
         direction: "long",
         quantity: 50,
         entryPrice: 100,
@@ -230,6 +237,10 @@ try {
 
   const fresh = model.openTrades[0];
   assert(fresh.side === "BUY" && fresh.statusLabel === "Open", "Long open position must use BUY/Open trader wording.");
+  assert(
+    fresh.contractLabel === "NIFTY · 2026-10-29 · 22,000 CALL",
+    "Stored option contract identity must be visible without parsing the trading symbol."
+  );
   assert(fresh.pnlLabel === "Net P&L to date", "Fresh open trade must lead with net P&L to date.");
   assert(fresh.pnlValue?.includes("190.00"), "Fresh open trade must show cost-adjusted net P&L.");
   assert(fresh.pnlTone === "positive", "Positive paper P&L must use positive tone.");
@@ -266,6 +277,7 @@ try {
   );
 
   assert(componentSource.includes("PAPER / SIMULATED — NO BROKER EXECUTION"), "Paper list UI must retain the exact simulation boundary.");
+  assert(componentSource.includes("trade.contractLabel"), "Paper list UI must render stored option contract identity when available.");
   assert(componentSource.includes("NIVEDGE does not create sample positions or made-up P&amp;L"), "Empty state must reject fake portfolio data explicitly.");
   assert(componentSource.includes("Open Trades") && componentSource.includes("Trade History"), "Paper list UI must expose familiar open/history sections.");
   assert(styles.includes("@media (max-width: 620px)"), "Paper list must include dedicated mobile layout rules.");
@@ -288,7 +300,7 @@ try {
   }
 
   console.log(
-    "Paper trade list presentation tests passed: open/waiting/closed/history separation, fresh-only current P&L, net/gross/charges accounting, INR/IST formatting, responsive UI and paper-only boundary verified."
+    "Paper trade list presentation tests passed: stored option-contract labels, open/waiting/closed/history separation, fresh-only current P&L, net/gross/charges accounting, INR/IST formatting, responsive UI and paper-only boundary verified."
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });
