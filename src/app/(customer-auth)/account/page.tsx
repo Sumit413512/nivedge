@@ -19,18 +19,121 @@ export default async function AccountPage({
 
   const params = await searchParams;
   return (
-    <main id="main-content" className={styles.page}>
-      <h1>Your account</h1>
-      <p>Verified email <strong>{data.user?.email}</strong></p>
-      <p>Your account is verified. Market-data availability and broker permissions are managed separately.</p>
-      <nav className={styles.accountTools} aria-label="Account workspace">
-        <Link href="/markets"><strong>Open Markets</strong><span>Find an instrument and start your research.</span></Link>
-        <Link href="/paper-trades"><strong>Paper Trades</strong><span>Review the plans and history available to you.</span></Link>
-        <Link href="/brokers"><strong>Broker availability</strong><span>Check supported connections and requirements.</span></Link>
-        <Link href="/learn"><strong>Trading guides</strong><span>Understand the tools and their limitations.</span></Link>
-      </nav>
-      {params.error === "signout" && <p role="alert">We couldn’t sign you out. Please try again.</p>}
-      <form action={signOutCustomer}><button type="submit">Sign out</button></form>
+    <main id="main-content" className={styles.accountPage}>
+      <section className={styles.accountHero} aria-labelledby="account-title">
+        <div>
+          <p className={styles.accountEyebrow}>Account &amp; readiness</p>
+          <h1 id="account-title">Your account</h1>
+          <p className={styles.accountIntro}>
+            Your research workspace is ready. Market-data access, broker authorization
+            and execution remain separate capabilities with their own checks.
+          </p>
+        </div>
+        <div className={styles.identityCard} aria-label="Verified account identity">
+          <span className={styles.statusDot} aria-hidden="true" />
+          <div>
+            <span>Verified email</span>
+            <strong>{data.user?.email}</strong>
+          </div>
+        </div>
+      </section>
+
+      <section className={styles.readinessStrip} aria-labelledby="readiness-title">
+        <div className={styles.sectionHeading}>
+          <p className={styles.accountEyebrow}>Current boundary</p>
+          <h2 id="readiness-title">Know what is active before you act.</h2>
+        </div>
+        <div className={styles.statusGrid}>
+          <article>
+            <span>Identity</span>
+            <strong className={styles.ready}>Verified</strong>
+            <p>Email access confirmed</p>
+          </article>
+          <article>
+            <span>Private records</span>
+            <strong className={styles.ready}>Account scoped</strong>
+            <p>Protected, private reads</p>
+          </article>
+          <article>
+            <span>Market data</span>
+            <strong>Not active</strong>
+            <p>No licensed live feed</p>
+          </article>
+          <article>
+            <span>Broker</span>
+            <strong>Not connected</strong>
+            <p>No broker session</p>
+          </article>
+          <article>
+            <span>Execution</span>
+            <strong className={styles.paper}>Paper-only</strong>
+            <p>No live order submission</p>
+          </article>
+        </div>
+      </section>
+
+      <section className={styles.workspaceSection} aria-labelledby="workspace-title">
+        <div className={styles.sectionHeading}>
+          <p className={styles.accountEyebrow}>Your workspace</p>
+          <h2 id="workspace-title">Continue a complete paper workflow.</h2>
+        </div>
+        <nav className={styles.accountTools} aria-label="Account workspace">
+          <Link className={styles.primaryTool} href="/markets">
+            <span className={styles.toolIndex}>01 · Discover</span>
+            <strong>Open Markets</strong>
+            <span>Find an NSE or index instrument and carry it into the next tool.</span>
+            <b aria-hidden="true">→</b>
+          </Link>
+          <Link href="/research">
+            <span className={styles.toolIndex}>02 · Verify</span>
+            <strong>Research &amp; evidence</strong>
+            <span>Review eligible records, methods, sources and limitations.</span>
+            <b aria-hidden="true">→</b>
+          </Link>
+          <Link href="/paper-trades">
+            <span className={styles.toolIndex}>03 · Review</span>
+            <strong>Paper Trades &amp; journal</strong>
+            <span>Inspect supported plans, simulated positions and recorded outcomes.</span>
+            <b aria-hidden="true">→</b>
+          </Link>
+        </nav>
+      </section>
+
+      <section className={styles.controlGrid} aria-label="Account controls">
+        <article className={styles.brokerCard}>
+          <p className={styles.accountEyebrow}>Broker readiness</p>
+          <h2>Connections are staged, not active.</h2>
+          <p>
+            Zerodha, Upstox and Dhan are readiness targets. NIVEDGE does not ask for a
+            broker password or expose a live connect control in this release.
+          </p>
+          <Link href="/brokers">Review broker availability <span aria-hidden="true">→</span></Link>
+        </article>
+        <article className={styles.safetyCard}>
+          <p className={styles.accountEyebrow}>Privacy &amp; safety</p>
+          <h2>Account data stays outside shared caches.</h2>
+          <p>
+            Sensitive account responses use private, no-store boundaries. Paper activity
+            remains distinct from broker records and verified investment performance.
+          </p>
+          <Link href="/security">Open account safety <span aria-hidden="true">→</span></Link>
+        </article>
+        <article className={styles.guideCard}>
+          <p className={styles.accountEyebrow}>Education</p>
+          <h2>Use the terminal with context.</h2>
+          <p>Review plain-language guides before building or evaluating a paper plan.</p>
+          <Link href="/learn">Browse trading guides <span aria-hidden="true">→</span></Link>
+        </article>
+      </section>
+
+      <footer className={styles.accountFooter}>
+        <div>
+          <strong>Signed in as {data.user?.email}</strong>
+          <span>Signing out removes the active customer session from this browser.</span>
+        </div>
+        {params.error === "signout" && <p role="alert">We couldn’t sign you out. Please try again.</p>}
+        <form action={signOutCustomer}><button type="submit">Sign out</button></form>
+      </footer>
     </main>
   );
 }

@@ -33,6 +33,12 @@ async function checkAccount(page, email) {
   await page.waitForURL(base + "/account");
   await page.getByRole("heading", { name: "Your account" }).waitFor();
   await page.getByText(email, { exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Know what is active before you act." }).waitFor();
+  await page.getByText("Paper-only", { exact: true }).waitFor();
+  await page.getByText("Not connected", { exact: true }).waitFor();
+  await page.getByRole("link", { name: /Open Markets/ }).waitFor();
+  await page.getByRole("link", { name: /Paper Trades & journal/ }).waitFor();
+  assert.ok(await page.locator("main").evaluate(main => main.scrollWidth <= main.clientWidth + 1), "Account command centre must fit its viewport");
   const sessionCookies = (await page.context().cookies()).filter((cookie) => cookie.name.startsWith("sb-"));
   assert.ok(sessionCookies.length > 0, "Expected an actual session cookie");
   assert.ok(sessionCookies.every((cookie) => cookie.httpOnly && cookie.sameSite === "Lax"));

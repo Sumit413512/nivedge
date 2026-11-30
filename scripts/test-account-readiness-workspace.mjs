@@ -1,0 +1,41 @@
+import { readFileSync } from "node:fs";
+
+function read(path) { return readFileSync(path, "utf8"); }
+function assert(condition, message) { if (!condition) throw new Error(message); }
+
+const account = read("src/app/(customer-auth)/account/page.tsx");
+const accountStyles = read("src/app/(customer-auth)/account.module.css");
+const brokers = read("src/app/brokers/page.tsx");
+const brokerStyles = read("src/app/brokers/brokers-page.module.css");
+const security = read("src/app/security/page.tsx");
+
+for (const contract of ["getCustomerAuthConfig()", "createSupabaseServerClient({ httpOnly: true })", "client.auth.getUser()", "isVerifiedCustomer(data.user)", 'redirect("/sign-in")', "signOutCustomer"]) {
+  assert(account.includes(contract), `Account authentication contract is missing: ${contract}`);
+}
+for (const status of ["Verified email", "Account scoped", "Market data", "Not active", "Not connected", "Paper-only"]) {
+  assert(account.includes(status), `Account readiness is missing: ${status}`);
+}
+for (const destination of ['href="/markets"', 'href="/research"', 'href="/paper-trades"', 'href="/brokers"', 'href="/security"', 'href="/learn"']) {
+  assert(account.includes(destination), `Account command centre is missing ${destination}.`);
+}
+for (const provider of ["Zerodha", "Upstox", "Dhan"]) assert(brokers.includes(provider), `Broker readiness is missing ${provider}.`);
+for (const boundary of ["Credentials stored", "No provider login is exposed", "No broker account is connected", "No live orders leave NIVEDGE", "Never a normal NIVEDGE password form"]) {
+  assert(brokers.includes(boundary), `Broker boundary is missing: ${boundary}`);
+}
+for (const boundary of ["Live feed not enabled", "Not connected", "Paper-only", "Source-limited", "private and no-store"]) {
+  assert(security.includes(boundary), `Trust page is missing: ${boundary}`);
+}
+for (const css of [accountStyles, brokerStyles]) {
+  assert(css.includes("@media (max-width:"), "Readiness workspace must include responsive layouts.");
+  assert(css.includes(":focus-visible"), "Readiness workspace must expose visible keyboard focus.");
+  assert(css.includes("prefers-reduced-motion"), "Readiness workspace must respect reduced motion.");
+  assert(css.includes("font-variant-numeric: tabular-nums"), "Readiness sequences must align numeric labels.");
+}
+
+const presentation = [account, brokers].join("\n");
+for (const forbidden of ['type="password"', "client_secret", "access_token", "submitOrder(", ".insert(", ".update(", ".delete("]) {
+  assert(!presentation.includes(forbidden), `Readiness presentation contains an unsafe behavior: ${forbidden}`);
+}
+assert(!brokers.includes("<button"), "Unavailable broker providers must not expose fake connect controls.");
+
+console.log("Account readiness tests passed: verified-account contract, scoped storage language, broker boundaries, connected navigation, responsive focus states and no fake activation controls verified.");
