@@ -1,3 +1,4 @@
+import type { CanonicalOptionContractRef } from "../../domain/broker";
 import {
   createMarketDataFreshnessPolicy,
   type MarketDataFreshnessPolicy,
@@ -38,6 +39,7 @@ export interface PaperPortfolioPendingRequest {
   readonly revision: number;
   readonly symbol: string;
   readonly market: string;
+  readonly optionContract: CanonicalOptionContractRef | null;
   readonly quantity: number;
   readonly status: "draft" | "awaiting_market_data";
   readonly createdAt: string;
@@ -51,6 +53,7 @@ export interface PaperPortfolioTerminalRequest {
   readonly revision: number;
   readonly symbol: string;
   readonly market: string;
+  readonly optionContract: CanonicalOptionContractRef | null;
   readonly quantity: number;
   readonly status: "cancelled" | "expired";
   readonly terminalAt: string;
@@ -63,6 +66,7 @@ export interface PaperPortfolioBasePosition {
   readonly revision: number;
   readonly symbol: string;
   readonly market: string;
+  readonly optionContract: CanonicalOptionContractRef | null;
   readonly direction: PaperTradeDirection;
   readonly quantity: number;
   readonly entryPrice: number;
@@ -243,6 +247,7 @@ function basePosition(
     revision: requireRevision(aggregate.revision),
     symbol: position.instrument.symbol,
     market: position.instrument.market,
+    optionContract: position.instrument.optionContract ?? null,
     direction: position.direction,
     quantity: position.quantity,
     entryPrice: position.entryPrice,
@@ -403,6 +408,7 @@ export async function projectPaperPortfolioFromMarketProvider(
         revision: aggregate.revision,
         symbol: request.orderDraft.instrument.symbol,
         market: request.orderDraft.instrument.market,
+        optionContract: request.orderDraft.instrument.optionContract ?? null,
         quantity: request.orderDraft.quantity,
         status: request.status,
         createdAt: request.createdAt,
@@ -429,6 +435,7 @@ export async function projectPaperPortfolioFromMarketProvider(
         revision: aggregate.revision,
         symbol: request.orderDraft.instrument.symbol,
         market: request.orderDraft.instrument.market,
+        optionContract: request.orderDraft.instrument.optionContract ?? null,
         quantity: request.orderDraft.quantity,
         status: request.status,
         terminalAt,
