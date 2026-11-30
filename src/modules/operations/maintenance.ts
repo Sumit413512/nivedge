@@ -5,6 +5,12 @@ export const maintenanceModeEnvironmentKey =
 
 export const maintenanceRetryAfterSeconds = 60;
 
+export function readMaintenanceModeEnvironment(
+  environment: NodeJS.ProcessEnv = process.env
+): string | undefined {
+  return environment[maintenanceModeEnvironmentKey];
+}
+
 /**
  * Maintenance mode is intentionally fail-closed for mutations.
  *
