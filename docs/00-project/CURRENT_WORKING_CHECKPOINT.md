@@ -4,21 +4,22 @@ Date: 2026-11-30 (IST)
 Gate: 4 — Development Foundation / In Progress
 Project separation: NIVEDGE's dedicated development database only.
 
-## November 30 — current authoritative checkpoint
+## December 1 — current authoritative checkpoint
 
-Exact verified main: `c2892616ee165882009ba906acef5a70b84dc88c` (merged PR #273).
+Exact verified main: `942197ede2698ec1c4284db5043ce2c6e39fd26c` (merged PR #278).
 
-- PR #268 preserved validated symbol/expiry/strike/call-put context from the core workflow into Research.
-- PR #269 extended that context through Research cards, Trade Ideas, saved-version detail, Experts, Evidence, Methodology and what-if testing. Matching saved Trade Ideas retain contract context only when the incoming symbol matches the saved instrument, preventing stale cross-instrument contract leakage. Merged as `d7fca947f2c41ed932af4ca5c553154c4c91a43f`.
-- PR #270 added Paper Trades as the fifth shared workflow step. The manual paper planner carries validated contract context into Paper Trades; browser-tab session drafts can be scoped by that context while backup/restore remains full-scope. Merged as `052f891329d0e2f9b3fac0f8aaa8576956a58347`.
-- PR #272 closed the durable option-identity gap. Canonical instruments can now carry validated underlying/expiry/strike/call-put identity; equality, market-data/pre-trade checks, paper lifecycle immutability, durable portfolio/detail read models and workflow links all preserve that exact identity without parsing trading-symbol text. Merged as `1558f19c561dab0b526637fb3997ab82da40b63e` after PR CI #813, browser rehearsal #153 and Cloudflare Preview #673 passed.
-- PR #273 made Paper Trades account-history filtering authoritative to stored identity. The owner-scoped persistence/Auth read remains account-wide; selected option context is applied only after that read against each record's durable option contract. Legacy/unclassified rows are never inferred from symbols, and the filtered view recalculates P&L and simulated charges from matched records. Merged as `c2892616ee165882009ba906acef5a70b84dc88c` after PR CI #815, browser rehearsal #155 and Cloudflare Preview #675 passed.
-- Exact merged-main verification for #273: CI #816 passed the full verify suite, the stored-identity portfolio-filter regression, TypeScript, production build/runtime smoke and isolated customer Auth lifecycle; Isolated Product Browser Rehearsal #156 passed the real loopback product/Auth journey; Cloudflare Development #187 passed Worker build/deploy, stable-route health and privacy checks.
-- The shared workflow remains Markets → Option Chain → Chart & Plan → Research → Paper Trades. Exact option identity now survives both session workflow continuity and durable Paper Trade records where that identity was actually stored.
-- No licensed production market-data source, live broker transport, live order submission, production promotion or fabricated market values were activated.
-- GitHub currently reports the repository as public, `main` unprotected and zero repository rulesets. Issue #8 remains the GitHub-administration hardening gate.
-- Issue #7 was refreshed on 2026-11-30: Cloudflare Workers is the verified development/preview path; Vercel is historical/optional and is not a production dependency unless explicitly selected later. Production deployment/environment approval remains separate.
-- Issue #16 was refreshed on 2026-11-30: dedicated NIVEDGE Development isolation and the later restricted-runtime/recovery work are recorded as complete development evidence; the issue now remains open for production Auth/persistence environment designation and acceptance.
+- PR #272 closed the durable option-identity gap. Canonical instruments now carry validated underlying/expiry/strike/call-put identity where available, and that identity survives pre-trade/market-data checks, paper lifecycle immutability, portfolio/detail reads and workflow links without parsing trading-symbol text. Merged as `1558f19c561dab0b526637fb3997ab82da40b63e`.
+- PR #273 made Paper Trades account-history filtering authoritative to stored identity. Owner-scoped reads remain account-wide; selected option context filters only against durable stored contract identity. Legacy/unclassified rows are never inferred from symbols. Merged as `c2892616ee165882009ba906acef5a70b84dc88c`.
+- PR #275 added an inactive-by-default Cloudflare edge request budget as a development hardening control. The stable development and preview configurations keep it explicitly disabled until separately reviewed activation; the Worker control executes before OpenNext routing.
+- PR #276 added a fail-closed maintenance write control and corrected the active Next.js 16 proxy placement to `src/proxy.ts`. Unsafe matched private-route methods can be frozen before Auth/database handling while GET/HEAD/OPTIONS and public/liveness reads remain available. Cloudflare enforces the same maintenance boundary before edge budgeting/OpenNext. Merged as `af88b2886c70c856f8dadb066eed1002313915ee`.
+- Exact merged-main verification for #276: CI #843 passed the full verify suite, TypeScript, production build/runtime smoke and maintenance-mode runtime smoke; Customer Auth passed real OTP + Chromium registration/sign-in; the isolated product-browser main run #176 succeeded on rerun after its first disposable Supabase stack startup failed before migrations/browser code; Cloudflare Development #191 passed Worker deployment, stable-route health and privacy checks.
+- PR #277 refreshed the public Security/account-safety copy to describe the current market-data, broker, paper-execution, evidence and account boundaries without implying unavailable production capabilities.
+- PR #278 added a bounded development production-runtime performance smoke. It warms `/healthz`, `/`, `/markets`, `/options`, `/research` and `/trader`, then measures 24 requests at concurrency 4 with intentionally broad anti-flake budgets. Merged as `942197ede2698ec1c4284db5043ce2c6e39fd26c`.
+- Exact merged-main verification for #278: CI #848 passed the full verify suite, maintenance smoke, production build/runtime smoke, the new performance smoke and Customer Auth lifecycle; Cloudflare Development #192 passed stable development deployment and probes.
+- #278 CI performance observation on that runner: overall p50 29.1 ms, p95 58.8 ms and max 59.1 ms across 24 warmed local-production requests. These numbers are CI regression evidence only—not geographic production latency, provider/broker performance, capacity certification or an SLA.
+- The shared workflow remains Markets → Option Chain → Chart & Plan → Research → Paper Trades. Exact option identity survives both session continuity and durable Paper Trade records where that identity was actually stored.
+- No licensed production market-data source, production broker transport, live order submission, production Auth/persistence promotion or fabricated market values were activated.
+- Repository visibility is currently public, but `main` remains unprotected and no repository ruleset exists; issue #8 remains the GitHub-administration hardening gate.
 
 ### Exact remaining boundaries
 
@@ -26,11 +27,12 @@ Exact verified main: `c2892616ee165882009ba906acef5a70b84dc88c` (merged PR #273)
 - Issue #7: licensed/authorized market-data entitlement, approved production broker/API path and explicit production deployment/environment acceptance.
 - Issue #8: GitHub-enforced `main` protection/ruleset.
 - Issue #16: explicit production NIVEDGE Auth/persistence environment designation, migration/RLS/secret/recovery acceptance and production application-persistence verification.
-- Exact option-contract history filtering is now implemented only where durable option identity exists. Legacy/unclassified records intentionally remain outside exact option-filtered history; symbol text or URL state must never be used to backfill that identity.
+- Exact option-contract history filtering remains intentionally limited to records with durable option identity. Legacy/unclassified records stay outside exact option-filtered history.
+- Development maintenance and performance evidence are now source-controlled and CI-verified, but neither substitutes for hosted production disaster recovery, geographic/load/SLO acceptance, provider latency/capacity evidence or production rollback verification.
 
 ### Next internal work
 
-Continue only with source-verifiable work that does not pretend external approvals exist. The durable option-identity/history gap is complete. Highest-value internal work is now: keep current checkpoint/issue controls accurate; finish development-only security and operational acceptance that can be proven without production secrets or licensed feeds; harden fail-closed recovery/maintenance/performance evidence; and preserve unavailable states until issues #6/#7/#8/#16 are actually resolved.
+Continue only with source-verifiable work that does not pretend external approvals exist. Maintenance-mode fail-closed control and bounded development performance regression are complete. Highest-value remaining internal work is: keep checkpoint/issue controls accurate; strengthen development-only release/rollback/readiness evidence that can be proven without production secrets; preserve unavailable states; and prepare production acceptance plans without marking issues #6/#7/#8/#16 resolved.
 
 Older sections below are historical checkpoints. Their dated "next" instructions do not override this section.
 
