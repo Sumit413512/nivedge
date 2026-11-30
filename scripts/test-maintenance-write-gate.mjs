@@ -108,7 +108,7 @@ try {
     );
   }
 
-  const proxy = readFileSync("proxy.ts", "utf8");
+  const proxy = readFileSync("src/proxy.ts", "utf8");
   const functionStart = proxy.indexOf("export async function proxy");
   const runtimeReaderIndex = proxy.indexOf(
     "readMaintenanceModeEnvironment()",
