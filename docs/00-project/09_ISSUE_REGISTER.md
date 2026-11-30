@@ -1,6 +1,6 @@
 # Nivedge Issue Register
 
-Last updated: 2026-11-30
+Last updated: 2026-12-01
 
 | ID | GitHub issue | Severity | State | Summary |
 |---|---:|---:|---|---|
@@ -40,18 +40,20 @@ Last updated: 2026-11-30
 - Vercel-specific access is historical/optional and is not a release dependency unless Vercel is explicitly selected later.
 - Production broker/API rights, any required static-IP/algo approvals, server-side production credentials and licensed market-data display/redistribution rights remain external dependencies.
 - Until those approvals exist, live broker submission and licensed-feed-dependent market claims stay disabled/fail closed.
+- Cloudflare Development #192 verifies the current development Worker deployment only. The local production-runtime performance smoke is regression evidence only and must not be used as production capacity, geographic-latency or SLA acceptance.
 
 ## ISS-008 current control
 - Fresh GitHub verification on 2026-11-30 reports repository visibility `public`, `main` protected=`false`, and zero repository rulesets.
 - The older private-repository plan limitation is no longer the current blocker.
 - The connected GitHub App installation does not have repository-administration permission, so it cannot enable/read the protected-branch administration endpoint required to finish this control.
-- Until protection is enabled through GitHub administration, every mainline change retains deterministic CI, secret scanning, migration change control, domain/auth invariants, TypeScript, production build/runtime smoke, isolated browser rehearsal and Cloudflare deployment gates.
+- Until protection is enabled through GitHub administration, every mainline change retains deterministic CI, secret scanning, migration change control, domain/auth invariants, TypeScript, production build/runtime smoke, fail-closed maintenance regression, bounded development performance regression, applicable isolated browser rehearsal and Cloudflare deployment gates.
 - Issue #8 must remain open until GitHub-enforced PR/status checks, force-push/deletion blocking and minimal bypass policy are enabled and tested.
 
 ## ISS-016 current control
 - PlaceAI-associated Supabase ref `cnpsvfpcxbrygynihlxs` remains forbidden for all NIVEDGE runtime, Auth, persistence and DDL; existing PlaceAI data must not be modified.
 - Dedicated NIVEDGE Development `pnnnujpxugsuiqmcatcz` in `ap-south-1` is the isolated development environment. Reviewed development migrations, RLS/privilege rehearsals and controlled development Auth/paper/broker work have been performed there under the committed change-control rules.
 - Runtime configuration still rejects the known PlaceAI project and CI requires that isolation invariant.
+- Fail-closed maintenance/recovery write blocking is now verified in development/CI and at the Cloudflare Worker source boundary. This does not designate or validate a production Auth/persistence environment.
 - The remaining blocker is no longer "find a dedicated development project". It is explicit production environment/designation, production Auth/onboarding, production migration/RLS/secret/recovery acceptance, production application-persistence verification and the separate legal/provider release gates.
 
 ## CI recovery evidence
