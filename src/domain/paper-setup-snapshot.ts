@@ -1,5 +1,6 @@
 import {
   createCanonicalInstrumentRef,
+  sameCanonicalInstrumentRef,
   type CanonicalInstrumentRef
 } from "./broker";
 import {
@@ -239,19 +240,6 @@ function normalizeEvidence(
   });
 }
 
-function sameInstrument(
-  left: CanonicalInstrumentRef,
-  right: CanonicalInstrumentRef
-): boolean {
-  return (
-    left.market === right.market &&
-    left.symbol === right.symbol &&
-    left.instrumentId === right.instrumentId &&
-    left.brokerInstrumentId ===
-      right.brokerInstrumentId
-  );
-}
-
 export function createPaperSetupSnapshot(
   input: PaperSetupSnapshot
 ): PaperSetupSnapshot {
@@ -394,7 +382,7 @@ export function samePaperSetupSnapshot(
     left.opportunityVersionId === right.opportunityVersionId &&
     left.opportunityVersionNumber ===
       right.opportunityVersionNumber &&
-    sameInstrument(left.instrument, right.instrument) &&
+    sameCanonicalInstrumentRef(left.instrument, right.instrument) &&
     left.direction === right.direction &&
     left.executionMode === right.executionMode &&
     left.publishedAt === right.publishedAt &&
