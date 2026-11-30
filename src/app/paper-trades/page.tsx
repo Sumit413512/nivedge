@@ -84,7 +84,7 @@ export default async function PaperTradesPage({ searchParams }: {
             <p className={styles.eyebrow}>Private account record</p>
             <h2 id="account-history-title">Paper Trades and journal</h2>
           </div>
-          <p>Saved plans, simulated fills, closed outcomes and notes stay separate from session drafts.</p>
+          <p>Saved plans, simulated fills, closed outcomes and notes stay separate from session drafts. {symbol ? "Private account records below keep their own stored instrument identity and are not filtered merely because this URL carries a selected contract." : ""}</p>
         </div>
         {result.status === "authentication_required" ? (
           <PaperTradeAuthenticationRequiredState />
