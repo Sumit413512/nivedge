@@ -6,27 +6,31 @@ Project separation: NIVEDGE's dedicated development database only.
 
 ## November 30 — current authoritative checkpoint
 
-Exact verified main: `052f891329d0e2f9b3fac0f8aaa8576956a58347` (PR #270).
+Exact verified main: `c2892616ee165882009ba906acef5a70b84dc88c` (merged PR #273).
 
-- PR #268 preserved validated symbol/expiry/strike/call-put context from the core workflow into Research. It was merged after CI, isolated browser rehearsal and Cloudflare Preview passed.
-- PR #269 extended that context through Research cards, Trade Ideas, saved-version detail, Experts, Evidence, Methodology and what-if testing. Matching saved Trade Ideas retain contract context only when the incoming symbol matches the saved instrument, preventing stale cross-instrument contract leakage. Merged as `d7fca947f2c41ed932af4ca5c553154c4c91a43f` after CI #799, browser #141 and Preview #659 passed; merged-main CI #800, browser #142 and Development #183 also passed.
-- PR #270 added Paper Trades as the fifth shared workflow step. The manual paper planner now carries validated contract context into Paper Trades; only browser-tab session drafts are filtered by that context; backup/restore remains full-scope; private account history keeps its own stored instrument truth and is not re-labelled from URL state. Merged as `052f891329d0e2f9b3fac0f8aaa8576956a58347`.
-- Exact merged-main verification for #270: CI #802 passed the full verify suite, TypeScript, production build/runtime smoke and customer Auth lifecycle; isolated product browser rehearsal #144 passed; Cloudflare Development #184 passed Worker build/deploy, stable-route health and privacy checks.
-- The shared workflow is now Markets → Option Chain → Chart & Plan → Research → Paper Trades. Research subtools/details and the planner/Paper Trades handoff preserve validated context without treating URL selection as market data or execution evidence.
+- PR #268 preserved validated symbol/expiry/strike/call-put context from the core workflow into Research.
+- PR #269 extended that context through Research cards, Trade Ideas, saved-version detail, Experts, Evidence, Methodology and what-if testing. Matching saved Trade Ideas retain contract context only when the incoming symbol matches the saved instrument, preventing stale cross-instrument contract leakage. Merged as `d7fca947f2c41ed932af4ca5c553154c4c91a43f`.
+- PR #270 added Paper Trades as the fifth shared workflow step. The manual paper planner carries validated contract context into Paper Trades; browser-tab session drafts can be scoped by that context while backup/restore remains full-scope. Merged as `052f891329d0e2f9b3fac0f8aaa8576956a58347`.
+- PR #272 closed the durable option-identity gap. Canonical instruments can now carry validated underlying/expiry/strike/call-put identity; equality, market-data/pre-trade checks, paper lifecycle immutability, durable portfolio/detail read models and workflow links all preserve that exact identity without parsing trading-symbol text. Merged as `1558f19c561dab0b526637fb3997ab82da40b63e` after PR CI #813, browser rehearsal #153 and Cloudflare Preview #673 passed.
+- PR #273 made Paper Trades account-history filtering authoritative to stored identity. The owner-scoped persistence/Auth read remains account-wide; selected option context is applied only after that read against each record's durable option contract. Legacy/unclassified rows are never inferred from symbols, and the filtered view recalculates P&L and simulated charges from matched records. Merged as `c2892616ee165882009ba906acef5a70b84dc88c` after PR CI #815, browser rehearsal #155 and Cloudflare Preview #675 passed.
+- Exact merged-main verification for #273: CI #816 passed the full verify suite, the stored-identity portfolio-filter regression, TypeScript, production build/runtime smoke and isolated customer Auth lifecycle; Isolated Product Browser Rehearsal #156 passed the real loopback product/Auth journey; Cloudflare Development #187 passed Worker build/deploy, stable-route health and privacy checks.
+- The shared workflow remains Markets → Option Chain → Chart & Plan → Research → Paper Trades. Exact option identity now survives both session workflow continuity and durable Paper Trade records where that identity was actually stored.
 - No licensed production market-data source, live broker transport, live order submission, production promotion or fabricated market values were activated.
-- GitHub currently reports the repository as public, `main` unprotected and zero repository rulesets. Issue #8 has been refreshed with the current state. The connected GitHub App lacks repository-administration permission, so branch protection must be enabled through GitHub administration and then verified with a test PR.
+- GitHub currently reports the repository as public, `main` unprotected and zero repository rulesets. Issue #8 remains the GitHub-administration hardening gate.
+- Issue #7 was refreshed on 2026-11-30: Cloudflare Workers is the verified development/preview path; Vercel is historical/optional and is not a production dependency unless explicitly selected later. Production deployment/environment approval remains separate.
+- Issue #16 was refreshed on 2026-11-30: dedicated NIVEDGE Development isolation and the later restricted-runtime/recovery work are recorded as complete development evidence; the issue now remains open for production Auth/persistence environment designation and acceptance.
 
 ### Exact remaining boundaries
 
 - Issue #6: qualified Indian securities legal/compliance operating-model sign-off.
-- Issue #7: licensed/authorized market-data entitlement and approved production broker/API path.
+- Issue #7: licensed/authorized market-data entitlement, approved production broker/API path and explicit production deployment/environment acceptance.
 - Issue #8: GitHub-enforced `main` protection/ruleset.
-- Issue #16: dedicated NIVEDGE Development isolation is complete; production environment designation, production Auth/onboarding and application-persistence acceptance remain open.
-- Durable paper records currently carry canonical instrument identity, but the generic canonical instrument contract does not expose expiry/strike/call-put as first-class persisted fields. Do not infer those fields from a Paper Trades URL for existing account history. A future provider-backed option-paper path should add reviewed durable contract identity before exact option-contract history filtering is claimed.
+- Issue #16: explicit production NIVEDGE Auth/persistence environment designation, migration/RLS/secret/recovery acceptance and production application-persistence verification.
+- Exact option-contract history filtering is now implemented only where durable option identity exists. Legacy/unclassified records intentionally remain outside exact option-filtered history; symbol text or URL state must never be used to backfill that identity.
 
 ### Next internal work
 
-Continue only with source-verifiable internal work that does not pretend external approvals exist. High-value next areas are: keep the status/checkpoint set current; harden durable option-contract identity before provider-backed option paper history; continue security/operational acceptance that can be performed against the dedicated development environment; and retain fail-closed empty states until licensed data/broker/legal production gates are satisfied.
+Continue only with source-verifiable work that does not pretend external approvals exist. The durable option-identity/history gap is complete. Highest-value internal work is now: keep current checkpoint/issue controls accurate; finish development-only security and operational acceptance that can be proven without production secrets or licensed feeds; harden fail-closed recovery/maintenance/performance evidence; and preserve unavailable states until issues #6/#7/#8/#16 are actually resolved.
 
 Older sections below are historical checkpoints. Their dated "next" instructions do not override this section.
 
