@@ -1,20 +1,21 @@
 # Nivedge Project Status
 
-Version: 1.0.46 — verified accessibility, edge correlation and runtime diagnostics acceptance
+Version: 1.0.47 — verified server runtime log safety acceptance
 Date: 2026-12-01
 
 For the exact verified commit, deployment evidence and current branch, start with [the current working checkpoint](docs/00-project/CURRENT_WORKING_CHECKPOINT.md). Older dated implementation records retain their historical scope.
 
 ## Current verified main
-- Exact main: `526f31af109d76c4788a967e95aba46b90884f04` (merged PR #287).
-- Main CI #874 passed the full verify suite, platform-documentation consistency, durable Paper Trades regressions, edge budget/maintenance/correlation controls, development database/failed-migration recovery, accessibility/runtime-diagnostics source contracts, TypeScript, production build/public-artifact policy, normal and maintenance runtime smokes, development performance smoke and isolated customer Auth/Chromium lifecycle.
-- Isolated Product Browser Rehearsal #193 passed real database recovery, intentional failed-migration recovery, authenticated/public product journeys, Chromium accessibility-tree/reflow checks, metadata-only runtime diagnostics, screenshots and cleanup on the exact merged main.
-- Cloudflare Development #201 passed Worker build/deploy, stable workers.dev route enablement, health and correlation-aware privacy/security verification.
+- Exact main: `909cf15dd4746c14a6d97538204c54452d27332b` (merged PR #289).
+- Main CI #878 passed the full verify suite, platform-documentation consistency, durable Paper Trades regressions, edge budget/maintenance/correlation controls, development database/failed-migration recovery, accessibility/browser-runtime-diagnostics/server-runtime-log-safety source contracts, TypeScript, production build/public-artifact policy, normal and maintenance runtime smokes, development performance smoke and isolated customer Auth/Chromium lifecycle.
+- Isolated Product Browser Rehearsal #195 passed real database recovery, intentional failed-migration recovery, authenticated/public product journeys, Chromium accessibility-tree/reflow checks, metadata-only browser runtime diagnostics, bounded real Next server-log safety inspection, screenshots and cleanup on the exact merged main.
+- Cloudflare Development #203 passed Worker build/deploy, stable workers.dev route enablement, health and correlation-aware privacy/security verification.
 - PR #285 added Chromium accessibility-tree/reflow development acceptance: required named landmarks/controls, first-Tab skip link, reduced-motion behavior and 640 CSS-pixel reflow equivalent for 200% zoom on core routes. Merged as `ef27b24f7d8202ec2e4db65a723c22583c7317d9`.
 - PR #286 added server-owned edge correlation. A fresh UUID-style `X-NIVEDGE-Correlation-ID` is established before maintenance, edge request budgeting and OpenNext; caller values are overwritten; the same ID is returned on secured responses; source tests and Cloudflare probes require valid unique IDs without inspecting/logging request bodies, Authorization headers or cookies. Merged as `21129650a9c24b2ef67b443365ec1f992b04afe5`.
 - PR #287 added a metadata-only browser runtime diagnostics smoke after the existing product and accessibility journeys. Core routes fail acceptance on browser console errors, uncaught page exceptions, same-origin request failures or same-origin 5xx responses; diagnostic output excludes message text, bodies, request headers, cookies, Authorization values, post data and URL query/hash data. Merged as `526f31af109d76c4788a967e95aba46b90884f04`.
+- PR #289 added bounded development server runtime-log safety after the completed browser sequence: the captured Next log is capped at 5 MiB, checked for selected fatal/unhandled markers and exact disposable rehearsal DB/admin secret exposure, and never printed or uploaded. This remains development redaction/runtime evidence rather than production telemetry, retention or alerting acceptance. Merged as `909cf15dd4746c14a6d97538204c54452d27332b`.
 - PR #282/#283 continue to provide executable local database rebuild/data-restore and intentional failed-migration recovery evidence.
-- PR #276's fail-closed maintenance write control, PR #278's bounded performance regression, PR #285's accessibility/reflow smoke, PR #286's request correlation and PR #287's runtime diagnostics are verified development controls, not production acceptance evidence.
+- PR #276's fail-closed maintenance write control, PR #278's bounded performance regression, PR #285's accessibility/reflow smoke, PR #286's request correlation, PR #287's browser runtime diagnostics and PR #289's server runtime-log safety are verified development controls, not production acceptance evidence.
 - Cloudflare Workers is the verified PR-preview/stable-development path; production hosting is still not explicitly designated.
 - Dedicated NIVEDGE Development `pnnnujpxugsuiqmcatcz` is the approved development persistence/Auth environment; the PlaceAI-associated project remains forbidden.
 - Vercel is historical/optional unless explicitly selected again.
