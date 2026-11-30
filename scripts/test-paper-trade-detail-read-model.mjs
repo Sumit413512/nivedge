@@ -95,7 +95,14 @@ try {
   const instrument = {
     market: "NFO",
     symbol: "NIFTY26OCT22000CE",
-    instrumentId: "NFO:NIFTY26OCT22000CE"
+    instrumentId: "NFO:NIFTY26OCT22000CE",
+    optionContract: {
+      kind: "option",
+      underlying: "NIFTY",
+      expiry: "2026-10-29",
+      strike: 22000,
+      optionSide: "call"
+    }
   };
 
   const setupSnapshot = createPaperSetupSnapshot({
@@ -196,6 +203,9 @@ try {
     pending.status === "ok" &&
       pending.trade.request.status === "draft" &&
       pending.trade.setupSnapshot?.opportunityVersionNumber === 4 &&
+      pending.trade.request.optionContract?.expiry === "2026-10-29" &&
+      pending.trade.request.optionContract?.strike === 22000 &&
+      pending.trade.request.optionContract?.optionSide === "call" &&
       pending.trade.position === null &&
       pending.trade.journal.status === "not_created" &&
       pending.trade.journal.revision === null &&
@@ -423,7 +433,7 @@ try {
   }
 
   console.log(
-    "Paper trade detail tests passed: owner-scoped lifecycle/setup/journal composition, explicit missing-journal state, centralized closed accounting, no fake unrealized mark, cross-repository consistency and read-only isolation verified."
+    "Paper trade detail tests passed: owner-scoped durable option-contract projection, lifecycle/setup/journal composition, explicit missing-journal state, centralized closed accounting, no fake unrealized mark, cross-repository consistency and read-only isolation verified."
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });
