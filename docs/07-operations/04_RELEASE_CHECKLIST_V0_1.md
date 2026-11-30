@@ -1,53 +1,65 @@
-# Release Checklist v0.1
+# Release Checklist v0.2
+
+Last updated: 2026-12-01
 
 ## Scope and evidence
 - [ ] Release requirements/issue IDs identified.
 - [ ] PR/change reviewed; no unrelated risky changes.
 - [ ] Data/privacy/security/compliance impact reviewed.
-- [ ] Rollback/forward-fix defined.
+- [ ] Rollback/forward-fix and maintenance/containment approach defined where relevant.
+- [ ] Exact source SHA is recorded for every acceptance claim.
 
 ## Source / dependencies
 - [ ] No secrets committed.
 - [ ] Lockfile current and reviewed for material dependency change.
 - [ ] CI uses read-only default permissions except explicitly justified jobs.
-- [ ] Dependabot/security findings reviewed.
+- [ ] Dependency/security audit findings reviewed.
 
 ## Database
 When applicable:
 - [ ] Migration promoted from reviewed draft.
-- [ ] Non-production apply/test completed.
-- [ ] RLS/grants/policies inspected.
-- [ ] Supabase security and performance advisors reviewed.
+- [ ] Apply/test completed only in an approved NIVEDGE non-production environment.
+- [ ] RLS/grants/policies/functions inspected.
+- [ ] Supabase security/performance advisors reviewed when applicable.
 - [ ] Backup/restore point and repair plan confirmed for destructive changes.
+- [ ] PlaceAI/NIVEDGE project isolation remains intact.
+- [ ] Production migration is blocked unless a production environment has been explicitly designated and accepted.
 
 ## Automated verification
 - [ ] `npm ci --ignore-scripts`.
 - [ ] Foundation/product-gate/change-control checks pass.
-- [ ] Secret scan passes.
+- [ ] Secret/dependency checks pass.
 - [ ] Typecheck passes.
 - [ ] Production build passes.
-- [ ] Runtime smoke passes.
-- [ ] Unit/integration/e2e tests relevant to change pass.
+- [ ] Public-build artifact policy passes.
+- [ ] Production-mode runtime smoke passes.
+- [ ] Maintenance-mode regression passes when request/runtime controls are in scope.
+- [ ] Development performance regression passes; treat it only as a regression guard, not production capacity evidence.
+- [ ] Unit/integration/e2e tests relevant to the change pass.
 
 ## Product QA
-- [ ] Empty/loading/error/unauthorized/session-expired states checked.
+- [ ] Empty/loading/error/unauthorized/session-expired states checked for changed flows.
 - [ ] Keyboard/accessibility checks completed for changed UI.
-- [ ] Mobile/tablet/desktop/wide responsive checks completed.
+- [ ] Mobile/tablet/desktop/wide responsive checks completed for changed UI.
 - [ ] Evidence provenance labels remain correct.
 - [ ] Paper/simulation/live boundaries remain correct.
+- [ ] Product-browser rehearsal passes when the workflow path filter applies.
 
 ## Deployment
-- [ ] Preview/integration environment verified.
+- [ ] Preview/integration environment verified when applicable.
 - [ ] Environment variable names/scopes reviewed without exposing values.
-- [ ] Vercel production deploy tied to approved SHA.
-- [ ] Database migration ordering compatible with application deployment.
+- [ ] Current development path: Cloudflare Preview/Development evidence is tied to the approved SHA.
+- [ ] Database migration ordering is compatible with application deployment.
+- [ ] Production deployment is **not** claimed until the production hosting/environment target is explicitly approved.
+- [ ] If production target differs from current Cloudflare development path, its own rollback, secrets and health/security verification are documented first.
 
 ## Live verification
-- [ ] Real production routes opened.
+For the actual approved target:
 - [ ] `/healthz` verified.
-- [ ] Console/network/runtime errors checked.
-- [ ] Critical API/provider paths checked.
-- [ ] Screenshots captured and inspected at required viewports.
+- [ ] Critical public/private boundaries verified.
+- [ ] Console/network/runtime errors checked when tooling is available.
+- [ ] Critical API/provider paths checked only with approved credentials/data rights.
+- [ ] Screenshots/responsive inspection captured when user-facing changes require it.
 - [ ] Regression pass completed.
 
-No release is accepted solely because Vercel or GitHub reports success.
+No release is accepted solely because GitHub, Cloudflare, Vercel or another hosting provider reports deployment success.
