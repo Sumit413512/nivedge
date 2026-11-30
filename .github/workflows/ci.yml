@@ -34,6 +34,7 @@ jobs:
       - run: npm run check:supabase-change-control
       - run: node scripts/test-m001-promotion.mjs
       - run: node scripts/test-development-auth.mjs
+      - run: node scripts/test-customer-account-security.mjs
       - run: npm run check:m001-draft
       - run: npm run check:m001-rls-plan
       - run: npm run test:m001-rehearsal
