@@ -85,6 +85,7 @@
     "test:paper-trades-workspace": "node scripts/test-paper-trades-workspace.mjs",
     "test:instrument-context-continuity": "node scripts/test-instrument-context-continuity.mjs",
     "test:account-readiness-workspace": "node scripts/test-account-readiness-workspace.mjs",
+    "test:customer-account-security": "node scripts/test-customer-account-security.mjs",
     "test:india-language": "node scripts/test-india-language.mjs",
     "test:paper-trading": "node scripts/test-paper-trading.mjs",
     "test:paper-trading-repository": "node scripts/test-paper-trading-repository.mjs",

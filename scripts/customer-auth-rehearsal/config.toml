@@ -41,3 +41,7 @@ content_path = "./supabase/email-code.html"
 [auth.email.template.magic_link]
 subject = "NIVEDGE sign-in code"
 content_path = "./supabase/email-code.html"
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true

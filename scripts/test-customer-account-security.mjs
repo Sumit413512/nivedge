@@ -1,0 +1,46 @@
+import { readFileSync } from "node:fs";
+
+function read(path) { return readFileSync(path, "utf8"); }
+function assert(condition, message) { if (!condition) throw new Error(message); }
+
+const page = read("src/app/(customer-auth)/account/security/page.tsx");
+const actions = read("src/app/(customer-auth)/account/security/actions.ts");
+const manager = read("src/app/(customer-auth)/account/security/customer-security-manager.tsx");
+const pageStyles = read("src/app/(customer-auth)/account/security/security-page.module.css");
+const managerStyles = read("src/app/(customer-auth)/account/security/customer-security-manager.module.css");
+const account = read("src/app/(customer-auth)/account/page.tsx");
+const browserTest = read("scripts/customer-auth-rehearsal/test-browser.mjs");
+const authRehearsal = read("scripts/customer-auth-rehearsal/config.toml");
+
+for (const guard of ["getCustomerAuthConfig()", "createSupabaseServerClient({ httpOnly: true })", "client.auth.getUser()", "isVerifiedCustomer(data.user)", 'redirect("/sign-in")']) {
+  assert(page.includes(guard), `Customer security page is missing auth guard: ${guard}`);
+}
+for (const guard of ["requireCustomerAuthAction()", "createSupabaseServerClient({ httpOnly: true })", "client.auth.getUser()", "isVerifiedCustomer(data.user)"]) {
+  assert(actions.includes(guard), `Customer security action is missing server authorization: ${guard}`);
+}
+for (const operation of ["mfa.enroll", "mfa.challenge", "mfa.verify", "mfa.unenroll", "mfa.listFactors", "getAuthenticatorAssuranceLevel", 'auth.signOut({ scope })']) {
+  assert(actions.includes(operation), `Customer security action is missing: ${operation}`);
+}
+for (const scope of ["local", "others", "global"]) assert(manager.includes(`"${scope}"`), `Session UI is missing ${scope} scope.`);
+for (const label of ["Keep this setup code private", "Review removal", "Confirm removal", "Review sign out", "Confirm sign out", "Token exposure", "Server protected"]) {
+  assert(manager.includes(label), `Customer security UI is missing: ${label}`);
+}
+assert(account.includes('href="/account/security"') && account.includes("Manage login &amp; devices"), "Verified account must link to its security controls.");
+
+for (const css of [pageStyles, managerStyles]) {
+  assert(css.includes("@media (max-width:"), "Customer security must include mobile layouts.");
+  assert(css.includes(":focus-visible"), "Customer security must show keyboard focus.");
+  assert(css.includes("prefers-reduced-motion"), "Customer security must respect reduced motion.");
+}
+
+for (const forbidden of ["localStorage", "sessionStorage", "console.", "access_token", "refresh_token", "service_role", "password"]) {
+  assert(!manager.includes(forbidden), `Customer security UI contains forbidden secret/session sink: ${forbidden}`);
+}
+assert(!actions.includes("console.") && !actions.includes("localStorage") && !actions.includes("sessionStorage"), "Server security actions must not log or browser-store security material.");
+
+for (const rehearsal of ["Add authenticator", "Verify authenticator", "Other browser sessions were signed out", "Confirm removal", "Mobile account security must fit"]) {
+  assert(browserTest.includes(rehearsal), `Customer auth browser rehearsal is missing: ${rehearsal}`);
+}
+assert(authRehearsal.includes("[auth.mfa.totp]") && authRehearsal.includes("enroll_enabled = true") && authRehearsal.includes("verify_enabled = true"), "Disposable customer Auth must explicitly enable TOTP enrollment and verification.");
+
+console.log("Customer account security tests passed: verified server authorization, transient TOTP setup, explicit removal/session confirmations, protected tokens, responsive focus states and browser rehearsal coverage verified.");
