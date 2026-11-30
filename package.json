@@ -99,9 +99,9 @@
     "test:paper-journal-service": "node scripts/test-paper-journal-service.mjs",
     "check:cloudflare-tooling-audit": "node scripts/check-cloudflare-tooling-audit.mjs",
     "test:cloudflare-tooling-audit": "node scripts/test-cloudflare-tooling-audit.mjs",
+    "test:edge-request-budget": "node --test scripts/test-worker-request-budget.mjs scripts/test-preview-private-budget.mjs",
     "test:development-paper-portfolio": "node scripts/test-development-paper-portfolio.mjs",
-    "test:private-read-refresh": "node scripts/test-private-read-refresh.mjs",
-    "test:edge-request-budget": "node --test scripts/test-worker-request-budget.mjs scripts/test-preview-private-budget.mjs"
+    "test:private-read-refresh": "node scripts/test-private-read-refresh.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
