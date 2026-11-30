@@ -77,7 +77,9 @@ Provider sandbox/mocks:
 - simulation/live labels persist in tables/charts/export/share surfaces.
 
 ## 7. Accessibility/responsive
-Keyboard-only, focus order, semantic landmarks, form errors, dialog focus, screen-reader names, 200% zoom, reduced motion, 390/768/1440/1728 reference QA.
+Keyboard-only, focus order, semantic landmarks, form errors, dialog focus, screen-reader names, 200% zoom/reflow, reduced motion, 390/768/1440/1728 reference QA.
+
+Development browser acceptance now includes a Chromium accessibility-tree smoke for critical landmarks/names and unnamed interactive controls, first-Tab skip-link focus, computed reduced-motion behavior and 640 CSS-pixel reflow as the explicit 200%-zoom layout equivalent for core routes. Existing 320/360/768/1024 responsive and keyboard journey checks remain in place. This is development regression evidence only; it is not WCAG or manual assistive-technology/browser-zoom certification. See `docs/09-testing/25_DEVELOPMENT_ACCESSIBILITY_REFLOW_SMOKE_2026-12-01.md`.
 
 ## 8. Production verification
 After each release:

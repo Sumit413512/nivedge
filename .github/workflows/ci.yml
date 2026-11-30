@@ -125,6 +125,7 @@ jobs:
       - run: npm run test:maintenance-write-gate
       - run: npm run test:development-database-recovery
       - run: npm run test:failed-migration-recovery
+      - run: npm run test:accessibility-smoke
       - run: npm run test:project-isolation
       - run: npm run test:execution-reality-delta
       - run: npm run typecheck
