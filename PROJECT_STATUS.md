@@ -1,17 +1,19 @@
 # Nivedge Project Status
 
-Version: 1.0.39 — durable option identity and authoritative Paper Trades contract history
-Date: 2026-11-30
+Version: 1.0.40 — development operational hardening and bounded performance evidence
+Date: 2026-12-01
 
 For the exact verified commit, deployment evidence and current branch, start with [the current working checkpoint](docs/00-project/CURRENT_WORKING_CHECKPOINT.md). Older dated implementation records retain their historical scope.
 
 ## Current verified main
-- Exact main: `c2892616ee165882009ba906acef5a70b84dc88c` (merged PR #273).
-- Main CI #816 passed the full verify suite, stored-identity portfolio-filter regression, TypeScript, production build/runtime smoke and isolated customer Auth lifecycle.
-- Isolated Product Browser Rehearsal #156 passed the real loopback product/Auth journey.
-- Cloudflare Development #187 passed Worker build/deploy, stable-route health and privacy checks.
-- PR #272 introduced first-class durable option-contract identity across canonical instruments, pre-trade/market-data safety, the paper lifecycle and Paper Trades read models; PR #273 uses only that stored identity for exact account-history filtering.
-- Records without durable option-contract metadata remain deliberately unclassified and are never inferred from symbols or URL state.
+- Exact main: `942197ede2698ec1c4284db5043ce2c6e39fd26c` (merged PR #278).
+- Main CI #848 passed the full verify suite, TypeScript, production build/runtime smoke, fail-closed maintenance runtime smoke, bounded development performance regression and isolated Customer Auth lifecycle.
+- Cloudflare Development #192 passed Worker build/deploy, stable-route health and privacy checks.
+- PR #275 added an inactive-by-default Cloudflare edge request budget; development/preview configuration remains explicitly off until separately reviewed activation.
+- PR #276 added fail-closed maintenance write control at the active `src/proxy.ts` boundary and Cloudflare Worker boundary. Unsafe matched private mutations can be frozen before Auth/database handling while safe reads/liveness remain available.
+- PR #277 refreshed public trust/account-safety copy to match current capabilities and blockers.
+- PR #278 added bounded local production-runtime performance regression evidence. On main CI #848, 24 warmed requests at concurrency 4 observed p50 29.1 ms, p95 58.8 ms and max 59.1 ms on that runner. This is CI regression evidence only, not a production SLA or provider/broker benchmark.
+- Durable option identity and authoritative Paper Trades filtering from PRs #272/#273 remain intact: records without durable option metadata are never inferred from symbol text or URL state.
 - Repository visibility is currently public, but `main` remains unprotected and no repository ruleset exists; issue #8 tracks the required GitHub-admin hardening.
 
 ## Gates
@@ -22,6 +24,9 @@ For the exact verified commit, deployment evidence and current branch, start wit
 - Gate 4 Development Foundation: IN PROGRESS.
 
 ## Verified Gate 4 foundation
+- Development maintenance/recovery containment is executable and CI-verified: `NIVEDGE_MAINTENANCE_MODE` blocks unsafe matched private-route methods before Auth/database handling in active Next Proxy and at the Cloudflare Worker edge; safe reads and liveness stay available. Exact lowercase `false` disables the gate; other non-empty configured values fail closed.
+- Cloudflare edge request budgeting exists as an inactive-by-default development hardening primitive and runs before OpenNext when activated; tracked development/preview config keeps activation explicitly false.
+- Development production-runtime performance regression is CI-gated after correctness/security smokes: warmed public routes are measured with bounded concurrency and broad anti-flake budgets. It is not production load/SLA acceptance.
 - Development portfolio and selected saved plans now receive bounded read-only background updates with pause/resume, transient-error backoff and access-denial clearing. Monotonic quote aging expires cached marks; unsaved edits and uncertain-write identities survive reads. See [verification scope](docs/09-testing/19_DEVELOPMENT_READ_REFRESH_2026-10-23.md); no real feed or production activation is introduced.
 - Development paper positions persist preparation, simulated entry, manual and automatic stop/target exits with atomic fills, charges, receipts and audit. A private entitlement-bound ingestion primitive and complete owner portfolio with freshness-bound marks are implemented; [architecture](docs/04-architecture/DEVELOPMENT_PAPER_INGESTION_PORTFOLIO_V0_1.md) and [acceptance scope](docs/09-testing/18_DEVELOPMENT_INGESTION_PORTFOLIO_2026-10-21.md) separate verified development behavior from release evidence. A real provider adapter, credentials and continuous producer remain disconnected pending issue #7.
 - Request-scoped Supabase SSR refresh plus verified `getClaims()` identity boundary.
