@@ -135,4 +135,6 @@ jobs:
         run: npm run smoke:foundation
       - name: Maintenance-mode runtime smoke test
         run: npm run smoke:maintenance
+      - name: Development public performance regression
+        run: npm run smoke:public-performance
 
