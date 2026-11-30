@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 function read(path) { return readFileSync(path, "utf8"); }
 function assert(condition, message) { if (!condition) { console.error(message); process.exit(1); } }
 
-const rootProxy = read("proxy.ts");
+const rootProxy = read("src/proxy.ts");
 const supabaseProxy = read("src/lib/supabase/proxy.ts");
 const authContext = read("src/modules/identity/auth-context.ts");
 const capabilities = read("src/modules/identity/capabilities.ts");
