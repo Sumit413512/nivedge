@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { PaperTradeDetailReadModel } from "@/modules/paper-trading/trade-detail-read-model";
 import { createPaperTradeDetailPresentation } from "@/modules/paper-trading/trade-detail-presentation";
+import { instrumentHref, readUnderlying } from "@/modules/options/instrument-context";
 import styles from "./paper-trade-detail-view.module.css";
 
 export interface PaperTradeDetailViewProps {
@@ -9,12 +10,26 @@ export interface PaperTradeDetailViewProps {
 
 export function PaperTradeDetailView({ trade }: PaperTradeDetailViewProps) {
   const model = createPaperTradeDetailPresentation(trade);
+  const workflowSymbol = model.optionContract
+    ? readUnderlying(model.optionContract.underlying)
+    : readUnderlying(model.symbol);
+  const workflowHref = (path: string, fragment = "") =>
+    workflowSymbol
+      ? instrumentHref(
+          path,
+          workflowSymbol,
+          model.optionContract?.expiry,
+          fragment,
+          model.optionContract?.strike,
+          model.optionContract?.optionSide
+        )
+      : `${path}?symbol=${encodeURIComponent(model.symbol)}${fragment}`;
 
   return (
     <article className={styles.shell} aria-labelledby={`paper-trade-${model.requestId}`}>
       <nav className={styles.contextNav} aria-label="Paper trade context">
-        <Link href="/paper-trades">← All Paper Trades</Link>
-        <Link href={`/markets?symbol=${encodeURIComponent(model.symbol)}`}>Open {model.symbol} in Markets</Link>
+        <Link href={workflowSymbol ? workflowHref("/paper-trades") : "/paper-trades"}>← All Paper Trades</Link>
+        <Link href={workflowHref("/markets")}>Open {model.optionContract?.underlying ?? model.symbol} in Markets</Link>
       </nav>
       <header className={styles.header}>
         <div>
@@ -28,6 +43,7 @@ export function PaperTradeDetailView({ trade }: PaperTradeDetailViewProps) {
           </div>
           <p className={styles.meta}>
             {model.market} · Qty {model.quantity}
+            {model.contractLabel ? <> · {model.contractLabel}</> : null}
           </p>
         </div>
 
@@ -91,8 +107,8 @@ export function PaperTradeDetailView({ trade }: PaperTradeDetailViewProps) {
           </div>
         </dl>
         <div className={styles.setupActions}>
-          <Link href={`/research?symbol=${encodeURIComponent(model.symbol)}`}>Review supporting research</Link>
-          <Link href={`/trader?symbol=${encodeURIComponent(model.symbol)}#paper-trade`}>Build another paper plan</Link>
+          <Link href={workflowHref("/research")}>Review supporting research</Link>
+          <Link href={workflowHref("/trader", "#paper-trade")}>Build another paper plan</Link>
         </div>
       </section>
 
