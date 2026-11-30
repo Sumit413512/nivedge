@@ -1,6 +1,6 @@
 import {
   createCanonicalInstrumentRef,
-  sameCanonicalInstrumentRef,
+  sameCanonicalInstrumentIdentity,
   type CanonicalInstrumentRef
 } from "./broker";
 import {
@@ -382,7 +382,7 @@ export function samePaperSetupSnapshot(
     left.opportunityVersionId === right.opportunityVersionId &&
     left.opportunityVersionNumber ===
       right.opportunityVersionNumber &&
-    sameCanonicalInstrumentRef(left.instrument, right.instrument) &&
+    sameCanonicalInstrumentIdentity(left.instrument, right.instrument) &&
     left.direction === right.direction &&
     left.executionMode === right.executionMode &&
     left.publishedAt === right.publishedAt &&
