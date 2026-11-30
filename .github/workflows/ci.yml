@@ -71,6 +71,7 @@ jobs:
       - run: npm run test:paper-trades-workspace
       - run: npm run test:instrument-context-continuity
       - run: npm run test:account-readiness-workspace
+      - run: npm run test:customer-account-security
       - run: node scripts/test-options-market-data.mjs
       - run: node scripts/test-options-complete-chain-metrics.mjs
       - run: node scripts/test-options-complete-workspace.mjs

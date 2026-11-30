@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
 import { createRequire } from "node:module";
 import { isAbsolute } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -44,11 +45,56 @@ async function checkAccount(page, email) {
   assert.ok(sessionCookies.every((cookie) => cookie.httpOnly && cookie.sameSite === "Lax"));
 }
 
+function totp(secret) {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  const bits = secret.toUpperCase().replace(/=+$/g, "").split("").map((character) => {
+    const value = alphabet.indexOf(character);
+    assert.ok(value >= 0, "Authenticator secret must use base32");
+    return value.toString(2).padStart(5, "0");
+  }).join("");
+  const bytes = Buffer.alloc(Math.floor(bits.length / 8));
+  for (let index = 0; index < bytes.length; index++) bytes[index] = Number.parseInt(bits.slice(index * 8, index * 8 + 8), 2);
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
+  const digest = createHmac("sha1", bytes).update(counter).digest();
+  const offset = digest[digest.length - 1] & 0xf;
+  return String((digest.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, "0");
+}
+
+async function checkAccountSecurity(page) {
+  await page.getByRole("link", { name: /Manage login & devices/ }).click();
+  await page.waitForURL(base + "/account/security");
+  await page.getByRole("heading", { name: "Protect access to your research workspace." }).waitFor();
+  assert.ok(await page.locator("main").evaluate(main => main.scrollWidth <= main.clientWidth + 1), "Desktop account security must fit");
+
+  await page.getByRole("button", { name: "Add authenticator" }).click();
+  const secret = (await page.locator("code").innerText()).trim();
+  const stepRemaining = 30_000 - (Date.now() % 30_000);
+  if (stepRemaining < 2_000) await delay(stepRemaining + 200);
+  await page.getByLabel("6-digit authenticator code").fill(totp(secret));
+  await page.getByRole("button", { name: "Verify authenticator" }).click();
+  await page.getByRole("status").filter({ hasText: "Authenticator verified" }).waitFor();
+  await page.getByText("Authenticator verified", { exact: true }).first().waitFor();
+
+  const otherBrowsers = page.getByRole("heading", { name: "Other browsers" }).locator("..");
+  await otherBrowsers.getByRole("button", { name: "Review sign out" }).click();
+  await otherBrowsers.getByRole("button", { name: "Confirm sign out" }).click();
+  await page.getByRole("status").filter({ hasText: "Other browser sessions were signed out" }).waitFor();
+
+  await page.getByRole("button", { name: "Review removal" }).click();
+  await page.getByRole("button", { name: "Confirm removal" }).click();
+  await page.getByRole("status").filter({ hasText: "Authenticator removed" }).waitFor();
+  await page.getByRole("link", { name: "Return to Account" }).click();
+  await page.waitForURL(base + "/account");
+}
+
 async function signOut(page) {
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await page.waitForURL(base + "/sign-in");
   assert.ok((await page.context().cookies()).every((cookie) => !cookie.name.startsWith("sb-")));
   await page.goto(base + "/account");
+  await page.waitForURL(base + "/sign-in");
+  await page.goto(base + "/account/security");
   await page.waitForURL(base + "/sign-in");
 }
 
@@ -67,6 +113,8 @@ try {
   await desktop.getByRole("alert").filter({ hasText: "That code could not be verified" }).waitFor();
   await verifyCode(desktop, code);
   await checkAccount(desktop, email);
+  await checkAccountSecurity(desktop);
+  await checkAccount(desktop, email);
   await signOut(desktop);
   await desktop.close();
   console.log("Passed desktop registration, wrong code recovery, verified account, and sign-out");
@@ -76,6 +124,10 @@ try {
   assert.ok(await mobile.locator("main").evaluate(main => main.scrollWidth <= main.clientWidth + 1), "Mobile sign-in must fit before code entry");
   await verifyCode(mobile, await requestCode(mobile, email));
   await checkAccount(mobile, email);
+  await mobile.goto(base + "/account/security");
+  await mobile.getByRole("heading", { name: "Protect access to your research workspace." }).waitFor();
+  assert.ok(await mobile.locator("main").evaluate(main => main.scrollWidth <= main.clientWidth + 1), "Mobile account security must fit");
+  await mobile.goto(base + "/account");
   const mainFits = await mobile.locator("main").evaluate((main) => main.scrollWidth <= main.clientWidth + 1);
   assert.ok(mainFits, "The mobile account page must fit its viewport");
   await signOut(mobile);

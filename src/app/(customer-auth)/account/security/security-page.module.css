@@ -1,0 +1,22 @@
+.page { width: min(calc(100% - 40px), 1240px); margin: clamp(24px, 4vw, 64px) auto 88px; color: #291821; }
+.hero { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, .65fr); gap: clamp(36px, 7vw, 92px); align-items: end; padding: clamp(36px, 6vw, 72px); border-radius: 18px; color: #fff8f1; background: radial-gradient(circle at 88% 8%, #b1685a33, transparent 30%), linear-gradient(135deg, #241820, #4c1a2e 62%, #6f2942); box-shadow: 0 24px 68px #3c15221c; }
+.eyebrow { margin: 0 0 16px; color: #e7b18a; font-size: .78rem; font-weight: 760; letter-spacing: .11em; text-transform: uppercase; }
+.hero h1 { max-width: 13ch; margin: 0; font-size: clamp(2.5rem, 6vw, 5rem); font-weight: 520; line-height: .99; letter-spacing: -.06em; }
+.hero > div > p:not(.eyebrow) { max-width: 64ch; margin: 24px 0; color: #e4d2da; line-height: 1.7; }
+.hero a { color: #f1c29e; font-weight: 680; text-underline-offset: 5px; }
+.identity { min-width: 0; margin: 0; padding: 22px; border: 1px solid #be899966; border-radius: 14px; background: #fff8f10c; }
+.identity div { display: grid; gap: 5px; padding: 14px 0; border-top: 1px solid #ab7c8b55; }
+.identity div:first-child { padding-top: 0; border-top: 0; }
+.identity div:last-child { padding-bottom: 0; }
+.identity dt { color: #d6bec7; font-size: .75rem; letter-spacing: .07em; text-transform: uppercase; }
+.identity dd { margin: 0; overflow-wrap: anywhere; font-weight: 680; }
+.boundary { display: grid; grid-template-columns: minmax(180px, .35fr) minmax(0, 1fr); gap: 28px; align-items: start; margin-top: 16px; padding: 22px 26px; border: 1px solid #d9c8ce; border-radius: 14px; background: #fffaf5; }
+.boundary strong { color: #6a233e; }
+.boundary p { max-width: 75ch; margin: 0; color: #75626b; line-height: 1.6; }
+.page :focus-visible { outline: 3px solid #a6633d; outline-offset: 4px; }
+@media (max-width: 760px) {
+  .page { width: min(calc(100% - 24px), 1240px); margin-top: 12px; }
+  .hero { grid-template-columns: 1fr; padding: 30px 22px; }
+  .boundary { grid-template-columns: 1fr; gap: 8px; padding: 20px; }
+}
+@media (prefers-reduced-motion: reduce) { .page { scroll-behavior: auto; } }

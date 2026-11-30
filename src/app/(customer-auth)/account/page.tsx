@@ -111,12 +111,15 @@ export default async function AccountPage({
         </article>
         <article className={styles.safetyCard}>
           <p className={styles.accountEyebrow}>Privacy &amp; safety</p>
-          <h2>Account data stays outside shared caches.</h2>
+          <h2>Protect login and browser sessions.</h2>
           <p>
-            Sensitive account responses use private, no-store boundaries. Paper activity
-            remains distinct from broker records and verified investment performance.
+            Add an authenticator, review the current security level and sign out other
+            browsers while private account responses stay outside shared caches.
           </p>
-          <Link href="/security">Open account safety <span aria-hidden="true">→</span></Link>
+          <div className={styles.cardLinks}>
+            <Link href="/account/security">Manage login &amp; devices <span aria-hidden="true">→</span></Link>
+            <Link href="/security">Review trust boundaries</Link>
+          </div>
         </article>
         <article className={styles.guideCard}>
           <p className={styles.accountEyebrow}>Education</p>

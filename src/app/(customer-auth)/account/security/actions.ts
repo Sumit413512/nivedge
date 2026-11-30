@@ -1,0 +1,143 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { isVerifiedCustomer } from "@/modules/identity/customer-auth";
+import { requireCustomerAuthAction } from "@/modules/identity/customer-auth-server";
+
+export interface CustomerSecurityFactor {
+  factorId: string;
+  friendlyName: string;
+  status: string;
+}
+
+export interface CustomerSecuritySnapshot {
+  currentLevel: "aal1" | "aal2" | null;
+  nextLevel: "aal1" | "aal2" | null;
+  factors: readonly CustomerSecurityFactor[];
+}
+
+type SecurityResult<T = undefined> =
+  | { ok: true; value: T }
+  | { ok: false; error: "invalid" | "failed" | "verify_required" };
+
+function level(value: unknown): "aal1" | "aal2" | null {
+  return value === "aal1" || value === "aal2" ? value : null;
+}
+
+function factorId(value: string): string | null {
+  const id = value.trim();
+  return id.length > 0 && id.length <= 200 && /^[A-Za-z0-9_-]+$/.test(id) ? id : null;
+}
+
+async function customerClient() {
+  await requireCustomerAuthAction();
+  const client = await createSupabaseServerClient({ httpOnly: true });
+  const { data, error } = await client.auth.getUser();
+  if (error || !isVerifiedCustomer(data.user)) redirect("/sign-in");
+  return client;
+}
+
+async function securitySnapshot(client: Awaited<ReturnType<typeof customerClient>>): Promise<CustomerSecuritySnapshot> {
+  const [assurance, factors] = await Promise.all([
+    client.auth.mfa.getAuthenticatorAssuranceLevel(),
+    client.auth.mfa.listFactors()
+  ]);
+  if (assurance.error || factors.error) throw new Error("security_state_unavailable");
+  return {
+    currentLevel: level(assurance.data.currentLevel),
+    nextLevel: level(assurance.data.nextLevel),
+    factors: factors.data.totp
+      .filter((factor) => factor.status === "verified")
+      .map((factor) => ({
+        factorId: factor.id,
+        friendlyName: factor.friendly_name ?? "Nivedge authenticator",
+        status: factor.status
+      }))
+  };
+}
+
+export async function readCustomerSecurity(): Promise<SecurityResult<CustomerSecuritySnapshot>> {
+  try {
+    return { ok: true, value: await securitySnapshot(await customerClient()) };
+  } catch {
+    return { ok: false, error: "failed" };
+  }
+}
+
+export async function beginCustomerTotp(friendlyName: string): Promise<SecurityResult<{ factorId: string; secret: string }>> {
+  const name = friendlyName.trim();
+  if (!name || name.length > 64) return { ok: false, error: "invalid" };
+  try {
+    const client = await customerClient();
+    const current = await securitySnapshot(client);
+    if (current.factors.length > 0 && current.currentLevel !== "aal2") return { ok: false, error: "verify_required" };
+    const { data, error } = await client.auth.mfa.enroll({ factorType: "totp", friendlyName: name });
+    if (error) return { ok: false, error: "failed" };
+    return { ok: true, value: { factorId: data.id, secret: data.totp.secret } };
+  } catch {
+    return { ok: false, error: "failed" };
+  }
+}
+
+export async function verifyCustomerTotp(idValue: string, codeValue: string): Promise<SecurityResult<CustomerSecuritySnapshot>> {
+  const id = factorId(idValue);
+  const code = codeValue.trim();
+  if (!id || !/^\d{6}$/.test(code)) return { ok: false, error: "invalid" };
+  try {
+    const client = await customerClient();
+    const challenge = await client.auth.mfa.challenge({ factorId: id });
+    if (challenge.error) return { ok: false, error: "failed" };
+    const verified = await client.auth.mfa.verify({ factorId: id, challengeId: challenge.data.id, code });
+    if (verified.error) return { ok: false, error: "failed" };
+    return { ok: true, value: await securitySnapshot(client) };
+  } catch {
+    return { ok: false, error: "failed" };
+  }
+}
+
+export async function cancelCustomerTotp(idValue: string): Promise<SecurityResult<CustomerSecuritySnapshot>> {
+  const id = factorId(idValue);
+  if (!id) return { ok: false, error: "invalid" };
+  try {
+    const client = await customerClient();
+    const listed = await client.auth.mfa.listFactors();
+    if (listed.error) return { ok: false, error: "failed" };
+    const pending = listed.data.all.find((item) => item.id === id && item.factor_type === "totp");
+    if (pending?.status === "unverified") {
+      const removed = await client.auth.mfa.unenroll({ factorId: id });
+      if (removed.error) return { ok: false, error: "failed" };
+    }
+    return { ok: true, value: await securitySnapshot(client) };
+  } catch {
+    return { ok: false, error: "failed" };
+  }
+}
+
+export async function removeCustomerTotp(idValue: string): Promise<SecurityResult<CustomerSecuritySnapshot>> {
+  const id = factorId(idValue);
+  if (!id) return { ok: false, error: "invalid" };
+  try {
+    const client = await customerClient();
+    const current = await securitySnapshot(client);
+    if (current.currentLevel !== "aal2") return { ok: false, error: "verify_required" };
+    if (!current.factors.some((factor) => factor.factorId === id)) return { ok: false, error: "invalid" };
+    const removed = await client.auth.mfa.unenroll({ factorId: id });
+    if (removed.error) return { ok: false, error: "failed" };
+    return { ok: true, value: await securitySnapshot(client) };
+  } catch {
+    return { ok: false, error: "failed" };
+  }
+}
+
+export async function revokeCustomerSessions(scope: "local" | "others" | "global"): Promise<SecurityResult<{ signedOut: boolean }>> {
+  if (!(["local", "others", "global"] as const).includes(scope)) return { ok: false, error: "invalid" };
+  try {
+    const client = await customerClient();
+    const { error } = await client.auth.signOut({ scope });
+    if (error) return { ok: false, error: "failed" };
+    return { ok: true, value: { signedOut: scope !== "others" } };
+  } catch {
+    return { ok: false, error: "failed" };
+  }
+}

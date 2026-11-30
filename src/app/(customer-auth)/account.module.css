@@ -130,6 +130,9 @@
 .controlGrid h2 { margin: 0 0 16px; font-size: clamp(1.35rem, 2vw, 1.75rem); line-height: 1.15; letter-spacing: -.03em; }
 .controlGrid article > p:not(.accountEyebrow) { margin: 0 0 22px; color: #76636c; font-size: .93rem; line-height: 1.6; }
 .controlGrid a { margin-top: auto; color: inherit; font-weight: 680; text-underline-offset: 5px; }
+.cardLinks { display: grid; gap: 12px; margin-top: auto; }
+.cardLinks a { margin-top: 0; }
+.cardLinks a + a { color: #775d68; font-size: .82rem; font-weight: 600; }
 .brokerCard { border: 1px solid #6b2c45; color: #fff8f1; background: #38202d; }
 .brokerCard .accountEyebrow { color: #e5ad83; }
 .brokerCard > p:not(.accountEyebrow) { color: #ddcbd2 !important; }
