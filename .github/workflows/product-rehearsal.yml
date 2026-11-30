@@ -57,7 +57,10 @@ jobs:
           tools="$PRODUCT_REHEARSAL_DIR/browser"
           npm install --prefix "$tools" --no-save --no-package-lock --ignore-scripts playwright@1.65.0
           "$tools/node_modules/.bin/playwright" install --with-deps chromium
-          command -v psql || (sudo apt-get update -qq && sudo apt-get install -y postgresql-client)
+          if ! command -v psql >/dev/null || ! command -v pg_dump >/dev/null || ! command -v pg_restore >/dev/null || ! command -v createdb >/dev/null || ! command -v dropdb >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y postgresql-client
+          fi
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13
         with:
           version: "2.122.1"
@@ -74,6 +77,19 @@ jobs:
             echo "::error::Disposable local stack failed to start"
             exit 1
           fi
+      - name: Rehearse disposable database backup and restore
+        run: |
+          set -euo pipefail
+          status="$(cd "$PRODUCT_REHEARSAL_DIR" && supabase status -o json)"
+          export NIVEDGE_PRODUCT_REHEARSAL_DB_URL="$(jq -er '.DB_URL' <<< "$status")"
+          node scripts/product-rehearsal/test-database-recovery.mjs
+      - name: Save database recovery rehearsal evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: nivedge-database-recovery-evidence
+          path: /tmp/nivedge-product-rehearsal/database-recovery-evidence.json
+          if-no-files-found: ignore
       - name: Run actual Auth and browser journeys on loopback
         env:
           NEXT_TELEMETRY_DISABLED: "1"
