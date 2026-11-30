@@ -13,6 +13,7 @@
     "verify:foundation": "node scripts/verify-foundation.mjs",
     "smoke:foundation": "node scripts/smoke-foundation.mjs",
     "smoke:maintenance": "node scripts/smoke-maintenance.mjs",
+    "smoke:performance": "node scripts/smoke-performance.mjs",
     "check:secrets": "node scripts/check-no-secrets.mjs",
     "check:product-gate": "node scripts/check-product-gate.mjs",
     "check:supabase-change-control": "node scripts/check-supabase-change-control.mjs",

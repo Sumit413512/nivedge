@@ -135,4 +135,6 @@ jobs:
         run: npm run smoke:foundation
       - name: Maintenance-mode runtime smoke test
         run: npm run smoke:maintenance
+      - name: Development production-runtime performance smoke
+        run: npm run smoke:performance
 
