@@ -1,3 +1,4 @@
+import type { CanonicalOptionContractRef } from "../../domain/broker";
 import type {
   PaperPortfolioClosedTrade,
   PaperPortfolioOpenTrade,
@@ -22,6 +23,7 @@ export interface PaperTradeListItemPresentation {
   readonly requestId: string;
   readonly symbol: string;
   readonly market: string;
+  readonly contractLabel: string | null;
   readonly side: "BUY" | "SELL" | null;
   readonly statusLabel: string;
   readonly statusTone: PaperTradePresentationTone;
@@ -59,6 +61,13 @@ function sideForDirection(
   direction: "long" | "short"
 ): "BUY" | "SELL" {
   return direction === "long" ? "BUY" : "SELL";
+}
+
+function optionContractLabel(
+  contract: CanonicalOptionContractRef | null | undefined
+): string | null {
+  if (contract === null || contract === undefined) return null;
+  return `${contract.underlying} · ${contract.expiry} · ${formatPaperNumber(contract.strike)} ${contract.optionSide.toUpperCase()}`;
 }
 
 function targetValue(target: number | null): string {
@@ -126,6 +135,7 @@ function openTradePresentation(
     requestId: trade.requestId,
     symbol: trade.symbol,
     market: trade.market,
+    contractLabel: optionContractLabel(trade.optionContract),
     side: sideForDirection(trade.direction),
     statusLabel: "Open",
     statusTone: "active",
@@ -141,6 +151,7 @@ function closedTradePresentation(
     requestId: trade.requestId,
     symbol: trade.symbol,
     market: trade.market,
+    contractLabel: optionContractLabel(trade.optionContract),
     side: sideForDirection(trade.direction),
     statusLabel: "Closed",
     statusTone: "neutral",
@@ -174,6 +185,7 @@ function pendingTradePresentation(
     requestId: trade.requestId,
     symbol: trade.symbol,
     market: trade.market,
+    contractLabel: optionContractLabel(trade.optionContract),
     side: null,
     statusLabel: waiting ? "Waiting for market data" : "Draft",
     statusTone: waiting ? "pending" : "neutral",
@@ -199,6 +211,7 @@ function terminalTradePresentation(
     requestId: trade.requestId,
     symbol: trade.symbol,
     market: trade.market,
+    contractLabel: optionContractLabel(trade.optionContract),
     side: null,
     statusLabel: trade.status === "cancelled" ? "Cancelled" : "Expired",
     statusTone: "neutral",
