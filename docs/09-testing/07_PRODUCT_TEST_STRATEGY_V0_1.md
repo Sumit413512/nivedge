@@ -87,7 +87,7 @@ After each release:
 - Cloudflare PR preview and stable development deployment health where applicable;
 - real live route tests;
 - browser console/network errors;
-- runtime logs;
+- runtime logs, including the bounded development server-log fatal/secret exposure smoke where the product rehearsal applies;
 - screenshots at reference widths;
 - UI visual audit;
 - broker callback smoke using non-production/sandbox where available;
