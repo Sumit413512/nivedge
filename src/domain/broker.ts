@@ -143,7 +143,7 @@ export function createCanonicalInstrumentRef(
   };
 }
 
-export function sameCanonicalInstrumentRef(
+export function sameCanonicalInstrumentIdentity(
   leftInput: CanonicalInstrumentRef,
   rightInput: CanonicalInstrumentRef
 ): boolean {
