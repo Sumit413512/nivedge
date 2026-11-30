@@ -16,35 +16,39 @@ The recovery test is intentionally restricted to a PostgreSQL URL whose host is 
 
 It does not contain the dedicated hosted NIVEDGE Development project reference, the forbidden PlaceAI-associated project reference, a hosted Supabase URL, production credentials or external network calls.
 
+Supabase-managed schemas such as Auth, Realtime and Storage are treated as platform baseline rather than application-owned backup content. The rehearsal therefore verifies the NIVEDGE-owned recovery path: rebuild reviewed application schema from migrations, then restore deterministic synthetic application data.
+
 ## Procedure
 
 The isolated product rehearsal:
 
 1. Starts the disposable local Supabase database with the reviewed NIVEDGE migrations.
 2. Creates a temporary `recovery_rehearsal.probe` schema containing three deterministic synthetic rows.
-3. Captures a source fingerprint covering:
-   - `public`, `private` and rehearsal table inventory;
-   - table RLS and forced-RLS flags;
-   - `public` / `private` function identity signatures;
-   - `public` / `private` RLS policies;
-   - Supabase migration receipt versions;
-   - the synthetic probe row count and deterministic data digest.
-4. Creates a PostgreSQL custom-format full database archive using `pg_dump --no-owner --no-privileges`.
-5. Creates a **separate** disposable recovery database on the same local PostgreSQL server.
-6. Restores the archive with `pg_restore --exit-on-error --no-owner --no-privileges`.
-7. Recomputes the target fingerprint and requires an exact match with the source.
-8. Drops the recovery database and removes the source probe schema.
-9. Verifies both cleanup actions.
-10. Deletes the raw dump archive and retains only a small JSON evidence record for the workflow artifact.
+3. Captures an application fingerprint covering:
+   - `public` / `private` table inventory and RLS flags;
+   - columns, constraints and indexes;
+   - function identity plus definition fingerprints;
+   - RLS policies;
+   - Supabase migration receipt versions.
+4. Captures the deterministic synthetic probe row count and data digest.
+5. Creates a PostgreSQL custom-format archive of **only** the synthetic recovery schema/data using `pg_dump --schema=recovery_rehearsal --no-owner --no-privileges`.
+6. Runs `supabase db reset --local` in the isolated product project, rebuilding the database from reviewed migrations on the same clean Supabase platform baseline.
+7. Requires the rebuilt application fingerprint to match the pre-reset fingerprint exactly.
+8. Verifies that reset removed the synthetic probe.
+9. Restores the synthetic archive using `pg_restore --exit-on-error --no-owner --no-privileges`.
+10. Requires the restored synthetic data digest to match the pre-reset backup exactly and confirms the application schema fingerprint did not change.
+11. Removes the recovery probe and verifies cleanup.
+12. Deletes the raw dump archive and retains only a small JSON evidence record for the workflow artifact.
 
 ## Evidence artifact
 
 The workflow uploads only `database-recovery-evidence.json`. It records:
 
-- archive byte size and SHA-256;
-- restored fingerprint SHA-256;
-- counts of tables, functions, policies, migrations and synthetic probe rows;
-- explicit pass/fail assertions for archive creation, separate-database restore, fingerprint match and cleanup.
+- synthetic archive byte size and SHA-256;
+- application-schema fingerprint SHA-256;
+- synthetic-data fingerprint SHA-256;
+- counts of tables, columns, constraints, indexes, functions, policies, migrations and synthetic probe rows;
+- explicit pass/fail assertions for migration rebuild, schema match, synthetic archive restore, data match and cleanup.
 
 The raw PostgreSQL dump is never uploaded as a workflow artifact and is deleted from the runner.
 
@@ -53,19 +57,29 @@ The raw PostgreSQL dump is never uploaded as a workflow artifact and is deleted 
 `npm run test:development-database-recovery` is a source-level contract check. It requires:
 
 - loopback-only database enforcement;
-- `pg_dump`, `pg_restore`, `createdb` and `dropdb`;
+- `pg_dump`, `pg_restore` and local `supabase db reset`;
 - owner/privilege suppression and fail-fast restore behavior;
-- schema/RLS/function/policy/migration/data fingerprinting;
+- schema/RLS/column/constraint/index/function/policy/migration/data fingerprinting;
 - cleanup in a `finally` boundary;
-- product-rehearsal execution after migrations but before browser fixtures;
+- product-rehearsal execution after initial migrations but before browser fixtures;
 - upload of the evidence JSON only;
 - absence of hosted project references, hosted Supabase URLs and production resource dependencies.
 
-The actual dump/restore runs only inside the isolated product rehearsal where a disposable database exists.
+The destructive reset/restore runs only inside the disposable product rehearsal database.
+
+## Why the application/platform boundary matters
+
+A first implementation attempted to restore a full dump into a plain second PostgreSQL database. That correctly failed on Supabase-managed Realtime internals, because those objects expect the platform baseline and are not NIVEDGE-owned recovery artifacts.
+
+The corrected rehearsal therefore matches the intended responsibility boundary:
+
+- Supabase platform baseline is recreated by Supabase itself;
+- NIVEDGE application schema is recreated from reviewed immutable migrations;
+- application data backup/restore mechanics are tested independently with deterministic synthetic data.
 
 ## What this proves
 
-A passing exact-head product rehearsal proves that the current reviewed development schema can be exported from the disposable local stack, restored into a separate local database, and reproduce the tested application-schema/RLS/function/policy/migration/data fingerprint.
+A passing exact-head product rehearsal proves that the current reviewed NIVEDGE development schema can be rebuilt from migrations on a clean disposable Supabase database, preserving the tested schema/RLS/function/policy/migration fingerprint, and that backed-up synthetic application data can be restored exactly afterward.
 
 ## What this does not prove
 
