@@ -90,6 +90,21 @@ test("disabled maintenance is inert and strict non-false values fail closed", as
   }
 });
 
+test("malformed encoded unsafe paths fail closed when maintenance is enabled", async () => {
+  const malformed = new Request(
+    "https://nivedge.example/api/development/%E0%A4%A",
+    { method: "POST" }
+  );
+  const response = checkWorkerMaintenance(malformed, {
+    NIVEDGE_MAINTENANCE_MODE: "true"
+  });
+  assert.ok(response instanceof Response);
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    error: "maintenance_mode"
+  });
+});
+
 test("maintenance does not block safe reads or public navigation when enabled", () => {
   const env = { NIVEDGE_MAINTENANCE_MODE: "true" };
 
