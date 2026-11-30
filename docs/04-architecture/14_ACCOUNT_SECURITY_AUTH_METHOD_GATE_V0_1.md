@@ -1,6 +1,6 @@
 # Account Security / Primary Auth Method Gate v0.2
 
-Date: 2026-09-26
+Date: 2026-12-01
 Gate: 4 — Development Foundation
 
 ## Frozen now
@@ -19,7 +19,10 @@ Primary sign-in method/provider configuration is intentionally unresolved. The s
 - TOTP enrollment/challenge/verification/factor removal and session-revocation adapters are implemented.
 - A reusable account-security manager now orchestrates those adapters with explicit confirmations and transient enrollment state.
 - No public sign-in CTA/form/provider button should be shipped until provider configuration and UX are verified.
-- Protected account routes must not be added merely to showcase components if the dedicated Nivedge Supabase environment/auth configuration has not been verified. The manager therefore remains unmounted.
+- Protected account security controls may mount only when the route has passed the verified customer-auth configuration gate and the server has verified the signed-in customer identity.
+- The public customer account now mounts the reusable manager only behind that gate and describes its verified primary method as email OTP. The provider-neutral global `configuredPrimaryAuthMethods` source contract remains empty; this route-specific descriptor does not silently enable another provider.
+- The isolated customer-auth rehearsal must exercise real TOTP enrollment/verification, scoped session revocation and factor removal against Supabase before this mount is accepted.
+- Development/stable environments where customer Auth is not configured continue to fail closed rather than exposing the account route.
 
 ## Security notes
 TOTP enrollment secret/URI/QR material remains transient UI state only and is prohibited from application storage, logging and analytics. Client MFA success is not final authorization evidence; protected server actions re-check signed AAL/AMR plus resource capability. Session revocation never exposes access or refresh tokens.
