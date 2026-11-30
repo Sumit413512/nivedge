@@ -9,6 +9,8 @@
 ## Structured fields
 Timestamp, environment, service, severity, event name/code, correlation/request ID, actor reference where permitted, resource type/ID, provider, operation, outcome classification, duration and safe error code.
 
+The current Cloudflare development/preview edge establishes a server-owned correlation reference before request handling and returns it to the caller. Client-supplied values cannot select that internal identity. Correlation is deliberately metadata-only: request bodies, authorization headers, cookies and credentials are not inspected or copied into the ID.
+
 ## Never log
 - access/refresh tokens;
 - API/service-role/database secrets;
