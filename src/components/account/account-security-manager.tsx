@@ -400,7 +400,7 @@ export function AccountSecurityManager({ config, primaryMethods, signedOutPath }
       ) : null}
 
       <p className={styles.gateNote}>
-        Account security setup is not available in the live product yet.
+        These controls protect your NIVEDGE account. They do not enable market data, broker access or live order submission.
       </p>
     </div>
   );
