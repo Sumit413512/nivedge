@@ -218,11 +218,8 @@ product_functions as (
           p.proname,
           pg_get_function_identity_arguments(p.oid)
         ),
-        'definition_sha256',
-        encode(
-          digest(pg_get_functiondef(p.oid), 'sha256'),
-          'hex'
-        )
+        'definition_md5',
+        md5(pg_get_functiondef(p.oid))
       )
       order by
         n.nspname,
