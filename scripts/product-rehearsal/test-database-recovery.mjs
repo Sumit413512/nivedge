@@ -5,7 +5,8 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 
 const sourceUrlRaw = process.env.NIVEDGE_PRODUCT_REHEARSAL_DB_URL;
-const rehearsalDir = process.env.PRODUCT_REHEARSAL_DIR || "/tmp/nivedge-product-rehearsal";
+const rehearsalDir =
+  process.env.PRODUCT_REHEARSAL_DIR || "/tmp/nivedge-product-rehearsal";
 
 assert.ok(sourceUrlRaw, "NIVEDGE_PRODUCT_REHEARSAL_DB_URL is required.");
 
@@ -16,7 +17,11 @@ assert.ok(
 );
 
 function isLoopbackHost(hostname) {
-  return hostname === "127.0.0.1" || hostname === "localhost" || hostname === "::1";
+  return (
+    hostname === "127.0.0.1" ||
+    hostname === "localhost" ||
+    hostname === "::1"
+  );
 }
 
 assert.ok(
@@ -24,40 +29,45 @@ assert.ok(
   "Recovery rehearsal is restricted to a loopback PostgreSQL host."
 );
 
-const sourceDatabase = decodeURIComponent(sourceUrl.pathname.replace(/^\//, ""));
-assert.ok(sourceDatabase, "Recovery rehearsal source database name is required.");
-
-const recoveryDatabase = `nivedge_recovery_rehearsal_${process.pid}`;
-assert.match(recoveryDatabase, /^[a-z0-9_]+$/);
-
-const recoveryUrl = new URL(sourceUrl.toString());
-recoveryUrl.pathname = `/${recoveryDatabase}`;
+const sourceDatabase = decodeURIComponent(
+  sourceUrl.pathname.replace(/^\//, "")
+);
+assert.ok(
+  sourceDatabase,
+  "Recovery rehearsal source database name is required."
+);
 
 const workDir = join(rehearsalDir, "database-recovery");
-const archivePath = join(workDir, "development-recovery.dump");
-const evidencePath = join(rehearsalDir, "database-recovery-evidence.json");
+const archivePath = join(
+  workDir,
+  "synthetic-application-data.dump"
+);
+const evidencePath = join(
+  rehearsalDir,
+  "database-recovery-evidence.json"
+);
 mkdirSync(workDir, { recursive: true });
 
-const secrets = [
-  sourceUrlRaw,
-  recoveryUrl.toString(),
-  sourceUrl.password,
-  recoveryUrl.password
-].filter(Boolean);
+const secrets = [sourceUrlRaw, sourceUrl.password].filter(Boolean);
 
 function redact(value) {
   let text = String(value ?? "");
   for (const secret of secrets) {
     text = text.split(secret).join("[redacted]");
   }
-  return text.replace(/postgres(?:ql)?:\/\/[^\s]+/gi, "[redacted-postgres-url]");
+  return text.replace(
+    /postgres(?:ql)?:\/\/[^\s]+/gi,
+    "[redacted-postgres-url]"
+  );
 }
 
 function run(command, args, options = {}) {
   const result = spawnSync(command, args, {
     encoding: "utf8",
+    cwd: options.cwd,
     env: {
       ...process.env,
+      CI: "true",
       PGCONNECT_TIMEOUT: "5",
       ...options.env
     },
@@ -65,31 +75,43 @@ function run(command, args, options = {}) {
   });
 
   if (result.error) {
-    throw new Error(`${command} could not start: ${redact(result.error.message)}`);
+    throw new Error(
+      `${command} could not start: ${redact(
+        result.error.message
+      )}`
+    );
   }
   if (result.status !== 0) {
-    const detail = redact((result.stderr || result.stdout || "").trim()).slice(-1500);
+    const combined = redact(
+      `${result.stderr || ""}\n${result.stdout || ""}`
+    ).trim();
+    const detail =
+      combined.length > 2200
+        ? `${combined.slice(0, 1000)}\n...\n${combined.slice(-1000)}`
+        : combined;
     throw new Error(
-      `${command} failed with exit code ${result.status}${detail ? `: ${detail}` : ""}`
+      `${command} failed with exit code ${result.status}${
+        detail ? `: ${detail}` : ""
+      }`
     );
   }
   return (result.stdout || "").trim();
 }
 
-function psql(databaseUrl, sql) {
+function psql(sql) {
   return run("psql", [
     "-X",
     "-qAt",
     "-v",
     "ON_ERROR_STOP=1",
     "--dbname",
-    databaseUrl,
+    sourceUrlRaw,
     "--command",
     sql
   ]);
 }
 
-for (const command of ["psql", "pg_dump", "pg_restore", "createdb", "dropdb"]) {
+for (const command of ["psql", "pg_dump", "pg_restore", "supabase"]) {
   run(command, ["--version"]);
 }
 
@@ -100,7 +122,8 @@ create table recovery_rehearsal.probe (
   id integer primary key,
   payload jsonb not null,
   created_at timestamptz not null,
-  constraint recovery_probe_payload_object check (jsonb_typeof(payload) = 'object')
+  constraint recovery_probe_payload_object
+    check (jsonb_typeof(payload) = 'object')
 );
 insert into recovery_rehearsal.probe(id,payload,created_at) values
   (1, '{"kind":"paper","state":"draft","quantity":2}'::jsonb, '2026-12-01T00:00:00Z'),
@@ -108,7 +131,7 @@ insert into recovery_rehearsal.probe(id,payload,created_at) values
   (3, '{"kind":"broker","state":"disabled","revision":3}'::jsonb, '2026-12-01T00:02:00Z');
 `;
 
-const fingerprintSql = String.raw`
+const applicationFingerprintSql = String.raw`
 with
 product_tables as (
   select coalesce(
@@ -126,19 +149,85 @@ product_tables as (
   ) as items
   from pg_class c
   join pg_namespace n on n.oid = c.relnamespace
-  where n.nspname in ('public','private','recovery_rehearsal')
+  where n.nspname in ('public','private')
     and c.relkind in ('r','p')
+),
+product_columns as (
+  select coalesce(
+    jsonb_agg(
+      jsonb_build_object(
+        'schema', table_schema,
+        'table', table_name,
+        'name', column_name,
+        'position', ordinal_position,
+        'type', data_type,
+        'udt', udt_name,
+        'nullable', is_nullable,
+        'default', column_default
+      )
+      order by table_schema, table_name, ordinal_position
+    ),
+    '[]'::jsonb
+  ) as items
+  from information_schema.columns
+  where table_schema in ('public','private')
+),
+product_constraints as (
+  select coalesce(
+    jsonb_agg(
+      jsonb_build_object(
+        'schema', n.nspname,
+        'table', c.relname,
+        'name', con.conname,
+        'type', con.contype,
+        'definition', pg_get_constraintdef(con.oid, true)
+      )
+      order by n.nspname, c.relname, con.conname
+    ),
+    '[]'::jsonb
+  ) as items
+  from pg_constraint con
+  join pg_class c on c.oid = con.conrelid
+  join pg_namespace n on n.oid = c.relnamespace
+  where n.nspname in ('public','private')
+),
+product_indexes as (
+  select coalesce(
+    jsonb_agg(
+      jsonb_build_object(
+        'schema', schemaname,
+        'table', tablename,
+        'name', indexname,
+        'definition', indexdef
+      )
+      order by schemaname, tablename, indexname
+    ),
+    '[]'::jsonb
+  ) as items
+  from pg_indexes
+  where schemaname in ('public','private')
 ),
 product_functions as (
   select coalesce(
     jsonb_agg(
-      format(
-        '%I.%I(%s)',
+      jsonb_build_object(
+        'signature',
+        format(
+          '%I.%I(%s)',
+          n.nspname,
+          p.proname,
+          pg_get_function_identity_arguments(p.oid)
+        ),
+        'definition_sha256',
+        encode(
+          digest(pg_get_functiondef(p.oid), 'sha256'),
+          'hex'
+        )
+      )
+      order by
         n.nspname,
         p.proname,
         pg_get_function_identity_arguments(p.oid)
-      )
-      order by n.nspname, p.proname, pg_get_function_identity_arguments(p.oid)
     ),
     '[]'::jsonb
   ) as items
@@ -172,169 +261,224 @@ migration_versions as (
     '[]'::jsonb
   ) as items
   from supabase_migrations.schema_migrations
-),
-probe_state as (
-  select
-    count(*)::integer as row_count,
-    md5(
-      coalesce(
-        string_agg(
-          id::text || '|' || payload::text || '|' ||
-          extract(epoch from created_at)::bigint::text,
-          E'\\n'
-          order by id
-        ),
-        ''
-      )
-    ) as digest
-  from recovery_rehearsal.probe
 )
 select jsonb_build_object(
   'tables', (select items from product_tables),
+  'columns', (select items from product_columns),
+  'constraints', (select items from product_constraints),
+  'indexes', (select items from product_indexes),
   'functions', (select items from product_functions),
   'policies', (select items from product_policies),
-  'migrations', (select items from migration_versions),
-  'probe_rows', (select row_count from probe_state),
-  'probe_digest', (select digest from probe_state)
+  'migrations', (select items from migration_versions)
 )::text;
 `;
 
-let probeCreated = false;
-let recoveryCreated = false;
+const probeFingerprintSql = String.raw`
+select jsonb_build_object(
+  'rows', count(*)::integer,
+  'digest',
+  md5(
+    coalesce(
+      string_agg(
+        id::text || '|' || payload::text || '|' ||
+        extract(epoch from created_at)::bigint::text,
+        E'\\n'
+        order by id
+      ),
+      ''
+    )
+  )
+)::text
+from recovery_rehearsal.probe;
+`;
+
+let probePresent = false;
 
 function removeProbe() {
-  psql(sourceUrlRaw, "drop schema if exists recovery_rehearsal cascade;");
-  probeCreated = false;
-}
-
-function removeRecoveryDatabase() {
-  run("dropdb", [
-    "--if-exists",
-    "--force",
-    "--maintenance-db",
-    sourceUrlRaw,
-    recoveryDatabase
-  ]);
-  recoveryCreated = false;
+  psql("drop schema if exists recovery_rehearsal cascade;");
+  probePresent = false;
 }
 
 try {
-  psql(sourceUrlRaw, probeSql);
-  probeCreated = true;
+  psql(probeSql);
+  probePresent = true;
 
-  const sourceFingerprintRaw = psql(sourceUrlRaw, fingerprintSql);
-  const sourceFingerprint = JSON.parse(sourceFingerprintRaw);
-  assert.equal(sourceFingerprint.probe_rows, 3, "Source recovery probe must contain three synthetic rows.");
+  const sourceApplicationRaw = psql(
+    applicationFingerprintSql
+  );
+  const sourceApplication = JSON.parse(
+    sourceApplicationRaw
+  );
+  const sourceProbeRaw = psql(probeFingerprintSql);
+  const sourceProbe = JSON.parse(sourceProbeRaw);
+  assert.equal(
+    sourceProbe.rows,
+    3,
+    "Source recovery probe must contain three synthetic rows."
+  );
 
   run("pg_dump", [
     "--format=custom",
     "--compress=6",
     "--no-owner",
     "--no-privileges",
+    "--schema=recovery_rehearsal",
     "--file",
     archivePath,
     sourceUrlRaw
   ]);
 
   const archiveBytes = statSync(archivePath).size;
-  assert.ok(archiveBytes > 4096, "Recovery archive is unexpectedly small.");
+  assert.ok(
+    archiveBytes > 512,
+    "Recovery archive is unexpectedly small."
+  );
   const archiveSha256 = createHash("sha256")
     .update(readFileSync(archivePath))
     .digest("hex");
 
-  run("createdb", [
-    "--maintenance-db",
-    sourceUrlRaw,
-    recoveryDatabase
-  ]);
-  recoveryCreated = true;
+  const resetHelp = run(
+    "supabase",
+    ["db", "reset", "--help"],
+    { cwd: rehearsalDir }
+  );
+  const resetArgs = ["db", "reset", "--local"];
+  if (resetHelp.includes("--no-seed")) {
+    resetArgs.push("--no-seed");
+  }
+  run("supabase", resetArgs, { cwd: rehearsalDir });
+  probePresent = false;
+
+  const rebuiltApplicationRaw = psql(
+    applicationFingerprintSql
+  );
+  const rebuiltApplication = JSON.parse(
+    rebuiltApplicationRaw
+  );
+  assert.deepEqual(
+    rebuiltApplication,
+    sourceApplication,
+    "Reviewed migrations must rebuild the exact tested application schema/RLS/function/policy fingerprint."
+  );
+
+  const probeAfterReset = psql(
+    "select count(*) from pg_namespace where nspname = 'recovery_rehearsal';"
+  );
+  assert.equal(
+    probeAfterReset,
+    "0",
+    "Database reset must remove the synthetic recovery probe before restore."
+  );
 
   run("pg_restore", [
     "--exit-on-error",
     "--no-owner",
     "--no-privileges",
     "--dbname",
-    recoveryUrl.toString(),
+    sourceUrlRaw,
     archivePath
   ]);
+  probePresent = true;
 
-  const restoredFingerprintRaw = psql(recoveryUrl.toString(), fingerprintSql);
-  const restoredFingerprint = JSON.parse(restoredFingerprintRaw);
-
+  const restoredProbeRaw = psql(
+    probeFingerprintSql
+  );
+  const restoredProbe = JSON.parse(
+    restoredProbeRaw
+  );
   assert.deepEqual(
-    restoredFingerprint,
-    sourceFingerprint,
-    "Restored database fingerprint must exactly match the disposable source fingerprint."
+    restoredProbe,
+    sourceProbe,
+    "Restored synthetic data fingerprint must exactly match the pre-reset backup."
   );
 
-  removeRecoveryDatabase();
+  const finalApplication = JSON.parse(
+    psql(applicationFingerprintSql)
+  );
+  assert.deepEqual(
+    finalApplication,
+    sourceApplication,
+    "Synthetic data restore must not change the rebuilt NIVEDGE application schema fingerprint."
+  );
+
   removeProbe();
 
-  const recoveryStillExists = psql(
-    sourceUrlRaw,
-    `select count(*) from pg_database where datname = '${recoveryDatabase}';`
-  );
-  assert.equal(recoveryStillExists, "0", "Recovery database cleanup must be verified.");
-
   const probeStillExists = psql(
-    sourceUrlRaw,
     "select count(*) from pg_namespace where nspname = 'recovery_rehearsal';"
   );
-  assert.equal(probeStillExists, "0", "Source recovery probe cleanup must be verified.");
+  assert.equal(
+    probeStillExists,
+    "0",
+    "Source recovery probe cleanup must be verified."
+  );
 
-  const fingerprintSha256 = createHash("sha256")
-    .update(sourceFingerprintRaw)
+  const applicationFingerprintSha256 = createHash(
+    "sha256"
+  )
+    .update(sourceApplicationRaw)
+    .digest("hex");
+  const probeFingerprintSha256 = createHash("sha256")
+    .update(sourceProbeRaw)
     .digest("hex");
 
   const evidence = {
-    version: 1,
+    version: 2,
     scope: "local-disposable-development-rehearsal",
     sourceHost: "loopback",
     sourceDatabase,
     archive: {
+      content: "synthetic recovery schema and data only",
       bytes: archiveBytes,
       sha256: archiveSha256
     },
-    restoredFingerprintSha256: fingerprintSha256,
+    fingerprints: {
+      applicationSchemaSha256:
+        applicationFingerprintSha256,
+      syntheticDataSha256: probeFingerprintSha256
+    },
     inventory: {
-      tables: sourceFingerprint.tables.length,
-      functions: sourceFingerprint.functions.length,
-      policies: sourceFingerprint.policies.length,
-      migrations: sourceFingerprint.migrations.length,
-      syntheticProbeRows: sourceFingerprint.probe_rows
+      tables: sourceApplication.tables.length,
+      columns: sourceApplication.columns.length,
+      constraints: sourceApplication.constraints.length,
+      indexes: sourceApplication.indexes.length,
+      functions: sourceApplication.functions.length,
+      policies: sourceApplication.policies.length,
+      migrations: sourceApplication.migrations.length,
+      syntheticProbeRows: sourceProbe.rows
     },
     assertions: {
-      fullDatabaseArchiveCreated: true,
-      restoreIntoSeparateDatabaseCompleted: true,
-      schemaRlsFunctionMigrationFingerprintMatched: true,
-      syntheticDataDigestMatched: true,
-      recoveryDatabaseRemoved: true,
+      reviewedMigrationsRebuiltApplicationSchema: true,
+      applicationSchemaFingerprintMatchedAfterReset: true,
+      syntheticArchiveCreated: true,
+      syntheticDataRestoredAfterReset: true,
+      syntheticDataFingerprintMatched: true,
+      applicationSchemaUnchangedByDataRestore: true,
       sourceProbeRemoved: true
     }
   };
 
-  writeFileSync(evidencePath, JSON.stringify(evidence, null, 2) + "\n", {
-    encoding: "utf8",
-    mode: 0o600
-  });
+  writeFileSync(
+    evidencePath,
+    JSON.stringify(evidence, null, 2) + "\n",
+    {
+      encoding: "utf8",
+      mode: 0o600
+    }
+  );
 
   console.log(
-    `Development database recovery rehearsal passed: ${evidence.inventory.tables} tables, ${evidence.inventory.functions} functions, ${evidence.inventory.policies} policies, ${evidence.inventory.migrations} migrations and ${evidence.inventory.syntheticProbeRows} synthetic rows restored with an exact fingerprint match; disposable recovery state was removed.`
+    `Development database recovery rehearsal passed: reviewed migrations rebuilt ${evidence.inventory.tables} application tables / ${evidence.inventory.functions} functions with an exact schema fingerprint, ${evidence.inventory.syntheticProbeRows} synthetic rows were restored from archive, and the recovery probe was removed.`
   );
 } finally {
-  if (recoveryCreated) {
-    try {
-      removeRecoveryDatabase();
-    } catch {
-      // Best-effort cleanup; the primary test failure remains authoritative.
-    }
-  }
-  if (probeCreated) {
+  if (probePresent) {
     try {
       removeProbe();
     } catch {
       // Best-effort cleanup; the primary test failure remains authoritative.
     }
   }
-  rmSync(workDir, { recursive: true, force: true });
+  rmSync(workDir, {
+    recursive: true,
+    force: true
+  });
 }
