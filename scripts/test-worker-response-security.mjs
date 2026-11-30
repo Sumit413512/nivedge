@@ -50,5 +50,14 @@ const fixture=async(url,init)=>{
 assert.equal(await probePreviewSecurity(preview,fixture),6);
 await assert.rejects(probePreviewSecurity("https://example.com",fixture),/Only immutable/);
 assert.equal(calls,6);
-await assert.rejects(probePreviewSecurity(preview,async()=>Response.json({status:"ok",service:"nivedge-web"})),/x-content-type-options/);
+await assert.rejects(
+  probePreviewSecurity(
+    preview,
+    async()=>Response.json(
+      {status:"ok",service:"nivedge-web"},
+      {headers:{"x-nivedge-correlation-id":"323e4567-e89b-42d3-a456-426614174000"}}
+    )
+  ),
+  /x-content-type-options/
+);
 console.log("Worker response policy and immutable preview security probe tests passed.");
