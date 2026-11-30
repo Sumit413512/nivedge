@@ -1,18 +1,20 @@
 # Nivedge Project Status
 
-Version: 1.0.43 — maintenance recovery controls and development performance regression evidence
+Version: 1.0.44 — verified platform architecture and operations documentation baseline
 Date: 2026-12-01
 
 For the exact verified commit, deployment evidence and current branch, start with [the current working checkpoint](docs/00-project/CURRENT_WORKING_CHECKPOINT.md). Older dated implementation records retain their historical scope.
 
 ## Current verified main
-- Exact main: `942197ede2698ec1c4284db5043ce2c6e39fd26c` (merged PR #278).
-- Main CI #848 passed the full verify suite, durable Paper Trades regressions, edge-budget and maintenance controls, TypeScript, production build/public-artifact policy, production runtime smoke, maintenance runtime smoke, development performance smoke and isolated customer Auth/Chromium lifecycle.
-- Cloudflare Development #192 passed Worker build/deploy, stable workers.dev route enablement, health and privacy-boundary verification.
-- PR #276 introduced a fail-closed maintenance write gate at both Next proxy and Cloudflare Worker boundaries; the product/browser rehearsal #175 and Preview #703 passed before merge. Safe reads/liveness remain available while protected mutations fail before normal Auth/database handling when maintenance is active.
-- PR #278 introduced bounded local production-runtime performance regression evidence. PR CI #844 measured p50 19.2 ms, p95 41.7 ms and max 41.8 ms across 24 warmed representative requests at concurrency 4. These figures are CI regression evidence only, not production capacity/SLA evidence.
+- Exact main: `0108ed5aab074d0f5f8c7990115eaf0f9fcc5e71` (merged PR #280).
+- Main CI #852 passed the full verify suite, current-platform documentation consistency guard, durable Paper Trades regressions, edge-budget and maintenance controls, TypeScript, production build/public-artifact policy, production runtime smoke, maintenance runtime smoke, development performance smoke and isolated customer Auth/Chromium lifecycle.
+- Cloudflare Development #194 passed Worker build/deploy, stable workers.dev route enablement, health and privacy-boundary verification.
+- PR #280 removed superseded living-document assumptions that Vercel is canonical, Cloudflare is excluded or NIVEDGE lacks a dedicated development Supabase project. Charter, architecture, environment, security, recovery, release, DNS/hosting and CI/CD plans now share the same verified development boundary.
+- Cloudflare Workers is the verified PR-preview/stable-development path; production hosting is still not explicitly designated.
+- Dedicated NIVEDGE Development `pnnnujpxugsuiqmcatcz` is the approved development persistence/Auth environment; the PlaceAI-associated project remains forbidden.
+- Vercel is historical/optional unless explicitly selected again.
+- PR #276's fail-closed maintenance write control and PR #278's bounded performance regression remain verified development controls, not production acceptance evidence.
 - PR #275's coarse Cloudflare request-budget hook remains explicitly inactive by default; no rate-limit binding or paid/provider commitment has been activated.
-- PR #277 refreshed the public Trust & Account Safety surface to state current feed, broker, execution and paper-only boundaries without overstating unavailable capabilities.
 - Durable option-contract identity and exact Paper Trades history filtering remain authoritative only where the contract identity was actually stored; legacy/unclassified records are never inferred from symbol or URL text.
 - Repository visibility is currently public, but `main` remains unprotected and no repository ruleset exists; issue #8 tracks the required GitHub-admin hardening.
 
