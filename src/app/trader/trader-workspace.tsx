@@ -20,6 +20,7 @@ import type {
 import type { IndianOptionsUnderlying } from "@/domain/options-market-data";
 import { instrumentHref, type OptionSide } from "@/modules/options/instrument-context";
 import { ManualPaperPlan } from "./manual-paper-plan";
+import { InstrumentContextBar } from "@/components/instrument-context-bar";
 import styles from "./trader-workspace.module.css";
 
 type WorkspaceFilter = "all" | "evidence" | "expert" | "paper" | "watchlist";
@@ -518,6 +519,16 @@ export function TraderWorkspace({
           </div>
         </div>
       </section>
+
+      {symbol ? (
+        <InstrumentContextBar
+          symbol={symbol}
+          expiry={expiry}
+          strike={strike}
+          optionSide={optionSide}
+          current="trader"
+        />
+      ) : null}
 
       <section className={styles.marketDock} aria-label="Market workspace switcher">
         <div className={styles.marketTabs}>

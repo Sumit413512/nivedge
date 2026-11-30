@@ -4,12 +4,13 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { OptionsUnderlying, OptionsWorkspaceReadModel } from "@/modules/options/option-chain-read-model";
 import { selectOptionsWorkspaceUnderlying } from "@/modules/options/workspace-selection";
-import { instrumentHref, readUnderlying } from "@/modules/options/instrument-context";
+import { instrumentHref, readUnderlying, type OptionSide } from "@/modules/options/instrument-context";
+import { InstrumentContextBar } from "@/components/instrument-context-bar";
 
 const names: Record<OptionsUnderlying, string> = { NIFTY: "Nifty 50", BANKNIFTY: "Nifty Bank", FINNIFTY: "Nifty Financial Services" };
 const storageKey = "nivedge.market-watchlist.v1";
 
-export function MarketDiscovery({ model, symbol }: { model: OptionsWorkspaceReadModel; symbol: OptionsUnderlying }) {
+export function MarketDiscovery({ model, symbol, expiry, strike, optionSide }: { model: OptionsWorkspaceReadModel; symbol: OptionsUnderlying; expiry?: string; strike?: number; optionSide?: OptionSide }) {
   const [query, setQuery] = useState("");
   const [watchOnly, setWatchOnly] = useState(false);
   const [saved, setSaved] = useState<OptionsUnderlying[]>([]);
@@ -44,6 +45,8 @@ export function MarketDiscovery({ model, symbol }: { model: OptionsWorkspaceRead
   }
 
   return (
+    <>
+    <InstrumentContextBar symbol={symbol} expiry={expiry} strike={strike} optionSide={optionSide} current="markets" />
     <div className="market-desk-grid">
       <section className="market-focus" aria-labelledby="instrument-title">
         <header className="market-focus-header">
@@ -65,14 +68,17 @@ export function MarketDiscovery({ model, symbol }: { model: OptionsWorkspaceRead
           </dl>
         </div>
         <nav className="market-workflows" aria-label="Selected instrument actions">
-          <Link className="market-workflow-primary" href={instrumentHref("/options", symbol, snapshot.expiry ?? undefined)}>
+          <Link className="market-workflow-primary" href={instrumentHref("/options", symbol, expiry ?? snapshot.expiry ?? undefined, "", strike, optionSide)}>
             <strong>Open Option Chain</strong><span>Compare calls, strikes and puts</span>
           </Link>
-          <Link href={instrumentHref("/trader", symbol, snapshot.expiry ?? undefined, "#paper-trade")}>
+          <Link href={instrumentHref("/trader", symbol, expiry ?? snapshot.expiry ?? undefined, "#paper-trade", strike, optionSide)}>
             <strong>Plan a Paper Trade</strong><span>Check entry, costs and risk</span>
           </Link>
-          <Link href={instrumentHref("/trader", symbol)}>
+          <Link href={instrumentHref("/trader", symbol, expiry, "", strike, optionSide)}>
             <strong>Open Chart Workspace</strong><span>Inspect the instrument and its data status</span>
+          </Link>
+          <Link href={instrumentHref("/research", symbol, expiry, "", strike, optionSide)}>
+            <strong>Review Research</strong><span>Check eligible evidence and limitations</span>
           </Link>
         </nav>
       </section>
@@ -100,5 +106,6 @@ export function MarketDiscovery({ model, symbol }: { model: OptionsWorkspaceRead
         <p className="terminal-note">{storageError ? "Watchlist storage unavailable. Changes apply to this page." : "Watchlist is saved for this browser tab session."}</p>
       </section>
     </div>
+    </>
   );
 }
