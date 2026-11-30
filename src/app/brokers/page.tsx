@@ -1,104 +1,91 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import styles from "./brokers-page.module.css";
 
 export const metadata: Metadata = {
-  title: "Brokers",
-  description:
-    "Connect supported brokers to NIVEDGE while keeping paper and live trading separate."
+  title: "Broker Readiness",
+  description: "Review NIVEDGE broker readiness while keeping paper and live trading explicitly separate."
 };
 
 const brokers = [
-  {
-    name: "Zerodha",
-    priority: "First",
-    status: "Not connected",
-    note: "Planned as the first broker connection for account and trading features."
-  },
-  {
-    name: "Upstox",
-    priority: "Next",
-    status: "Not connected",
-    note: "Planned after the first broker connection flow is fully tested."
-  },
-  {
-    name: "Dhan",
-    priority: "Next",
-    status: "Not connected",
-    note: "Planned for Indian options and trading workflows after connection checks are ready."
-  }
+  { name: "Zerodha", sequence: "01", stage: "First readiness target", note: "Authorization, reconnection and revocation must pass production review before activation." },
+  { name: "Upstox", sequence: "02", stage: "Planned next", note: "Provider-specific account and order compatibility remains staged behind the first release." },
+  { name: "Dhan", sequence: "03", stage: "Planned next", note: "Indian options workflows remain a readiness target, not an active connection." }
+] as const;
+
+const capabilities = [
+  ["Broker authorization", "Not available", "No provider login is exposed"],
+  ["Account and holdings read", "Not available", "No broker account is connected"],
+  ["Paper planning", "Available", "Independent of broker access"],
+  ["Live order submission", "Disabled", "No live orders leave NIVEDGE"]
 ] as const;
 
 export default function BrokersPage() {
   return (
-    <main id="main-content" className="content-page page-frame">
-      <section className="content-hero compact-hero" aria-labelledby="brokers-title">
-        <p className="kicker">Connect Broker</p>
-        <h1 id="brokers-title">Connect your broker. Keep every live order under your control.</h1>
-        <p>
-          Connecting a broker does not automatically start live trading.
-          You can stay in paper mode and turn on supported live features only when they are ready.
-        </p>
-        <div className="hero-actions">
-          <Link className="primary-link" href="/trader">
-            Continue Paper Trading <span aria-hidden="true">→</span>
-          </Link>
-          <Link className="text-link" href="/security">Account Safety</Link>
+    <main id="main-content" className={styles.page}>
+      <section className={styles.hero} aria-labelledby="brokers-title">
+        <div className={styles.heroCopy}>
+          <p className={styles.eyebrow}>Broker readiness</p>
+          <h1 id="brokers-title">Connect only when the control layer is ready.</h1>
+          <p>NIVEDGE is paper-first today. Broker authorization, account reads and live execution stay unavailable until provider access and production controls are separately approved and verified.</p>
+          <div className={styles.actions}>
+            <Link className={styles.primaryAction} href="/paper-trades">Continue Paper Trading <span aria-hidden="true">→</span></Link>
+            <Link className={styles.secondaryAction} href="/account">Return to Account</Link>
+          </div>
         </div>
+        <aside className={styles.boundaryCard} aria-label="Current broker boundary">
+          <span className={styles.boundaryLabel}>Current release</span>
+          <strong>Not connected</strong>
+          <dl>
+            <div><dt>Credentials stored</dt><dd>No</dd></div>
+            <div><dt>Broker session</dt><dd>None</dd></div>
+            <div><dt>Order mode</dt><dd>Paper-only</dd></div>
+          </dl>
+          <p>This is a product availability boundary, not a provider-outage message.</p>
+        </aside>
       </section>
 
-      <section className="definition-callout" aria-label="Broker connection status">
-        <span>Right now</span>
-        <p>
-          Broker login is not active yet. NIVEDGE will enable it only after secure login,
-          reconnect and disconnect flows are fully tested.
-        </p>
-      </section>
-
-      <section className="content-section" aria-labelledby="supported-title">
-        <p className="kicker">Indian brokers</p>
-        <h2 id="supported-title">Broker connections we are building first.</h2>
-        <div className="method-grid">
+      <section className={styles.providerSection} aria-labelledby="providers-title">
+        <div className={styles.sectionHeading}>
+          <div><p className={styles.eyebrow}>India-first sequence</p><h2 id="providers-title">Providers under readiness review.</h2></div>
+          <p>These cards communicate delivery order only. They are not connection buttons and do not imply a commercial or technical provider activation.</p>
+        </div>
+        <div className={styles.providerGrid}>
           {brokers.map((broker) => (
             <article key={broker.name}>
-              <span className="mini-label">{broker.priority}</span>
-              <h2>{broker.name}</h2>
-              <p><strong>{broker.status}</strong></p>
-              <p>{broker.note}</p>
+              <span className={styles.providerIndex}>{broker.sequence}</span>
+              <div><span className={styles.stage}>{broker.stage}</span><h3>{broker.name}</h3><p>{broker.note}</p></div>
+              <strong className={styles.notConnected}>Not connected</strong>
             </article>
           ))}
         </div>
       </section>
 
-      <section className="content-section" aria-labelledby="connection-flow-title">
-        <p className="kicker">How connection will work</p>
-        <h2 id="connection-flow-title">Five simple steps.</h2>
-        <div className="security-sequence">
-          <div>
-            <span>01</span>
-            <h2>Choose your broker</h2>
-            <p>Select Zerodha, Upstox, Dhan or another supported broker.</p>
-          </div>
-          <div>
-            <span>02</span>
-            <h2>Login with your broker</h2>
-            <p>Use the broker&apos;s own login or approval page. Do not enter broker passwords into a normal NIVEDGE form.</p>
-          </div>
-          <div>
-            <span>03</span>
-            <h2>Check connection</h2>
-            <p>See whether the broker is connected and which features are available.</p>
-          </div>
-          <div>
-            <span>04</span>
-            <h2>Keep paper trading</h2>
-            <p>Paper trading stays available even when a broker is not connected.</p>
-          </div>
-          <div>
-            <span>05</span>
-            <h2>Confirm live orders</h2>
-            <p>Every future live order still needs a separate review and your confirmation.</p>
-          </div>
+      <section className={styles.capabilitySection} aria-labelledby="capabilities-title">
+        <div>
+          <p className={styles.eyebrow}>Capability matrix</p>
+          <h2 id="capabilities-title">Paper access does not equal broker access.</h2>
+          <p>Research and paper workflows can operate without a production broker session. A future connection will not silently enable live order submission.</p>
+          <Link href="/security">Review trust &amp; account safety <span aria-hidden="true">→</span></Link>
         </div>
+        <div className={styles.capabilityTable} role="table" aria-label="Current broker capabilities">
+          <div className={styles.tableHeader} role="row"><span role="columnheader">Capability</span><span role="columnheader">Status</span><span role="columnheader">Meaning</span></div>
+          {capabilities.map(([capability, status, meaning]) => (
+            <div className={styles.tableRow} role="row" key={capability}>
+              <strong role="cell">{capability}</strong><span role="cell" data-available={status === "Available"}>{status}</span><p role="cell">{meaning}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className={styles.sequence} aria-labelledby="sequence-title">
+        <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>Activation discipline</p><h2 id="sequence-title">What must happen before a broker goes live.</h2></div></div>
+        <ol>
+          <li><span>01</span><strong>Login with your broker</strong><p>Authorize on the provider&apos;s own approval surface. Never a normal NIVEDGE password form.</p></li>
+          <li><span>02</span><strong>Declare permissions</strong><p>Show exactly which accounts and capabilities the connection can access.</p></li>
+          <li><span>03</span><strong>Verify lifecycle</strong><p>Test connect, expiry, reconnect and immediate revocation as separate states.</p></li>
+          <li><span>04</span><strong>Confirm live orders</strong><p>Keep execution gated and require explicit review if live trading is ever authorized.</p></li>
+        </ol>
       </section>
     </main>
   );
