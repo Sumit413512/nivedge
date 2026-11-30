@@ -3,33 +3,8 @@ import { updateSupabaseSession } from "@/lib/supabase/proxy";
 import { NextResponse } from "next/server";
 import { isDevelopmentAuthEnabled } from "@/modules/identity/development-auth-server";
 import { getCustomerAuthConfigForHost } from "@/modules/identity/customer-auth-server";
-import {
-  maintenanceRetryAfterSeconds,
-  readMaintenanceModeEnvironment,
-  shouldBlockMutationForMaintenance
-} from "@/modules/operations/maintenance";
 
 export async function proxy(request: NextRequest) {
-  if (
-    shouldBlockMutationForMaintenance(
-      request.method,
-      readMaintenanceModeEnvironment()
-    )
-  ) {
-    return NextResponse.json(
-      { error: "maintenance_mode" },
-      {
-        status: 503,
-        headers: {
-          "Cache-Control": "private, no-store",
-          "Retry-After": String(maintenanceRetryAfterSeconds),
-          "Vary": "Cookie",
-          "X-Content-Type-Options": "nosniff"
-        }
-      }
-    );
-  }
-
   if (request.nextUrl.pathname === "/account" || request.nextUrl.pathname.startsWith("/account/")) {
     return getCustomerAuthConfigForHost(request.headers.get("host"))
       ? updateSupabaseSession(request, true)
