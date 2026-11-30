@@ -24,6 +24,8 @@ try {
       "--outDir",
       tempDir,
       "--skipLibCheck",
+      "--types",
+      "node",
       "--ignoreConfig"
     ],
     {
