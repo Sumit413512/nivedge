@@ -1,4 +1,4 @@
-import { isSafeWorkerCorrelationId, workerCorrelationHeaderName } from "./worker-correlation.mjs";
+import { createWorkerCorrelationId, isSafeWorkerCorrelationId, workerCorrelationHeaderName } from "./worker-correlation.mjs";
 // Final HTTP response policy for the existing OpenNext Worker. No requests, buffering,
 // cookies, redirects or authorization decisions are generated here.
 const securityHeaders = {
@@ -21,12 +21,12 @@ export function secureWorkerResponse(request, response, correlationId = null) {
   try { path = decodeURIComponent(rawPath); } catch { /* invalid path is handled by router */ }
   const next = new Response(response.body, response);
   for (const [key,value] of Object.entries(securityHeaders)) next.headers.set(key,value);
-  if (correlationId !== null) {
-    if (!isSafeWorkerCorrelationId(correlationId)) {
-      throw new TypeError("Invalid Worker correlation ID.");
-    }
-    next.headers.set(workerCorrelationHeaderName(), correlationId);
+  const responseCorrelationId =
+    correlationId === null ? createWorkerCorrelationId() : correlationId;
+  if (!isSafeWorkerCorrelationId(responseCorrelationId)) {
+    throw new TypeError("Invalid Worker correlation ID.");
   }
+  next.headers.set(workerCorrelationHeaderName(), responseCorrelationId);
   // Conservative containment baseline; preserve any existing application CSP.
   next.headers.append("Content-Security-Policy","base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'");
   const authPath = ["/account","/register","/sign-in"].some(root=>under(path,root));
