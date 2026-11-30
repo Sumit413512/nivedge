@@ -40,13 +40,13 @@ Last updated: 2026-12-01
 - Vercel-specific access is historical/optional and is not a release dependency unless Vercel is explicitly selected later.
 - Production broker/API rights, any required static-IP/algo approvals, server-side production credentials and licensed market-data display/redistribution rights remain external dependencies.
 - Until those approvals exist, live broker submission and licensed-feed-dependent market claims stay disabled/fail closed.
-- Cloudflare Development #201 verifies the current development Worker deployment, stable-route health, privacy/security boundaries and server-owned correlation header behavior only. Development performance, accessibility/reflow and runtime-diagnostics smokes are regression evidence and must not be used as production capacity/SLA, WCAG certification or production telemetry acceptance.
+- Cloudflare Development #203 verifies the current development Worker deployment, stable-route health, privacy/security boundaries and server-owned correlation header behavior only. Development performance, accessibility/reflow, browser-runtime-diagnostics and server runtime-log safety smokes are regression evidence and must not be used as production capacity/SLA, WCAG certification or production telemetry/log-retention acceptance.
 
 ## ISS-008 current control
 - Fresh GitHub verification on 2026-11-30 reports repository visibility `public`, `main` protected=`false`, and zero repository rulesets.
 - The older private-repository plan limitation is no longer the current blocker.
 - The connected GitHub App installation does not have repository-administration permission, so it cannot enable/read the protected-branch administration endpoint required to finish this control.
-- Until protection is enabled through GitHub administration, every mainline change retains deterministic CI, secret scanning, migration change control, domain/auth invariants, TypeScript, production build/runtime smoke, fail-closed maintenance regression, bounded development performance regression, edge-correlation regression, local database/failed-migration recovery contracts, applicable isolated browser rehearsal with accessibility/reflow and metadata-only runtime diagnostics, and Cloudflare deployment gates.
+- Until protection is enabled through GitHub administration, every mainline change retains deterministic CI, secret scanning, migration change control, domain/auth invariants, TypeScript, production build/runtime smoke, fail-closed maintenance regression, bounded development performance regression, edge-correlation regression, local database/failed-migration recovery contracts, applicable isolated browser rehearsal with accessibility/reflow, metadata-only browser runtime diagnostics and redaction-safe server runtime-log safety, and Cloudflare deployment gates.
 - Issue #8 must remain open until GitHub-enforced PR/status checks, force-push/deletion blocking and minimal bypass policy are enabled and tested.
 
 ## ISS-016 current control
