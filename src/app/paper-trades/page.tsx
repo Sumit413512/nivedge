@@ -33,6 +33,14 @@ export default async function PaperTradesPage({ searchParams }: {
   const contextHref = (path: string) => symbol
     ? instrumentHref(path, symbol, expiry, "", strike, optionSide)
     : path;
+  const accountHistorySelection = symbol
+    ? {
+        underlying: symbol,
+        ...(expiry === undefined ? {} : { expiry }),
+        ...(strike === undefined ? {} : { strike }),
+        ...(optionSide === undefined ? {} : { optionSide })
+      }
+    : undefined;
 
   return (
     <main id="main-content" className={`page-frame content-page ${styles.page}`}>
@@ -84,12 +92,15 @@ export default async function PaperTradesPage({ searchParams }: {
             <p className={styles.eyebrow}>Private account record</p>
             <h2 id="account-history-title">Paper Trades and journal</h2>
           </div>
-          <p>Saved plans, simulated fills, closed outcomes and notes stay separate from session drafts. {symbol ? "Private account records below keep their own stored instrument identity and are not filtered merely because this URL carries a selected contract." : ""}</p>
+          <p>Saved plans, simulated fills, closed outcomes and notes stay separate from session drafts. {symbol ? "The account view below filters only against durable stored option identity. Older or unclassified records are never inferred from a trading symbol just because this URL carries a selection." : ""}</p>
         </div>
         {result.status === "authentication_required" ? (
           <PaperTradeAuthenticationRequiredState />
         ) : (
-          <PaperTradePortfolioRouteState result={result} />
+          <PaperTradePortfolioRouteState
+            result={result}
+            selection={accountHistorySelection}
+          />
         )}
       </section>
     </main>

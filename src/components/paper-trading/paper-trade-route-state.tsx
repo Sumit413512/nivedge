@@ -1,4 +1,8 @@
 import Link from "next/link";
+import {
+  filterPaperPortfolioByOptionSelection,
+  type PaperPortfolioOptionSelection
+} from "@/modules/paper-trading/portfolio-filter";
 import type {
   PaperTradeDetailLoadResult,
   PaperTradePortfolioLoadResult,
@@ -10,6 +14,7 @@ import styles from "./paper-trade-route-state.module.css";
 
 export interface PaperTradePortfolioRouteStateProps {
   readonly result: PaperTradePortfolioLoadResult;
+  readonly selection?: PaperPortfolioOptionSelection;
 }
 
 export interface PaperTradeDetailRouteStateProps {
@@ -56,6 +61,58 @@ function PersistenceUnavailableState({
         <span>No live broker order is created by this screen.</span>
       </div>
     </section>
+  );
+}
+
+function optionSelectionLabel(
+  selection: PaperPortfolioOptionSelection
+): string {
+  const parts = [selection.underlying];
+  if (selection.expiry) parts.push(selection.expiry);
+  if (selection.strike !== undefined) {
+    parts.push(
+      new Intl.NumberFormat("en-IN", {
+        maximumFractionDigits: 4
+      }).format(selection.strike)
+    );
+  }
+  if (selection.optionSide) {
+    parts.push(selection.optionSide.toUpperCase());
+  }
+  return parts.join(" · ");
+}
+
+function AccountHistoryFilterNotice({
+  selection,
+  matchedRows,
+  excludedUnclassifiedRows
+}: {
+  readonly selection: PaperPortfolioOptionSelection;
+  readonly matchedRows: number;
+  readonly excludedUnclassifiedRows: number;
+}) {
+  return (
+    <aside
+      className={styles.notice}
+      data-state="account-history-filter"
+      role="status"
+    >
+      <div>
+        <strong>
+          Account history filtered by stored contract identity.
+        </strong>
+        <p>
+          {optionSelectionLabel(selection)} · {matchedRows} stored record
+          {matchedRows === 1 ? "" : "s"} matched.
+          {excludedUnclassifiedRows > 0
+            ? ` ${excludedUnclassifiedRows} older or unclassified record${excludedUnclassifiedRows === 1 ? "" : "s"} stayed outside this view because exact option identity is unavailable.`
+            : ""}
+        </p>
+      </div>
+      <Link className={styles.noticeAction} href="/paper-trades">
+        Show all history
+      </Link>
+    </aside>
   );
 }
 
@@ -106,18 +163,37 @@ export function PaperTradeAuthenticationRequiredState() {
 }
 
 export function PaperTradePortfolioRouteState({
-  result
+  result,
+  selection
 }: PaperTradePortfolioRouteStateProps) {
   if (result.status === "persistence_unavailable") {
     return <PersistenceUnavailableState result={result} />;
   }
 
+  const filtered =
+    selection === undefined
+      ? null
+      : filterPaperPortfolioByOptionSelection(
+          result.portfolio,
+          selection
+        );
+  const portfolio = filtered?.portfolio ?? result.portfolio;
+
   return (
     <div className={styles.stack} data-state="portfolio-ready">
+      {filtered ? (
+        <AccountHistoryFilterNotice
+          selection={filtered.selection}
+          matchedRows={filtered.counts.matchedRows}
+          excludedUnclassifiedRows={
+            filtered.counts.excludedUnclassifiedRows
+          }
+        />
+      ) : null}
       {result.marketDataStatus === "unavailable" ? (
         <MarketDataUnavailableNotice />
       ) : null}
-      <PaperTradeListView portfolio={result.portfolio} />
+      <PaperTradeListView portfolio={portfolio} />
     </div>
   );
 }
