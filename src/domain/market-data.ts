@@ -1,6 +1,6 @@
 import {
   createCanonicalInstrumentRef,
-  sameCanonicalInstrumentRef as sameCanonicalInstrumentRefFromBroker,
+  sameCanonicalInstrumentIdentity,
   type CanonicalInstrumentRef
 } from "./broker";
 import {
@@ -114,7 +114,7 @@ export function sameCanonicalInstrumentRef(
   leftInput: CanonicalInstrumentRef,
   rightInput: CanonicalInstrumentRef
 ): boolean {
-  return sameCanonicalInstrumentRefFromBroker(leftInput, rightInput);
+  return sameCanonicalInstrumentIdentity(leftInput, rightInput);
 }
 
 export function validateMarketQuoteObservation(
