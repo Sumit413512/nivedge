@@ -1,6 +1,6 @@
 # Nivedge Issue Register
 
-Last updated: 2026-10-01
+Last updated: 2026-11-30
 
 | ID | GitHub issue | Severity | State | Summary |
 |---|---:|---:|---|---|
@@ -9,8 +9,8 @@ Last updated: 2026-10-01
 | ISS-003 | #3 | Medium | CLOSED | Reproducible npm lockfile committed; CI uses deterministic `npm ci`. |
 | ISS-006 | #6 | High / Production-blocking | OPEN | SEBI operating model, platform regulatory status, performance-claim policy and execution agency require qualified legal/compliance sign-off. |
 | ISS-007 | #7 | High / Production-blocking | OPEN | Production broker agreements, market-data entitlement, registered static-IP/live-access approval and provider production credentials remain external dependencies. |
-| ISS-008 | #8 | Medium / Supply-chain hardening | OPEN | `main` is unprotected; GitHub reports private-repository rulesets require plan upgrade or public visibility. Keep repo private and compensate with CI until plan supports protection. |
-| ISS-016 | #16 | Critical / Database-blocking | OPEN | Supabase ref previously assigned to Nivedge now contains PlaceAI artifacts. No Nivedge DDL/M001 may run there; resolve a dedicated Nivedge project first. |
+| ISS-008 | #8 | Medium / Supply-chain hardening | OPEN | Repository is currently public, `main` is unprotected and no ruleset exists. Enable GitHub-enforced PR/status/force-push/deletion controls; connected tooling lacks repository-admin permission to do this automatically. |
+| ISS-016 | #16 | High / Production-blocking | OPEN | PlaceAI-associated Supabase remains forbidden. Dedicated NIVEDGE Development isolation and development migrations are complete; production designation, production Auth/onboarding and application-persistence acceptance remain open. |
 
 ## ISS-001 resolution
 - Authoritative Nivedge product definition received 2026-09-04.
@@ -34,18 +34,17 @@ Last updated: 2026-10-01
 - Broker-derived evidence is not labelled as PaRRVA/SEBI performance verification.
 
 ## ISS-008 current control
-- GitHub branch inspection reports `main` as unprotected.
-- Repository-ruleset discovery returned a plan limitation for the current private repository.
-- Nivedge must not be made public merely to gain this control.
-- Until repository protection is available, every mainline change retains deterministic CI, secret scanning, migration change control, domain/auth invariants, TypeScript, production build and runtime smoke checks.
+- Fresh GitHub verification on 2026-11-30 reports repository visibility `public`, `main` protected=`false`, and zero repository rulesets.
+- The older private-repository plan limitation is no longer the current blocker.
+- The connected GitHub App installation does not have repository-administration permission, so it cannot enable/read the protected-branch administration endpoint required to finish this control.
+- Until protection is enabled through GitHub administration, every mainline change retains deterministic CI, secret scanning, migration change control, domain/auth invariants, TypeScript, production build/runtime smoke, isolated browser rehearsal and Cloudflare deployment gates.
+- Issue #8 must remain open until GitHub-enforced PR/status checks, force-push/deletion blocking and minimal bypass policy are enabled and tested.
 
 ## ISS-016 current control
-- Live audit on 2026-09-26 found PlaceAI schema/data/migration artifacts in Supabase ref `cnpsvfpcxbrygynihlxs`.
-- No Nivedge database mutation was performed during discovery.
-- Nivedge M001 and all other Nivedge DDL are prohibited on that project while the collision remains unresolved.
-- Runtime configuration now also blocks `cnpsvfpcxbrygynihlxs.supabase.co`, and CI requires that block to remain effective while permitting a distinct dedicated Nivedge Supabase project.
-- Existing PlaceAI data must not be modified or deleted as part of Nivedge recovery.
-- Resolution requires a dedicated Nivedge Supabase project, followed by the documented non-production M001/RLS rehearsal process.
+- PlaceAI-associated Supabase ref `cnpsvfpcxbrygynihlxs` remains forbidden for all NIVEDGE runtime, Auth, persistence and DDL; existing PlaceAI data must not be modified.
+- Dedicated NIVEDGE Development `pnnnujpxugsuiqmcatcz` in `ap-south-1` is the isolated development environment. Reviewed development migrations, RLS/privilege rehearsals and controlled development Auth/paper/broker work have been performed there under the committed change-control rules.
+- Runtime configuration still rejects the known PlaceAI project and CI requires that isolation invariant.
+- The remaining blocker is no longer "find a dedicated development project". It is explicit production environment/designation, production Auth/onboarding, production application-persistence acceptance and the separate legal/provider release gates.
 
 ## CI recovery evidence
 - Prior head `5aa2339b3525777b1650b3c8340f9331ebcc78ef` failed CI #63 because the ERD test runner depended on a TypeScript compiler API no longer available in TypeScript 7.
