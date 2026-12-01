@@ -157,6 +157,7 @@ export function summarizeBrokerPortfolio(input: BrokerPortfolioInput): BrokerPor
 
   const totalPnl = holdingsPnl + positionsPnl;
   if (!finite(totalPnl)) return null;
+  const exposureLeader = largestExposure as BrokerExposureLeader | null;
 
   return Object.freeze({
     holdingsCostValue: cleanZero(holdingsCostValue),
@@ -169,9 +170,9 @@ export function summarizeBrokerPortfolio(input: BrokerPortfolioInput): BrokerPor
     winners,
     losers,
     flat,
-    largestExposure,
-    largestExposureSharePercentage: largestExposure
-      ? percentage(largestExposure.displayedExposure, grossDisplayedExposure)
+    largestExposure: exposureLeader,
+    largestExposureSharePercentage: exposureLeader
+      ? percentage(exposureLeader.displayedExposure, grossDisplayedExposure)
       : 0,
     exchangeExposure: Object.freeze(exchangeExposure)
   });
