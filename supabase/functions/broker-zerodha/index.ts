@@ -1205,6 +1205,37 @@ async function optionChain(req: Request) {
         strikeCount: selectedPairs.length,
         maxStrikeCount: 31
       },
+      contracts: selectedPairs.map(pair => ({
+        strike: pair.strike,
+        call: {
+          exchange: pair.call.exchange,
+          instrument: pair.call.instrument,
+          symbol: pair.call.symbol,
+          instrumentToken: pair.call.instrumentToken,
+          exchangeToken: pair.call.exchangeToken,
+          name: pair.call.name,
+          expiry: pair.call.expiry,
+          strike: pair.call.strike,
+          tickSize: pair.call.tickSize,
+          lotSize: pair.call.lotSize,
+          instrumentType: pair.call.instrumentType,
+          segment: pair.call.segment
+        },
+        put: {
+          exchange: pair.put.exchange,
+          instrument: pair.put.instrument,
+          symbol: pair.put.symbol,
+          instrumentToken: pair.put.instrumentToken,
+          exchangeToken: pair.put.exchangeToken,
+          name: pair.put.name,
+          expiry: pair.put.expiry,
+          strike: pair.put.strike,
+          tickSize: pair.put.tickSize,
+          lotSize: pair.put.lotSize,
+          instrumentType: pair.put.instrumentType,
+          segment: pair.put.segment
+        }
+      })),
       source: "Zerodha Kite instruments v3 + full quote",
       providerGeneratedDailyInstrumentMaster: true,
       instrumentMasterRetrievedAt: new Date(master.fetchedAt).toISOString(),
