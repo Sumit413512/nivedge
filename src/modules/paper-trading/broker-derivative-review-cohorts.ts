@@ -10,6 +10,7 @@ import {
 } from "./broker-derivative-paper-journal";
 
 export interface BrokerDerivativeReviewCohort {
+  readonly exchange: "NFO" | "BFO";
   readonly underlying: string;
   readonly expiry: string;
   readonly instrumentType: "CE" | "PE" | "FUT";
@@ -46,9 +47,19 @@ function requireValidatedEntries(
   return entries;
 }
 
+function cohortUnderlying(entry: BrokerDerivativePaperJournalEntry) {
+  const draft = entry.position.draft;
+  return draft.name === null ? draft.symbol : draft.name;
+}
+
 function cohortKey(entry: BrokerDerivativePaperJournalEntry) {
   const draft = entry.position.draft;
-  return [draft.name, draft.expiry, draft.instrumentType].join("\u0000");
+  return [
+    draft.exchange,
+    cohortUnderlying(entry),
+    draft.expiry,
+    draft.instrumentType
+  ].join("\u0000");
 }
 
 export function calculateBrokerDerivativeReviewCohorts(
@@ -107,7 +118,8 @@ export function calculateBrokerDerivativeReviewCohorts(
     }
 
     return Object.freeze({
-      underlying: draft.name,
+      exchange: draft.exchange,
+      underlying: cohortUnderlying(first),
       expiry: draft.expiry,
       instrumentType: draft.instrumentType,
       count: group.length,
@@ -130,6 +142,7 @@ export function calculateBrokerDerivativeReviewCohorts(
   return cohorts.sort((left, right) =>
     right.count - left.count ||
     right.totalNetScenario - left.totalNetScenario ||
+    left.exchange.localeCompare(right.exchange) ||
     left.underlying.localeCompare(right.underlying) ||
     left.expiry.localeCompare(right.expiry) ||
     left.instrumentType.localeCompare(right.instrumentType)
