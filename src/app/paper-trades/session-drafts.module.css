@@ -51,3 +51,28 @@
 .journalNoteForm button { justify-self: start; min-height: 2.55rem; border: 0; border-radius: .65rem; padding: .55rem .8rem; background: #5a213d; color: #fff8ec; font-weight: 850; cursor: pointer; }
 .journalNoteForm textarea:focus-visible,.journalNoteForm button:focus-visible { outline: 3px solid #c8784d; outline-offset: 2px; }
 @media (max-width: 520px) { .journalNoteForm button { width: 100%; } }
+
+.analytics { margin: 1.2rem 1.4rem 0; border: 1px solid #dec9ba; border-radius: 1rem; background: #fffdf8; overflow: hidden; }
+.analyticsHeading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 1rem 1rem .7rem; }
+.analyticsHeading h3 { margin: .2rem 0 0; color: #3d2030; font-size: 1.15rem; }
+.analyticsHeading > span { border-radius: 999px; padding: .3rem .5rem; background: #ead8df; color: #622644; font-size: .68rem; font-weight: 850; letter-spacing: .05em; }
+.analyticsBoundary { margin: 0; border-block: 1px solid #ead8d0; padding: .75rem 1rem; background: #f8ece5; color: #5d4350; line-height: 1.5; font-size: .85rem; }
+.analyticsGrid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 1px; margin: 0; background: #ead8d0; }
+.analyticsGrid > div { min-width: 0; padding: .8rem 1rem; background: #fffdf8; }
+.analyticsGrid dt { color: #806974; font-size: .67rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.analyticsGrid dd { margin: .25rem 0 0; color: #422535; font-size: .9rem; font-weight: 850; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.analyticsVisuals { display: grid; grid-template-columns: minmax(0,1.25fr) minmax(15rem,.75fr); gap: 1rem; padding: 1rem; }
+.analyticsSubhead { display: flex; align-items: baseline; justify-content: space-between; gap: .7rem; margin-bottom: .65rem; }
+.analyticsSubhead strong { color: #482535; }
+.analyticsSubhead span { color: #806974; font-size: .72rem; }
+.sparkPanel,.exitMix { border: 1px solid #ead8d0; border-radius: .8rem; padding: .8rem; background: #fffaf0; }
+.sparkPanel svg { width: 100%; height: 8rem; overflow: visible; }
+.sparkPanel line { stroke: rgba(93,67,80,.28); stroke-width: 1; stroke-dasharray: 3 3; }
+.sparkPanel polyline { stroke: #6a2945; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.exitMix dl { display: grid; gap: .7rem; margin: 0; }
+.exitMix dl > div { display: grid; grid-template-columns: 7rem minmax(0,1fr); align-items: center; gap: .6rem; }
+.exitMix dt { color: #624e58; font-size: .78rem; font-weight: 750; }
+.exitMix dd { position: relative; display: flex; min-height: 1.5rem; align-items: center; justify-content: flex-end; margin: 0; border-radius: .45rem; padding: 0 .45rem; overflow: hidden; background: #f0e2d7; color: #422535; font-size: .78rem; font-weight: 850; font-variant-numeric: tabular-nums; }
+.exitMix dd span { position: absolute; inset: 0 auto 0 0; max-width: 100%; background: rgba(90,33,61,.14); }
+@media (max-width: 900px) { .analyticsGrid { grid-template-columns: repeat(2,minmax(0,1fr)); } .analyticsVisuals { grid-template-columns: 1fr; } }
+@media (max-width: 520px) { .analytics { margin-inline: 1rem; } .analyticsHeading { align-items: flex-start; } .analyticsGrid { grid-template-columns: 1fr 1fr; } .analyticsVisuals { padding: .8rem; } }
