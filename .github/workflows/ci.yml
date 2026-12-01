@@ -69,6 +69,7 @@ jobs:
       - run: npm run test:broker-portfolio-intelligence
       - run: npm run test:broker-workflow-continuity
       - run: npm run test:broker-manual-paper-drafts
+      - run: npm run test:broker-derivative-paper-drafts
       - run: npm run test:broker-market-workbench
       - run: npm run test:product-shell
       - run: npm run test:india-language
