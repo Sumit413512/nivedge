@@ -86,8 +86,9 @@ try {
   assert(
     traderPage.includes("readBrokerWorkflowInstrument(params.broker)") &&
       traderPage.includes("brokerInstrument ? undefined : readUnderlying(params.symbol)") &&
-      traderPage.includes("item.market.toUpperCase() === brokerInstrument.exchange"),
-    "Trader entry must validate broker context independently and match published setups by exact symbol + market."
+      traderPage.includes("item.market.toUpperCase() === brokerInstrument.exchange") &&
+      traderPage.includes("matching.find(item => item.versionId === params.idea)"),
+    "Trader entry must validate broker context independently, match published setups by exact symbol + market and reject idea IDs outside that context."
   );
 
   assert(
