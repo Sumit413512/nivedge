@@ -3,13 +3,14 @@ import { ZerodhaLiveStream } from "./zerodha-live-stream";
 import { TradingViewAdvancedChart } from "@/components/market/tradingview-advanced-chart";
 import { buildBrokerMarketWorkbench } from "@/modules/brokers/market-workbench";
 import { brokerQuoteHref, summarizeBrokerPortfolio } from "@/modules/brokers/portfolio-intelligence";
-import { brokerWorkflowHref, readBrokerWorkflowInstrument } from "@/modules/brokers/workflow-context";
+import { brokerContractHref, brokerWorkflowHref, readBrokerWorkflowInstrument } from "@/modules/brokers/workflow-context";
 import { getApprovedDevelopmentAccount } from "@/modules/identity/development-account-server";
 import {
   getZerodhaReadiness,
   invokeZerodhaEdge,
   verifiedDevelopmentAccessToken,
   type ZerodhaConnectionStatus,
+  type ZerodhaInstrumentMetadata,
   type ZerodhaMarketQuote,
   type ZerodhaPortfolio
 } from "@/modules/brokers/zerodha-edge-server";
@@ -46,7 +47,7 @@ function money(value: number) {
 export default async function DevelopmentBrokersPage({
   searchParams
 }: {
-  searchParams: Promise<{ zerodha?: string; sync?: string; quote?: string; instrument?: string }>;
+  searchParams: Promise<{ zerodha?: string; sync?: string; quote?: string; contract?: string; instrument?: string }>;
 }) {
   const { client, userId } = await getApprovedDevelopmentAccount();
   const params = await searchParams;
@@ -60,6 +61,8 @@ export default async function DevelopmentBrokersPage({
   let portfolioError: string | null = null;
   let marketQuote: ZerodhaMarketQuote | null = null;
   let marketQuoteError: string | null = null;
+  let instrumentMetadata: ZerodhaInstrumentMetadata | null = null;
+  let instrumentMetadataError: string | null = null;
   const requestedInstrument = typeof params.instrument === "string" && params.instrument.length <= 96
     ? params.instrument.trim().toUpperCase()
     : "NSE:INFY";
@@ -91,6 +94,34 @@ export default async function DevelopmentBrokersPage({
                 : error?.error === "rate_limited"
                   ? "Zerodha rate-limited this quote request. Try again later."
                   : "Broker market depth could not be refreshed.";
+        }
+      }
+    }
+
+    if (params.contract === "1" && connection?.connected) {
+      if (!verified.freshTotp) {
+        instrumentMetadataError = "Refresh authenticator verification before inspecting Kite contract metadata.";
+      } else {
+        const metadataResult = await invokeZerodhaEdge(
+          "instrument-metadata",
+          verified.accessToken,
+          { instrument: requestedInstrument }
+        );
+        if (metadataResult.ok) {
+          instrumentMetadata = metadataResult.body as ZerodhaInstrumentMetadata;
+        } else {
+          const error = metadataResult.body as { error?: string } | null;
+          instrumentMetadataError = error?.error === "invalid_instrument"
+            ? "Use a reviewed Kite exchange:symbol pair before requesting contract metadata."
+            : error?.error === "instrument_not_found"
+              ? "The current Kite instrument master did not contain this exact exchange:symbol contract."
+              : error?.error === "fresh_aal2_required"
+                ? "Refresh authenticator verification before inspecting contract metadata."
+                : error?.error === "reauthorization_required"
+                  ? "The Zerodha session is no longer valid. Connect Zerodha again."
+                  : error?.error === "rate_limited"
+                    ? "Zerodha rate-limited the instrument-master request. Try again later."
+                    : "Kite contract metadata could not be verified.";
         }
       }
     }
@@ -132,6 +163,12 @@ export default async function DevelopmentBrokersPage({
       : connectionState === "revocation_pending"
         ? "NIVEDGE reads are blocked while provider revocation is retried."
         : "No active read-only broker session.";
+  if (instrumentMetadata && marketQuote &&
+      (instrumentMetadata.metadata.instrument !== marketQuote.quote.instrument ||
+       instrumentMetadata.metadata.instrumentToken !== marketQuote.quote.instrumentToken)) {
+    instrumentMetadata = null;
+    instrumentMetadataError = "Kite quote and instrument-master identity did not match, so contract metadata was rejected.";
+  }
   const portfolioIntelligence = portfolio ? summarizeBrokerPortfolio(portfolio) : null;
   const marketWorkbench = marketQuote ? buildBrokerMarketWorkbench(marketQuote.quote.instrument) : null;
 
