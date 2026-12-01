@@ -43,7 +43,7 @@ assert(!config.ratelimits && !config.previews?.ratelimits, "Tracked config must 
 
 assert(
   pkg.scripts["cloudflare:prepare"] ===
-    "npm install --no-save --package-lock=false @opennextjs/cloudflare@1.20.17 wrangler@4.165.0",
+    "npm install --no-save --package-lock=false @opennextjs/cloudflare@1.20.19 wrangler@4.170.0",
   "Cloudflare tooling preparation must remain exact-pinned, security-reviewed and lockfile-neutral."
 );
 assert(
