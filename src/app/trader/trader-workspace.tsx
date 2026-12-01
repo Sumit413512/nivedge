@@ -21,6 +21,8 @@ import type { IndianOptionsUnderlying } from "@/domain/options-market-data";
 import { brokerQuoteHref, brokerWorkflowHref, type BrokerWorkflowInstrument } from "@/modules/brokers/workflow-context";
 import { instrumentHref, type OptionSide } from "@/modules/options/instrument-context";
 import { ManualPaperPlan } from "./manual-paper-plan";
+import { BrokerManualPaperPlan } from "./broker-manual-paper-plan";
+import { brokerManualDraftSupported } from "@/modules/paper-trading/broker-manual-drafts";
 import { InstrumentContextBar } from "@/components/instrument-context-bar";
 import { BrokerInstrumentContextBar } from "@/components/broker-instrument-context-bar";
 import { TradingViewAdvancedChart } from "@/components/market/tradingview-advanced-chart";
@@ -1175,17 +1177,26 @@ export function TraderWorkspace({
 
         {symbol && <ManualPaperPlan symbol={symbol} expiry={expiry} strike={strike} optionSide={optionSide} />}
         {brokerInstrument && !selected ? (
-          <div className={styles.brokerPlanNotice} role="status">
-            <div>
-              <strong>No eligible published setup currently matches {brokerInstrument.instrument}.</strong>
-              <p>
-                The broker instrument stays selected, but NIVEDGE will not invent a direction, entry, stop or target.
-                Paper-plan inputs unlock only when an eligible published setup for this exact symbol and market exists.
-              </p>
+          <>
+            <div className={styles.brokerPlanNotice} role="status">
+              <div>
+                <strong>No eligible published setup currently matches {brokerInstrument.instrument}.</strong>
+                <p>
+                  NIVEDGE will not invent research, direction, entry, stop or target.
+                  {brokerManualDraftSupported(brokerInstrument)
+                    ? " You can build a separate manual cash hypothesis below using only your own inputs."
+                    : " Manual planning is intentionally unavailable for this segment until lot-size and contract metadata are connected."}
+                </p>
+              </div>
+              <Link href={brokerWorkflowHref("/research", brokerInstrument)}>Review matching research</Link>
             </div>
-            <Link href={brokerWorkflowHref("/research", brokerInstrument)}>Review matching research</Link>
-          </div>
+            {brokerManualDraftSupported(brokerInstrument) ? (
+              <BrokerManualPaperPlan instrument={brokerInstrument} />
+            ) : null}
+          </>
         ) : null}
+        {(!brokerInstrument || selected) ? (
+          <>
         <div className={styles.paperGrid}>
           <form
             className={styles.paperForm}
@@ -1513,6 +1524,8 @@ export function TraderWorkspace({
             </div>
           )}
         </section>
+          </>
+        ) : null}
 
         <section
           className={styles.paperPositionsState}
@@ -1528,7 +1541,7 @@ export function TraderWorkspace({
           <div>
             <strong>No paper positions yet.</strong>
             <p>
-              Paper plans created above stay on this page only and are not open positions. A position will appear only after the paper trading engine records a simulated fill.
+              Plans created above are planning records, not open positions. Manual browser-tab drafts and page-session setup plans remain separate from positions. A position will appear only after the paper trading engine records a simulated fill.
             </p>
           </div>
         </section>

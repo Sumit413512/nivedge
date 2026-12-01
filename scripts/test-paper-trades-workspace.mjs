@@ -7,6 +7,9 @@ const page = read("src/app/paper-trades/page.tsx");
 const pageStyles = read("src/app/paper-trades/paper-trades-page.module.css");
 const drafts = read("src/app/paper-trades/session-drafts.tsx");
 const planner = read("src/app/trader/manual-paper-plan.tsx");
+const brokerPlanner = read("src/app/trader/broker-manual-paper-plan.tsx");
+const brokerDrafts = read("src/app/paper-trades/broker-session-drafts.tsx");
+const brokerContextBar = read("src/components/broker-instrument-context-bar.tsx");
 const draftStyles = read("src/app/paper-trades/session-drafts.module.css");
 const states = read("src/components/paper-trading/paper-trade-route-state.tsx");
 const detail = read("src/components/paper-trading/paper-trade-detail-view.tsx");
@@ -22,10 +25,47 @@ for (const stage of ["Draft", "Waiting", "Simulated"]) {
   assert(page.includes(stage), `Paper lifecycle is missing ${stage}.`);
 }
 assert(page.includes("PAPER / SIMULATED — NO BROKER EXECUTION") || states.includes("PAPER / SIMULATED — NO BROKER EXECUTION"), "Paper-only boundary must remain visible.");
-assert(page.includes("<SessionDrafts") && page.includes("PaperTradePortfolioRouteState"), "Page must compose session drafts and account history without conflating them.");
+assert(page.includes("<SessionDrafts") && page.includes("<BrokerSessionDrafts") && page.includes("PaperTradePortfolioRouteState"), "Page must compose option drafts, broker-linked manual drafts and durable account history without conflating them.");
 assert(page.includes("accountHistorySelection") && page.includes("selection={accountHistorySelection}"), "Validated instrument context must be passed as a filter request only at the ready account-history presentation boundary.");
 assert(page.includes("readInstrumentContext") && page.includes('current="paper-trades"') && page.includes("symbol={symbol}") && page.includes("expiry={expiry}") && page.includes("strike={strike}") && page.includes("optionSide={optionSide}"), "Paper Trades must preserve validated instrument and contract context without using URL state as account-history evidence.");
 assert(page.includes("filters only against durable stored option identity") && page.includes("never inferred from a trading symbol"), "Private account history must use URL selection only to filter durable stored option identity, never to infer legacy records.");
+
+assert(
+  page.includes("readBrokerWorkflowInstrument(params.broker)") &&
+    page.includes("BrokerInstrumentContextBar") &&
+    page.includes('current="paper-trades"') &&
+    page.includes("<BrokerSessionDrafts instrument={brokerInstrument}") &&
+    page.includes("This URL does not use a Zerodha symbol to infer or filter durable paper-account history."),
+  "Paper Trades must preserve broker context for session drafts while refusing to infer durable account history from a broker URL."
+);
+assert(
+  brokerContextBar.includes('brokerWorkflowHref("/paper-trades", instrument)') &&
+    brokerContextBar.includes("Paper Trades"),
+  "Broker workflow rail must include the broker-context Paper Trades destination."
+);
+assert(
+  brokerPlanner.includes("Manual broker-linked cash planner") &&
+    brokerPlanner.includes("saveBrokerManualDraft") &&
+    brokerPlanner.includes('brokerWorkflowHref("/paper-trades", instrument)') &&
+    brokerPlanner.includes("does not fetch a price") &&
+    brokerPlanner.includes("Derivative lot size, margin and contract multipliers are intentionally outside this cash-only planner."),
+  "Manual broker planner must stay cash-only, user-input-only and carry exact context into Paper Trades."
+);
+assert(
+  brokerDrafts.includes("Broker-linked draft desk") &&
+    brokerDrafts.includes("Broker-linked manual cash drafts") &&
+    brokerDrafts.includes("Broker drafts") &&
+    brokerDrafts.includes("Cash instruments") &&
+    brokerDrafts.includes("Broker planned risk") &&
+    brokerDrafts.includes("readBrokerManualDrafts") &&
+    brokerDrafts.includes("brokerManualDraftKey(draft) === instrument.instrument") &&
+    brokerDrafts.includes("exportBrokerManualDrafts") &&
+    brokerDrafts.includes("importBrokerManualDrafts") &&
+    brokerDrafts.includes('brokerWorkflowHref("/trader", workflowInstrument, "#paper-trade")') &&
+    brokerDrafts.includes("not Zerodha orders") &&
+    brokerDrafts.includes("not account records"),
+  "Broker session draft desk must scope exact broker context, preserve full backup scope and distinguish manual drafts from broker/account truth."
+);
 
 for (const label of ["Draft plans", "Instruments", "Combined planned risk", "Browser tab"]) {
   assert(drafts.includes(label), `Session summary is missing ${label}.`);
@@ -49,7 +89,7 @@ for (const css of [pageStyles, draftStyles]) {
 }
 assert(pageStyles.includes("prefers-reduced-motion"), "Paper workspace must respect reduced-motion preferences.");
 
-const combined = [page, drafts, planner, states, detail].join("\n");
+const combined = [page, drafts, planner, brokerPlanner, brokerDrafts, brokerContextBar, states, detail].join("\n");
 for (const forbidden of ["live profit", "guaranteed", "risk-free", "sample P&L", "submitOrder(", "supabase."]) {
   assert(!combined.toLowerCase().includes(forbidden.toLowerCase()), `Paper workspace contains unsupported behavior or claim: ${forbidden}`);
 }

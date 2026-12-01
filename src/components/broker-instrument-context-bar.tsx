@@ -7,7 +7,7 @@ import {
 } from "@/modules/brokers/workflow-context";
 import styles from "./broker-instrument-context-bar.module.css";
 
-export type BrokerWorkflowTool = "trader" | "research";
+export type BrokerWorkflowTool = "trader" | "research" | "paper-trades";
 
 export function BrokerInstrumentContextBar({
   instrument,
@@ -46,6 +46,13 @@ export function BrokerInstrumentContextBar({
         >
           <span>Research</span>
           <small>Eligible records only</small>
+        </Link>
+        <Link
+          href={brokerWorkflowHref("/paper-trades", instrument)}
+          aria-current={current === "paper-trades" ? "page" : undefined}
+        >
+          <span>Paper Trades</span>
+          <small>Session drafts + account history</small>
         </Link>
       </nav>
       <div className={styles.boundary}>
