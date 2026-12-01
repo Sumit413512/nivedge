@@ -730,11 +730,16 @@ async function disconnect(req: Request) {
     });
   }
 
+  if (snapshot.active) {
+    const staged = await stageLocalDisconnect(claims, target.connectionId);
+    if (!staged) return json({ error: "connection_state_changed" }, 409);
+  }
+
   const envelope = await revocationCredential(claims, target.connectionId, target.expiresAtMs);
   if (!envelope) {
     return json({
       error: "provider_revocation_manual_required",
-      disconnected: snapshot.active ? false : true,
+      disconnected: true,
       revocationPending: true
     }, 409);
   }
@@ -742,14 +747,9 @@ async function disconnect(req: Request) {
   if (!accessToken) {
     return json({
       error: "provider_revocation_manual_required",
-      disconnected: snapshot.active ? false : true,
+      disconnected: true,
       revocationPending: true
     }, 409);
-  }
-
-  if (snapshot.active) {
-    const staged = await stageLocalDisconnect(claims, target.connectionId);
-    if (!staged) return json({ error: "connection_state_changed" }, 409);
   }
 
   const providerOutcome = await invalidateKiteSession(accessToken);
