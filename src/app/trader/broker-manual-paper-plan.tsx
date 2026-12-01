@@ -8,6 +8,7 @@ import {
 } from "@/modules/brokers/workflow-context";
 import {
   brokerManualDraftKey,
+  brokerManualDraftSupported,
   estimateBrokerManualDraft,
   readBrokerManualDrafts,
   saveBrokerManualDraft,
@@ -92,6 +93,7 @@ export function BrokerManualPaperPlan({
   const [initial, setInitial] = useState<BrokerManualDraft | null>(null);
   const [ready, setReady] = useState(false);
   const [notice, setNotice] = useState("");
+  const supported = brokerManualDraftSupported(instrument);
   const contractKey = brokerManualDraftKey(instrument);
 
   useEffect(() => {
@@ -166,6 +168,8 @@ export function BrokerManualPaperPlan({
       setIssue("This broker-linked paper estimate could not be calculated. Review the inputs and try again.");
     }
   }
+
+  if (!supported) return null;
 
   return (
     <section className={styles.panel} aria-label={instrument.instrument + " manual cash paper risk calculator"}>
