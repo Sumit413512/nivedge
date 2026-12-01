@@ -1,0 +1,90 @@
+.page {
+  min-height: 100vh;
+}
+
+.developmentBoundary {
+  width: min(1480px, calc(100% - 32px));
+  margin: 20px auto 0;
+  padding: 20px;
+  border: 1px solid var(--line, #d9dde5);
+  border-radius: 18px;
+  background: var(--surface, #fff);
+}
+
+.developmentBoundary h1 {
+  margin: 4px 0 8px;
+  font-size: clamp(1.55rem, 3vw, 2.2rem);
+}
+
+.developmentBoundary p {
+  max-width: 900px;
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.boundaryActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.boundaryActions a {
+  padding: 9px 12px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  text-decoration: none;
+}
+
+.boundaryFacts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0 0;
+}
+
+.boundaryFacts div {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line, #d9dde5);
+  border-radius: 12px;
+}
+
+.boundaryFacts dt {
+  font-size: 0.78rem;
+  opacity: 0.72;
+}
+
+.boundaryFacts dd {
+  margin: 4px 0 0;
+  font-weight: 700;
+}
+
+.disclosure {
+  margin: 14px 0 0;
+  font-size: 0.9rem;
+  opacity: 0.78;
+}
+
+@media (max-width: 760px) {
+  .developmentBoundary {
+    width: min(100% - 20px, 1480px);
+    padding: 16px;
+  }
+
+  .boundaryFacts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 460px) {
+  .boundaryFacts {
+    grid-template-columns: 1fr;
+  }
+}
