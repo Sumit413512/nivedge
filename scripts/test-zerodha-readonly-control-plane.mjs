@@ -128,6 +128,16 @@ assert(edge.includes('if (action === "option-chain") return optionChain(req);') 
   edge.includes("instruments.length > 122") &&
   edge.includes('new URL("https://api.kite.trade/quote")'),
   "Option Chain must use explicit routing and one bounded multi-instrument full-quote request.");
+assert(
+  optionChainFunction.includes("contracts: selectedPairs.map(pair => ({") &&
+    optionChainFunction.includes("instrumentToken: pair.call.instrumentToken") &&
+    optionChainFunction.includes("tickSize: pair.call.tickSize") &&
+    optionChainFunction.includes("lotSize: pair.call.lotSize") &&
+    optionChainFunction.includes("instrumentToken: pair.put.instrumentToken") &&
+    server.includes("parseZerodhaOptionContractPair") &&
+    server.includes("readBrokerDerivativeContract"),
+  "Option Chain must reuse the already-selected Kite instrument-master contracts for verified lot/tick paper planning without adding a second provider metadata lookup."
+);
 assert(page.includes("Zerodha index Option Chain") &&
   page.includes('name="chain" value="1"') &&
   page.includes("nearest 31 paired CE/PE strikes") &&
