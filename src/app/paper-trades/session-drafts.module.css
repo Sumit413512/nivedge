@@ -108,3 +108,13 @@
 @media (max-width: 1120px) { .reviewFilterGrid { grid-template-columns: repeat(3,minmax(0,1fr)); } }
 @media (max-width: 760px) { .reviewFilterHead { display: grid; } .reviewFilterHead > p { text-align: left; } .reviewFilterGrid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media (max-width: 520px) { .reviewFilters { margin-inline: 1rem; } .reviewFilterGrid { grid-template-columns: 1fr; padding: .8rem; } .reviewFilterStatus { align-items: stretch; flex-direction: column; } .reviewFilterStatus button { width: 100%; } }
+
+.riskReview { margin: 1rem 1.4rem 0; overflow: hidden; border: 1px solid #dec9ba; border-radius: 1rem; background: #fffdf8; }
+.riskReviewGrid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 1px; margin: 0; background: #ead8d0; }
+.riskReviewGrid > div { min-width: 0; padding: .8rem 1rem; background: #fffdf8; }
+.riskReviewGrid dt { color: #806974; font-size: .67rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.riskReviewGrid dd { margin: .25rem 0 0; color: #422535; font-size: .9rem; font-weight: 850; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.riskReviewFoot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .7rem 1.25rem; border-top: 1px solid #ead8d0; padding: .75rem 1rem; color: #624e58; font-size: .78rem; }
+.riskReviewFoot strong { color: #482535; font-variant-numeric: tabular-nums; }
+@media (max-width: 800px) { .riskReviewGrid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 520px) { .riskReview { margin-inline: 1rem; } .riskReviewGrid { grid-template-columns: 1fr; } }
