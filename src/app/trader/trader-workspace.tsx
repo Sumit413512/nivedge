@@ -20,6 +20,7 @@ import type {
 import type { IndianOptionsUnderlying } from "@/domain/options-market-data";
 import { brokerQuoteHref, brokerWorkflowHref, type BrokerWorkflowInstrument } from "@/modules/brokers/workflow-context";
 import { instrumentHref, type OptionSide } from "@/modules/options/instrument-context";
+import type { OptionPaperPlanReference } from "@/modules/options/option-paper-plan-reference";
 import { ManualPaperPlan } from "./manual-paper-plan";
 import { BrokerManualPaperPlan } from "./broker-manual-paper-plan";
 import { brokerManualDraftSupported } from "@/modules/paper-trading/broker-manual-drafts";
@@ -39,6 +40,9 @@ interface TraderWorkspaceProps {
   readonly optionSide?: OptionSide;
   readonly initialIdea?: string;
   readonly opportunities: readonly TraderWorkspaceOpportunityProjection[];
+  readonly optionsPath?: "/options" | "/development/options";
+  readonly traderPath?: "/trader" | "/development/trader";
+  readonly manualPlanReference?: OptionPaperPlanReference;
 }
 
 interface SessionPaperDraft {
@@ -238,7 +242,16 @@ function humanizeToken(value: string): string {
 }
 
 export function TraderWorkspace({
-  opportunities, brokerInstrument, symbol, expiry, strike, optionSide, initialIdea
+  opportunities,
+  brokerInstrument,
+  symbol,
+  expiry,
+  strike,
+  optionSide,
+  initialIdea,
+  optionsPath = "/options",
+  traderPath = "/trader",
+  manualPlanReference
 }: TraderWorkspaceProps) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] =
@@ -542,12 +555,14 @@ export function TraderWorkspace({
           strike={strike}
           optionSide={optionSide}
           current="trader"
+          optionsPath={optionsPath}
+          traderPath={traderPath}
         />
       ) : null}
 
       <section className={styles.marketDock} aria-label="Market workspace switcher">
         <div className={styles.marketTabs}>
-          <Link className={brokerInstrument ? undefined : styles.marketTabActive} href={symbol ? instrumentHref("/options", symbol, expiry, "", strike, optionSide) : "/options"}>
+          <Link className={brokerInstrument ? undefined : styles.marketTabActive} href={symbol ? instrumentHref(optionsPath, symbol, expiry, "", strike, optionSide) : optionsPath}>
             <span>Options</span>
             <small>{brokerInstrument ? "Explore" : "Primary"}</small>
           </Link>
@@ -1175,7 +1190,22 @@ export function TraderWorkspace({
           </strong>
         </div>
 
-        {symbol && <ManualPaperPlan symbol={symbol} expiry={expiry} strike={strike} optionSide={optionSide} />}
+        {symbol && (
+          <ManualPaperPlan
+            key={[
+              symbol,
+              expiry ?? "",
+              strike ?? "",
+              optionSide ?? "",
+              manualPlanReference?.observedAt ?? ""
+            ].join(":")}
+            symbol={symbol}
+            expiry={expiry}
+            strike={strike}
+            optionSide={optionSide}
+            reference={manualPlanReference}
+          />
+        )}
         {brokerInstrument && !selected ? (
           <>
             <div className={styles.brokerPlanNotice} role="status">

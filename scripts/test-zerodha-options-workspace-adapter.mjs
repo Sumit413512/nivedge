@@ -113,6 +113,81 @@ try {
   assert.equal(fresh.model.snapshot.atmImpliedVolatility, null);
   assert.equal(fresh.model.snapshot.sourceLabel, "Zerodha Kite · user-scoped");
 
+  const callReference =
+    adapter.selectZerodhaUserScopedOptionPlanReference(
+      fresh,
+      26250,
+      "call"
+    );
+  assert.deepEqual(callReference, {
+    underlying: "NIFTY",
+    expiry: "2026-12-31",
+    strike: 26250,
+    optionSide: "call",
+    price: 88,
+    sourceLabel: "Zerodha Kite · user-scoped",
+    observedAt: "2026-12-01T10:00:00.000Z",
+    ageMs: 10_000,
+    policyReference: "zerodha-user-scoped-option-chain-preview-v1"
+  });
+  const putReference =
+    adapter.selectZerodhaUserScopedOptionPlanReference(
+      fresh,
+      26250,
+      "put"
+    );
+  assert.equal(putReference?.price, 91);
+  assert.equal(
+    adapter.selectZerodhaUserScopedOptionPlanReference(
+      fresh,
+      27000,
+      "call"
+    ),
+    null
+  );
+  assert.throws(
+    () => adapter.selectZerodhaUserScopedOptionPlanReference(
+      fresh,
+      0,
+      "call"
+    ),
+    /strike is invalid/
+  );
+
+  const noLtpSnapshot = {
+    ...snapshot,
+    chain: {
+      ...chain,
+      sourceReference:
+        "zerodha:user-scoped:NIFTY:2026-12-31:snapshot-no-ltp",
+      strikes: chain.strikes.map(row =>
+        row.strike === 26250
+          ? {
+              ...row,
+              call: { ...row.call, ltp: null }
+            }
+          : row
+      )
+    }
+  };
+  const noLtpRead =
+    await adapter.readZerodhaUserScopedOptionsWorkspace(
+      noLtpSnapshot,
+      { underlying: "NIFTY", expiry: "2026-12-31" },
+      "2026-12-01T10:00:10.000Z",
+      "ZX1234"
+    );
+  assert.equal(noLtpRead.status, "fresh");
+  assert.equal(
+    adapter.selectZerodhaUserScopedOptionPlanReference(
+      noLtpRead,
+      26250,
+      "call"
+    ),
+    null,
+    "Missing broker LTP must not be replaced with bid, ask or an invented paper reference."
+  );
+
   const nearestExpiry = await adapter.readZerodhaUserScopedOptionsWorkspace(
     snapshot,
     { underlying: "NIFTY", expiry: null },
@@ -189,7 +264,7 @@ try {
   );
 
   console.log(
-    "Zerodha Options workspace adapter tests passed: account binding, provider-neutral freshness, nearest/exact expiry matching, partial-coverage metric suppression, stale/future rejection and no-order/no-persistence envelope enforcement verified."
+    "Zerodha Options workspace adapter tests passed: account binding, provider-neutral freshness, exact option-plan reference selection, missing-LTP fail-closed behavior, nearest/exact expiry matching, partial-coverage metric suppression, stale/future rejection and no-order/no-persistence envelope enforcement verified."
   );
 } finally {
   rmSync(temp, { recursive: true, force: true });

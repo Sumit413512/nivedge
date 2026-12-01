@@ -9,6 +9,11 @@ import {
   type OptionsWorkspaceReadModel
 } from "../options/option-chain-read-model";
 import {
+  createOptionPaperPlanReference,
+  type OptionPaperPlanReference
+} from "../options/option-paper-plan-reference";
+import type { OptionSide } from "../options/instrument-context";
+import {
   readFreshOptionChainSnapshot,
   type OptionChainReadRequest,
   type OptionChainSnapshotReadResult
@@ -109,3 +114,53 @@ export async function readZerodhaUserScopedOptionsWorkspace(
     policyReference: read.permit.policyReference
   });
 }
+
+/**
+ * Selects one exact call/put LTP from a fresh user-scoped workspace projection
+ * for use only as an editable paper-plan starting reference.
+ *
+ * The reference inherits the already-reviewed freshness age and source label.
+ * Missing LTP, strike, expiry or provenance returns null instead of inventing a
+ * price. It is not a fill, executable quote, complete-chain claim or order.
+ */
+export function selectZerodhaUserScopedOptionPlanReference(
+  read: Extract<ZerodhaUserScopedOptionsWorkspaceResult, { readonly status: "fresh" }>,
+  strike: number,
+  optionSide: OptionSide
+): OptionPaperPlanReference | null {
+  if (!Number.isFinite(strike) || strike <= 0) {
+    throw new TypeError("Option paper-plan reference strike is invalid.");
+  }
+  if (optionSide !== "call" && optionSide !== "put") {
+    throw new TypeError("Option paper-plan reference side is invalid.");
+  }
+
+  const snapshot = read.model.snapshot;
+  if (
+    !read.model.marketDataConnected ||
+    !read.model.brokerConnected ||
+    snapshot.expiry === null ||
+    snapshot.sourceLabel === null ||
+    snapshot.asOf === null
+  ) {
+    return null;
+  }
+
+  const row = snapshot.strikes.find(item => item.strike === strike);
+  if (!row) return null;
+  const price = row[optionSide].ltp;
+  if (price === null) return null;
+
+  return createOptionPaperPlanReference({
+    underlying: snapshot.underlying,
+    expiry: snapshot.expiry,
+    strike,
+    optionSide,
+    price,
+    sourceLabel: snapshot.sourceLabel,
+    observedAt: snapshot.asOf,
+    ageMs: read.ageMs,
+    policyReference: read.policyReference
+  });
+}
+

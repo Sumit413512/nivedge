@@ -18,6 +18,7 @@ interface OptionsWorkspaceProps {
   readonly requestedStrike?: number;
   readonly requestedOptionSide?: OptionSide;
   readonly optionsPath?: "/options" | "/development/options";
+  readonly traderPath?: "/trader" | "/development/trader";
   readonly brokerPath?: "/brokers" | "/development/brokers";
 }
 
@@ -46,12 +47,17 @@ const chainColumns = [
   ["OI", "Puts open interest"]
 ] as const;
 
-function ContractPlanLink({ underlying, expiry, strike, side, value }: {
-  underlying: OptionsUnderlying; expiry: string | null; strike: number; side: "call" | "put"; value: number | null;
+function ContractPlanLink({ underlying, expiry, strike, side, value, traderPath }: {
+  underlying: OptionsUnderlying;
+  expiry: string | null;
+  strike: number;
+  side: "call" | "put";
+  value: number | null;
+  traderPath: "/trader" | "/development/trader";
 }) {
   if (!expiry) return <>{formatMetric(value)}</>;
   return (
-    <Link className={styles.contractLink} href={instrumentHref("/trader", underlying, expiry, "#paper-trade", strike, side)}
+    <Link className={styles.contractLink} href={instrumentHref(traderPath, underlying, expiry, "#paper-trade", strike, side)}
       aria-label={`Plan ${underlying} ${strike} ${side} paper trade`}>
       <span>{formatMetric(value)}</span><small>Plan {side}</small>
     </Link>
@@ -65,6 +71,7 @@ export function OptionsWorkspace({
   requestedStrike,
   requestedOptionSide,
   optionsPath = "/options",
+  traderPath = "/trader",
   brokerPath = "/brokers"
 }: OptionsWorkspaceProps) {
 
@@ -72,7 +79,7 @@ export function OptionsWorkspace({
   const snapshot = activeModel.snapshot;
   const expiryMismatch = Boolean(requestedExpiry && snapshot.expiry !== requestedExpiry);
   const activeSnapshot = expiryMismatch ? createDisconnectedOptionsSnapshot(underlying) : snapshot;
-  const paperHref = instrumentHref("/trader", underlying, requestedExpiry ?? snapshot.expiry ?? undefined, "#paper-trade", requestedStrike, requestedOptionSide);
+  const paperHref = instrumentHref(traderPath, underlying, requestedExpiry ?? snapshot.expiry ?? undefined, "#paper-trade", requestedStrike, requestedOptionSide);
 
   return (
     <div className={styles.workspace}>
@@ -87,7 +94,7 @@ export function OptionsWorkspace({
         </div>
 
         <div className={styles.topActions}>
-          <Link href={instrumentHref("/trader", underlying, requestedExpiry ?? undefined, "", requestedStrike, requestedOptionSide)}>Trade</Link>
+          <Link href={instrumentHref(traderPath, underlying, requestedExpiry ?? undefined, "", requestedStrike, requestedOptionSide)}>Trade</Link>
           <Link href={brokerPath}>Brokers</Link>
           <span>
             {activeModel.marketDataConnected && !expiryMismatch ? "Market data connected" : "Market data unavailable"}
@@ -102,6 +109,7 @@ export function OptionsWorkspace({
         optionSide={requestedOptionSide}
         current="options"
         optionsPath={optionsPath}
+        traderPath={traderPath}
       />
 
       <section className={styles.controls} aria-label="Option Chain controls">
@@ -220,15 +228,15 @@ export function OptionsWorkspace({
                   <td>{formatMetric(row.call.impliedVolatility)}</td>
                   <td>{formatMetric(row.call.delta)}</td>
                   <td>{formatMetric(row.call.bid)}</td>
-                  <td><ContractPlanLink underlying={underlying} expiry={activeSnapshot.expiry} strike={row.strike} side="call" value={row.call.ltp} /></td>
+                  <td><ContractPlanLink underlying={underlying} expiry={activeSnapshot.expiry} strike={row.strike} side="call" value={row.call.ltp} traderPath={traderPath} /></td>
                   <th scope="row" className={styles.strikeColumn}>
                     {activeSnapshot.expiry ? (
-                      <Link href={instrumentHref("/trader", underlying, activeSnapshot.expiry, "#paper-trade", row.strike)}
+                      <Link href={instrumentHref(traderPath, underlying, activeSnapshot.expiry, "#paper-trade", row.strike)}
                         aria-label={`Plan strike ${row.strike}`}>{formatMetric(row.strike)}</Link>
                     ) : formatMetric(row.strike)}
                     {row.isAtm ? <small>ATM</small> : null}
                   </th>
-                  <td><ContractPlanLink underlying={underlying} expiry={activeSnapshot.expiry} strike={row.strike} side="put" value={row.put.ltp} /></td>
+                  <td><ContractPlanLink underlying={underlying} expiry={activeSnapshot.expiry} strike={row.strike} side="put" value={row.put.ltp} traderPath={traderPath} /></td>
                   <td>{formatMetric(row.put.ask)}</td>
                   <td>{formatMetric(row.put.delta)}</td>
                   <td>{formatMetric(row.put.impliedVolatility)}</td>

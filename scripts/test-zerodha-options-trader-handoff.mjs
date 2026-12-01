@@ -1,0 +1,152 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+function read(path) {
+  return readFileSync(path, "utf8");
+}
+
+const developmentTrader = read("src/app/development/trader/page.tsx");
+const developmentOptions = read("src/app/development/options/page.tsx");
+const publicTrader = read("src/app/trader/page.tsx");
+const optionsWorkspace = read("src/app/options/options-workspace.tsx");
+const contextBar = read("src/components/instrument-context-bar.tsx");
+const traderWorkspace = read("src/app/trader/trader-workspace.tsx");
+const manualPlanner = read("src/app/trader/manual-paper-plan.tsx");
+const manualDrafts = read("src/modules/paper-trading/manual-drafts.ts");
+const referenceContract = read("src/modules/options/option-paper-plan-reference.ts");
+const adapter = read("src/modules/brokers/zerodha-options-workspace.ts");
+
+assert(
+  developmentTrader.includes("getApprovedDevelopmentAccount") &&
+    developmentTrader.includes("verifiedDevelopmentAccessToken") &&
+    developmentTrader.includes('invokeZerodhaEdge(') &&
+    developmentTrader.includes('"status"') &&
+    developmentTrader.includes('"option-chain"') &&
+    developmentTrader.includes("parseZerodhaOptionChainSnapshot") &&
+    developmentTrader.includes("readZerodhaUserScopedOptionsWorkspace") &&
+    developmentTrader.includes("selectZerodhaUserScopedOptionPlanReference") &&
+    developmentTrader.includes("freshTotp"),
+  "Development Trader handoff must require approved development auth, verified broker status, fresh TOTP, validated Option Chain parsing and the provider-neutral freshness adapter."
+);
+
+assert(
+  developmentTrader.includes("expiry") &&
+    developmentTrader.includes("strike") &&
+    developmentTrader.includes("optionSide") &&
+    developmentTrader.includes("hasExactOptionContract") &&
+    !developmentTrader.includes("params.price") &&
+    !developmentTrader.includes("params.source") &&
+    !developmentTrader.includes("params.observedAt"),
+  "Broker price/provenance must be re-read server-side for the exact contract and never trusted from URL parameters."
+);
+
+assert(
+  developmentTrader.includes("not an executable quote") &&
+    developmentTrader.includes("broker fill") &&
+    developmentTrader.includes("order instruction") &&
+    developmentTrader.includes('optionsPath="/development/options"') &&
+    developmentTrader.includes('traderPath="/development/trader"') &&
+    developmentTrader.includes("manualPlanReference={reference}"),
+  "Development Trader must label the broker price as a paper-planning reference and keep navigation inside the development workflow."
+);
+
+assert(
+  developmentOptions.includes('traderPath="/development/trader"') &&
+    optionsWorkspace.includes('traderPath = "/trader"') &&
+    optionsWorkspace.includes("instrumentHref(traderPath, underlying") &&
+    optionsWorkspace.includes("traderPath={traderPath}"),
+  "Options workspace must default to public Trader while allowing development Option Chain links to route through the development handoff."
+);
+
+assert(
+  contextBar.includes('traderPath = "/trader"') &&
+    contextBar.includes('tool === "trader" ? traderPath') &&
+    contextBar.includes("instrumentHref("),
+  "Instrument context navigation must default to public Trader and allow only the development Trader destination to be overridden."
+);
+
+assert(
+  traderWorkspace.includes('optionsPath = "/options"') &&
+    traderWorkspace.includes('traderPath = "/trader"') &&
+    traderWorkspace.includes("manualPlanReference") &&
+    traderWorkspace.includes("reference={manualPlanReference}") &&
+    traderWorkspace.includes("instrumentHref(optionsPath, symbol"),
+  "Reusable Trader workspace must keep public defaults while accepting an optional validated manual-plan reference."
+);
+
+assert(
+  manualPlanner.includes("optionPaperPlanReferenceMatches") &&
+    manualPlanner.includes("initial?.entry ?? matchingReference?.price ??") &&
+    manualPlanner.includes("Editable starting reference") &&
+    manualPlanner.includes("This only prefills the entry field") &&
+    manualPlanner.includes("not a fill") &&
+    manualPlanner.includes("executable quote") &&
+    manualPlanner.includes("verified execution record"),
+  "Manual paper planner must use only an exact matching reference as an editable entry prefill with explicit non-execution provenance."
+);
+
+assert(
+  referenceContract.includes("createOptionPaperPlanReference") &&
+    referenceContract.includes("optionPaperPlanReferenceMatches") &&
+    referenceContract.includes("requireIsoDate") &&
+    referenceContract.includes("requireIso8601Timestamp") &&
+    referenceContract.includes("age must be a non-negative safe integer"),
+  "Option paper-plan reference contract must validate identity, price, timestamp and freshness age before entering the client planner."
+);
+
+assert(
+  adapter.includes("selectZerodhaUserScopedOptionPlanReference") &&
+    adapter.includes("if (price === null) return null") &&
+    adapter.includes("createOptionPaperPlanReference") &&
+    adapter.includes("read.ageMs") &&
+    adapter.includes("read.policyReference"),
+  "Zerodha adapter must select only the exact fresh LTP and preserve reviewed freshness provenance without bid/ask fallback."
+);
+
+for (const forbiddenField of [
+  "referencePrice",
+  "sourceLabel",
+  "observedAt",
+  "policyReference",
+  "executionStatus",
+  "fillPrice"
+]) {
+  assert(
+    !manualDrafts.includes(`readonly ${forbiddenField}`) &&
+      !manualDrafts.includes(`${forbiddenField}:`),
+    "Manual draft persistence must not promote transient broker reference provenance into a verified execution field: " + forbiddenField
+  );
+}
+
+assert(
+  !publicTrader.includes("invokeZerodhaEdge") &&
+    !publicTrader.includes("readZerodhaUserScopedOptionsWorkspace") &&
+    !publicTrader.includes("selectZerodhaUserScopedOptionPlanReference"),
+  "Public /trader must remain independent of private user-scoped Zerodha data."
+);
+
+for (const source of [
+  developmentTrader,
+  traderWorkspace,
+  manualPlanner,
+  referenceContract
+]) {
+  for (const forbidden of [
+    "submitOrder(",
+    "placeOrder(",
+    "modifyOrder(",
+    "cancelOrder(",
+    "executeAtomically(",
+    "setInterval(",
+    "Math.random("
+  ]) {
+    assert(
+      !source.includes(forbidden),
+      "Zerodha option-to-Trader handoff must remain execution/polling free: " + forbidden
+    );
+  }
+}
+
+console.log(
+  "Zerodha Options-to-Trader handoff contract tests passed: server-refreshed exact contract reference, public-route isolation, development navigation, editable non-fill prefill, transient provenance and no-order/no-polling boundaries verified."
+);
