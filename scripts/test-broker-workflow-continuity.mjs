@@ -80,6 +80,8 @@ try {
   const contextBar = readFileSync("src/components/broker-instrument-context-bar.tsx", "utf8");
   const brokerPlanner = readFileSync("src/app/trader/broker-manual-paper-plan.tsx", "utf8");
   const brokerPaperTrades = readFileSync("src/app/paper-trades/broker-session-drafts.tsx", "utf8");
+  const derivativePlanner = readFileSync("src/app/development/brokers/broker-derivative-paper-plan.tsx", "utf8");
+  const derivativeDrafts = readFileSync("src/app/paper-trades/broker-derivative-session-drafts.tsx", "utf8");
 
   assert(
     brokerPage.includes("readBrokerWorkflowInstrument") &&
@@ -144,7 +146,21 @@ try {
     "Broker-linked NSE/BSE cash context must support a separate session-only manual paper-draft path without masquerading as published research."
   );
 
-  const combined = [traderPage, traderWorkspace, researchPage, researchNavigation, contextBar, brokerPlanner, brokerPaperTrades].join("\n");
+  assert(
+    brokerPage.includes("BrokerDerivativePaperPlan") &&
+      brokerPage.includes("readBrokerDerivativeContract") &&
+      derivativePlanner.includes("Verified broker-linked derivative planner") &&
+      derivativePlanner.includes("actual Kite lot size and tick size") &&
+      derivativePlanner.includes("saveBrokerDerivativeDraft") &&
+      derivativePlanner.includes("does not calculate or claim broker margin") &&
+      derivativeDrafts.includes("Broker-linked NFO/BFO paper drafts") &&
+      derivativeDrafts.includes("instrument token") &&
+      derivativeDrafts.includes("exportBrokerDerivativeDrafts") &&
+      derivativeDrafts.includes("Re-verify contract"),
+    "NFO/BFO broker context must use exact provider contract metadata for a separate paper-only derivative workflow."
+  );
+
+  const combined = [traderPage, traderWorkspace, researchPage, researchNavigation, contextBar, brokerPlanner, brokerPaperTrades, derivativePlanner, derivativeDrafts].join("\n");
   for (const forbidden of ["submitOrder(", "place_order", "modify_order", "cancel_order", "guaranteed return", "sure-shot"]) {
     assert(!combined.toLowerCase().includes(forbidden.toLowerCase()), "Broker workflow continuity activated prohibited behavior: " + forbidden);
   }
