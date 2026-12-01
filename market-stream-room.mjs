@@ -48,7 +48,10 @@ export class MarketStreamRoom extends DurableObject {
     const client=pair[0], server=pair[1];
     this.ctx.acceptWebSocket(server,[symbol]);
     server.send(JSON.stringify(streamStatus(symbol,"connecting","Shared public market stream is connecting.")));
-    this.ensureUpstream();
+    // Provider startup must never be able to abort the already-accepted browser
+    // WebSocket upgrade. Cloudflare Preview/runtime outages or provider connect
+    // failures degrade the room and retry asynchronously instead of throwing 1101.
+    this.ctx.waitUntil(Promise.resolve().then(()=>this.startUpstreamSafely()));
 
     const headers=new Headers({"Sec-WebSocket-Protocol":marketStreamProtocol});
     const correlation=request.headers.get("x-nivedge-correlation-id");
@@ -73,6 +76,24 @@ export class MarketStreamRoom extends DurableObject {
 
   schedule(delay) {
     this.ctx.waitUntil(this.ctx.storage.setAlarm(Date.now()+delay));
+  }
+
+  startUpstreamSafely() {
+    try {
+      this.ensureUpstream();
+    } catch {
+      this.upstream=null;
+      this.lastProviderMessageAt=0;
+      if (!this.symbol || this.ctx.getWebSockets().length === 0) return;
+      this.broadcast(streamStatus(
+        this.symbol,
+        "degraded",
+        "Provider connection could not start; NIVEDGE will retry."
+      ));
+      const delay=reconnectDelays[Math.min(this.retryAttempt,reconnectDelays.length-1)];
+      this.retryAttempt=Math.min(this.retryAttempt+1,reconnectDelays.length-1);
+      this.schedule(delay);
+    }
   }
 
   ensureUpstream() {
@@ -153,7 +174,7 @@ export class MarketStreamRoom extends DurableObject {
         this.lastProviderMessageAt=0;
       }
     }
-    this.ensureUpstream();
+    this.startUpstreamSafely();
   }
 
   webSocketMessage(socket,message) {

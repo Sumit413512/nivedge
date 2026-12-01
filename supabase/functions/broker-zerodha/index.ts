@@ -9,11 +9,13 @@ import {
   fromHex,
   hex,
   kiteChecksum,
+  kitePriceDivisor,
   maskBrokerAccount,
   nextKiteAccessExpiryMs,
   normalizeKiteHoldings,
   normalizeKiteMarketQuote,
   normalizeKitePositions,
+  parseKiteBinaryFrame,
   sha256Hex,
   validAccountId,
   validKiteInstrument,
@@ -89,15 +91,19 @@ function approvedUser(user: unknown): user is { id: string; is_anonymous?: boole
   return true;
 }
 
-async function verifiedIdentity(req: Request, freshTotp: boolean): Promise<VerifiedDevelopmentClaims | null> {
-  const token = authorizationToken(req);
-  if (!token || !authClient) return null;
+async function verifiedIdentityToken(token: string, freshTotp: boolean): Promise<VerifiedDevelopmentClaims | null> {
+  if (!authClient || token.length < 20 || token.length > 16_384) return null;
   const [userResult, claimsResult] = await Promise.all([
     authClient.auth.getUser(token),
     authClient.auth.getClaims(token)
   ]);
   if (userResult.error || claimsResult.error || !approvedUser(userResult.data.user)) return null;
   return verifyDevelopmentClaims(userResult.data.user.id, claimsResult.data?.claims, nowSeconds(), freshTotp);
+}
+
+async function verifiedIdentity(req: Request, freshTotp: boolean): Promise<VerifiedDevelopmentClaims | null> {
+  const token = authorizationToken(req);
+  return token ? verifiedIdentityToken(token, freshTotp) : null;
 }
 
 async function setRuntimeContext(tx: postgres.TransactionSql, claims: VerifiedDevelopmentClaims) {
@@ -642,7 +648,7 @@ async function readiness() {
     callbackUrl,
     missingConfiguration: missing,
     orderSubmission: "disabled",
-    dataScope: ["profile", "holdings", "positions", "market_quote_depth"],
+    dataScope: ["profile", "holdings", "positions", "market_quote_depth", "market_stream"],
     reviewedFlow: "zerodha-kite-connect-v3"
   });
 }
@@ -906,6 +912,216 @@ async function marketQuote(req: Request) {
   }
 }
 
+
+const zerodhaStreamProtocol = "nivedge-zerodha-v1";
+
+function streamJwt(req: Request): string | null {
+  const raw = req.headers.get("sec-websocket-protocol");
+  if (!raw || raw.length > 20_000) return null;
+  const protocols = raw.split(",").map(value => value.trim()).filter(Boolean);
+  if (!protocols.includes(zerodhaStreamProtocol)) return null;
+  const jwtProtocol = protocols.find(value => value.startsWith("jwt-"));
+  if (!jwtProtocol) return null;
+  const token = jwtProtocol.slice(4);
+  return /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token) &&
+    token.length >= 20 && token.length <= 16_384 ? token : null;
+}
+
+function socketSend(socket: WebSocket, payload: unknown): boolean {
+  if (socket.readyState !== WebSocket.OPEN) return false;
+  try {
+    socket.send(JSON.stringify(payload));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function zerodhaMarketStream(req: Request): Promise<Response> {
+  if (!runtimeReady) return json({ error: "provider_configuration_required" }, 503);
+  if ((req.headers.get("upgrade") ?? "").toLowerCase() !== "websocket") {
+    return json({ error: "websocket_upgrade_required" }, 426);
+  }
+  if (req.headers.get("origin") !== stableReturnOrigin) {
+    return json({ error: "origin_denied" }, 403);
+  }
+  const token = streamJwt(req);
+  if (!token) return json({ error: "stream_authentication_required" }, 403);
+  const claims = await verifiedIdentityToken(token, true);
+  if (!claims) return json({ error: "fresh_aal2_required" }, 403);
+
+  const url = new URL(req.url);
+  const instrument = url.searchParams.get("instrument");
+  if (!validKiteInstrument(instrument)) return json({ error: "invalid_instrument" }, 400);
+  const priceDivisor = kitePriceDivisor(instrument);
+  if (!priceDivisor) return json({ error: "invalid_instrument" }, 400);
+
+  const snapshot = await connectionSnapshot(claims.sub);
+  if (snapshot.pending) return json({ error: "provider_revocation_pending" }, 409);
+  const connection = await currentConnection(claims.sub);
+  if (!connection) return json({ error: snapshot.active ? "reauthorization_required" : "not_connected" }, 409);
+  const envelope = await readCredential(claims, connection);
+  if (!envelope) return json({ error: "credential_unavailable" }, 409);
+  const accessToken = await openAccessToken(envelope);
+  if (!accessToken) {
+    await finalizeLocalCredential(claims, connection.connectionId);
+    return json({ error: "reauthorization_required" }, 401);
+  }
+
+  let marketQuote;
+  try {
+    const profile = await kiteRequest("/user/profile", accessToken);
+    if (profileAccount(profile) !== connection.providerAccountId) {
+      await finalizeLocalCredential(claims, connection.connectionId);
+      return json({ error: "broker_account_mismatch" }, 409);
+    }
+    marketQuote = normalizeKiteMarketQuote(await kiteQuoteRequest(instrument, accessToken), instrument);
+    if (!marketQuote) return json({ error: "provider_response_invalid" }, 502);
+  } catch (error) {
+    const code = error instanceof Error ? error.message : "provider_unavailable";
+    if (code === "reauthorization_required") {
+      await finalizeLocalCredential(claims, connection.connectionId);
+      return json({ error: code }, 401);
+    }
+    return json({ error: code }, code === "rate_limited" ? 429 : 502);
+  }
+
+  const edgeRuntime = (globalThis as typeof globalThis & {
+    EdgeRuntime?: { waitUntil(promise: Promise<void>): void }
+  }).EdgeRuntime;
+  if (!edgeRuntime?.waitUntil) return json({ error: "websocket_runtime_unavailable" }, 503);
+
+  const { socket: browserSocket, response } = Deno.upgradeWebSocket(req, {
+    protocol: zerodhaStreamProtocol,
+    idleTimeout: 60
+  });
+  let providerSocket: WebSocket | null = null;
+  let resolved = false;
+  let resolveLifetime: () => void = () => undefined;
+  const lifetime = new Promise<void>(resolve => { resolveLifetime = resolve; });
+  const finish = () => {
+    if (resolved) return;
+    resolved = true;
+    resolveLifetime();
+  };
+  const closeBoth = (reason: string) => {
+    try {
+      if (providerSocket && providerSocket.readyState < WebSocket.CLOSING) providerSocket.close(1000, reason.slice(0, 120));
+    } catch {}
+    try {
+      if (browserSocket.readyState < WebSocket.CLOSING) browserSocket.close(1011, reason.slice(0, 120));
+    } catch {}
+    finish();
+  };
+
+  browserSocket.addEventListener("open", () => {
+    socketSend(browserSocket, {
+      type: "stream_status",
+      provider,
+      instrument,
+      account: maskBrokerAccount(connection.providerAccountId),
+      state: "connecting",
+      orderSubmission: "disabled",
+      persistence: "none"
+    });
+    const providerUrl = new URL("wss://ws.kite.trade");
+    providerUrl.searchParams.set("api_key", apiKey);
+    providerUrl.searchParams.set("access_token", accessToken);
+    providerSocket = new WebSocket(providerUrl);
+    providerSocket.binaryType = "arraybuffer";
+
+    providerSocket.addEventListener("open", () => {
+      if (!providerSocket) return;
+      providerSocket.send(JSON.stringify({ a: "subscribe", v: [marketQuote.instrumentToken] }));
+      providerSocket.send(JSON.stringify({ a: "mode", v: ["full", [marketQuote.instrumentToken]] }));
+      socketSend(browserSocket, {
+        type: "stream_status",
+        provider,
+        instrument,
+        state: "live",
+        orderSubmission: "disabled",
+        persistence: "none"
+      });
+    });
+
+    providerSocket.addEventListener("message", async event => {
+      if (typeof event.data === "string") {
+        let message: Record<string, unknown> | null = null;
+        try {
+          const parsed = JSON.parse(event.data);
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) message = parsed as Record<string, unknown>;
+        } catch {}
+        if (message?.type === "error") {
+          socketSend(browserSocket, {
+            type: "stream_status", provider, instrument, state: "degraded",
+            detail: "Zerodha rejected the market-data stream.",
+            orderSubmission: "disabled", persistence: "none"
+          });
+          closeBoth("provider_stream_error");
+        }
+        // Order postbacks and broker messages are intentionally not relayed.
+        return;
+      }
+
+      let frame: ArrayBuffer | null = null;
+      if (event.data instanceof ArrayBuffer) frame = event.data;
+      else if (event.data instanceof Blob && event.data.size <= 512 * 1024) {
+        try { frame = await event.data.arrayBuffer(); } catch { frame = null; }
+      }
+      if (!frame) {
+        closeBoth("invalid_market_frame");
+        return;
+      }
+      const ticks = parseKiteBinaryFrame(frame, marketQuote.instrumentToken, priceDivisor);
+      if (!ticks) {
+        socketSend(browserSocket, {
+          type: "stream_status", provider, instrument, state: "degraded",
+          detail: "Invalid Zerodha market-data frame rejected.",
+          orderSubmission: "disabled", persistence: "none"
+        });
+        closeBoth("invalid_market_frame");
+        return;
+      }
+      for (const tick of ticks) {
+        socketSend(browserSocket, {
+          type: "market_tick",
+          provider,
+          source: "Zerodha Kite WebSocket v3",
+          instrument,
+          account: maskBrokerAccount(connection.providerAccountId),
+          asOf: new Date().toISOString(),
+          tick,
+          orderSubmission: "disabled",
+          persistence: "none"
+        });
+      }
+    });
+
+    providerSocket.addEventListener("error", () => {
+      socketSend(browserSocket, {
+        type: "stream_status", provider, instrument, state: "degraded",
+        detail: "Zerodha market-data transport failed.",
+        orderSubmission: "disabled", persistence: "none"
+      });
+      closeBoth("provider_transport_error");
+    });
+    providerSocket.addEventListener("close", () => closeBoth("provider_stream_closed"));
+  });
+
+  browserSocket.addEventListener("message", event => {
+    if (event.data === "ping") {
+      socketSend(browserSocket, { type: "pong", asOf: new Date().toISOString() });
+      return;
+    }
+    try { browserSocket.close(1008, "client_messages_not_supported"); } catch {}
+  });
+  browserSocket.addEventListener("error", () => closeBoth("browser_stream_error"));
+  browserSocket.addEventListener("close", () => closeBoth("browser_stream_closed"));
+
+  edgeRuntime.waitUntil(lifetime);
+  return response;
+}
+
 async function callback(req: Request) {
   if (!runtimeReady) return redirectBack("configuration-required");
   const url = new URL(req.url);
@@ -941,6 +1157,7 @@ Deno.serve(async req => {
   try {
     if (req.method === "GET" && action === "readiness") return readiness();
     if (req.method === "GET" && action === "callback") return callback(req);
+    if (req.method === "GET" && action === "stream") return zerodhaMarketStream(req);
     if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
     if (action === "start") return start(req);
     if (action === "status") return status(req);

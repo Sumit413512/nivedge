@@ -15,6 +15,7 @@ const disconnect = readFileSync("src/app/development/brokers/zerodha/disconnect/
 const server = readFileSync("src/modules/brokers/zerodha-edge-server.ts", "utf8");
 const securityPage = readFileSync("src/app/development/security/page.tsx", "utf8");
 const securityManager = readFileSync("src/components/account/account-security-manager.tsx", "utf8");
+const streamClient = readFileSync("src/app/development/brokers/zerodha-live-stream.tsx", "utf8");
 
 for (const contract of [
   "https://api.kite.trade/session/token",
@@ -32,7 +33,10 @@ for (const contract of [
   "provider_revocation_pending",
   "stageLocalDisconnect",
   "market-quote",
-  "kiteQuoteRequest"
+  "kiteQuoteRequest",
+  "nivedge-zerodha-v1",
+  "wss://ws.kite.trade",
+  "parseKiteBinaryFrame"
 ]) assert(controlPlane.includes(contract), "Zerodha control plane is missing: " + contract);
 
 for (const forbidden of ["/orders", "/gtt", "place_order", "modify_order", "cancel_order", 'method: "PUT"']) {
@@ -71,6 +75,24 @@ assert(server.includes('evaluateStepUp(evidence, "broker.connect")') && server.i
   "Broker UI readiness must derive recent TOTP from the signed step-up policy.");
 assert(page.includes('verified?.freshTotp === true') && page.includes('/development/security?reauth=broker'),
   "Broker controls must fail closed on stale TOTP and route users to reauthentication.");
+const streamFunction = edge.slice(edge.indexOf("async function zerodhaMarketStream(req: Request)"), edge.indexOf("async function callback(req: Request)"));
+assert(streamFunction.includes('req.headers.get("origin") !== stableReturnOrigin') &&
+  streamFunction.includes("verifiedIdentityToken(token, true)") &&
+  streamFunction.includes("readCredential(claims, connection)") &&
+  streamFunction.includes('new URL("wss://ws.kite.trade")') &&
+  streamFunction.includes('{ a: "subscribe", v: [marketQuote.instrumentToken] }') &&
+  streamFunction.includes('{ a: "mode", v: ["full", [marketQuote.instrumentToken]] }') &&
+  streamFunction.includes("Order postbacks and broker messages are intentionally not relayed.") &&
+  streamFunction.includes('orderSubmission: "disabled"') &&
+  streamFunction.includes('persistence: "none"'),
+  "Live broker relay must enforce origin + fresh TOTP, keep credential server-side, use fixed Kite WebSocket and relay market data only.");
+assert(streamClient.includes('new WebSocket(endpoint.toString(), ["nivedge-zerodha-v1","jwt-" + accessToken])') &&
+  !streamClient.includes("ws.kite.trade") &&
+  !streamClient.includes("NIVEDGE_ZERODHA_API_KEY") &&
+  !streamClient.includes('searchParams.set("api_key"') &&
+  streamClient.includes("No automatic reconnect") &&
+  streamClient.includes("live order submission disabled"),
+  "Browser stream must authenticate by custom protocol without provider credential exposure or automatic connection amplification.");
 assert(securityPage.includes('reauth === "broker"') && securityPage.includes('returnPath: "/development/brokers"'),
   "Development security must expose only the explicit broker reauthentication mode.");
 assert(securityManager.includes("Refresh verification") && securityManager.includes("window.location.replace(reauthentication.returnPath)"),
@@ -150,12 +172,54 @@ try {
     }
   }}};
   const quote = core.normalizeKiteMarketQuote(quotePayload,"NSE:INFY");
+  assert.equal(quote?.instrumentToken,408065);
   assert.equal(quote?.lastPrice,1600);
   assert.equal(quote?.buyDepth[0].price,1599.9);
   assert.equal(quote?.sellDepth[0].orders,2);
   assert.equal(core.normalizeKiteMarketQuote(quotePayload,"NSE:TCS"),null);
+  assert.equal(core.kitePriceDivisor("NSE:INFY"),100);
+  assert.equal(core.kitePriceDivisor("CDS:USDINR26DEC"),10_000_000);
+
+  const packet = Buffer.alloc(184);
+  packet.writeUInt32BE(408065,0);
+  packet.writeInt32BE(160000,4);
+  packet.writeUInt32BE(5,8);
+  packet.writeInt32BE(159500,12);
+  packet.writeUInt32BE(100000,16);
+  packet.writeUInt32BE(25000,20);
+  packet.writeUInt32BE(21000,24);
+  packet.writeInt32BE(158000,28);
+  packet.writeInt32BE(161000,32);
+  packet.writeInt32BE(157000,36);
+  packet.writeInt32BE(159000,40);
+  packet.writeUInt32BE(1796118600,44);
+  packet.writeUInt32BE(12000,48);
+  packet.writeUInt32BE(14000,52);
+  packet.writeUInt32BE(9000,56);
+  packet.writeUInt32BE(1796118600,60);
+  for (let index=0; index<10; index++) {
+    const offset=64+index*12;
+    packet.writeUInt32BE(100+index,offset);
+    packet.writeInt32BE(index<5 ? 159990-index*10 : 160010+(index-5)*10,offset+4);
+    packet.writeUInt16BE(index+1,offset+8);
+  }
+  const frame = Buffer.alloc(188);
+  frame.writeUInt16BE(1,0);
+  frame.writeUInt16BE(184,2);
+  packet.copy(frame,4);
+  const ticks = core.parseKiteBinaryFrame(frame,408065,100);
+  assert.equal(ticks?.length,1);
+  assert.equal(ticks?.[0].mode,"full");
+  assert.equal(ticks?.[0].lastPrice,1600);
+  assert.equal(ticks?.[0].buyDepth.length,5);
+  assert.equal(ticks?.[0].sellDepth.length,5);
+  assert.equal(ticks?.[0].buyDepth[0].orders,1);
+  assert.equal(ticks?.[0].buyDepth[0].price,1599.9);
+  assert.equal(ticks?.[0].sellDepth[0].price,1600.1);
+  assert.equal(core.parseKiteBinaryFrame(frame,999999,100),null);
+  assert.deepEqual(core.parseKiteBinaryFrame(Buffer.from([0]),408065,100),[]);
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }
 
-console.log("Zerodha read-only control-plane tests passed: fresh AAL2, one-time login state, official read/logout/market-quote endpoints, 5-level depth normalization, expiry, two-phase revocation, pinned Edge dependencies and no live-order surface verified.");
+console.log("Zerodha read-only control-plane tests passed: fresh AAL2, one-time login state, official read/logout/market-quote endpoints, server-only authenticated WebSocket streaming, binary full-mode parsing, 5-level depth normalization, expiry, two-phase revocation, pinned Edge dependencies and no live-order surface verified.");

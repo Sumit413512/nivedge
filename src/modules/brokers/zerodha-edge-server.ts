@@ -31,6 +31,7 @@ export interface ZerodhaMarketQuote {
   readonly asOf: string;
   readonly quote: {
     readonly instrument: string;
+    readonly instrumentToken: number;
     readonly exchangeTimestamp: string;
     readonly lastPrice: number;
     readonly lastQuantity: number;
@@ -136,7 +137,7 @@ export async function getZerodhaReadiness(): Promise<ZerodhaReadiness> {
     return {
       provider: "zerodha_kite", runtimeReady: false, callbackUrl: null,
       missingConfiguration: ["isolated-rehearsal"], orderSubmission: "disabled",
-      dataScope: ["profile", "holdings", "positions", "market_quote_depth"]
+      dataScope: ["profile", "holdings", "positions", "market_quote_depth", "market_stream"]
     };
   }
   const result = await invokeZerodhaEdge("readiness");
@@ -146,7 +147,7 @@ export async function getZerodhaReadiness(): Promise<ZerodhaReadiness> {
     return {
       provider: "zerodha_kite", runtimeReady: false, callbackUrl: null,
       missingConfiguration: ["broker-control-plane-unavailable"], orderSubmission: "disabled",
-      dataScope: ["profile", "holdings", "positions", "market_quote_depth"]
+      dataScope: ["profile", "holdings", "positions", "market_quote_depth", "market_stream"]
     };
   }
   return {
