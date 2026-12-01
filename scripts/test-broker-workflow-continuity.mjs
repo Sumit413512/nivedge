@@ -1,0 +1,130 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { spawnSync } from "node:child_process";
+
+const tempDir = mkdtempSync(join(tmpdir(), "nivedge-broker-workflow-context-"));
+
+try {
+  const tsc = resolve("node_modules", ".bin", process.platform === "win32" ? "tsc.cmd" : "tsc");
+  const compilation = spawnSync(tsc, [
+    "src/modules/brokers/workflow-context.ts",
+    "--target", "ES2022",
+    "--module", "commonjs",
+    "--rootDir", "src",
+    "--outDir", tempDir,
+    "--lib", "ES2022,DOM",
+    "--skipLibCheck",
+    "--ignoreConfig"
+  ], {
+    cwd: process.cwd(),
+    encoding: "utf8",
+    shell: process.platform === "win32"
+  });
+
+  if (compilation.error) throw compilation.error;
+  assert.equal(compilation.status, 0, compilation.stdout + compilation.stderr);
+
+  const require = createRequire(import.meta.url);
+  const {
+    readBrokerWorkflowInstrument,
+    brokerWorkflowHref,
+    brokerQuoteHref,
+    brokerChartSupported
+  } = require(join(tempDir, "modules", "brokers", "workflow-context.js"));
+
+  const infy = readBrokerWorkflowInstrument("nse:infy");
+  assert.deepEqual(infy, { exchange: "NSE", symbol: "INFY", instrument: "NSE:INFY" });
+  assert.equal(brokerChartSupported(infy), true);
+  assert.equal(
+    brokerWorkflowHref("/trader", infy, "#paper-trade"),
+    "/trader?broker=NSE%3AINFY#paper-trade"
+  );
+  assert.equal(
+    brokerWorkflowHref("/research", infy),
+    "/research?broker=NSE%3AINFY"
+  );
+  assert.equal(
+    brokerQuoteHref("NSE", "INFY"),
+    "/development/brokers?sync=1&quote=1&instrument=NSE%3AINFY#zerodha-market-depth"
+  );
+
+  const option = readBrokerWorkflowInstrument("NFO:NIFTY26DEC25000CE");
+  assert.equal(option?.exchange, "NFO");
+  assert.equal(brokerChartSupported(option), false);
+
+  for (const invalid of [
+    undefined,
+    ["NSE:INFY"],
+    "UNSAFE:INFY",
+    "NSE:<script>",
+    "NSE:INFY:EXTRA",
+    ":INFY",
+    "NSE:"
+  ]) {
+    assert.equal(readBrokerWorkflowInstrument(invalid), undefined);
+  }
+
+  const brokerPage = readFileSync("src/app/development/brokers/page.tsx", "utf8");
+  const traderPage = readFileSync("src/app/trader/page.tsx", "utf8");
+  const traderWorkspace = readFileSync("src/app/trader/trader-workspace.tsx", "utf8");
+  const researchPage = readFileSync("src/app/research/page.tsx", "utf8");
+  const researchNavigation = readFileSync("src/modules/marketplace/research-navigation.ts", "utf8");
+  const contextBar = readFileSync("src/components/broker-instrument-context-bar.tsx", "utf8");
+
+  assert(
+    brokerPage.includes("readBrokerWorkflowInstrument") &&
+      brokerPage.includes('brokerWorkflowHref("/trader"') &&
+      brokerPage.includes('brokerWorkflowHref("/research"') &&
+      brokerPage.includes("Paper plan") &&
+      brokerPage.includes("Quote"),
+    "Broker portfolio rows must expose validated quote, chart, research and paper-plan handoffs."
+  );
+
+  assert(
+    traderPage.includes("readBrokerWorkflowInstrument(params.broker)") &&
+      traderPage.includes("brokerInstrument ? undefined : readUnderlying(params.symbol)") &&
+      traderPage.includes("item.market.toUpperCase() === brokerInstrument.exchange"),
+    "Trader entry must validate broker context independently and match published setups by exact symbol + market."
+  );
+
+  assert(
+    traderWorkspace.includes("BrokerInstrumentContextBar") &&
+      traderWorkspace.includes("brokerInstrument?.symbol") &&
+      traderWorkspace.includes("brokerInstrument?.exchange") &&
+      traderWorkspace.includes("No eligible published setup currently matches") &&
+      traderWorkspace.includes("will not invent a direction, entry, stop or target") &&
+      traderWorkspace.includes('brokerWorkflowHref("/research", brokerInstrument)'),
+    "Trader workspace must retain broker context, use reviewed chart mapping and fail closed when no eligible setup exists."
+  );
+
+  assert(
+    researchPage.includes("readBrokerWorkflowInstrument(params.broker)") &&
+      researchPage.includes("BrokerInstrumentContextBar") &&
+      researchPage.includes("item.opportunity.instrument.market.toUpperCase() === brokerInstrument.exchange") &&
+      researchPage.includes('name="broker" value={brokerInstrument.instrument}'),
+    "Research must scope broker-linked records by exact market + symbol and retain broker context through comparison."
+  );
+
+  assert(
+    researchNavigation.includes("context?.brokerInstrument") &&
+      researchNavigation.includes('query.set("broker", context.brokerInstrument.instrument)') &&
+      researchNavigation.includes('query.set("idea", opportunity.versionId)'),
+    "Research-to-paper handoff must retain both broker instrument identity and published idea identity."
+  );
+
+  for (const label of ["Broker-linked instrument", "Quote &amp; Depth", "Chart &amp; Plan", "Research", "Read + paper", "No broker order sent"]) {
+    assert(contextBar.includes(label), "Broker context rail is missing: " + label);
+  }
+
+  const combined = [traderPage, traderWorkspace, researchPage, researchNavigation, contextBar].join("\n");
+  for (const forbidden of ["submitOrder(", "place_order", "modify_order", "cancel_order", "guaranteed return", "sure-shot"]) {
+    assert(!combined.toLowerCase().includes(forbidden.toLowerCase()), "Broker workflow continuity activated prohibited behavior: " + forbidden);
+  }
+
+  console.log("Broker workflow continuity tests passed: validated exchange:symbol parsing, safe portfolio handoffs, reviewed chart context, exact research matching, paper-plan identity continuity and no broker execution verified.");
+} finally {
+  rmSync(tempDir, { recursive: true, force: true });
+}
