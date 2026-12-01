@@ -121,7 +121,7 @@ export function BrokerSessionDrafts({
       <div className={styles.heading}>
         <div>
           <p className={styles.eyebrow}>Broker-linked draft desk</p>
-          <h2 id="broker-session-drafts-title">Manual cash plans saved in this tab</h2>
+          <h2 id="broker-session-drafts-title">Broker-linked manual cash drafts</h2>
         </div>
         <span>SESSION ONLY</span>
       </div>
