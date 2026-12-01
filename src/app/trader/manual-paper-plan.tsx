@@ -4,6 +4,10 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import type { IndianOptionsUnderlying } from "@/domain/options-market-data";
 import { instrumentHref, type OptionSide } from "@/modules/options/instrument-context";
+import {
+  optionPaperPlanReferenceMatches,
+  type OptionPaperPlanReference
+} from "@/modules/options/option-paper-plan-reference";
 import { draftKey, estimateManualDraft, readManualDrafts, saveManualDraft, type ManualDraft } from "@/modules/paper-trading/manual-drafts";
 import styles from "./manual-paper-plan.module.css";
 
@@ -44,8 +48,12 @@ function ErrorText({ name, errors }: { name: FieldName; errors: FieldErrors }) {
   return errors[name] ? <span id={`${name}-error`} className={styles.fieldError}>{errors[name]}</span> : null;
 }
 
-export function ManualPaperPlan({ symbol, expiry, strike, optionSide }: {
-  symbol: IndianOptionsUnderlying; expiry?: string; strike?: number; optionSide?: OptionSide;
+export function ManualPaperPlan({ symbol, expiry, strike, optionSide, reference }: {
+  symbol: IndianOptionsUnderlying;
+  expiry?: string;
+  strike?: number;
+  optionSide?: OptionSide;
+  reference?: OptionPaperPlanReference;
 }) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [issue, setIssue] = useState("");
@@ -54,6 +62,16 @@ export function ManualPaperPlan({ symbol, expiry, strike, optionSide }: {
   const [ready, setReady] = useState(false);
   const [notice, setNotice] = useState("");
   const contractKey = draftKey({ symbol, expiry, strike, optionSide });
+  const matchingReference =
+    reference &&
+    optionPaperPlanReferenceMatches(reference, {
+      underlying: symbol,
+      expiry,
+      strike,
+      optionSide
+    })
+      ? reference
+      : undefined;
 
   useEffect(() => {
     setReady(false); setInitial(null); setResult(null); setErrors({}); setIssue(""); setNotice("");
@@ -105,13 +123,45 @@ export function ManualPaperPlan({ symbol, expiry, strike, optionSide }: {
         <span><strong>Risk</strong> enter your own assumptions</span>
         <span><strong>Draft</strong> save to this tab</span>
       </div>
-      <p className={styles.disclosure}>Enter hypothetical prices. Nivedge does not invent a market price, submit an order, or create a fill. Draft storage is session-only.</p>
+      <p className={styles.disclosure}>
+        Inputs remain your hypothetical paper plan. Nivedge does not submit an order or create a fill.
+        Draft storage is session-only.
+      </p>
+      {matchingReference ? (
+        <aside className={styles.reference} aria-label="Broker price reference">
+          <div>
+            <span>Editable starting reference</span>
+            <strong>{money.format(matchingReference.price)}</strong>
+          </div>
+          <p>
+            {matchingReference.sourceLabel} · observed{" "}
+            {new Intl.DateTimeFormat("en-IN", {
+              timeZone: "Asia/Kolkata",
+              day: "2-digit",
+              month: "short",
+              year: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+              second: "2-digit",
+              hour12: true
+            }).format(new Date(matchingReference.observedAt))}
+            {" "}· snapshot age when loaded{" "}
+            {(matchingReference.ageMs / 1000).toFixed(1)}s.
+            This only prefills the entry field. You may edit it; it is not a fill,
+            executable quote, broker order, or verified execution record.
+          </p>
+        </aside>
+      ) : (
+        <p className={styles.disclosureSecondary}>
+          No fresh broker reference is attached. Enter your own hypothetical entry price.
+        </p>
+      )}
       {notice && <p className={styles.notice} role="status">{notice}</p>}
       {ready && <form className={styles.form} onSubmit={calculate} noValidate onChange={() => { setResult(null); setErrors({}); setIssue(""); setNotice(""); }}>
         <div className={styles.fields}>
           <label>Direction<select name="direction" defaultValue={initial?.direction ?? "long"}><option value="long">Long</option><option value="short">Short</option></select></label>
           <label>Quantity<input aria-invalid={Boolean(errors.quantity)} aria-describedby={errors.quantity ? "quantity-error" : undefined} type="number" name="quantity" defaultValue={initial?.quantity ?? ""} min="1" step="1" inputMode="numeric" /><ErrorText name="quantity" errors={errors} /></label>
-          <label>Entry (₹)<input aria-invalid={Boolean(errors.entry)} aria-describedby={errors.entry ? "entry-error" : undefined} type="number" name="entry" defaultValue={initial?.entry ?? ""} min=".01" step="any" inputMode="decimal" /><ErrorText name="entry" errors={errors} /></label>
+          <label>Entry (₹)<input aria-invalid={Boolean(errors.entry)} aria-describedby={errors.entry ? "entry-error" : undefined} type="number" name="entry" defaultValue={initial?.entry ?? matchingReference?.price ?? ""} min=".01" step="any" inputMode="decimal" /><ErrorText name="entry" errors={errors} /></label>
           <label>Stop loss (₹)<input aria-invalid={Boolean(errors.stop)} aria-describedby={errors.stop ? "stop-error" : undefined} type="number" name="stop" defaultValue={initial?.stop ?? ""} min=".01" step="any" inputMode="decimal" /><ErrorText name="stop" errors={errors} /></label>
           <label>Target (₹)<input aria-invalid={Boolean(errors.target)} aria-describedby={errors.target ? "target-error" : undefined} type="number" name="target" defaultValue={initial?.target ?? ""} min=".01" step="any" inputMode="decimal" /><ErrorText name="target" errors={errors} /></label>
           <label>Total fees (₹)<input aria-invalid={Boolean(errors.fees)} aria-describedby={errors.fees ? "fees-error" : undefined} type="number" name="fees" min="0" step="any" inputMode="decimal" defaultValue={initial?.fees ?? 0} /><ErrorText name="fees" errors={errors} /></label>
