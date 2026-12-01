@@ -80,12 +80,31 @@ export interface ZerodhaMarketQuote {
   readonly persistence: "none";
 }
 
+export interface ZerodhaOptionContractMetadata {
+  readonly instrument: string;
+  readonly symbol: string;
+  readonly expiry: string;
+  readonly strike: number;
+  readonly tickSize: number;
+  readonly lotSize: number;
+  readonly instrumentType: "CE" | "PE";
+  readonly segment: "NFO-OPT";
+  readonly exchange: "NFO";
+}
+
+export interface ZerodhaOptionChainContractPair {
+  readonly strike: number;
+  readonly call: ZerodhaOptionContractMetadata;
+  readonly put: ZerodhaOptionContractMetadata;
+}
+
 export interface ZerodhaOptionChainSnapshot {
   readonly provider: "zerodha_kite";
   readonly account: string;
   readonly asOf: string;
   readonly chain: OptionChainObservation;
   readonly coverage: "partial_or_unknown";
+  readonly contracts: readonly ZerodhaOptionChainContractPair[];
   readonly selection: {
     readonly mode: "nearest_strikes";
     readonly requestedExpiry: string | null;
@@ -103,6 +122,102 @@ export interface ZerodhaOptionChainSnapshot {
   readonly instrumentMasterPersistence: "ephemeral_edge_memory";
 }
 
+function parseZerodhaOptionContractMetadata(
+  value: unknown,
+  expectedExpiry: string,
+  expectedStrike: number,
+  expectedType: "CE" | "PE"
+): ZerodhaOptionContractMetadata | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const raw = value as Record<string, unknown>;
+  if (
+    typeof raw.instrument !== "string" ||
+    typeof raw.symbol !== "string" ||
+    raw.expiry !== expectedExpiry ||
+    raw.strike !== expectedStrike ||
+    typeof raw.tickSize !== "number" ||
+    !Number.isFinite(raw.tickSize) ||
+    raw.tickSize <= 0 ||
+    typeof raw.lotSize !== "number" ||
+    !Number.isSafeInteger(raw.lotSize) ||
+    raw.lotSize <= 0 ||
+    raw.lotSize > 10_000_000 ||
+    raw.instrumentType !== expectedType ||
+    raw.segment !== "NFO-OPT" ||
+    raw.exchange !== "NFO"
+  ) {
+    return null;
+  }
+  const symbol = raw.symbol.trim().toUpperCase();
+  if (
+    !/^[A-Z0-9][A-Z0-9._& -]{0,79}$/.test(symbol) ||
+    raw.instrument !== "NFO:" + symbol
+  ) {
+    return null;
+  }
+  return Object.freeze({
+    instrument: raw.instrument,
+    symbol,
+    expiry: expectedExpiry,
+    strike: expectedStrike,
+    tickSize: raw.tickSize,
+    lotSize: raw.lotSize,
+    instrumentType: expectedType,
+    segment: "NFO-OPT",
+    exchange: "NFO"
+  });
+}
+
+function parseZerodhaOptionContracts(
+  value: unknown,
+  chain: OptionChainObservation
+): readonly ZerodhaOptionChainContractPair[] | null {
+  if (!Array.isArray(value) || value.length !== chain.strikes.length) return null;
+  const expectedStrikes = new Set(chain.strikes.map(row => row.strike));
+  const seen = new Set<number>();
+  const pairs: ZerodhaOptionChainContractPair[] = [];
+
+  for (const item of value) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return null;
+    const raw = item as Record<string, unknown>;
+    if (
+      typeof raw.strike !== "number" ||
+      !Number.isFinite(raw.strike) ||
+      raw.strike <= 0 ||
+      !expectedStrikes.has(raw.strike) ||
+      seen.has(raw.strike)
+    ) {
+      return null;
+    }
+    const call = parseZerodhaOptionContractMetadata(
+      raw.call,
+      chain.expiry,
+      raw.strike,
+      "CE"
+    );
+    const put = parseZerodhaOptionContractMetadata(
+      raw.put,
+      chain.expiry,
+      raw.strike,
+      "PE"
+    );
+    if (
+      !call ||
+      !put ||
+      call.lotSize !== put.lotSize ||
+      call.tickSize !== put.tickSize
+    ) {
+      return null;
+    }
+    seen.add(raw.strike);
+    pairs.push(Object.freeze({ strike: raw.strike, call, put }));
+  }
+
+  if (seen.size !== expectedStrikes.size) return null;
+  pairs.sort((left, right) => left.strike - right.strike);
+  return Object.freeze(pairs);
+}
+
 export function parseZerodhaOptionChainSnapshot(value: unknown): ZerodhaOptionChainSnapshot | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const raw = value as Record<string, unknown>;
@@ -114,6 +229,7 @@ export function parseZerodhaOptionChainSnapshot(value: unknown): ZerodhaOptionCh
       (raw.instrumentMasterCache !== "edge-memory-hit" && raw.instrumentMasterCache !== "provider-fetch") ||
       typeof raw.instrumentMasterRetrievedAt !== "string" || !Number.isFinite(Date.parse(raw.instrumentMasterRetrievedAt)) ||
       typeof raw.instrumentMasterRefreshAfter !== "string" || !Number.isFinite(Date.parse(raw.instrumentMasterRefreshAfter)) ||
+      !Array.isArray(raw.contracts) ||
       !raw.selection || typeof raw.selection !== "object" || Array.isArray(raw.selection)) return null;
 
   const selection = raw.selection as Record<string, unknown>;
@@ -130,6 +246,8 @@ export function parseZerodhaOptionChainSnapshot(value: unknown): ZerodhaOptionCh
     return null;
   }
   if (chain.expiry !== selection.selectedExpiry || chain.strikes.length !== selection.strikeCount) return null;
+  const contracts = parseZerodhaOptionContracts(raw.contracts, chain);
+  if (!contracts || contracts.length !== selection.strikeCount) return null;
 
   return Object.freeze({
     provider: "zerodha_kite",
@@ -137,6 +255,7 @@ export function parseZerodhaOptionChainSnapshot(value: unknown): ZerodhaOptionCh
     asOf: raw.asOf,
     chain,
     coverage: "partial_or_unknown",
+    contracts,
     selection: Object.freeze({
       mode: "nearest_strikes",
       requestedExpiry: selection.requestedExpiry as string | null,
