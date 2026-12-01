@@ -18,6 +18,7 @@ import {
   importBrokerDerivativePaperJournalBackup
 } from "@/modules/paper-trading/broker-derivative-paper-journal-backup";
 import {
+  brokerDerivativeReviewMarketTimeZone,
   brokerDerivativeReviewQueryLimit,
   defaultBrokerDerivativeReviewFilter,
   filterBrokerDerivativeReviewEntries,
@@ -344,6 +345,63 @@ export function BrokerDerivativeDurableJournal({
             </label>
 
             <label>
+              Exchange
+              <select
+                value={reviewFilter.exchange}
+                onChange={event => setReviewFilter(current => ({
+                  ...current,
+                  exchange: event.target.value as BrokerDerivativeReviewFilter["exchange"]
+                }))}
+              >
+                <option value="all">All exchanges</option>
+                <option value="NFO">NFO</option>
+                <option value="BFO">BFO</option>
+              </select>
+            </label>
+
+            <label>
+              Contract type
+              <select
+                value={reviewFilter.instrumentType}
+                onChange={event => setReviewFilter(current => ({
+                  ...current,
+                  instrumentType: event.target.value as BrokerDerivativeReviewFilter["instrumentType"]
+                }))}
+              >
+                <option value="all">All contract types</option>
+                <option value="CE">Calls (CE)</option>
+                <option value="PE">Puts (PE)</option>
+                <option value="FUT">Futures (FUT)</option>
+              </select>
+            </label>
+
+            <label>
+              Closed from
+              <input
+                type="date"
+                value={reviewFilter.closedFrom}
+                max={reviewFilter.closedTo || undefined}
+                onChange={event => setReviewFilter(current => ({
+                  ...current,
+                  closedFrom: event.target.value
+                }))}
+              />
+            </label>
+
+            <label>
+              Closed to
+              <input
+                type="date"
+                value={reviewFilter.closedTo}
+                min={reviewFilter.closedFrom || undefined}
+                onChange={event => setReviewFilter(current => ({
+                  ...current,
+                  closedTo: event.target.value
+                }))}
+              />
+            </label>
+
+            <label>
               Sort review
               <select
                 value={reviewFilter.sort}
@@ -361,7 +419,10 @@ export function BrokerDerivativeDurableJournal({
           </div>
 
           <div className={styles.reviewFilterStatus}>
-            <span>Filters affect only this review list and its simulated analytics.</span>
+            <span>
+              Filters affect only this review list and its simulated analytics.
+              Closed-date filters use {brokerDerivativeReviewMarketTimeZone} calendar days and include both selected dates.
+            </span>
             <div className={styles.reviewFilterActions}>
               <button
                 type="button"
@@ -386,8 +447,8 @@ export function BrokerDerivativeDurableJournal({
             </div>
           </div>
           <p className={styles.reviewReportBoundary}>
-            Filtered reports are derived, non-restorable simulated-review exports.
-            Review-note text, provider tokens and broker/account secrets are excluded.
+            Filtered reports are derived, non-restorable simulated-review exports and carry the active exchange, contract-type and India-market date scope.
+            Review-note text, provider tokens and broker/account secrets are excluded. Full portable backup remains unaffected by these filters.
           </p>
         </section>
       ) : null}

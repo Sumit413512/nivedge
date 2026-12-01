@@ -1,14 +1,18 @@
-# Broker derivative filtered review report export v0.2
+# Broker derivative filtered review report export
 
 ## Purpose
 
 This checkpoint adds a non-restorable export for the currently visible, validated derivative paper-review set. It is deliberately separate from the full portable journal backup and from broker/account statements.
 
+## Current serialized format
+
+The current JSON/CSV report metadata format is **version 3**. Version 3 extends the embedded validated review-filter snapshot with exact derivative exchange, contract type and inclusive India-market closed-date scope. The report remains non-restorable and privacy-bounded.
+
 ## Backup vs report
 
 - **Portable backup** remains full-journal, restorable and intended for browser-profile/device transfer.
 - **Review report** is filtered, derived, non-restorable and intended for analysis or offline review.
-- Active contract scope and review filters affect report rows and report summaries.
+- Active contract scope and review filters—including exchange, contract type and closed-date range—affect report rows and report summaries.
 - Review filters never narrow backup/restore scope.
 
 ## Privacy boundary
@@ -51,7 +55,7 @@ String cells beginning with spreadsheet formula prefixes (`=`, `+`, `-`, `@`) ar
 
 Report construction:
 
-- validates active filters through the shared review-filter parser;
+- validates active filters through the shared review-filter parser, including NFO/BFO, CE/PE/FUT and inclusive Asia/Kolkata closed-date scope;
 - revalidates candidate journal entries through the existing filter, analytics and risk-normalized boundaries;
 - derives all summaries from the same filtered result set shown in Paper Trades;
 - rejects malformed contract scope, invalid report time and tampered journal records;
