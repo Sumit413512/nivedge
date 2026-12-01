@@ -40,7 +40,8 @@ for (const underlying of ["NIFTY", "BANKNIFTY", "FINNIFTY"]) {
 assert(
   readModel.includes("indianOptionsUnderlyings") &&
     workspace.includes("model.supportedUnderlyings.map") &&
-    workspace.includes('instrumentHref("/options", item)'),
+    workspace.includes('optionsPath = "/options"') &&
+    workspace.includes("instrumentHref(optionsPath, item)"),
   "Options UI/read model must consume the centralized supported-underlying registry instead of duplicating a client list."
 );
 
