@@ -228,6 +228,9 @@ export default async function DevelopmentBrokersPage({
   const contractHref = marketWorkbench
     ? brokerContractHref(marketWorkbench.instrument.exchange, marketWorkbench.instrument.symbol)
     : null;
+  const optionsPreviewHref =
+    "/development/options?symbol=" + encodeURIComponent(requestedUnderlying) +
+    (requestedExpiry ? "&expiry=" + encodeURIComponent(requestedExpiry) : "");
 
   return (
     <main id="main-content" className={styles.page}>
@@ -360,9 +363,12 @@ export default async function DevelopmentBrokersPage({
             </label>
             <button type="submit" disabled={!freshTotp || !readiness.runtimeReady}>Refresh quote &amp; depth</button>
           </form>
-          {!freshTotp ? (
-            <Link className={styles.refresh} href="/development/security?reauth=broker">Refresh authenticator first</Link>
-          ) : null}
+          <div className={styles.backLinks}>
+            <Link href={optionsPreviewHref}>Open full Options workspace preview</Link>
+            {!freshTotp ? (
+              <Link className={styles.refresh} href="/development/security?reauth=broker">Refresh authenticator first</Link>
+            ) : null}
+          </div>
           {marketQuoteError ? <p role="alert" className={styles.notice}>{marketQuoteError}</p> : null}
           {marketQuote ? (
             <>
