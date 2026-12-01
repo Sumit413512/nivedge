@@ -241,6 +241,35 @@ export function validKiteInstrument(value: unknown): value is string {
 }
 
 
+export function nextKiteInstrumentMasterRefreshMs(nowMs: number): number {
+  if (!Number.isSafeInteger(nowMs) || nowMs < 0) throw new TypeError("Invalid clock.");
+  const ist = new Date(nowMs + 19_800_000);
+  let refresh = Date.UTC(
+    ist.getUTCFullYear(),
+    ist.getUTCMonth(),
+    ist.getUTCDate(),
+    8,
+    35,
+    0,
+    0
+  ) - 19_800_000;
+  if (refresh <= nowMs) {
+    refresh = Date.UTC(
+      ist.getUTCFullYear(),
+      ist.getUTCMonth(),
+      ist.getUTCDate() + 1,
+      8,
+      35,
+      0,
+      0
+    ) - 19_800_000;
+  }
+  if (!Number.isSafeInteger(refresh) || refresh <= nowMs || refresh - nowMs > 25 * 60 * 60 * 1000) {
+    throw new TypeError("Invalid instrument master refresh.");
+  }
+  return refresh;
+}
+
 export interface ReadonlyKiteInstrumentMetadata {
   readonly instrument: string;
   readonly instrumentToken: number;
