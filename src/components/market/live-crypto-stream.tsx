@@ -5,7 +5,10 @@ import styles from "./live-crypto-stream.module.css";
 
 type Level={price:number;qty:number};
 type Ticker={last:number;bid:number;ask:number;changePercent:number;timestamp:string};
-type Depth={bids:Level[];asks:Level[];spread:number|null;spreadPercent:number|null;timestamp:string};
+type Depth={
+  bids:Level[];asks:Level[];spread:number|null;spreadPercent:number|null;timestamp:string;
+  integrity:"rest-snapshot"|"crc32-verified";checksum?:number;
+};
 
 function usd(value:number|null|undefined){
   if(value===null||value===undefined||!Number.isFinite(value))return "Unavailable";
@@ -46,7 +49,9 @@ export function LiveCryptoStream({
       ?{last:initialLast,bid:initialBid,ask:initialAsk,changePercent:initialChangePercent,timestamp:new Date().toISOString()}:null
   );
   const [depth,setDepth]=useState<Depth|null>(
-    initialBids.length||initialAsks.length?{bids:initialBids,asks:initialAsks,spread:null,spreadPercent:null,timestamp:new Date().toISOString()}:null
+    initialBids.length||initialAsks.length
+      ?{bids:initialBids,asks:initialAsks,spread:null,spreadPercent:null,timestamp:new Date().toISOString(),integrity:"rest-snapshot"}
+      :null
   );
   const retryRef=useRef<number|null>(null);
   const stoppedRef=useRef(false);
@@ -77,10 +82,15 @@ export function LiveCryptoStream({
         }
         if(message.type==="depth"){
           const bids=safeLevels(message.bids),asks=safeLevels(message.asks);
-          if(!bids||!asks||typeof message.timestamp!=="string")return;
+          if(!bids||!asks||typeof message.timestamp!=="string"||
+             message.integrity!=="crc32-verified"||
+             typeof message.checksum!=="number"||!Number.isSafeInteger(message.checksum))return;
           const spread=typeof message.spread==="number"&&Number.isFinite(message.spread)?message.spread:null;
           const spreadPercent=typeof message.spreadPercent==="number"&&Number.isFinite(message.spreadPercent)?message.spreadPercent:null;
-          setDepth({bids,asks,spread,spreadPercent,timestamp:message.timestamp});
+          setDepth({
+            bids,asks,spread,spreadPercent,timestamp:message.timestamp,
+            integrity:"crc32-verified",checksum:message.checksum
+          });
         }
       };
       socket.onerror=()=>{setStatus("degraded");setDetail("Live stream transport error.");};
@@ -124,6 +134,8 @@ export function LiveCryptoStream({
         {depth?.asks.length?depth.asks.map((level,index)=><tr key={"a"+index+level.price}><td>{usd(level.price)}</td><td>{qty(level.qty)} {base}</td></tr>):<tr><td colSpan={2}>Waiting for depth…</td></tr>}
       </tbody></table></div>
     </div>
-    <footer>Kraken Spot WebSocket v2 · shared server-side stream · browser receives normalized public ticks only · no private exchange credential</footer>
+    <footer>
+      Kraken Spot WebSocket v2 · {depth?.integrity==="crc32-verified" ? "live L2 depth CRC32 verified" : "REST depth shown while live integrity initializes"} · shared server-side stream · no private exchange credential
+    </footer>
   </section>;
 }
