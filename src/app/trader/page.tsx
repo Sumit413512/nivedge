@@ -19,12 +19,14 @@ export default async function TraderPage({ searchParams }: { searchParams: Promi
   const strikeValue = typeof params.strike === "string" && /^[0-9]{1,12}(?:\.[0-9]{1,4})?$/.test(params.strike) ? Number(params.strike) : 0;
   const strike = expiry && strikeValue > 0 ? strikeValue : undefined;
   const optionSide = strike ? readOptionSide(params.option) : undefined;
-  const published = typeof params.idea === "string" ? opportunities.find(item => item.versionId === params.idea)?.versionId : undefined;
   const matching = brokerInstrument
     ? opportunities.filter(item => item.symbol.toUpperCase() === brokerInstrument.symbol && item.market.toUpperCase() === brokerInstrument.exchange)
     : symbol
       ? opportunities.filter(item => item.symbol.toUpperCase() === symbol)
       : opportunities;
+  const published = typeof params.idea === "string"
+    ? matching.find(item => item.versionId === params.idea)?.versionId
+    : undefined;
 
   return (
     <main id="main-content">
