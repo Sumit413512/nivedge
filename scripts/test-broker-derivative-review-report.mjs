@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-const temp = mkdtempSync(join(tmpdir(), "nivedge-derivative-review-report-v2-"));
+const temp = mkdtempSync(join(tmpdir(), "nivedge-derivative-review-report-v3-"));
 
 try {
   const compiled = spawnSync(process.execPath, [
@@ -148,6 +148,10 @@ try {
   const filter = {
     ...filters.defaultBrokerDerivativeReviewFilter,
     outcome: "win",
+    exchange: "NFO",
+    instrumentType: "CE",
+    closedFrom: "2026-12-01",
+    closedTo: "2026-12-01",
     sort: "best_net"
   };
   const report = reports.createBrokerDerivativeReviewReport(
@@ -158,7 +162,7 @@ try {
   );
 
   assert.equal(report.format, "nivedge-broker-derivative-review-report");
-  assert.equal(report.version, 2);
+  assert.equal(report.version, 3);
   assert.equal(report.restorable, false);
   assert.equal(
     report.accountingBoundary,
@@ -171,6 +175,10 @@ try {
   assert.equal(report.scope.kind, "contract");
   assert.equal(report.scope.instrument, "NFO:NIFTY26DEC25000CE");
   assert.equal(report.filter.outcome, "win");
+  assert.equal(report.filter.exchange, "NFO");
+  assert.equal(report.filter.instrumentType, "CE");
+  assert.equal(report.filter.closedFrom, "2026-12-01");
+  assert.equal(report.filter.closedTo, "2026-12-01");
   assert.equal(report.summary.total, 2);
   assert.equal(report.summary.wins, 2);
   assert.equal(report.summary.losses, 0);
@@ -196,6 +204,11 @@ try {
   const json = reports.serializeBrokerDerivativeReviewReportJson(report);
   const parsed = JSON.parse(json);
   assert.equal(parsed.summary.total, 2);
+  assert.equal(parsed.version, 3);
+  assert.equal(parsed.filter.exchange, "NFO");
+  assert.equal(parsed.filter.instrumentType, "CE");
+  assert.equal(parsed.filter.closedFrom, "2026-12-01");
+  assert.equal(parsed.filter.closedTo, "2026-12-01");
   assert.equal(parsed.rows[0].reviewNoteCount, 1);
   assert(!json.includes("PRIVATE note"));
   assert(!json.includes("Target discipline."));
@@ -213,6 +226,23 @@ try {
   assert(!csv.includes("Target discipline."));
   assert(!csv.includes("instrumentToken"));
   assert(!csv.includes("exchangeToken"));
+  assert(csv.includes('""exchange"":""NFO""'));
+  assert(csv.includes('""instrumentType"":""CE""'));
+  assert(csv.includes('""closedFrom"":""2026-12-01""'));
+  assert(csv.includes('""closedTo"":""2026-12-01""'));
+
+  const dateScopedEmpty = reports.createBrokerDerivativeReviewReport(
+    entries,
+    {
+      ...filters.defaultBrokerDerivativeReviewFilter,
+      closedFrom: "2026-12-02",
+      closedTo: "2026-12-02"
+    },
+    null,
+    Date.parse("2026-12-02T15:00:00.000Z")
+  );
+  assert.equal(dateScopedEmpty.summary.total, 0);
+  assert.equal(dateScopedEmpty.filter.closedFrom, "2026-12-02");
 
   const empty = reports.createBrokerDerivativeReviewReport(
     entries,
@@ -259,7 +289,7 @@ try {
     RangeError
   );
 
-  console.log("Broker derivative review report v2 tests passed: filtered JSON/CSV, risk-normalized summary/rows, note-body privacy, provider-token omission, empty state, tamper/filter/scope/time rejection verified.");
+  console.log("Broker derivative review report v3 tests passed: filtered JSON/CSV, exchange/type/India-date scope metadata, risk-normalized summary/rows, note-body privacy, provider-token omission, empty state, tamper/filter/scope/time rejection verified.");
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }
