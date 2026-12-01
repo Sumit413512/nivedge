@@ -82,6 +82,8 @@ try {
   const brokerPaperTrades = readFileSync("src/app/paper-trades/broker-session-drafts.tsx", "utf8");
   const derivativePlanner = readFileSync("src/app/development/brokers/broker-derivative-paper-plan.tsx", "utf8");
   const derivativeDrafts = readFileSync("src/app/paper-trades/broker-derivative-session-drafts.tsx", "utf8");
+  const derivativeMonitor = readFileSync("src/app/development/brokers/broker-derivative-paper-monitor.tsx", "utf8");
+  const liveStream = readFileSync("src/app/development/brokers/zerodha-live-stream.tsx", "utf8");
 
   assert(
     brokerPage.includes("readBrokerWorkflowInstrument") &&
@@ -167,7 +169,23 @@ try {
     "NFO/BFO broker context must use exact provider contract metadata for a separate paper-only derivative workflow."
   );
 
-  const combined = [traderPage, traderWorkspace, researchPage, researchNavigation, contextBar, brokerPlanner, brokerPaperTrades, derivativePlanner, derivativeDrafts].join("\n");
+  assert(
+    brokerPage.includes("BrokerDerivativePaperMonitor") &&
+      brokerPage.includes("instrumentToken: marketQuote.quote.instrumentToken") &&
+      derivativeMonitor.includes("Paper mark monitor") &&
+      derivativeMonitor.includes("readZerodhaMarketTickEventDetail") &&
+      derivativeMonitor.includes("detail.instrument !== contract.instrument") &&
+      derivativeMonitor.includes("detail.instrumentToken !== contract.instrumentToken") &&
+      derivativeMonitor.includes("does not prove an entry fill") &&
+      derivativeMonitor.includes("No automatic paper fill or exit is created") &&
+      liveStream.includes("zerodhaMarketTickEventName") &&
+      liveStream.includes("window.dispatchEvent(new CustomEvent") &&
+      liveStream.includes('orderSubmission: "disabled"') &&
+      liveStream.includes('persistence: "none"'),
+    "Derivative paper monitoring must reuse the existing normalized Zerodha stream, bind exact provider identity and remain scenario-only."
+  );
+
+  const combined = [traderPage, traderWorkspace, researchPage, researchNavigation, contextBar, brokerPlanner, brokerPaperTrades, derivativePlanner, derivativeDrafts, derivativeMonitor, liveStream].join("\n");
   for (const forbidden of ["submitOrder(", "place_order", "modify_order", "cancel_order", "guaranteed return", "sure-shot"]) {
     assert(!combined.toLowerCase().includes(forbidden.toLowerCase()), "Broker workflow continuity activated prohibited behavior: " + forbidden);
   }
