@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { ZerodhaLiveStream } from "./zerodha-live-stream";
+import { TradingViewAdvancedChart } from "@/components/market/tradingview-advanced-chart";
+import { buildBrokerMarketWorkbench } from "@/modules/brokers/market-workbench";
 import { brokerQuoteHref, summarizeBrokerPortfolio } from "@/modules/brokers/portfolio-intelligence";
 import { brokerWorkflowHref, readBrokerWorkflowInstrument } from "@/modules/brokers/workflow-context";
 import { getApprovedDevelopmentAccount } from "@/modules/identity/development-account-server";
@@ -131,6 +133,7 @@ export default async function DevelopmentBrokersPage({
         ? "NIVEDGE reads are blocked while provider revocation is retried."
         : "No active read-only broker session.";
   const portfolioIntelligence = portfolio ? summarizeBrokerPortfolio(portfolio) : null;
+  const marketWorkbench = marketQuote ? buildBrokerMarketWorkbench(marketQuote.quote.instrument) : null;
 
   return (
     <main id="main-content" className={styles.page}>
@@ -272,14 +275,70 @@ export default async function DevelopmentBrokersPage({
               <p className={styles.asOf}>
                 {marketQuote.quote.instrument} · broker account {marketQuote.account} · exchange timestamp {marketQuote.quote.exchangeTimestamp}
               </p>
-              <dl className={styles.quoteFacts}>
-                <div><dt>Last</dt><dd>{money(marketQuote.quote.lastPrice)}</dd></div>
-                <div><dt>Open</dt><dd>{money(marketQuote.quote.open)}</dd></div>
-                <div><dt>High</dt><dd>{money(marketQuote.quote.high)}</dd></div>
-                <div><dt>Low</dt><dd>{money(marketQuote.quote.low)}</dd></div>
-                <div><dt>Previous close</dt><dd>{money(marketQuote.quote.close)}</dd></div>
-                <div><dt>Volume</dt><dd>{marketQuote.quote.volume.toLocaleString("en-IN")}</dd></div>
-              </dl>
+              {marketWorkbench ? (
+                <section className={styles.workbench} aria-labelledby="broker-market-workbench-title">
+                  <header className={styles.workbenchHead}>
+                    <div>
+                      <p className={styles.eyebrow}>Broker market workbench</p>
+                      <h3 id="broker-market-workbench-title">{marketWorkbench.instrument.symbol} chart + broker snapshot</h3>
+                      <p>
+                        Zerodha provides the authenticated quote, depth and live stream. The chart is a separate
+                        reviewed external context and is never presented as broker execution data.
+                      </p>
+                    </div>
+                    <div className={styles.workbenchActions} aria-label={marketWorkbench.instrument.instrument + " analysis shortcuts"}>
+                      <Link href={marketWorkbench.traderHref}>Open Trader</Link>
+                      <Link href={marketWorkbench.researchHref}>Research</Link>
+                      <Link href={marketWorkbench.paperTradesHref}>Paper Trades</Link>
+                    </div>
+                  </header>
+                  <div className={styles.workbenchGrid}>
+                    <article className={styles.chartCard}>
+                      <div className={styles.cardHeading}>
+                        <div>
+                          <span>External chart context</span>
+                          <strong>{marketWorkbench.tradingViewSymbol ?? "Mapping unavailable"}</strong>
+                        </div>
+                        <small>TradingView · separate from Zerodha snapshot</small>
+                      </div>
+                      {marketWorkbench.tradingViewSymbol ? (
+                        <TradingViewAdvancedChart
+                          symbol={marketWorkbench.tradingViewSymbol}
+                          label={marketWorkbench.instrument.instrument}
+                        />
+                      ) : (
+                        <div className={styles.chartUnavailable} role="note">
+                          <strong>No reviewed external chart mapping for this instrument.</strong>
+                          <p>{marketWorkbench.chartBoundary}</p>
+                        </div>
+                      )}
+                    </article>
+                    <article className={styles.snapshotCard}>
+                      <div className={styles.cardHeading}>
+                        <div>
+                          <span>Zerodha full quote snapshot</span>
+                          <strong>{marketWorkbench.instrument.instrument}</strong>
+                        </div>
+                        <small>On demand · not persisted</small>
+                      </div>
+                      <dl className={styles.quoteFacts}>
+                        <div><dt>Last</dt><dd>{money(marketQuote.quote.lastPrice)}</dd></div>
+                        <div><dt>Open</dt><dd>{money(marketQuote.quote.open)}</dd></div>
+                        <div><dt>High</dt><dd>{money(marketQuote.quote.high)}</dd></div>
+                        <div><dt>Low</dt><dd>{money(marketQuote.quote.low)}</dd></div>
+                        <div><dt>Previous close</dt><dd>{money(marketQuote.quote.close)}</dd></div>
+                        <div><dt>Volume</dt><dd>{marketQuote.quote.volume.toLocaleString("en-IN")}</dd></div>
+                      </dl>
+                      <p className={styles.workbenchBoundary}>{marketWorkbench.chartBoundary}</p>
+                    </article>
+                  </div>
+                </section>
+              ) : (
+                <p className={styles.notice} role="alert">
+                  The broker returned an instrument identity that NIVEDGE could not validate for workflow continuity.
+                  Quote data is shown below, but chart and analysis handoffs stay disabled.
+                </p>
+              )}
               <div className={styles.depthGrid}>
                 <div>
                   <h3>Buy depth</h3>
