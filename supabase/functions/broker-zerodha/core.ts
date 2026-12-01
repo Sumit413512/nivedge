@@ -248,6 +248,7 @@ export interface ReadonlyMarketDepthLevel {
 
 export interface ReadonlyKiteMarketQuote {
   readonly instrument: string;
+  readonly instrumentToken: number;
   readonly exchangeTimestamp: string;
   readonly lastPrice: number;
   readonly lastQuantity: number;
@@ -294,8 +295,11 @@ export function normalizeKiteMarketQuote(
   const quote = object(data[instrument]);
   const ohlc = object(quote?.ohlc);
   const depth = object(quote?.depth);
+  const instrumentToken = finite(quote?.instrument_token);
   if (!quote || !ohlc || !depth || typeof quote.timestamp !== "string" ||
-      quote.timestamp.length < 5 || quote.timestamp.length > 64) return null;
+      quote.timestamp.length < 5 || quote.timestamp.length > 64 ||
+      instrumentToken === null || !Number.isSafeInteger(instrumentToken) ||
+      instrumentToken <= 0 || instrumentToken > 0xffff_ffff) return null;
 
   const values = [
     finite(quote.last_price), finite(quote.last_quantity), finite(quote.average_price),
@@ -315,6 +319,7 @@ export function normalizeKiteMarketQuote(
 
   return Object.freeze({
     instrument,
+    instrumentToken,
     exchangeTimestamp: quote.timestamp,
     lastPrice: values[0]!,
     lastQuantity: values[1]!,
@@ -330,4 +335,181 @@ export function normalizeKiteMarketQuote(
     buyDepth,
     sellDepth
   });
+}
+
+
+export type KiteStreamMode = "ltp" | "quote" | "full" | "index_quote" | "index_full";
+
+export interface ReadonlyKiteStreamTick {
+  readonly instrumentToken: number;
+  readonly mode: KiteStreamMode;
+  readonly lastPrice: number;
+  readonly lastQuantity: number | null;
+  readonly averagePrice: number | null;
+  readonly volume: number | null;
+  readonly buyQuantity: number | null;
+  readonly sellQuantity: number | null;
+  readonly open: number | null;
+  readonly high: number | null;
+  readonly low: number | null;
+  readonly close: number | null;
+  readonly priceChange: number | null;
+  readonly lastTradeTimestamp: string | null;
+  readonly exchangeTimestamp: string | null;
+  readonly openInterest: number | null;
+  readonly openInterestHigh: number | null;
+  readonly openInterestLow: number | null;
+  readonly buyDepth: readonly ReadonlyMarketDepthLevel[];
+  readonly sellDepth: readonly ReadonlyMarketDepthLevel[];
+}
+
+export function kitePriceDivisor(instrument: string): number | null {
+  if (!validKiteInstrument(instrument)) return null;
+  const exchange = instrument.slice(0, instrument.indexOf(":")).toUpperCase();
+  return exchange === "CDS" ? 10_000_000 : 100;
+}
+
+function unixSecondsIso(value: number): string | null {
+  if (!Number.isSafeInteger(value) || value <= 0 || value > 4_102_444_800) return null;
+  return new Date(value * 1000).toISOString();
+}
+
+function packetPrice(view: DataView, offset: number, divisor: number): number | null {
+  if (offset < 0 || offset + 4 > view.byteLength || !Number.isFinite(divisor) || divisor <= 0) return null;
+  const value = view.getInt32(offset, false) / divisor;
+  return Number.isFinite(value) && value >= 0 ? value : null;
+}
+
+function packetSignedPrice(view: DataView, offset: number, divisor: number): number | null {
+  if (offset < 0 || offset + 4 > view.byteLength || !Number.isFinite(divisor) || divisor <= 0) return null;
+  const value = view.getInt32(offset, false) / divisor;
+  return Number.isFinite(value) ? value : null;
+}
+
+function emptyDepth(): readonly ReadonlyMarketDepthLevel[] {
+  return Object.freeze([]);
+}
+
+function parseKitePacket(
+  packet: DataView,
+  expectedInstrumentToken: number,
+  priceDivisor: number
+): ReadonlyKiteStreamTick | null {
+  if (packet.byteLength < 8) return null;
+  const instrumentToken = packet.getUint32(0, false);
+  if (instrumentToken !== expectedInstrumentToken) return null;
+  const lastPrice = packetPrice(packet, 4, priceDivisor);
+  if (lastPrice === null) return null;
+
+  if (packet.byteLength === 8) {
+    return Object.freeze({
+      instrumentToken, mode: "ltp", lastPrice,
+      lastQuantity: null, averagePrice: null, volume: null, buyQuantity: null, sellQuantity: null,
+      open: null, high: null, low: null, close: null, priceChange: null,
+      lastTradeTimestamp: null, exchangeTimestamp: null,
+      openInterest: null, openInterestHigh: null, openInterestLow: null,
+      buyDepth: emptyDepth(), sellDepth: emptyDepth()
+    });
+  }
+
+  if (packet.byteLength === 28 || packet.byteLength === 32) {
+    const high = packetPrice(packet, 8, priceDivisor);
+    const low = packetPrice(packet, 12, priceDivisor);
+    const open = packetPrice(packet, 16, priceDivisor);
+    const close = packetPrice(packet, 20, priceDivisor);
+    const priceChange = packetSignedPrice(packet, 24, priceDivisor);
+    if ([high, low, open, close, priceChange].some(value => value === null) || low! > high!) return null;
+    const exchangeTimestamp = packet.byteLength === 32 ? unixSecondsIso(packet.getUint32(28, false)) : null;
+    return Object.freeze({
+      instrumentToken,
+      mode: packet.byteLength === 32 ? "index_full" : "index_quote",
+      lastPrice,
+      lastQuantity: null, averagePrice: null, volume: null, buyQuantity: null, sellQuantity: null,
+      open, high, low, close, priceChange,
+      lastTradeTimestamp: null, exchangeTimestamp,
+      openInterest: null, openInterestHigh: null, openInterestLow: null,
+      buyDepth: emptyDepth(), sellDepth: emptyDepth()
+    });
+  }
+
+  if (packet.byteLength !== 44 && packet.byteLength !== 184) return null;
+  const lastQuantity = packet.getUint32(8, false);
+  const averagePrice = packetPrice(packet, 12, priceDivisor);
+  const volume = packet.getUint32(16, false);
+  const buyQuantity = packet.getUint32(20, false);
+  const sellQuantity = packet.getUint32(24, false);
+  const open = packetPrice(packet, 28, priceDivisor);
+  const high = packetPrice(packet, 32, priceDivisor);
+  const low = packetPrice(packet, 36, priceDivisor);
+  const close = packetPrice(packet, 40, priceDivisor);
+  if ([averagePrice, open, high, low, close].some(value => value === null) || low! > high!) return null;
+
+  if (packet.byteLength === 44) {
+    return Object.freeze({
+      instrumentToken, mode: "quote", lastPrice, lastQuantity, averagePrice, volume, buyQuantity, sellQuantity,
+      open, high, low, close, priceChange: null,
+      lastTradeTimestamp: null, exchangeTimestamp: null,
+      openInterest: null, openInterestHigh: null, openInterestLow: null,
+      buyDepth: emptyDepth(), sellDepth: emptyDepth()
+    });
+  }
+
+  const lastTradeTimestamp = unixSecondsIso(packet.getUint32(44, false));
+  const openInterest = packet.getUint32(48, false);
+  const openInterestHigh = packet.getUint32(52, false);
+  const openInterestLow = packet.getUint32(56, false);
+  const exchangeTimestamp = unixSecondsIso(packet.getUint32(60, false));
+  const buyDepth: ReadonlyMarketDepthLevel[] = [];
+  const sellDepth: ReadonlyMarketDepthLevel[] = [];
+
+  for (let index = 0; index < 10; index++) {
+    const offset = 64 + index * 12;
+    const quantity = packet.getUint32(offset, false);
+    const price = packetPrice(packet, offset + 4, priceDivisor);
+    const orders = packet.getUint16(offset + 8, false);
+    if (price === null) return null;
+    const level = Object.freeze({ price, quantity, orders });
+    if (index < 5) buyDepth.push(level);
+    else sellDepth.push(level);
+  }
+
+  return Object.freeze({
+    instrumentToken, mode: "full", lastPrice, lastQuantity, averagePrice, volume, buyQuantity, sellQuantity,
+    open, high, low, close, priceChange: null,
+    lastTradeTimestamp, exchangeTimestamp,
+    openInterest, openInterestHigh, openInterestLow,
+    buyDepth: Object.freeze(buyDepth),
+    sellDepth: Object.freeze(sellDepth)
+  });
+}
+
+export function parseKiteBinaryFrame(
+  input: ArrayBuffer | Uint8Array,
+  expectedInstrumentToken: number,
+  priceDivisor: number
+): readonly ReadonlyKiteStreamTick[] | null {
+  if (!Number.isSafeInteger(expectedInstrumentToken) || expectedInstrumentToken <= 0 ||
+      expectedInstrumentToken > 0xffff_ffff || !Number.isFinite(priceDivisor) || priceDivisor <= 0) return null;
+  const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
+  if (bytes.byteLength === 1) return Object.freeze([]);
+  if (bytes.byteLength < 2 || bytes.byteLength > 512 * 1024) return null;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const packetCount = view.getUint16(0, false);
+  if (packetCount < 1 || packetCount > 64) return null;
+  let offset = 2;
+  const ticks: ReadonlyKiteStreamTick[] = [];
+
+  for (let index = 0; index < packetCount; index++) {
+    if (offset + 2 > view.byteLength) return null;
+    const packetLength = view.getUint16(offset, false);
+    offset += 2;
+    if (![8, 28, 32, 44, 184].includes(packetLength) || offset + packetLength > view.byteLength) return null;
+    const packet = new DataView(bytes.buffer, bytes.byteOffset + offset, packetLength);
+    const tick = parseKitePacket(packet, expectedInstrumentToken, priceDivisor);
+    if (!tick) return null;
+    ticks.push(tick);
+    offset += packetLength;
+  }
+  if (offset !== view.byteLength) return null;
+  return Object.freeze(ticks);
 }

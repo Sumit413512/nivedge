@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ZerodhaLiveStream } from "./zerodha-live-stream";
 import { getApprovedDevelopmentAccount } from "@/modules/identity/development-account-server";
 import {
   getZerodhaReadiness,
@@ -308,8 +309,14 @@ export default async function DevelopmentBrokersPage({
                   </div>
                 </div>
               </div>
+              <ZerodhaLiveStream
+                instrument={marketQuote.quote.instrument}
+                enabled={freshTotp && readiness.runtimeReady}
+              />
               <p className={styles.boundary}>
-                Market depth is a point-in-time broker snapshot. NIVEDGE does not convert this read access into live order permission.
+                The live relay authenticates through the current Nivedge session, decrypts the broker token only inside the Supabase Edge Function,
+                subscribes to one verified instrument in Kite full mode, and never relays Zerodha order postbacks.
+                Live order submission stays disabled.
               </p>
             </>
           ) : (
