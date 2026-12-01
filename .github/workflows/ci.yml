@@ -95,6 +95,7 @@ jobs:
       - run: npm run test:options-underlying-selection
       - run: npm run test:manual-draft-backup
       - run: npm run test:manual-draft-reference-evidence
+      - run: npm run test:zerodha-option-reference-refresh-navigation
       - run: npm run test:research-workspace
       - run: npm run test:research-detail-journey
       - run: npm run test:paper-trades-workspace

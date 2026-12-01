@@ -44,11 +44,14 @@
 .referenceEvidenceFacts dt { color: #806974; font-size: .64rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
 .referenceEvidenceFacts dd { margin: .2rem 0 0; color: #422535; font-size: .76rem; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .referenceEvidence p { margin: 0; border-top: 1px solid #ead8d0; padding-top: .65rem; color: #624e58; font-size: .74rem; line-height: 1.5; }
+.referenceEvidenceActions { display: flex; flex-wrap: wrap; gap: .55rem; border-top: 1px solid #ead8d0; padding-top: .65rem; }
+.referenceEvidenceActions a { display: inline-flex; min-height: 2.35rem; align-items: center; border: 1px solid #8b566c; border-radius: .62rem; padding: .48rem .68rem; color: #5a213d; font-size: .75rem; font-weight: 850; text-decoration: none; }
+.referenceEvidenceActions a:first-child { background: #5a213d; color: #fff8ec; }
 .draftActions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .7rem; margin-top: 1rem; }
 .reopen { display: inline-flex; min-height: 2.55rem; align-items: center; border-radius: .65rem; padding: .55rem .75rem; background: #5a213d; color: #fff8ec; font-size: .82rem; font-weight: 850; text-decoration: none; }
 .remove { border: 0; background: transparent; color: #882f3a; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 @media (max-width: 800px) { .summary { grid-template-columns: repeat(2,minmax(0,1fr)); } .transfer { grid-template-columns: 1fr; } .drafts { grid-template-columns: 1fr; } }
-@media (max-width: 520px) { .heading { align-items: flex-start; padding-inline: 1rem; } .intro { padding-inline: 1rem; } .scope { margin-inline: 1rem; } .summary > div { padding-inline: 1rem; } .summary dd { font-size: 1rem; } .transfer { padding-inline: 1rem; } .actions > * { width: 100%; } .drafts { padding-inline: 1rem; } .draftMetrics { grid-template-columns: repeat(2,minmax(0,1fr)); } .referenceEvidenceFacts { grid-template-columns: repeat(2,minmax(0,1fr)); } .draftActions > * { width: 100%; justify-content: center; } }
+@media (max-width: 520px) { .heading { align-items: flex-start; padding-inline: 1rem; } .intro { padding-inline: 1rem; } .scope { margin-inline: 1rem; } .summary > div { padding-inline: 1rem; } .summary dd { font-size: 1rem; } .transfer { padding-inline: 1rem; } .actions > * { width: 100%; } .drafts { padding-inline: 1rem; } .draftMetrics { grid-template-columns: repeat(2,minmax(0,1fr)); } .referenceEvidenceFacts { grid-template-columns: 1fr; } .referenceEvidenceActions { display: grid; grid-template-columns: 1fr; } .referenceEvidenceActions a { width: 100%; justify-content: center; } .draftActions > * { width: 100%; justify-content: center; } }
 
 .journalNotes { display: grid; gap: .55rem; margin-top: .9rem; }
 .journalNotes blockquote { display: grid; gap: .3rem; margin: 0; border-left: 3px solid #8a405a; padding: .55rem .75rem; background: #f8ece5; }
