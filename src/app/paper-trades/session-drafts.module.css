@@ -183,6 +183,13 @@
 .scopeComparisonFoot { margin: 0; padding: .8rem 1rem; color: #624e58; font-size: .76rem; line-height: 1.55; }
 @media (max-width: 520px) { .scopeComparison { margin-inline: 1rem; } }
 
+.savedViewComparisonSelectors { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .7rem; padding: 0 1rem 1rem; }
+.savedViewComparisonSelectors label { display: grid; gap: .35rem; color: #5d213d; font-size: .72rem; font-weight: 850; }
+.savedViewComparisonSelectors select { width: 100%; min-width: 0; min-height: 2.55rem; border: 1px solid #c6a99a; border-radius: .65rem; padding: .55rem .65rem; background: #fffdf8; color: #3d2030; font: inherit; font-weight: 700; }
+.savedViewComparisonSelectors select:focus-visible { outline: 3px solid #c8784d; outline-offset: 2px; }
+.savedViewComparisonStatus { margin: 0; border-top: 1px solid #ead8d0; padding: .85rem 1rem; color: #624e58; font-size: .8rem; line-height: 1.5; }
+@media (max-width: 640px) { .savedViewComparisonSelectors { grid-template-columns: 1fr; } }
+
 .reviewPresetPanel { display: grid; gap: .8rem; border-top: 1px solid #ead8d0; padding: .9rem 1rem; background: #fffdf8; }
 .reviewPresetCopy { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
 .reviewPresetCopy strong { color: #482535; font-size: .82rem; }
