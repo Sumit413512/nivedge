@@ -12,6 +12,7 @@ export interface InstrumentContextBarProps {
   readonly optionSide?: OptionSide;
   readonly current: InstrumentContextTool;
   readonly optionsPath?: "/options" | "/development/options";
+  readonly traderPath?: "/trader" | "/development/trader";
 }
 
 const tools = [
@@ -22,7 +23,15 @@ const tools = [
   ["paper-trades", "Paper Trades", "/paper-trades"]
 ] as const;
 
-export function InstrumentContextBar({ symbol, expiry, strike, optionSide, current, optionsPath = "/options" }: InstrumentContextBarProps) {
+export function InstrumentContextBar({
+  symbol,
+  expiry,
+  strike,
+  optionSide,
+  current,
+  optionsPath = "/options",
+  traderPath = "/trader"
+}: InstrumentContextBarProps) {
   const contract = [
     expiry,
     strike === undefined ? undefined : `Strike ${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 4 }).format(strike)}`,
@@ -38,9 +47,18 @@ export function InstrumentContextBar({ symbol, expiry, strike, optionSide, curre
       </div>
       <nav className={styles.tools} aria-label={`${symbol} workflow`}>
         {tools.map(([tool, label, path]) => {
-          const href = tool === "options" && optionsPath !== "/options"
-            ? instrumentHref(optionsPath, symbol, expiry, "", strike, optionSide)
-            : instrumentHref(path, symbol, expiry, tool === "trader" ? "#paper-trade" : "", strike, optionSide);
+          const targetPath =
+            tool === "options" ? optionsPath :
+            tool === "trader" ? traderPath :
+            path;
+          const href = instrumentHref(
+            targetPath,
+            symbol,
+            expiry,
+            tool === "trader" ? "#paper-trade" : "",
+            strike,
+            optionSide
+          );
           return (
           <Link
             key={tool}
