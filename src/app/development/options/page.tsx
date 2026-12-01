@@ -235,6 +235,7 @@ export default async function DevelopmentOptionsPage({
         requestedStrike={requestedStrike}
         requestedOptionSide={requestedOptionSide}
         optionsPath="/development/options"
+        traderPath="/development/trader"
         brokerPath="/development/brokers"
       />
     </main>
