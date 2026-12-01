@@ -914,6 +914,8 @@ async function marketQuote(req: Request) {
 
 
 const zerodhaStreamProtocol = "nivedge-zerodha-v1";
+const zerodhaStreamStaleAfterMs = 25_000;
+const zerodhaStreamWatchdogEveryMs = 5_000;
 
 function streamJwt(req: Request): string | null {
   const raw = req.headers.get("sec-websocket-protocol");
@@ -996,12 +998,18 @@ async function zerodhaMarketStream(req: Request): Promise<Response> {
     idleTimeout: 60
   });
   let providerSocket: WebSocket | null = null;
+  let providerWatchdog: ReturnType<typeof setInterval> | null = null;
+  let lastProviderActivityAt = 0;
   let resolved = false;
   let resolveLifetime: () => void = () => undefined;
   const lifetime = new Promise<void>(resolve => { resolveLifetime = resolve; });
   const finish = () => {
     if (resolved) return;
     resolved = true;
+    if (providerWatchdog !== null) {
+      clearInterval(providerWatchdog);
+      providerWatchdog = null;
+    }
     resolveLifetime();
   };
   const closeBoth = (reason: string) => {
@@ -1032,6 +1040,19 @@ async function zerodhaMarketStream(req: Request): Promise<Response> {
 
     providerSocket.addEventListener("open", () => {
       if (!providerSocket) return;
+      lastProviderActivityAt = Date.now();
+      if (providerWatchdog !== null) clearInterval(providerWatchdog);
+      providerWatchdog = setInterval(() => {
+        if (resolved || !providerSocket || providerSocket.readyState !== WebSocket.OPEN) return;
+        if (Date.now() - lastProviderActivityAt <= zerodhaStreamStaleAfterMs) return;
+        socketSend(browserSocket, {
+          type: "stream_status", provider, instrument, state: "degraded",
+          detail: "Market data stopped arriving from Zerodha. Restart the stream after verifying connectivity.",
+          reason: "provider_stream_stale",
+          orderSubmission: "disabled", persistence: "none"
+        });
+        closeBoth("provider_stream_stale");
+      }, zerodhaStreamWatchdogEveryMs);
       providerSocket.send(JSON.stringify({ a: "subscribe", v: [marketQuote.instrumentToken] }));
       providerSocket.send(JSON.stringify({ a: "mode", v: ["full", [marketQuote.instrumentToken]] }));
       socketSend(browserSocket, {
@@ -1045,6 +1066,7 @@ async function zerodhaMarketStream(req: Request): Promise<Response> {
     });
 
     providerSocket.addEventListener("message", async event => {
+      lastProviderActivityAt = Date.now();
       if (typeof event.data === "string") {
         let message: Record<string, unknown> | null = null;
         try {
