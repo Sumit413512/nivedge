@@ -408,6 +408,258 @@ export function findKiteInstrumentMetadata(
   return match;
 }
 
+export const kiteIndexOptionUnderlyings = ["NIFTY", "BANKNIFTY", "FINNIFTY"] as const;
+export type KiteIndexOptionUnderlying = (typeof kiteIndexOptionUnderlyings)[number];
+
+const kiteIndexSpotInstruments: Readonly<Record<KiteIndexOptionUnderlying, string>> = Object.freeze({
+  NIFTY: "NSE:NIFTY 50",
+  BANKNIFTY: "NSE:NIFTY BANK",
+  FINNIFTY: "NSE:NIFTY FIN SERVICE"
+});
+
+export interface ReadonlyKiteOptionContractPair {
+  readonly strike: number;
+  readonly call: ReadonlyKiteInstrumentMetadata;
+  readonly put: ReadonlyKiteInstrumentMetadata;
+}
+
+export interface ReadonlyKiteOptionChainContracts {
+  readonly underlying: KiteIndexOptionUnderlying;
+  readonly expiry: string;
+  readonly pairs: readonly ReadonlyKiteOptionContractPair[];
+}
+
+export function kiteIndexSpotInstrument(value: unknown): string | null {
+  return typeof value === "string" &&
+    (kiteIndexOptionUnderlyings as readonly string[]).includes(value)
+    ? kiteIndexSpotInstruments[value as KiteIndexOptionUnderlying]
+    : null;
+}
+
+function indiaCalendarDate(nowMs: number): string | null {
+  if (!Number.isSafeInteger(nowMs) || nowMs < 0 || nowMs > 8_640_000_000_000_000 - 19_800_000) return null;
+  return new Date(nowMs + 19_800_000).toISOString().slice(0, 10);
+}
+
+function optionUnderlyingMatches(
+  symbol: string,
+  name: string | null,
+  underlying: KiteIndexOptionUnderlying
+): boolean {
+  if (name !== null) return name.trim().toUpperCase() === underlying;
+  if (!symbol.startsWith(underlying)) return false;
+  return /^\d/.test(symbol.slice(underlying.length));
+}
+
+export function findKiteOptionChainContracts(
+  csv: string,
+  underlyingInput: string,
+  expiryInput: string | null,
+  nowMs: number
+): ReadonlyKiteOptionChainContracts | null {
+  if (!(kiteIndexOptionUnderlyings as readonly string[]).includes(underlyingInput)) return null;
+  const underlying = underlyingInput as KiteIndexOptionUnderlying;
+  const today = indiaCalendarDate(nowMs);
+  if (!today || (expiryInput !== null && validExpiry(expiryInput) !== expiryInput)) return null;
+  if (typeof csv !== "string" || csv.length < 20 || csv.length > 24 * 1024 * 1024 || /\u0000/.test(csv)) return null;
+
+  const lines = csv.split(/\r?\n/);
+  if (lines.length < 2 || lines.length > 250_000) return null;
+  const header = csvFields(lines[0] ?? "");
+  if (!header || header.length !== kiteInstrumentHeaders.length ||
+      header.some((value, index) => value.trim() !== kiteInstrumentHeaders[index])) return null;
+
+  const candidates: ReadonlyKiteInstrumentMetadata[] = [];
+  for (let index = 1; index < lines.length; index++) {
+    const line = lines[index]!;
+    if (!line) continue;
+    const fields = csvFields(line);
+    if (!fields || fields.length !== kiteInstrumentHeaders.length) return null;
+    const exchange = fields[11]!.trim().toUpperCase();
+    const segment = fields[10]!.trim().toUpperCase();
+    const instrumentType = fields[9]!.trim().toUpperCase();
+    if (exchange !== "NFO" || segment !== "NFO-OPT" || (instrumentType !== "CE" && instrumentType !== "PE")) continue;
+
+    const symbol = fields[2]!.trim().toUpperCase();
+    const name = cleanInstrumentLabel(fields[3]!);
+    if (!optionUnderlyingMatches(symbol, name, underlying)) continue;
+
+    const expiry = validExpiry(fields[5]!.trim());
+    if (!expiry || expiry < today || (expiryInput !== null && expiry !== expiryInput)) continue;
+    const instrumentToken = csvNumber(fields[0]!.trim(), false);
+    const exchangeToken = fields[1]!.trim();
+    const lastPrice = csvNumber(fields[4]!.trim(), false);
+    const strike = csvNumber(fields[6]!.trim(), false);
+    const tickSize = csvNumber(fields[7]!.trim(), false);
+    const lotSize = csvNumber(fields[8]!.trim(), false);
+    if (instrumentToken === null || !Number.isSafeInteger(instrumentToken) || instrumentToken <= 0 ||
+        instrumentToken > 0xffff_ffff || !/^\d{1,20}$/.test(exchangeToken) ||
+        lastPrice === null || lastPrice < 0 || strike === null || strike <= 0 ||
+        tickSize === null || tickSize <= 0 || lotSize === null || !Number.isSafeInteger(lotSize) ||
+        lotSize <= 0 || lotSize > 10_000_000) return null;
+
+    candidates.push(Object.freeze({
+      instrument: "NFO:" + symbol,
+      instrumentToken,
+      exchangeToken,
+      symbol,
+      name,
+      expiry,
+      strike,
+      tickSize,
+      lotSize,
+      instrumentType,
+      segment,
+      exchange
+    }));
+    if (candidates.length > 1000) return null;
+  }
+
+  if (candidates.length === 0) return null;
+  const expiry = expiryInput ?? candidates.map(item => item.expiry!).sort()[0]!;
+  const selected = candidates.filter(item => item.expiry === expiry);
+  const byStrike = new Map<number, { call?: ReadonlyKiteInstrumentMetadata; put?: ReadonlyKiteInstrumentMetadata }>();
+  for (const contract of selected) {
+    const strike = contract.strike!;
+    const row = byStrike.get(strike) ?? {};
+    if (contract.instrumentType === "CE") {
+      if (row.call) return null;
+      row.call = contract;
+    } else {
+      if (row.put) return null;
+      row.put = contract;
+    }
+    byStrike.set(strike, row);
+  }
+
+  const pairs: ReadonlyKiteOptionContractPair[] = [];
+  for (const [strike, row] of [...byStrike.entries()].sort((left, right) => left[0] - right[0])) {
+    if (!row.call || !row.put) continue;
+    if (row.call.lotSize !== row.put.lotSize || row.call.tickSize !== row.put.tickSize) return null;
+    pairs.push(Object.freeze({ strike, call: row.call, put: row.put }));
+  }
+  if (pairs.length === 0 || pairs.length > 500) return null;
+  return Object.freeze({ underlying, expiry, pairs: Object.freeze(pairs) });
+}
+
+export function selectKiteOptionChainWindow(
+  pairs: readonly ReadonlyKiteOptionContractPair[],
+  underlyingPrice: number,
+  maxStrikes = 31
+): readonly ReadonlyKiteOptionContractPair[] {
+  if (!Array.isArray(pairs) || pairs.length === 0 || !Number.isFinite(underlyingPrice) || underlyingPrice <= 0 ||
+      !Number.isSafeInteger(maxStrikes) || maxStrikes < 1 || maxStrikes > 61) {
+    throw new TypeError("Invalid Kite Option Chain window request.");
+  }
+  const selected = [...pairs]
+    .sort((left, right) =>
+      Math.abs(left.strike - underlyingPrice) - Math.abs(right.strike - underlyingPrice) ||
+      left.strike - right.strike)
+    .slice(0, maxStrikes)
+    .sort((left, right) => left.strike - right.strike);
+  return Object.freeze(selected);
+}
+
+function kiteQuoteTimestampIso(value: unknown): string | null {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value)) return null;
+  const parsed = Date.parse(value.replace(" ", "T") + "+05:30");
+  return Number.isFinite(parsed) ? new Date(parsed).toISOString() : null;
+}
+
+export function normalizeKiteIndexQuote(
+  payload: unknown,
+  instrument: string
+): { readonly lastPrice: number; readonly observedAt: string } | null {
+  if (!validKiteInstrument(instrument)) return null;
+  const envelope = object(payload);
+  const data = object(envelope?.data);
+  const quote = data ? object(data[instrument]) : null;
+  if (!envelope || envelope.status !== "success" || !data || Object.keys(data).length !== 1 || !quote) return null;
+  const lastPrice = finite(quote.last_price);
+  const instrumentToken = finite(quote.instrument_token);
+  const observedAt = kiteQuoteTimestampIso(quote.timestamp);
+  if (lastPrice === null || lastPrice <= 0 || instrumentToken === null ||
+      !Number.isSafeInteger(instrumentToken) || instrumentToken <= 0 || instrumentToken > 0xffff_ffff ||
+      observedAt === null) return null;
+  return Object.freeze({ lastPrice, observedAt });
+}
+
+export interface ReadonlyKiteOptionChainLeg {
+  readonly ltp: number | null;
+  readonly bid: number | null;
+  readonly ask: number | null;
+  readonly volume: number | null;
+  readonly openInterest: number | null;
+  readonly observedAt: string;
+}
+
+export interface ReadonlyKiteOptionChainQuoteSnapshot {
+  readonly observedAt: string;
+  readonly strikes: readonly {
+    readonly strike: number;
+    readonly call: ReadonlyKiteOptionChainLeg;
+    readonly put: ReadonlyKiteOptionChainLeg;
+  }[];
+}
+
+function normalizeOptionLeg(
+  value: unknown,
+  expectedToken: number
+): ReadonlyKiteOptionChainLeg | null {
+  const quote = object(value);
+  const depth = object(quote?.depth);
+  const instrumentToken = finite(quote?.instrument_token);
+  const lastPrice = finite(quote?.last_price);
+  const volume = finite(quote?.volume);
+  const oi = quote?.oi === undefined || quote?.oi === null ? null : finite(quote.oi);
+  const observedAt = kiteQuoteTimestampIso(quote?.timestamp);
+  const buyDepth = depth ? normalizeDepthSide(depth.buy) : null;
+  const sellDepth = depth ? normalizeDepthSide(depth.sell) : null;
+  if (!quote || !depth || instrumentToken !== expectedToken || lastPrice === null || lastPrice < 0 ||
+      volume === null || !Number.isSafeInteger(volume) || volume < 0 ||
+      (oi !== null && (!Number.isSafeInteger(oi) || oi < 0)) ||
+      observedAt === null || !buyDepth || !sellDepth) return null;
+  const bid = buyDepth.find(level => level.price > 0)?.price ?? null;
+  const ask = sellDepth.find(level => level.price > 0)?.price ?? null;
+  if (bid !== null && ask !== null && bid > ask) return null;
+  return Object.freeze({
+    ltp: lastPrice > 0 ? lastPrice : null,
+    bid,
+    ask,
+    volume,
+    openInterest: oi,
+    observedAt
+  });
+}
+
+export function normalizeKiteOptionChainQuotes(
+  payload: unknown,
+  pairs: readonly ReadonlyKiteOptionContractPair[]
+): ReadonlyKiteOptionChainQuoteSnapshot | null {
+  if (!Array.isArray(pairs) || pairs.length === 0 || pairs.length > 61) return null;
+  const envelope = object(payload);
+  const data = object(envelope?.data);
+  if (!envelope || envelope.status !== "success" || !data) return null;
+  const expected = pairs.flatMap(pair => [pair.call.instrument, pair.put.instrument]);
+  if (new Set(expected).size !== expected.length || Object.keys(data).length !== expected.length ||
+      expected.some(instrument => !(instrument in data))) return null;
+
+  const strikes: { strike: number; call: ReadonlyKiteOptionChainLeg; put: ReadonlyKiteOptionChainLeg }[] = [];
+  let oldestObservedAtMs = Number.POSITIVE_INFINITY;
+  for (const pair of pairs) {
+    const call = normalizeOptionLeg(data[pair.call.instrument], pair.call.instrumentToken);
+    const put = normalizeOptionLeg(data[pair.put.instrument], pair.put.instrumentToken);
+    if (!call || !put) return null;
+    oldestObservedAtMs = Math.min(oldestObservedAtMs, Date.parse(call.observedAt), Date.parse(put.observedAt));
+    strikes.push(Object.freeze({ strike: pair.strike, call, put }));
+  }
+  if (!Number.isFinite(oldestObservedAtMs)) return null;
+  return Object.freeze({
+    observedAt: new Date(oldestObservedAtMs).toISOString(),
+    strikes: Object.freeze(strikes)
+  });
+}
+
 export interface ReadonlyMarketDepthLevel {
   readonly price: number;
   readonly quantity: number;

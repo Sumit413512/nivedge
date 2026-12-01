@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 const capabilities = [
   ["Real market charts", "Available", "TradingView-backed charts are available for reviewed Indian and crypto instruments."],
   ["Crypto public market data", "Available", "Kraken public REST ticker and top-5 order-book data power the crypto market workspace without private credentials."],
-  ["Indian broker market data", "Connection-gated", "Zerodha full-quote snapshots expose LTP, OHLC and 5-level depth after authenticated broker connection; streaming remains a separate WebSocket phase. Upstox V3 also requires an authenticated market-data session."],
+  ["Indian broker market data", "Connection-gated", "Zerodha full-quote snapshots expose LTP, OHLC and 5-level depth after authenticated broker connection. The Development control plane also supports a bounded user-scoped NIFTY/BANKNIFTY/FINNIFTY Option Chain snapshot; it is not a platform-wide licensed feed. Streaming remains a separate WebSocket phase. Upstox V3 also requires an authenticated market-data session."],
   ["Broker authorization plumbing", "Deployed", "The Zerodha read-only Development control plane is deployed; provider app credentials still gate activation."],
   ["Account and holdings read", "Development-gated", "Zerodha profile, holdings and positions are available only after approved app credentials, fresh AAL2 and a real broker session."],
   ["Broker session lifecycle", "Development-gated", "Disconnect immediately blocks NIVEDGE reads, then invalidates the Zerodha API session; transient provider failures stay visible as revocation-pending."],

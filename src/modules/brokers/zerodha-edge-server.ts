@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getPublicEnv, getSupabasePublicConfig } from "@/lib/config/env";
 import { parseSignedAuthenticationEvidence } from "@/modules/identity/authentication-evidence";
 import { evaluateStepUp } from "@/modules/identity/step-up-policy";
+import { validateOptionChainObservation, type OptionChainObservation } from "@/domain/options-market-data";
 
 const functionName = "broker-zerodha";
 
@@ -79,6 +80,81 @@ export interface ZerodhaMarketQuote {
   readonly persistence: "none";
 }
 
+export interface ZerodhaOptionChainSnapshot {
+  readonly provider: "zerodha_kite";
+  readonly account: string;
+  readonly asOf: string;
+  readonly chain: OptionChainObservation;
+  readonly coverage: "partial_or_unknown";
+  readonly selection: {
+    readonly mode: "nearest_strikes";
+    readonly requestedExpiry: string | null;
+    readonly selectedExpiry: string;
+    readonly strikeCount: number;
+    readonly maxStrikeCount: 31;
+  };
+  readonly source: "Zerodha Kite instruments v3 + full quote";
+  readonly providerGeneratedDailyInstrumentMaster: true;
+  readonly instrumentMasterRetrievedAt: string;
+  readonly instrumentMasterRefreshAfter: string;
+  readonly instrumentMasterCache: "edge-memory-hit" | "provider-fetch";
+  readonly orderSubmission: "disabled";
+  readonly persistence: "none";
+  readonly instrumentMasterPersistence: "ephemeral_edge_memory";
+}
+
+export function parseZerodhaOptionChainSnapshot(value: unknown): ZerodhaOptionChainSnapshot | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const raw = value as Record<string, unknown>;
+  if (raw.provider !== "zerodha_kite" || typeof raw.account !== "string" || raw.account.length < 1 || raw.account.length > 64 ||
+      typeof raw.asOf !== "string" || !Number.isFinite(Date.parse(raw.asOf)) ||
+      raw.coverage !== "partial_or_unknown" || raw.source !== "Zerodha Kite instruments v3 + full quote" ||
+      raw.providerGeneratedDailyInstrumentMaster !== true || raw.orderSubmission !== "disabled" ||
+      raw.persistence !== "none" || raw.instrumentMasterPersistence !== "ephemeral_edge_memory" ||
+      (raw.instrumentMasterCache !== "edge-memory-hit" && raw.instrumentMasterCache !== "provider-fetch") ||
+      typeof raw.instrumentMasterRetrievedAt !== "string" || !Number.isFinite(Date.parse(raw.instrumentMasterRetrievedAt)) ||
+      typeof raw.instrumentMasterRefreshAfter !== "string" || !Number.isFinite(Date.parse(raw.instrumentMasterRefreshAfter)) ||
+      !raw.selection || typeof raw.selection !== "object" || Array.isArray(raw.selection)) return null;
+
+  const selection = raw.selection as Record<string, unknown>;
+  if (selection.mode !== "nearest_strikes" ||
+      !(selection.requestedExpiry === null || (typeof selection.requestedExpiry === "string" && /^\d{4}-\d{2}-\d{2}$/.test(selection.requestedExpiry))) ||
+      typeof selection.selectedExpiry !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(selection.selectedExpiry) ||
+      !Number.isSafeInteger(selection.strikeCount) || Number(selection.strikeCount) < 1 || Number(selection.strikeCount) > 31 ||
+      selection.maxStrikeCount !== 31) return null;
+
+  let chain: OptionChainObservation;
+  try {
+    chain = validateOptionChainObservation(raw.chain as OptionChainObservation);
+  } catch {
+    return null;
+  }
+  if (chain.expiry !== selection.selectedExpiry || chain.strikes.length !== selection.strikeCount) return null;
+
+  return Object.freeze({
+    provider: "zerodha_kite",
+    account: raw.account,
+    asOf: raw.asOf,
+    chain,
+    coverage: "partial_or_unknown",
+    selection: Object.freeze({
+      mode: "nearest_strikes",
+      requestedExpiry: selection.requestedExpiry as string | null,
+      selectedExpiry: selection.selectedExpiry,
+      strikeCount: Number(selection.strikeCount),
+      maxStrikeCount: 31
+    }),
+    source: "Zerodha Kite instruments v3 + full quote",
+    providerGeneratedDailyInstrumentMaster: true,
+    instrumentMasterRetrievedAt: raw.instrumentMasterRetrievedAt,
+    instrumentMasterRefreshAfter: raw.instrumentMasterRefreshAfter,
+    instrumentMasterCache: raw.instrumentMasterCache as "edge-memory-hit" | "provider-fetch",
+    orderSubmission: "disabled",
+    persistence: "none",
+    instrumentMasterPersistence: "ephemeral_edge_memory"
+  });
+}
+
 export interface ZerodhaPortfolio {
   readonly provider: "zerodha_kite";
   readonly account: string;
@@ -95,11 +171,13 @@ export interface ZerodhaPortfolio {
   readonly persistence: "none";
 }
 
-function edgeUrl(action: string, query?: { readonly instrument?: string }): string {
+function edgeUrl(action: string, query?: { readonly instrument?: string; readonly underlying?: string; readonly expiry?: string }): string {
   const { url } = getSupabasePublicConfig();
   const endpoint = new URL("/functions/v1/" + functionName, url);
   endpoint.searchParams.set("action", action);
   if (query?.instrument) endpoint.searchParams.set("instrument", query.instrument);
+  if (query?.underlying) endpoint.searchParams.set("underlying", query.underlying);
+  if (query?.expiry) endpoint.searchParams.set("expiry", query.expiry);
   return endpoint.toString();
 }
 
@@ -112,9 +190,9 @@ async function boundedJson(response: Response): Promise<unknown> {
 }
 
 export async function invokeZerodhaEdge(
-  action: "readiness" | "start" | "status" | "disconnect" | "portfolio" | "market-quote" | "instrument-metadata",
+  action: "readiness" | "start" | "status" | "disconnect" | "portfolio" | "market-quote" | "instrument-metadata" | "option-chain",
   accessToken?: string,
-  query?: { readonly instrument?: string }
+  query?: { readonly instrument?: string; readonly underlying?: string; readonly expiry?: string }
 ) {
   const { publishableKey } = getSupabasePublicConfig();
   const method = action === "readiness" ? "GET" : "POST";
@@ -165,7 +243,7 @@ export async function getZerodhaReadiness(): Promise<ZerodhaReadiness> {
     return {
       provider: "zerodha_kite", runtimeReady: false, callbackUrl: null,
       missingConfiguration: ["isolated-rehearsal"], orderSubmission: "disabled",
-      dataScope: ["profile", "holdings", "positions", "market_quote_depth", "market_stream", "instrument_metadata"]
+      dataScope: ["profile", "holdings", "positions", "market_quote_depth", "market_stream", "instrument_metadata", "option_chain_snapshot"]
     };
   }
   const result = await invokeZerodhaEdge("readiness");
@@ -175,7 +253,7 @@ export async function getZerodhaReadiness(): Promise<ZerodhaReadiness> {
     return {
       provider: "zerodha_kite", runtimeReady: false, callbackUrl: null,
       missingConfiguration: ["broker-control-plane-unavailable"], orderSubmission: "disabled",
-      dataScope: ["profile", "holdings", "positions", "market_quote_depth", "market_stream", "instrument_metadata"]
+      dataScope: ["profile", "holdings", "positions", "market_quote_depth", "market_stream", "instrument_metadata", "option_chain_snapshot"]
     };
   }
   return {
