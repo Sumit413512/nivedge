@@ -240,6 +240,145 @@ export function validKiteInstrument(value: unknown): value is string {
     /^[A-Za-z0-9][A-Za-z0-9._& -]{0,79}$/.test(symbol);
 }
 
+
+export interface ReadonlyKiteInstrumentMetadata {
+  readonly instrument: string;
+  readonly instrumentToken: number;
+  readonly exchangeToken: string;
+  readonly symbol: string;
+  readonly name: string | null;
+  readonly expiry: string | null;
+  readonly strike: number | null;
+  readonly tickSize: number;
+  readonly lotSize: number;
+  readonly instrumentType: string;
+  readonly segment: string;
+  readonly exchange: string;
+}
+
+function csvFields(line: string): string[] | null {
+  if (line.length > 2048) return null;
+  const fields: string[] = [];
+  let value = "";
+  let quoted = false;
+  for (let index = 0; index < line.length; index++) {
+    const char = line[index]!;
+    if (quoted) {
+      if (char === '"') {
+        if (line[index + 1] === '"') {
+          value += '"';
+          index += 1;
+        } else {
+          quoted = false;
+        }
+      } else {
+        value += char;
+      }
+      continue;
+    }
+    if (char === '"') {
+      if (value.length !== 0) return null;
+      quoted = true;
+    } else if (char === ",") {
+      fields.push(value);
+      value = "";
+      if (fields.length > 12) return null;
+    } else {
+      value += char;
+    }
+  }
+  if (quoted) return null;
+  fields.push(value);
+  return fields.length <= 12 ? fields : null;
+}
+
+function csvNumber(value: string, allowBlank: boolean): number | null {
+  if (allowBlank && value === "") return null;
+  if (!/^-?(?:\d+(?:\.\d+)?|\.\d+)$/.test(value)) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function cleanInstrumentLabel(value: string): string | null {
+  if (value === "") return null;
+  return value.length <= 160 && !/[\u0000-\u001f\u007f]/.test(value) ? value : null;
+}
+
+function validExpiry(value: string): string | null {
+  if (value === "") return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const parsed = Date.parse(value + "T00:00:00Z");
+  return Number.isFinite(parsed) && new Date(parsed).toISOString().slice(0, 10) === value ? value : null;
+}
+
+const kiteInstrumentHeaders = [
+  "instrument_token", "exchange_token", "tradingsymbol", "name", "last_price", "expiry",
+  "strike", "tick_size", "lot_size", "instrument_type", "segment", "exchange"
+] as const;
+
+export function findKiteInstrumentMetadata(
+  csv: string,
+  instrument: string
+): ReadonlyKiteInstrumentMetadata | null {
+  if (!validKiteInstrument(instrument) || typeof csv !== "string" || csv.length < 20 ||
+      csv.length > 24 * 1024 * 1024 || /\u0000/.test(csv)) return null;
+  const separator = instrument.indexOf(":");
+  const expectedExchange = instrument.slice(0, separator).toUpperCase();
+  const expectedSymbol = instrument.slice(separator + 1).toUpperCase();
+  const lines = csv.split(/\r?\n/);
+  if (lines.length < 2 || lines.length > 250_000) return null;
+  const header = csvFields(lines[0] ?? "");
+  if (!header || header.length !== kiteInstrumentHeaders.length ||
+      header.some((value, index) => value.trim() !== kiteInstrumentHeaders[index])) return null;
+
+  let match: ReadonlyKiteInstrumentMetadata | null = null;
+  for (let index = 1; index < lines.length; index++) {
+    const line = lines[index]!;
+    if (!line) continue;
+    const fields = csvFields(line);
+    if (!fields || fields.length !== kiteInstrumentHeaders.length) return null;
+    const symbol = fields[2]!.trim().toUpperCase();
+    const exchange = fields[11]!.trim().toUpperCase();
+    if (symbol !== expectedSymbol || exchange !== expectedExchange) continue;
+    if (match) return null;
+
+    const instrumentToken = csvNumber(fields[0]!.trim(), false);
+    const exchangeToken = fields[1]!.trim();
+    const lastPrice = csvNumber(fields[4]!.trim(), false);
+    const expiry = validExpiry(fields[5]!.trim());
+    const strike = csvNumber(fields[6]!.trim(), true);
+    const tickSize = csvNumber(fields[7]!.trim(), false);
+    const lotSize = csvNumber(fields[8]!.trim(), false);
+    const instrumentType = fields[9]!.trim().toUpperCase();
+    const segment = fields[10]!.trim().toUpperCase();
+    const name = cleanInstrumentLabel(fields[3]!);
+    if (instrumentToken === null || !Number.isSafeInteger(instrumentToken) || instrumentToken <= 0 ||
+        instrumentToken > 0xffff_ffff || !/^\d{1,20}$/.test(exchangeToken) ||
+        lastPrice === null || lastPrice < 0 || tickSize === null || tickSize <= 0 ||
+        lotSize === null || !Number.isSafeInteger(lotSize) || lotSize <= 0 || lotSize > 10_000_000 ||
+        !/^[A-Z0-9_-]{1,24}$/.test(instrumentType) || !/^[A-Z0-9_-]{1,24}$/.test(segment) ||
+        (fields[5]!.trim() !== "" && expiry === null) || (strike !== null && strike < 0)) return null;
+    if ((instrumentType === "CE" || instrumentType === "PE") && (expiry === null || strike === null || strike <= 0)) return null;
+    if (instrumentType === "FUT" && expiry === null) return null;
+
+    match = Object.freeze({
+      instrument: expectedExchange + ":" + symbol,
+      instrumentToken,
+      exchangeToken,
+      symbol,
+      name,
+      expiry,
+      strike: strike === 0 ? null : strike,
+      tickSize,
+      lotSize,
+      instrumentType,
+      segment,
+      exchange
+    });
+  }
+  return match;
+}
+
 export interface ReadonlyMarketDepthLevel {
   readonly price: number;
   readonly quantity: number;
