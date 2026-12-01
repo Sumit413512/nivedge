@@ -110,7 +110,12 @@ function evidenceMatchesDraft(
 }
 
 function readAll(): ManualDraftReferenceEvidence[] {
-  const raw = sessionStorage.getItem(storageKey);
+  let raw: string | null;
+  try {
+    raw = sessionStorage.getItem(storageKey);
+  } catch {
+    return [];
+  }
   if (!raw || raw.length > rawLimit) return [];
 
   let parsed: unknown;
