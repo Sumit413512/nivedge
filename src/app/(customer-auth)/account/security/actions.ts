@@ -96,6 +96,30 @@ export async function verifyCustomerTotp(idValue: string, codeValue: string): Pr
   }
 }
 
+export async function verifyCustomerSessionTotp(idValue: string, codeValue: string): Promise<SecurityResult<CustomerSecuritySnapshot>> {
+  const id = factorId(idValue);
+  const code = codeValue.trim();
+  if (!id || !/^\d{6}$/.test(code)) return { ok: false, error: "invalid" };
+  try {
+    const client = await customerClient();
+    const current = await securitySnapshot(client);
+    if (current.currentLevel === "aal2") return { ok: true, value: current };
+    if (current.nextLevel !== "aal2" || !current.factors.some((factor) => factor.factorId === id)) {
+      return { ok: false, error: "invalid" };
+    }
+    const challenge = await client.auth.mfa.challenge({ factorId: id });
+    if (challenge.error) return { ok: false, error: "failed" };
+    const verified = await client.auth.mfa.verify({ factorId: id, challengeId: challenge.data.id, code });
+    if (verified.error) return { ok: false, error: "failed" };
+    const updated = await securitySnapshot(client);
+    return updated.currentLevel === "aal2"
+      ? { ok: true, value: updated }
+      : { ok: false, error: "failed" };
+  } catch {
+    return { ok: false, error: "failed" };
+  }
+}
+
 export async function cancelCustomerTotp(idValue: string): Promise<SecurityResult<CustomerSecuritySnapshot>> {
   const id = factorId(idValue);
   if (!id) return { ok: false, error: "invalid" };

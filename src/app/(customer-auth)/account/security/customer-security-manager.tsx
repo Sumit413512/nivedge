@@ -7,6 +7,7 @@ import {
   readCustomerSecurity,
   removeCustomerTotp,
   revokeCustomerSessions,
+  verifyCustomerSessionTotp,
   verifyCustomerTotp,
   type CustomerSecuritySnapshot
 } from "./actions";
@@ -32,6 +33,7 @@ export function CustomerSecurityManager({ initial }: { initial: CustomerSecurity
   const [friendlyName, setFriendlyName] = useState("Nivedge authenticator");
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
   const [code, setCode] = useState("");
+  const [stepUpCode, setStepUpCode] = useState("");
   const [removeFactor, setRemoveFactor] = useState<string | null>(null);
   const [sessionScope, setSessionScope] = useState<SessionScope | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -94,6 +96,18 @@ export function CustomerSecurityManager({ initial }: { initial: CustomerSecurity
     });
   }
 
+  function verifySession() {
+    const factor = snapshot.factors[0];
+    if (!factor) return;
+    run(async () => {
+      const result = await verifyCustomerSessionTotp(factor.factorId, stepUpCode);
+      if (!result.ok) return setError(actionError(result.error));
+      setSnapshot(result.value);
+      setStepUpCode("");
+      setNotice("This browser is now verified with your authenticator.");
+    });
+  }
+
   function confirmRemoval() {
     if (!removeFactor) return;
     run(async () => {
@@ -133,6 +147,24 @@ export function CustomerSecurityManager({ initial }: { initial: CustomerSecurity
           <article><span>Token exposure</span><strong>Server protected</strong><p>Account tokens are not rendered into this page.</p></article>
         </div>
       </section>
+
+      {snapshot.currentLevel === "aal1" && snapshot.nextLevel === "aal2" && snapshot.factors.length > 0 ? (
+        <section className={styles.stepUpSection} aria-labelledby="session-verification-title">
+          <div className={styles.sectionIntro}>
+            <p className={styles.eyebrow}>Session verification</p>
+            <h2 id="session-verification-title">Verify this browser for sensitive actions.</h2>
+            <p>Your account has an authenticator, but this browser has only completed email verification. Enter a current code to reach the stronger assurance level.</p>
+          </div>
+          <div className={styles.stepUpPanel}>
+            <label>
+              <span>Current authenticator code</span>
+              <input value={stepUpCode} onChange={(event) => setStepUpCode(event.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} />
+            </label>
+            <button type="button" className={styles.primaryButton} onClick={verifySession} disabled={isPending || stepUpCode.length !== 6}>Verify this session</button>
+            <p>Only the one-time code is submitted. Authenticator secrets and session tokens are not rendered or stored by this control.</p>
+          </div>
+        </section>
+      ) : null}
 
       <section className={styles.controlSection} aria-labelledby="authenticator-title">
         <div className={styles.sectionIntro}>

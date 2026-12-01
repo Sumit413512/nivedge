@@ -18,11 +18,11 @@ for (const guard of ["getCustomerAuthConfig()", "createSupabaseServerClient({ ht
 for (const guard of ["requireCustomerAuthAction()", "createSupabaseServerClient({ httpOnly: true })", "client.auth.getUser()", "isVerifiedCustomer(data.user)"]) {
   assert(actions.includes(guard), `Customer security action is missing server authorization: ${guard}`);
 }
-for (const operation of ["mfa.enroll", "mfa.challenge", "mfa.verify", "mfa.unenroll", "mfa.listFactors", "getAuthenticatorAssuranceLevel", 'auth.signOut({ scope })']) {
+for (const operation of ["mfa.enroll", "mfa.challenge", "mfa.verify", "mfa.unenroll", "mfa.listFactors", "getAuthenticatorAssuranceLevel", 'auth.signOut({ scope })', "verifyCustomerSessionTotp"]) {
   assert(actions.includes(operation), `Customer security action is missing: ${operation}`);
 }
 for (const scope of ["local", "others", "global"]) assert(manager.includes(`"${scope}"`), `Session UI is missing ${scope} scope.`);
-for (const label of ["Keep this setup code private", "Review removal", "Confirm removal", "Review sign out", "Confirm sign out", "Token exposure", "Server protected"]) {
+for (const label of ["Keep this setup code private", "Review removal", "Confirm removal", "Review sign out", "Confirm sign out", "Token exposure", "Server protected", "Verify this browser for sensitive actions", "Current authenticator code", "Verify this session"]) {
   assert(manager.includes(label), `Customer security UI is missing: ${label}`);
 }
 assert(account.includes('href="/account/security"') && account.includes("Manage login &amp; devices"), "Verified account must link to its security controls.");
@@ -38,7 +38,7 @@ for (const forbidden of ["localStorage", "sessionStorage", "console.", "access_t
 }
 assert(!actions.includes("console.") && !actions.includes("localStorage") && !actions.includes("sessionStorage"), "Server security actions must not log or browser-store security material.");
 
-for (const rehearsal of ["Add authenticator", "Verify authenticator", "Other browser sessions were signed out", "Confirm removal", "Mobile account security must fit"]) {
+for (const rehearsal of ["Add authenticator", "Verify authenticator", "Other browser sessions were signed out", "Verify this session", "Current authenticator code", "Confirm removal", "Mobile account security must fit"]) {
   assert(browserTest.includes(rehearsal), `Customer auth browser rehearsal is missing: ${rehearsal}`);
 }
 assert(authRehearsal.includes("[auth.mfa.totp]") && authRehearsal.includes("enroll_enabled = true") && authRehearsal.includes("verify_enabled = true"), "Disposable customer Auth must explicitly enable TOTP enrollment and verification.");

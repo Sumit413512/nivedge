@@ -1,5 +1,5 @@
 .manager { display: grid; gap: 16px; padding-top: clamp(44px, 7vw, 84px); }
-.summary, .controlSection { border: 1px solid #d8c8cd; border-radius: 14px; background: #fffaf5; }
+.summary, .controlSection, .stepUpSection { border: 1px solid #d8c8cd; border-radius: 14px; background: #fffaf5; }
 .summary { padding: clamp(24px, 4vw, 38px); }
 .summaryHead { display: flex; justify-content: space-between; gap: 22px; align-items: start; }
 .eyebrow { margin: 0 0 10px; color: #965069; font-size: .75rem; font-weight: 760; letter-spacing: .1em; text-transform: uppercase; }
@@ -11,6 +11,11 @@
 .summaryGrid strong { display: block; margin-top: 14px; overflow-wrap: anywhere; font-size: 1rem; }
 .summaryGrid p, .sectionIntro > p:not(.eyebrow), .sessionGrid p { margin: 8px 0 0; color: #75626b; font-size: .84rem; line-height: 1.55; }
 .controlSection { display: grid; grid-template-columns: minmax(250px, .55fr) minmax(0, 1.45fr); gap: clamp(30px, 6vw, 72px); padding: clamp(24px, 4vw, 38px); }
+.stepUpSection { display: grid; grid-template-columns: minmax(250px, .7fr) minmax(0, 1.3fr); gap: clamp(30px, 6vw, 72px); padding: clamp(24px, 4vw, 38px); background: #f7eee7; }
+.stepUpPanel { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 16px; align-items: end; }
+.stepUpPanel label { display: grid; gap: 8px; color: #674f59; font-size: .8rem; font-weight: 680; }
+.stepUpPanel input { width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid #ad929d; border-radius: 8px; color: #291821; background: #fff; font: inherit; font-size: 1.15rem; font-variant-numeric: tabular-nums; letter-spacing: .2em; }
+.stepUpPanel > p { grid-column: 1 / -1; margin: 0; color: #75626b; font-size: .78rem; line-height: 1.5; }
 .sectionIntro > p:not(.eyebrow) { max-width: 42ch; margin-top: 18px; }
 .controlPanel { min-width: 0; }
 .empty { margin: 0 0 20px; padding: 18px; border: 1px dashed #cbb8bf; border-radius: 10px; color: #75626b; }
@@ -51,9 +56,11 @@
   .sessionGrid article { min-height: 190px; }
 }
 @media (max-width: 720px) {
-  .summary, .controlSection { padding: 22px; }
+  .summary, .controlSection, .stepUpSection { padding: 22px; }
   .summaryHead { align-items: stretch; flex-direction: column; }
-  .controlSection { grid-template-columns: 1fr; gap: 26px; }
+  .controlSection, .stepUpSection { grid-template-columns: 1fr; gap: 26px; }
+  .stepUpPanel { grid-template-columns: 1fr; align-items: stretch; }
+  .stepUpPanel .primaryButton { justify-self: start; }
   .summaryGrid { grid-template-columns: 1fr; }
   .summaryGrid article, .summaryGrid article:nth-child(2) { border-right: 0; border-bottom: 1px solid #e0d3d7; }
   .summaryGrid article:last-child { border-bottom: 0; }

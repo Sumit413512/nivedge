@@ -81,11 +81,9 @@ async function checkAccountSecurity(page) {
   await otherBrowsers.getByRole("button", { name: "Confirm sign out" }).click();
   await page.getByRole("status").filter({ hasText: "Other browser sessions were signed out" }).waitFor();
 
-  await page.getByRole("button", { name: "Review removal" }).click();
-  await page.getByRole("button", { name: "Confirm removal" }).click();
-  await page.getByRole("status").filter({ hasText: "Authenticator removed" }).waitFor();
   await page.getByRole("link", { name: "Return to Account" }).click();
   await page.waitForURL(base + "/account");
+  return secret;
 }
 
 async function signOut(page) {
@@ -113,7 +111,7 @@ try {
   await desktop.getByRole("alert").filter({ hasText: "That code could not be verified" }).waitFor();
   await verifyCode(desktop, code);
   await checkAccount(desktop, email);
-  await checkAccountSecurity(desktop);
+  const authenticatorSecret = await checkAccountSecurity(desktop);
   await checkAccount(desktop, email);
   await signOut(desktop);
   await desktop.close();
@@ -126,6 +124,13 @@ try {
   await checkAccount(mobile, email);
   await mobile.goto(base + "/account/security");
   await mobile.getByRole("heading", { name: "Protect access to your research workspace." }).waitFor();
+  await mobile.getByLabel("Current authenticator code").fill(totp(authenticatorSecret));
+  await mobile.getByRole("button", { name: "Verify this session" }).click();
+  await mobile.getByRole("status").filter({ hasText: "This browser is now verified" }).waitFor();
+  await mobile.getByText("Authenticator verified", { exact: true }).first().waitFor();
+  await mobile.getByRole("button", { name: "Review removal" }).click();
+  await mobile.getByRole("button", { name: "Confirm removal" }).click();
+  await mobile.getByRole("status").filter({ hasText: "Authenticator removed" }).waitFor();
   assert.ok(await mobile.locator("main").evaluate(main => main.scrollWidth <= main.clientWidth + 1), "Mobile account security must fit");
   await mobile.goto(base + "/account");
   const mainFits = await mobile.locator("main").evaluate((main) => main.scrollWidth <= main.clientWidth + 1);
