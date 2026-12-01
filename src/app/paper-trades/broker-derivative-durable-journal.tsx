@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
 import {
   brokerContractHref,
   type BrokerWorkflowInstrument
@@ -12,6 +12,11 @@ import {
   readBrokerDerivativePaperJournal,
   type BrokerDerivativePaperJournalEntry
 } from "@/modules/paper-trading/broker-derivative-paper-journal";
+import {
+  brokerDerivativePaperJournalBackupByteLimit,
+  createBrokerDerivativePaperJournalBackup,
+  importBrokerDerivativePaperJournalBackup
+} from "@/modules/paper-trading/broker-derivative-paper-journal-backup";
 import styles from "./session-drafts.module.css";
 
 const money = new Intl.NumberFormat("en-IN", {
@@ -45,6 +50,7 @@ export function BrokerDerivativeDurableJournal({
   const [entries, setEntries] = useState<BrokerDerivativePaperJournalEntry[] | null>(null);
   const [draftNotes, setDraftNotes] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState("");
+  const [transferBusy, setTransferBusy] = useState(false);
 
   const visible = useMemo(() => {
     if (!entries) return null;
@@ -92,6 +98,51 @@ export function BrokerDerivativeDurableJournal({
     }
   }
 
+
+  function exportBackup() {
+    try {
+      const payload = createBrokerDerivativePaperJournalBackup();
+      const blob = new Blob([payload], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "nivedge-derivative-review-backup-" +
+        new Date().toISOString().slice(0, 10) + ".json";
+      anchor.click();
+      URL.revokeObjectURL(url);
+      setNotice("Full derivative review backup exported. It contains simulated results and review notes only.");
+    } catch {
+      setNotice("Derivative review backup could not be exported.");
+    }
+  }
+
+  async function importBackup(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+    if (file.size > brokerDerivativePaperJournalBackupByteLimit) {
+      setNotice("Review backup is larger than the supported 1 MB limit.");
+      return;
+    }
+    setTransferBusy(true);
+    try {
+      const result = importBrokerDerivativePaperJournalBackup(await file.text());
+      setEntries(result.entries);
+      setNotice(
+        "Review backup restored: " +
+        result.addedEntries + " new result(s), " +
+        result.mergedNotes + " merged note(s), " +
+        result.unchangedEntries + " already present."
+      );
+      window.dispatchEvent(new Event(brokerDerivativePaperJournalChangedEventName));
+    } catch {
+      setNotice("Review backup was rejected because it is malformed, tampered, conflicting, or outside journal limits.");
+    } finally {
+      setTransferBusy(false);
+    }
+  }
+
   return (
     <section className={styles.panel} aria-labelledby="broker-derivative-durable-journal-title">
       <div className={styles.heading}>
@@ -104,8 +155,8 @@ export function BrokerDerivativeDurableJournal({
 
       <p className={styles.intro}>
         Closed simulated NFO/BFO positions appear here only after you explicitly save them from the session desk.
-        This journal survives browser restarts on this device, but it is not broker history, not synced account history,
-        and never turns a broker symbol into a published Research opportunity.
+        This journal survives browser restarts on this device and now supports explicit portable backup/restore. It is not broker history,
+        not synced account history, and never turns a broker symbol into a published Research opportunity.
       </p>
 
       {summary ? (
@@ -118,6 +169,31 @@ export function BrokerDerivativeDurableJournal({
       ) : (
         <p className={styles.status} role="status">Reading durable derivative review journal.</p>
       )}
+
+      <div className={styles.transfer}>
+        <p>
+          Backup and restore always use the full validated derivative review journal, even when this page is filtered to one contract.
+          Restore merges matching closed-position identities and review notes without silently overwriting conflicts.
+        </p>
+        <div className={styles.actions}>
+          <button
+            type="button"
+            disabled={entries === null || transferBusy}
+            onClick={exportBackup}
+          >
+            Export full review backup
+          </button>
+          <label>
+            {transferBusy ? "Restoring…" : "Restore review backup"}
+            <input
+              type="file"
+              accept="application/json,.json"
+              disabled={transferBusy}
+              onChange={importBackup}
+            />
+          </label>
+        </div>
+      </div>
 
       {notice ? <p className={styles.status} role="status">{notice}</p> : null}
 

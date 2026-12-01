@@ -86,6 +86,7 @@ export function GlobalCommand() {
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search tools, research, or account…"
                 autoComplete="off"
+                autoFocus
               />
               <button type="button" onClick={() => {
                 setOpen(false);
