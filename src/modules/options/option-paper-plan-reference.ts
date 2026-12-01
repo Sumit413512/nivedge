@@ -74,13 +74,19 @@ export function createOptionPaperPlanReference(
   if (!Number.isSafeInteger(input.ageMs) || input.ageMs < 0) {
     throw new TypeError("Option paper-plan reference age must be a non-negative safe integer.");
   }
+  const price = positiveFinite(input.price, "reference.price");
+  const tickSize = positiveFinite(input.tickSize, "reference.tickSize");
+  const lotSize = positiveSafeInteger(input.lotSize, "reference.lotSize");
+  if (!optionPaperPlanPriceAligned(price, tickSize)) {
+    throw new TypeError("Option paper-plan reference price does not align to the verified tick size.");
+  }
 
   return Object.freeze({
     underlying: input.underlying,
     expiry: requireIsoDate(input.expiry, "reference.expiry"),
     strike: positiveFinite(input.strike, "reference.strike"),
     optionSide: input.optionSide,
-    price: positiveFinite(input.price, "reference.price"),
+    price,
     instrument: (() => {
       const instrument = requireNonEmptyText(input.instrument, "reference.instrument").toUpperCase();
       if (!/^NFO:[A-Z0-9][A-Z0-9._& -]{0,79}$/.test(instrument)) {
@@ -88,8 +94,8 @@ export function createOptionPaperPlanReference(
       }
       return instrument;
     })(),
-    lotSize: positiveSafeInteger(input.lotSize, "reference.lotSize"),
-    tickSize: positiveFinite(input.tickSize, "reference.tickSize"),
+    lotSize,
+    tickSize,
     sourceLabel: requireNonEmptyText(
       input.sourceLabel,
       "reference.sourceLabel"
