@@ -6,12 +6,14 @@ import {
   krakenSubscribeRequests,
   marketStreamProtocol,
   normalizeKrakenTickerStream,
+  parseKrakenStreamMessage,
   normalizeMarketStreamSymbol,
   streamStatus
 } from "./market-stream-protocol.mjs";
 
 const maxClientsPerRoom=100;
 const heartbeatMs=45_000;
+const staleAfterMs=95_000;
 const reconnectDelays=[1_000,2_000,5_000,10_000,30_000];
 
 export class MarketStreamRoom extends DurableObject {
@@ -23,6 +25,7 @@ export class MarketStreamRoom extends DurableObject {
     this.upstream=null;
     this.book=createKrakenBookState();
     this.retryAttempt=0;
+    this.lastProviderMessageAt=0;
   }
 
   async fetch(request) {
@@ -85,23 +88,35 @@ export class MarketStreamRoom extends DurableObject {
       if (!requests) { upstream.close(1008,"unsupported_symbol"); return; }
       for (const subscription of requests) upstream.send(JSON.stringify(subscription));
       this.retryAttempt=0;
+      this.lastProviderMessageAt=Date.now();
       this.broadcast(streamStatus(this.symbol,"live","Kraken ticker and depth subscriptions are active."));
       this.schedule(heartbeatMs);
     });
 
     upstream.addEventListener("message",(event)=>{
       if (this.upstream !== upstream || typeof event.data !== "string" || event.data.length > 512*1024 || !this.symbol) return;
-      let payload;
-      try { payload=JSON.parse(event.data); } catch { return; }
+      const payload=parseKrakenStreamMessage(event.data);
+      if (!payload) return;
+      this.lastProviderMessageAt=Date.now();
       const ticker=normalizeKrakenTickerStream(payload,this.symbol);
       if (ticker) this.broadcast(ticker);
       const depth=applyKrakenBookStream(payload,this.symbol,this.book);
-      if (depth) this.broadcast(depth);
+      if (depth?.type === "integrity_failure") {
+        this.broadcast(streamStatus(
+          this.symbol,
+          "degraded",
+          "Order-book checksum mismatch; reconnecting for a fresh snapshot."
+        ));
+        try { upstream.close(1011,"book_checksum_mismatch"); } catch {}
+        return;
+      }
+      if (depth?.type === "depth") this.broadcast(depth);
     });
 
     const closed=()=>{
       if (this.upstream !== upstream) return;
       this.upstream=null;
+      this.lastProviderMessageAt=0;
       if (!this.symbol || this.ctx.getWebSockets().length === 0) return;
       this.broadcast(streamStatus(this.symbol,"reconnecting","Provider stream disconnected; NIVEDGE is reconnecting."));
       const delay=reconnectDelays[Math.min(this.retryAttempt,reconnectDelays.length-1)];
@@ -120,6 +135,14 @@ export class MarketStreamRoom extends DurableObject {
       return;
     }
     if (this.upstream?.readyState === WebSocket.OPEN) {
+      if (this.lastProviderMessageAt === 0 || Date.now()-this.lastProviderMessageAt > staleAfterMs) {
+        this.broadcast(streamStatus(symbol,"degraded","Provider stream became stale; reconnecting."));
+        try { this.upstream.close(1011,"provider_stale"); } catch {}
+        this.upstream=null;
+        this.lastProviderMessageAt=0;
+        this.schedule(reconnectDelays[Math.min(this.retryAttempt,reconnectDelays.length-1)]);
+        return;
+      }
       try {
         this.upstream.send(JSON.stringify({method:"ping",req_id:9001}));
         this.schedule(heartbeatMs);
@@ -127,6 +150,7 @@ export class MarketStreamRoom extends DurableObject {
       } catch {
         try { this.upstream.close(1011,"heartbeat_failed"); } catch {}
         this.upstream=null;
+        this.lastProviderMessageAt=0;
       }
     }
     this.ensureUpstream();
@@ -144,6 +168,7 @@ export class MarketStreamRoom extends DurableObject {
     if (this.ctx.getWebSockets().length === 0) {
       if (this.upstream) { try { this.upstream.close(1000,"no_clients"); } catch {} }
       this.upstream=null;
+      this.lastProviderMessageAt=0;
       this.ctx.waitUntil(this.ctx.storage.deleteAlarm());
     }
   }
