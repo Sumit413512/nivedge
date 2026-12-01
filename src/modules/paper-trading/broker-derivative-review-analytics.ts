@@ -14,6 +14,11 @@ export interface BrokerDerivativeReviewSequencePoint {
   readonly drawdownFromPriorPeak: number;
 }
 
+export interface BrokerDerivativeReviewDirectionSummary {
+  readonly count: number;
+  readonly netScenario: number;
+}
+
 export interface BrokerDerivativeReviewAnalytics {
   readonly total: number;
   readonly wins: number;
@@ -27,6 +32,10 @@ export interface BrokerDerivativeReviewAnalytics {
   readonly averageHoldMs: number;
   readonly maxSequenceDrawdown: number;
   readonly exitReasons: Readonly<Record<"manual" | "stop_loss" | "target", number>>;
+  readonly directions: Readonly<Record<"long" | "short", BrokerDerivativeReviewDirectionSummary>>;
+  readonly entriesWithNotes: number;
+  readonly totalReviewNotes: number;
+  readonly reviewNoteCoverage: number;
   readonly sequence: readonly BrokerDerivativeReviewSequencePoint[];
 }
 
@@ -60,6 +69,10 @@ export function calculateBrokerDerivativeReviewAnalytics(
 ): BrokerDerivativeReviewAnalytics {
   const entries = requireValidatedEntries(entriesInput);
   const exitReasons = { manual: 0, stop_loss: 0, target: 0 };
+  const directions = {
+    long: { count: 0, netScenario: 0 },
+    short: { count: 0, netScenario: 0 }
+  };
   if (entries.length === 0) {
     return Object.freeze({
       total: 0,
@@ -74,6 +87,13 @@ export function calculateBrokerDerivativeReviewAnalytics(
       averageHoldMs: 0,
       maxSequenceDrawdown: 0,
       exitReasons: Object.freeze(exitReasons),
+      directions: Object.freeze({
+        long: Object.freeze(directions.long),
+        short: Object.freeze(directions.short)
+      }),
+      entriesWithNotes: 0,
+      totalReviewNotes: 0,
+      reviewNoteCoverage: 0,
       sequence: Object.freeze([])
     });
   }
@@ -83,6 +103,8 @@ export function calculateBrokerDerivativeReviewAnalytics(
   let breakeven = 0;
   let totalNetScenario = 0;
   let totalHoldMs = 0;
+  let entriesWithNotes = 0;
+  let totalReviewNotes = 0;
   let bestNetScenario = Number.NEGATIVE_INFINITY;
   let worstNetScenario = Number.POSITIVE_INFINITY;
 
@@ -100,6 +122,11 @@ export function calculateBrokerDerivativeReviewAnalytics(
     else if (classified === "loss") losses += 1;
     else breakeven += 1;
     exitReasons[entry.position.exitReason] += 1;
+    const direction = entry.position.draft.direction;
+    directions[direction].count += 1;
+    directions[direction].netScenario += result;
+    if (entry.notes.length > 0) entriesWithNotes += 1;
+    totalReviewNotes += entry.notes.length;
     totalNetScenario += result;
     totalHoldMs += holdMs;
     bestNetScenario = Math.max(bestNetScenario, result);
@@ -145,6 +172,13 @@ export function calculateBrokerDerivativeReviewAnalytics(
     averageHoldMs: totalHoldMs / entries.length,
     maxSequenceDrawdown,
     exitReasons: Object.freeze(exitReasons),
+    directions: Object.freeze({
+      long: Object.freeze({ ...directions.long }),
+      short: Object.freeze({ ...directions.short })
+    }),
+    entriesWithNotes,
+    totalReviewNotes,
+    reviewNoteCoverage: entriesWithNotes / entries.length,
     sequence: Object.freeze(sequence)
   });
 }
