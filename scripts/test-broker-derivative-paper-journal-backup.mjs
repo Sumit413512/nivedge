@@ -151,6 +151,13 @@ try {
     TypeError
   );
 
+  const impossibleNoteChronology = JSON.parse(exported);
+  impossibleNoteChronology.entries[0].notes[0].createdAt = "2026-12-01T14:00:00.000Z";
+  assert.throws(
+    () => backup.importBrokerDerivativePaperJournalBackup(JSON.stringify(impossibleNoteChronology)),
+    TypeError
+  );
+
   const duplicate = JSON.parse(exported);
   duplicate.entries.push(duplicate.entries[0]);
   assert.throws(
