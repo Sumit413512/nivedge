@@ -179,12 +179,49 @@ export function SessionDrafts({ symbol, expiry, strike, optionSide }: SessionDra
                       <dt>Source</dt>
                       <dd>{referenceEvidence.reference.sourceLabel}</dd>
                     </div>
+                    <div>
+                      <dt>Snapshot age at load</dt>
+                      <dd>{(referenceEvidence.reference.ageMs / 1000).toFixed(1)}s</dd>
+                    </div>
+                    <div>
+                      <dt>Attached to draft</dt>
+                      <dd>{referenceTime.format(new Date(referenceEvidence.attachedAt))}</dd>
+                    </div>
                   </dl>
+                  <div className={styles.referenceEvidenceActions}>
+                    <Link
+                      href={instrumentHref(
+                        "/development/trader",
+                        symbol,
+                        draft.expiry,
+                        "#paper-trade",
+                        draft.strike,
+                        draft.optionSide
+                      )}
+                    >
+                      Refresh broker reference
+                    </Link>
+                    <Link
+                      href={instrumentHref(
+                        "/development/options",
+                        symbol,
+                        draft.expiry,
+                        "",
+                        draft.strike,
+                        draft.optionSide
+                      )}
+                    >
+                      Review development Option Chain
+                    </Link>
+                  </div>
                   <p>
-                    This records the fresh broker reference used when this
-                    paper draft was saved. It is not a fill, executable quote,
-                    broker order, position, account history or performance
-                    evidence. It is not included in draft backup files.
+                    This records the broker reference used when this paper
+                    draft was saved. The refresh action re-requests the exact
+                    contract through the protected development Zerodha flow;
+                    this saved value is never treated as current. It is not a
+                    fill, executable quote, broker order, position, account
+                    history or performance evidence. It is not included in
+                    draft backup files.
                   </p>
                 </aside>
               ) : null}
