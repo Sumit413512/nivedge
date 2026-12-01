@@ -360,6 +360,14 @@ export default async function DevelopmentBrokersPage({
             </label>
             <button type="submit" disabled={!freshTotp || !readiness.runtimeReady}>Refresh quote &amp; depth</button>
           </form>
+          <p>
+            <Link
+              className={styles.refresh}
+              href={"/development/options?symbol=" + requestedUnderlying + (requestedExpiry ? "&expiry=" + requestedExpiry : "")}
+            >
+              Open full Development Options workspace
+            </Link>
+          </p>
           {!freshTotp ? (
             <Link className={styles.refresh} href="/development/security?reauth=broker">Refresh authenticator first</Link>
           ) : null}
