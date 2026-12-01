@@ -1,0 +1,545 @@
+import { createClient } from "@supabase/supabase-js";
+import postgres from "postgres";
+import {
+  brokerEnvelopeVersion,
+  brokerKeyVersion,
+  brokerStateTtlMs,
+  buildKiteLoginUrl,
+  fromHex,
+  hex,
+  kiteChecksum,
+  maskBrokerAccount,
+  nextKiteAccessExpiryMs,
+  normalizeKiteHoldings,
+  normalizeKitePositions,
+  sha256Hex,
+  validAccountId,
+  validProviderValue,
+  validState,
+  verifyDevelopmentClaims,
+  type VerifiedDevelopmentClaims
+} from "./core.ts";
+
+const stableReturnOrigin = "https://nivedge.jagtapsumit192005.workers.dev";
+const provider = "zerodha_kite";
+const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+const databaseUrl = Deno.env.get("SUPABASE_DB_URL") ?? "";
+let publishableKey = "";
+try {
+  const keys = JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "{}");
+  publishableKey = typeof keys?.default === "string" ? keys.default : "";
+} catch {}
+
+const apiKey = (Deno.env.get("NIVEDGE_ZERODHA_API_KEY") ?? "").trim();
+const apiSecret = Deno.env.get("NIVEDGE_ZERODHA_API_SECRET") ?? "";
+const brokerKeyHex = (Deno.env.get("NIVEDGE_BROKER_KEY_V1_HEX") ?? "").trim().toLowerCase();
+const providerConfigured = validProviderValue(apiKey) && apiSecret.length >= 8 && apiSecret.length <= 512;
+const encryptionConfigured = /^[0-9a-f]{64}$/.test(brokerKeyHex);
+const databaseConfigured = /^postgres(?:ql)?:\/\//.test(databaseUrl);
+const authConfigured = /^https:\/\/.+\.supabase\.co$/.test(supabaseUrl) && publishableKey.startsWith("sb_publishable_");
+const runtimeReady = providerConfigured && encryptionConfigured && databaseConfigured && authConfigured;
+const callbackUrl = supabaseUrl ? supabaseUrl + "/functions/v1/broker-zerodha?action=callback" : null;
+
+const sql = databaseConfigured ? postgres(databaseUrl, {
+  prepare: false,
+  max: 1,
+  idle_timeout: 20,
+  connect_timeout: 10
+}) : null;
+
+const authClient = authConfigured ? createClient(supabaseUrl, publishableKey, {
+  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+}) : null;
+
+function responseHeaders(extra: HeadersInit = {}): Headers {
+  return new Headers({
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "private, no-store",
+    "x-content-type-options": "nosniff",
+    ...Object.fromEntries(new Headers(extra))
+  });
+}
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), { status, headers: responseHeaders() });
+}
+function redirectBack(code: string): Response {
+  const url = new URL("/development/brokers", stableReturnOrigin);
+  url.searchParams.set("zerodha", code);
+  return Response.redirect(url, 303);
+}
+function nowSeconds(): number {
+  return Math.floor(Date.now() / 1000);
+}
+function authorizationToken(req: Request): string | null {
+  const header = req.headers.get("authorization");
+  if (!header?.startsWith("Bearer ")) return null;
+  const token = header.slice(7);
+  return token.length >= 20 && token.length <= 16_384 ? token : null;
+}
+function approvedUser(user: unknown): user is { id: string; is_anonymous?: boolean; app_metadata: Record<string, unknown>; banned_until?: string | null } {
+  if (!user || typeof user !== "object" || Array.isArray(user)) return false;
+  const value = user as Record<string, unknown>;
+  if (typeof value.id !== "string" || value.is_anonymous === true ||
+      !value.app_metadata || typeof value.app_metadata !== "object" ||
+      (value.app_metadata as Record<string, unknown>).nivedge_development !== true) return false;
+  if (typeof value.banned_until === "string" && Date.parse(value.banned_until) > Date.now()) return false;
+  return true;
+}
+
+async function verifiedIdentity(req: Request, freshTotp: boolean): Promise<VerifiedDevelopmentClaims | null> {
+  const token = authorizationToken(req);
+  if (!token || !authClient) return null;
+  const [userResult, claimsResult] = await Promise.all([
+    authClient.auth.getUser(token),
+    authClient.auth.getClaims(token)
+  ]);
+  if (userResult.error || claimsResult.error || !approvedUser(userResult.data.user)) return null;
+  return verifyDevelopmentClaims(userResult.data.user.id, claimsResult.data?.claims, nowSeconds(), freshTotp);
+}
+
+async function setRuntimeContext(tx: postgres.TransactionSql, claims: VerifiedDevelopmentClaims) {
+  await tx.unsafe("set local statement_timeout = '8s'");
+  await tx.unsafe("set local lock_timeout = '2s'");
+  await tx.unsafe("set local role nivedge_broker_runtime");
+  await tx`select set_config('request.jwt.claims', ${JSON.stringify(claims)}::text, true) as configured`;
+}
+
+async function issueState(claims: VerifiedDevelopmentClaims, state: string): Promise<boolean> {
+  if (!sql || !validState(state)) return false;
+  const digest = await sha256Hex(state);
+  const issuedAt = Date.now();
+  const expiresAt = issuedAt + brokerStateTtlMs;
+  const result = await sql.begin(async tx => {
+    await setRuntimeContext(tx, claims);
+    return tx`
+      select private.runtime_issue_broker_state(
+        ${claims.session_id}::uuid,
+        ${digest}::text,
+        ${claims.sub}::uuid,
+        'zerodha_kite'::text,
+        ${issuedAt}::bigint,
+        ${expiresAt}::bigint
+      ) as issued
+    `;
+  });
+  return result.length === 1 && result[0]?.issued === true;
+}
+
+async function consumeCallbackState(rawState: string): Promise<{ userId: string; sessionId: string } | null> {
+  if (!sql || !validState(rawState)) return null;
+  const digest = await sha256Hex(rawState);
+  const result = await sql.begin(async tx => {
+    await tx.unsafe("set local statement_timeout = '8s'");
+    await tx.unsafe("set local lock_timeout = '2s'");
+    return tx`
+      with eligible as materialized (
+        select a.digest, a.user_id, a.session_id
+        from private.broker_authorization_states a
+        join auth.sessions s on s.id=a.session_id and s.user_id=a.user_id
+        join auth.users u on u.id=a.user_id
+        where a.digest=${digest}
+          and a.provider_code='zerodha_kite'
+          and a.issued_at_ms <= floor(extract(epoch from clock_timestamp())*1000)
+          and a.expires_at_ms > floor(extract(epoch from clock_timestamp())*1000)
+          and s.aal='aal2'
+          and (s.not_after is null or s.not_after>clock_timestamp())
+          and u.is_anonymous is not true
+          and u.raw_app_meta_data->'nivedge_development'='true'::jsonb
+          and (u.banned_until is null or u.banned_until<=clock_timestamp())
+        for update of a,s,u
+      ), removed as (
+        delete from private.broker_authorization_states a
+        using eligible e
+        where a.digest=e.digest
+        returning a.user_id::text as "userId", a.session_id::text as "sessionId"
+      )
+      select "userId","sessionId" from removed
+    `;
+  });
+  if (result.length !== 1 || typeof result[0]?.userId !== "string" || typeof result[0]?.sessionId !== "string") return null;
+  return { userId: result[0].userId, sessionId: result[0].sessionId };
+}
+
+async function readJsonLimited(response: Response, limit = 2 * 1024 * 1024): Promise<unknown> {
+  if (!/^application\/json(?:;|$)/i.test(response.headers.get("content-type") ?? "")) throw new Error("provider_invalid_content_type");
+  const declared = Number(response.headers.get("content-length") ?? "0");
+  if (Number.isFinite(declared) && declared > limit) throw new Error("provider_response_too_large");
+  const reader = response.body?.getReader();
+  if (!reader) throw new Error("provider_empty_body");
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let text = "", bytes = 0;
+  try {
+    for (;;) {
+      const chunk = await reader.read();
+      if (chunk.done) {
+        text += decoder.decode();
+        return JSON.parse(text);
+      }
+      bytes += chunk.value.byteLength;
+      if (bytes > limit) throw new Error("provider_response_too_large");
+      text += decoder.decode(chunk.value, { stream: true });
+    }
+  } finally {
+    void reader.cancel().catch(() => undefined);
+  }
+}
+
+async function kiteRequest(path: "/user/profile" | "/portfolio/holdings" | "/portfolio/positions", accessToken: string): Promise<unknown> {
+  if (!validProviderValue(accessToken) || !validProviderValue(apiKey)) throw new Error("provider_configuration_required");
+  let response: Response;
+  try {
+    response = await fetch("https://api.kite.trade" + path, {
+      method: "GET",
+      headers: {
+        "X-Kite-Version": "3",
+        "Authorization": "token " + apiKey + ":" + accessToken,
+        "Accept": "application/json"
+      },
+      redirect: "error",
+      cache: "no-store",
+      credentials: "omit",
+      signal: AbortSignal.timeout(8_000)
+    });
+  } catch {
+    throw new Error("provider_unavailable");
+  }
+  if (!response.ok || response.redirected) {
+    void response.body?.cancel().catch(() => undefined);
+    if (response.status === 401 || response.status === 403) throw new Error("reauthorization_required");
+    if (response.status === 429) throw new Error("rate_limited");
+    throw new Error("provider_unavailable");
+  }
+  return readJsonLimited(response);
+}
+
+function profileAccount(payload: unknown): string | null {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
+  const envelope = payload as Record<string, unknown>;
+  if (envelope.status !== "success" || !envelope.data || typeof envelope.data !== "object" || Array.isArray(envelope.data)) return null;
+  const data = envelope.data as Record<string, unknown>;
+  return data.broker === "ZERODHA" && validAccountId(data.user_id) ? data.user_id : null;
+}
+
+async function importBrokerKey(usage: "encrypt" | "decrypt"): Promise<CryptoKey | null> {
+  if (!encryptionConfigured) return null;
+  const material = fromHex(brokerKeyHex);
+  try {
+    return await crypto.subtle.importKey("raw", material, { name: "AES-GCM" }, false, [usage]);
+  } finally {
+    material.fill(0);
+  }
+}
+
+function aad(userId: string, connectionId: string, expiresAtMs: number): Uint8Array {
+  return new TextEncoder().encode(JSON.stringify([
+    brokerEnvelopeVersion, "read_evidence", userId, connectionId, provider, brokerKeyVersion, expiresAtMs
+  ]));
+}
+
+async function sealAccessToken(userId: string, connectionId: string, expiresAtMs: number, accessToken: string) {
+  const key = await importBrokerKey("encrypt");
+  if (!key || !validProviderValue(accessToken)) throw new Error("encryption_unavailable");
+  const nonce = crypto.getRandomValues(new Uint8Array(12));
+  const encrypted = await crypto.subtle.encrypt({
+    name: "AES-GCM", iv: nonce, additionalData: aad(userId, connectionId, expiresAtMs), tagLength: 128
+  }, key, new TextEncoder().encode(accessToken));
+  return { keyVersion: brokerKeyVersion, nonceHex: hex(nonce), ciphertextHex: hex(new Uint8Array(encrypted)) };
+}
+
+async function openAccessToken(row: {
+  userId: string; connectionId: string; keyVersion: string; nonceHex: string; ciphertextHex: string; expiresAtMs: number
+}): Promise<string | null> {
+  if (row.keyVersion !== brokerKeyVersion || row.nonceHex.length !== 24 || !/^[0-9a-f]+$/.test(row.nonceHex) ||
+      row.ciphertextHex.length < 34 || row.ciphertextHex.length > 16_416 || row.ciphertextHex.length % 2 !== 0 ||
+      !/^[0-9a-f]+$/.test(row.ciphertextHex) || row.expiresAtMs <= Date.now()) return null;
+  const key = await importBrokerKey("decrypt");
+  if (!key) return null;
+  try {
+    const decrypted = await crypto.subtle.decrypt({
+      name: "AES-GCM", iv: fromHex(row.nonceHex),
+      additionalData: aad(row.userId, row.connectionId, row.expiresAtMs), tagLength: 128
+    }, key, fromHex(row.ciphertextHex));
+    const token = new TextDecoder("utf-8", { fatal: true }).decode(decrypted);
+    return validProviderValue(token) ? token : null;
+  } catch {
+    return null;
+  }
+}
+
+async function completeConnection(
+  state: { userId: string; sessionId: string },
+  providerAccountId: string,
+  accessToken: string
+): Promise<boolean> {
+  if (!sql || !validAccountId(providerAccountId)) return false;
+  const connectionId = crypto.randomUUID();
+  const approvalId = crypto.randomUUID();
+  const expiresAtMs = nextKiteAccessExpiryMs(Date.now());
+  const envelope = await sealAccessToken(state.userId, connectionId, expiresAtMs, accessToken);
+  const rows = await sql.begin(async tx => {
+    await tx.unsafe("set local statement_timeout = '8s'");
+    await tx.unsafe("set local lock_timeout = '2s'");
+    const live = await tx`
+      select exists(
+        select 1 from auth.sessions s join auth.users u on u.id=s.user_id
+        where s.id=${state.sessionId}::uuid and s.user_id=${state.userId}::uuid
+          and s.aal='aal2' and (s.not_after is null or s.not_after>clock_timestamp())
+          and u.is_anonymous is not true
+          and u.raw_app_meta_data->'nivedge_development'='true'::jsonb
+          and (u.banned_until is null or u.banned_until<=clock_timestamp())
+        for share of s,u
+      ) as active
+    `;
+    if (live.length !== 1 || live[0]?.active !== true) throw new Error("session_expired");
+    await tx`select pg_advisory_xact_lock(hashtextextended(${"zerodha-read:" + state.userId},0))`;
+    await tx`
+      update private.broker_evidence_capture_approvals
+      set enabled=false
+      where owner_id=${state.userId}::uuid and provider_code='zerodha_kite' and enabled
+    `;
+    await tx`
+      delete from private.broker_read_credentials k
+      using private.broker_read_connections c
+      where k.connection_id=c.id and c.owner_id=${state.userId}::uuid and c.provider_code='zerodha_kite'
+    `;
+    await tx`
+      update private.broker_read_connections
+      set enabled=false,
+          revoked_at=coalesce(revoked_at,clock_timestamp()),
+          revision=case when revision<9007199254740991 then revision+1 else revision end
+      where owner_id=${state.userId}::uuid and provider_code='zerodha_kite' and (enabled or revoked_at is null)
+    `;
+    await tx`
+      insert into private.broker_read_connections(id,owner_id,provider_code,provider_account_id,revision,enabled,revoked_at)
+      values(${connectionId}::uuid,${state.userId}::uuid,'zerodha_kite',${providerAccountId},1,true,null)
+    `;
+    await tx`
+      insert into private.broker_evidence_capture_approvals(
+        id,owner_id,connection_id,provider_code,provider_account_id,rights_reference,valid_until,enabled
+      ) values(
+        ${approvalId}::uuid,${state.userId}::uuid,${connectionId}::uuid,'zerodha_kite',
+        ${providerAccountId},'zerodha-readonly-portfolio-v1',
+        to_timestamp(${expiresAtMs}::double precision/1000.0),true
+      )
+    `;
+    await tx`
+      insert into private.broker_read_credentials(
+        connection_id,owner_id,provider_code,key_version,nonce_hex,ciphertext_hex,expires_at_ms
+      ) values(
+        ${connectionId}::uuid,${state.userId}::uuid,'zerodha_kite',
+        ${envelope.keyVersion},${envelope.nonceHex},${envelope.ciphertextHex},${expiresAtMs}::bigint
+      )
+    `;
+    return [{ stored: true }];
+  });
+  return rows.length === 1 && rows[0]?.stored === true;
+}
+
+type CurrentConnection = {
+  connectionId: string; providerAccountId: string; expiresAtMs: number; revision: number;
+  approvalId: string;
+};
+
+async function currentConnection(userId: string): Promise<CurrentConnection | null> {
+  if (!sql) return null;
+  const rows = await sql`
+    select c.id::text as "connectionId", c.provider_account_id as "providerAccountId",
+      c.revision::text as revision, k.expires_at_ms::text as "expiresAtMs", a.id::text as "approvalId"
+    from private.broker_read_connections c
+    join private.broker_read_credentials k on k.connection_id=c.id and k.owner_id=c.owner_id and k.provider_code=c.provider_code
+    join private.broker_evidence_capture_approvals a on a.connection_id=c.id and a.owner_id=c.owner_id and a.provider_code=c.provider_code
+    where c.owner_id=${userId}::uuid and c.provider_code='zerodha_kite' and c.enabled and c.revoked_at is null
+      and k.expires_at_ms>floor(extract(epoch from clock_timestamp())*1000)
+      and a.enabled and a.valid_until>clock_timestamp()
+    order by c.id
+    limit 2
+  `;
+  if (rows.length !== 1 || typeof rows[0]?.connectionId !== "string" ||
+      !validAccountId(rows[0]?.providerAccountId)) return null;
+  const expiry = Number(rows[0].expiresAtMs), revision = Number(rows[0].revision);
+  if (!Number.isSafeInteger(expiry) || !Number.isSafeInteger(revision) || revision < 1) return null;
+  return {
+    connectionId: rows[0].connectionId,
+    providerAccountId: rows[0].providerAccountId,
+    expiresAtMs: expiry,
+    revision,
+    approvalId: rows[0].approvalId
+  };
+}
+
+async function readCredential(claims: VerifiedDevelopmentClaims, connection: CurrentConnection) {
+  if (!sql) return null;
+  const rows = await sql.begin(async tx => {
+    await setRuntimeContext(tx, claims);
+    return tx`
+      select * from private.runtime_read_broker_credential(
+        ${claims.session_id}::uuid,${claims.sub}::uuid,${connection.connectionId}::uuid,'zerodha_kite'::text
+      )
+    `;
+  });
+  if (rows.length !== 1) return null;
+  const expiry = Number(rows[0]?.expiresAtMs);
+  if (!Number.isSafeInteger(expiry) || expiry !== connection.expiresAtMs) return null;
+  return {
+    userId: claims.sub,
+    connectionId: connection.connectionId,
+    keyVersion: rows[0]?.keyVersion,
+    nonceHex: rows[0]?.nonceHex,
+    ciphertextHex: rows[0]?.ciphertextHex,
+    expiresAtMs: expiry
+  };
+}
+
+async function exchangeRequestToken(requestToken: string): Promise<{ accessToken: string; accountId: string } | null> {
+  if (!providerConfigured || !validProviderValue(requestToken)) return null;
+  const checksum = await kiteChecksum(apiKey, requestToken, apiSecret);
+  let response: Response;
+  try {
+    response = await fetch("https://api.kite.trade/session/token", {
+      method: "POST",
+      headers: {
+        "X-Kite-Version": "3",
+        "Accept": "application/json",
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      body: new URLSearchParams({ api_key: apiKey, request_token: requestToken, checksum }),
+      redirect: "error",
+      credentials: "omit",
+      cache: "no-store",
+      signal: AbortSignal.timeout(8_000)
+    });
+  } catch {
+    return null;
+  }
+  if (!response.ok || response.redirected) {
+    void response.body?.cancel().catch(() => undefined);
+    return null;
+  }
+  const payload = await readJsonLimited(response, 256 * 1024).catch(() => null);
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
+  const envelope = payload as Record<string, unknown>;
+  if (envelope.status !== "success" || !envelope.data || typeof envelope.data !== "object" || Array.isArray(envelope.data)) return null;
+  const data = envelope.data as Record<string, unknown>;
+  if (data.broker !== "ZERODHA" || !validAccountId(data.user_id) || !validProviderValue(data.access_token) ||
+      (typeof data.api_key === "string" && data.api_key !== apiKey)) return null;
+  return { accessToken: data.access_token, accountId: data.user_id };
+}
+
+async function readiness() {
+  const missing: string[] = [];
+  if (!validProviderValue(apiKey)) missing.push("NIVEDGE_ZERODHA_API_KEY");
+  if (!(apiSecret.length >= 8 && apiSecret.length <= 512)) missing.push("NIVEDGE_ZERODHA_API_SECRET");
+  if (!encryptionConfigured) missing.push("NIVEDGE_BROKER_KEY_V1_HEX");
+  if (!databaseConfigured) missing.push("SUPABASE_DB_URL");
+  if (!authConfigured) missing.push("SUPABASE_PUBLISHABLE_KEYS");
+  return json({
+    provider: provider,
+    runtimeReady,
+    callbackUrl,
+    missingConfiguration: missing,
+    orderSubmission: "disabled",
+    dataScope: ["profile", "holdings", "positions"],
+    reviewedFlow: "zerodha-kite-connect-v3"
+  });
+}
+
+async function start(req: Request) {
+  if (!runtimeReady || !sql) return json({ error: "provider_configuration_required" }, 503);
+  const claims = await verifiedIdentity(req, true);
+  if (!claims) return json({ error: "fresh_aal2_required" }, 403);
+  const state = hex(crypto.getRandomValues(new Uint8Array(32)));
+  if (!await issueState(claims, state)) return json({ error: "authorization_state_unavailable" }, 503);
+  return json({ loginUrl: buildKiteLoginUrl(apiKey, state), expiresInSeconds: brokerStateTtlMs / 1000 });
+}
+
+async function status(req: Request) {
+  const claims = await verifiedIdentity(req, false);
+  if (!claims) return json({ error: "authentication_required" }, 401);
+  const connection = await currentConnection(claims.sub);
+  return json(connection ? {
+    connected: true,
+    provider,
+    account: maskBrokerAccount(connection.providerAccountId),
+    expiresAt: new Date(connection.expiresAtMs).toISOString(),
+    orderSubmission: "disabled"
+  } : { connected: false, provider, orderSubmission: "disabled" });
+}
+
+async function portfolio(req: Request) {
+  if (!runtimeReady) return json({ error: "provider_configuration_required" }, 503);
+  const claims = await verifiedIdentity(req, true);
+  if (!claims) return json({ error: "fresh_aal2_required" }, 403);
+  const connection = await currentConnection(claims.sub);
+  if (!connection) return json({ error: "not_connected" }, 409);
+  const envelope = await readCredential(claims, connection);
+  if (!envelope) return json({ error: "credential_unavailable" }, 409);
+  const accessToken = await openAccessToken(envelope);
+  if (!accessToken) return json({ error: "reauthorization_required" }, 401);
+
+  try {
+    const profile = await kiteRequest("/user/profile", accessToken);
+    if (profileAccount(profile) !== connection.providerAccountId) return json({ error: "broker_account_mismatch" }, 409);
+    const [holdingsPayload, positionsPayload] = await Promise.all([
+      kiteRequest("/portfolio/holdings", accessToken),
+      kiteRequest("/portfolio/positions", accessToken)
+    ]);
+    const holdings = normalizeKiteHoldings(holdingsPayload);
+    const positions = normalizeKitePositions(positionsPayload);
+    if (!holdings || !positions) return json({ error: "provider_response_invalid" }, 502);
+    return json({
+      provider,
+      account: maskBrokerAccount(connection.providerAccountId),
+      asOf: new Date().toISOString(),
+      holdings,
+      positions,
+      orderSubmission: "disabled",
+      persistence: "none"
+    });
+  } catch (error) {
+    const code = error instanceof Error ? error.message : "provider_unavailable";
+    const statusCode = code === "reauthorization_required" ? 401 : code === "rate_limited" ? 429 : 502;
+    return json({ error: code }, statusCode);
+  }
+}
+
+async function callback(req: Request) {
+  if (!runtimeReady) return redirectBack("configuration-required");
+  const url = new URL(req.url);
+  if (url.searchParams.get("status") !== "success") return redirectBack("cancelled");
+  const state = url.searchParams.get("nivedge_state");
+  const requestToken = url.searchParams.get("request_token");
+  if (!validState(state) || !validProviderValue(requestToken)) return redirectBack("invalid-callback");
+
+  const consumed = await consumeCallbackState(state);
+  if (!consumed) return redirectBack("state-expired");
+
+  const exchanged = await exchangeRequestToken(requestToken);
+  if (!exchanged) return redirectBack("token-exchange-failed");
+
+  try {
+    const profile = await kiteRequest("/user/profile", exchanged.accessToken);
+    if (profileAccount(profile) !== exchanged.accountId) return redirectBack("account-mismatch");
+    if (!await completeConnection(consumed, exchanged.accountId, exchanged.accessToken)) {
+      return redirectBack("storage-failed");
+    }
+    return redirectBack("connected");
+  } catch {
+    return redirectBack("provider-verification-failed");
+  }
+}
+
+Deno.serve(async req => {
+  const url = new URL(req.url);
+  const action = url.searchParams.get("action") ?? "readiness";
+  try {
+    if (req.method === "GET" && action === "readiness") return readiness();
+    if (req.method === "GET" && action === "callback") return callback(req);
+    if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+    if (action === "start") return start(req);
+    if (action === "status") return status(req);
+    if (action === "portfolio") return portfolio(req);
+    return json({ error: "not_found" }, 404);
+  } catch {
+    return json({ error: "broker_control_plane_unavailable" }, 503);
+  }
+});

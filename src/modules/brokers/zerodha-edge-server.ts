@@ -1,0 +1,121 @@
+import "server-only";
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { getPublicEnv, getSupabasePublicConfig } from "@/lib/config/env";
+
+const functionName = "broker-zerodha";
+
+export interface ZerodhaReadiness {
+  readonly provider: "zerodha_kite";
+  readonly runtimeReady: boolean;
+  readonly callbackUrl: string | null;
+  readonly missingConfiguration: readonly string[];
+  readonly orderSubmission: "disabled";
+  readonly dataScope: readonly string[];
+}
+export interface ZerodhaConnectionStatus {
+  readonly connected: boolean;
+  readonly provider: "zerodha_kite";
+  readonly account?: string;
+  readonly expiresAt?: string;
+  readonly orderSubmission: "disabled";
+}
+export interface ZerodhaPortfolio {
+  readonly provider: "zerodha_kite";
+  readonly account: string;
+  readonly asOf: string;
+  readonly holdings: readonly {
+    symbol: string; exchange: string; product: string; quantity: number;
+    averagePrice: number; lastPrice: number; pnl: number; dayChangePercentage: number;
+  }[];
+  readonly positions: readonly {
+    symbol: string; exchange: string; product: string; quantity: number;
+    averagePrice: number; lastPrice: number; pnl: number; m2m: number; unrealised: number; realised: number;
+  }[];
+  readonly orderSubmission: "disabled";
+  readonly persistence: "none";
+}
+
+function edgeUrl(action: string): string {
+  const { url } = getSupabasePublicConfig();
+  const endpoint = new URL("/functions/v1/" + functionName, url);
+  endpoint.searchParams.set("action", action);
+  return endpoint.toString();
+}
+
+async function boundedJson(response: Response): Promise<unknown> {
+  const type = response.headers.get("content-type") ?? "";
+  if (!/^application\/json(?:;|$)/i.test(type)) return null;
+  const length = Number(response.headers.get("content-length") ?? "0");
+  if (Number.isFinite(length) && length > 512 * 1024) return null;
+  try { return await response.json(); } catch { return null; }
+}
+
+export async function invokeZerodhaEdge(action: "readiness" | "start" | "status" | "portfolio", accessToken?: string) {
+  const { publishableKey } = getSupabasePublicConfig();
+  const method = action === "readiness" ? "GET" : "POST";
+  const headers: Record<string, string> = {
+    apikey: publishableKey,
+    accept: "application/json"
+  };
+  if (accessToken) headers.authorization = "Bearer " + accessToken;
+  try {
+    const response = await fetch(edgeUrl(action), {
+      method,
+      headers,
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(10_000)
+    });
+    return { ok: response.ok, status: response.status, body: await boundedJson(response) };
+  } catch {
+    return { ok: false, status: 503, body: { error: "broker_control_plane_unavailable" } };
+  }
+}
+
+export async function verifiedDevelopmentAccessToken(
+  client: SupabaseClient,
+  expectedUserId: string
+): Promise<{ accessToken: string; assurance: string | null } | null> {
+  const [userResult, claimsResult] = await Promise.all([
+    client.auth.getUser(),
+    client.auth.getClaims()
+  ]);
+  if (userResult.error || claimsResult.error || userResult.data.user?.id !== expectedUserId ||
+      claimsResult.data?.claims.sub !== expectedUserId) return null;
+
+  // getSession() is used only to transport the already-verified raw access token
+  // to the server-side Edge Function. It is never used as an authorization proof.
+  const sessionResult = await client.auth.getSession();
+  const accessToken = sessionResult.data.session?.access_token;
+  if (sessionResult.error || typeof accessToken !== "string" || accessToken.length < 20) return null;
+  return { accessToken, assurance: typeof claimsResult.data.claims.aal === "string" ? claimsResult.data.claims.aal : null };
+}
+
+export async function getZerodhaReadiness(): Promise<ZerodhaReadiness> {
+  if (getPublicEnv().appEnv === "nivedge-product-rehearsal") {
+    return {
+      provider: "zerodha_kite", runtimeReady: false, callbackUrl: null,
+      missingConfiguration: ["isolated-rehearsal"], orderSubmission: "disabled",
+      dataScope: ["profile", "holdings", "positions"]
+    };
+  }
+  const result = await invokeZerodhaEdge("readiness");
+  const body = result.body as Partial<ZerodhaReadiness> | null;
+  if (!result.ok || !body || body.provider !== "zerodha_kite" || body.orderSubmission !== "disabled" ||
+      typeof body.runtimeReady !== "boolean" || !Array.isArray(body.missingConfiguration) || !Array.isArray(body.dataScope)) {
+    return {
+      provider: "zerodha_kite", runtimeReady: false, callbackUrl: null,
+      missingConfiguration: ["broker-control-plane-unavailable"], orderSubmission: "disabled",
+      dataScope: ["profile", "holdings", "positions"]
+    };
+  }
+  return {
+    provider: "zerodha_kite",
+    runtimeReady: body.runtimeReady,
+    callbackUrl: typeof body.callbackUrl === "string" ? body.callbackUrl : null,
+    missingConfiguration: body.missingConfiguration.filter(value => typeof value === "string"),
+    orderSubmission: "disabled",
+    dataScope: body.dataScope.filter(value => typeof value === "string")
+  };
+}

@@ -19,7 +19,7 @@ export default async function DevelopmentPage({ searchParams }: { searchParams: 
     <main id="main-content" className={styles.page}>
       <p className={styles.eyebrow}>Development environment</p>
       <h1>NIVEDGE development access</h1>
-      <p>For approved development accounts. Live trading and broker actions remain unavailable.</p>
+      <p>For approved development accounts. Read-only broker connectivity is separately gated; live order submission remains unavailable.</p>
       {error && <p role="alert">{error === "signout" ? "Unable to sign out. Please try again." : "Unable to sign in. Check your details and try again."}</p>}
       {data.user && isApprovedDevelopmentUser(data.user) ? (
         <>
@@ -27,6 +27,7 @@ export default async function DevelopmentPage({ searchParams }: { searchParams: 
           <p><Link href="/development/onboarding" prefetch={false}>View your setup checklist</Link></p>
           <DevelopmentProfile key={data.user.id} />
           <p><Link href="/development/security" prefetch={false}>Manage account security</Link></p>
+          <p><Link href="/development/brokers" prefetch={false}>Open read-only broker connections</Link></p>
           <p><Link href="/development/consent" prefetch={false}>Open consent rehearsal</Link></p>
           <p><Link href="/development/expert" prefetch={false}>Open expert application</Link></p>
           <p><Link href="/development/opportunities" prefetch={false}>Open development opportunities</Link></p>

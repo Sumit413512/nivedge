@@ -10,8 +10,8 @@ export const metadata: Metadata = {
 
 const capabilities = [
   ["Real market chart", "Available", "TradingView-backed chart is available in the Trader workspace."],
-  ["Broker authorization plumbing", "Prepared", "Validated Upstox and Zerodha authorization URL builders are code-ready; activation still depends on approved app credentials/onboarding."],
-  ["Account and holdings read", "Gated", "Turns on only after a real broker session is securely established."],
+  ["Broker authorization plumbing", "Deployed", "The Zerodha read-only Development control plane is deployed; provider app credentials still gate activation."],
+  ["Account and holdings read", "Development-gated", "Zerodha profile, holdings and positions are available only after approved app credentials, fresh AAL2 and a real broker session."],
   ["Live order submission", "Disabled", "This release does not send broker orders."]
 ] as const;
 
