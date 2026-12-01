@@ -24,6 +24,8 @@ const derivativePlanExit = read("src/app/paper-trades/broker-derivative-plan-vs-
 const derivativePlanExitModel = read("src/modules/paper-trading/broker-derivative-plan-vs-exit-review.ts");
 const derivativeScopeComparison = read("src/app/paper-trades/broker-derivative-review-scope-comparison.tsx");
 const derivativeScopeComparisonModel = read("src/modules/paper-trading/broker-derivative-review-scope-comparison.ts");
+const derivativeSavedViewComparison = read("src/app/paper-trades/broker-derivative-saved-view-comparison.tsx");
+const derivativeSavedViewComparisonModel = read("src/modules/paper-trading/broker-derivative-saved-view-comparison.ts");
 const derivativeReviewPresets = read("src/modules/paper-trading/broker-derivative-review-presets.ts");
 const derivativeReviewPresetBackup = read("src/modules/paper-trading/broker-derivative-review-preset-backup.ts");
 const brokerContextBar = read("src/components/broker-instrument-context-bar.tsx");
@@ -185,6 +187,24 @@ assert(
 );
 
 assert(
+  derivativeJournal.includes("BrokerDerivativeSavedViewComparisonPanel") &&
+    derivativeSavedViewComparison.includes("Saved-view comparison") &&
+    derivativeSavedViewComparison.includes("Compare two saved review strategies") &&
+    derivativeSavedViewComparison.includes("Choose saved view A") &&
+    derivativeSavedViewComparison.includes("Choose saved view B") &&
+    derivativeSavedViewComparison.includes("View B − View A") &&
+    derivativeSavedViewComparison.includes("does not establish a better strategy") &&
+    derivativeSavedViewComparison.includes("never sends an order to a broker") &&
+    derivativeSavedViewComparisonModel.includes("calculateBrokerDerivativeSavedViewComparison") &&
+    derivativeSavedViewComparisonModel.includes("filterBrokerDerivativeReviewEntries") &&
+    derivativeSavedViewComparisonModel.includes("requires two different saved views") &&
+    derivativeSavedViewComparisonModel.includes("overlapRate") &&
+    derivativeSavedViewComparisonModel.includes("right.winRate - left.winRate") &&
+    derivativeSavedViewComparisonModel.includes("parseBrokerDerivativeReviewPreset"),
+  "Saved derivative review views must support validated peer comparison with overlap accounting and descriptive deltas, without free-text persistence, ranking claims or broker execution."
+);
+
+assert(
   derivativeJournal.includes("Export filtered JSON") &&
     derivativeJournal.includes("Export filtered CSV") &&
     derivativeJournal.includes("createBrokerDerivativeReviewReport") &&
@@ -308,9 +328,9 @@ for (const css of [pageStyles, draftStyles]) {
 }
 assert(pageStyles.includes("prefers-reduced-motion"), "Paper workspace must respect reduced-motion preferences.");
 
-const combined = [page, drafts, planner, brokerPlanner, brokerDrafts, derivativePlanner, derivativeDrafts, derivativePositions, derivativeJournal, derivativeAnalytics, derivativeFilter, derivativeRiskReview, derivativeRiskModel, derivativeReport, derivativeCohorts, derivativeCohortModel, derivativePlanExit, derivativePlanExitModel, derivativeScopeComparison, derivativeScopeComparisonModel, derivativeReviewPresets, derivativeReviewPresetBackup, brokerContextBar, states, detail].join("\n");
+const combined = [page, drafts, planner, brokerPlanner, brokerDrafts, derivativePlanner, derivativeDrafts, derivativePositions, derivativeJournal, derivativeAnalytics, derivativeFilter, derivativeRiskReview, derivativeRiskModel, derivativeReport, derivativeCohorts, derivativeCohortModel, derivativePlanExit, derivativePlanExitModel, derivativeScopeComparison, derivativeScopeComparisonModel, derivativeSavedViewComparison, derivativeSavedViewComparisonModel, derivativeReviewPresets, derivativeReviewPresetBackup, brokerContextBar, states, detail].join("\n");
 for (const forbidden of ["live profit", "guaranteed", "risk-free", "sample P&L", "submitOrder(", "supabase."]) {
   assert(!combined.toLowerCase().includes(forbidden.toLowerCase()), `Paper workspace contains unsupported behavior or claim: ${forbidden}`);
 }
 
-console.log("Paper Trades workspace tests passed: lifecycle, validated instrument-scoped session drafts, derivative review filters/saved views/portable saved-view backup/analytics/risk normalization/report export/cohorts, durable stored-identity account filtering, contract-aware planner/reopen links, full-scope portable backups, connected detail navigation, focus and mobile behavior verified.");
+console.log("Paper Trades workspace tests passed: lifecycle, validated instrument-scoped session drafts, derivative review filters/saved views/peer comparison/portable saved-view backup/analytics/risk normalization/report export/cohorts, durable stored-identity account filtering, contract-aware planner/reopen links, full-scope portable backups, connected detail navigation, focus and mobile behavior verified.");
