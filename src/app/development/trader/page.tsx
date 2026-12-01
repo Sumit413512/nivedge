@@ -283,7 +283,7 @@ export default async function DevelopmentTraderPage({
             ? {
                 contract: derivativePlan.contract,
                 metadataRetrievedAt: derivativePlan.metadataRetrievedAt,
-                referencePrice: derivativePlan.reference.price
+                reference: derivativePlan.reference
               }
             : undefined
         }
