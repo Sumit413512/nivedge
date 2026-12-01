@@ -8,6 +8,7 @@ import {
 } from "@/modules/brokers/workflow-context";
 import {
   brokerDerivativeContractExpired,
+  brokerDerivativeDraftChangedEventName,
   brokerDerivativeDraftKey,
   brokerDerivativePriceAligned,
   estimateBrokerDerivativeDraft,
@@ -168,6 +169,9 @@ export function BrokerDerivativePaperPlan({
       if (submitter?.getAttribute("value") === "save") {
         const drafts = saveBrokerDerivativeDraft(draft);
         setInitial(drafts.find(item => brokerDerivativeDraftKey(item) === key) ?? draft);
+        window.dispatchEvent(new CustomEvent(brokerDerivativeDraftChangedEventName, {
+          detail: { draftKey: key }
+        }));
         setNotice(
           "Derivative paper draft saved in this browser tab. No Zerodha order, fill, margin reservation or account position was created."
         );
