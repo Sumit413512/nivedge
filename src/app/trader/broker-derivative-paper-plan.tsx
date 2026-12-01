@@ -17,6 +17,7 @@ import {
   type BrokerDerivativeContract,
   type BrokerDerivativeDraft
 } from "@/modules/paper-trading/broker-derivative-paper-drafts";
+import type { OptionPaperPlanReference } from "@/modules/options/option-paper-plan-reference";
 import styles from "./manual-paper-plan.module.css";
 
 type FieldName = "lots" | "entry" | "stop" | "target" | "fees" | "slippage";
@@ -94,11 +95,13 @@ function ErrorText({ name, errors }: { name: FieldName; errors: FieldErrors }) {
 export function BrokerDerivativePaperPlan({
   contract,
   metadataRetrievedAt,
-  referencePrice
+  referencePrice,
+  reference
 }: {
   readonly contract: BrokerDerivativeContract;
   readonly metadataRetrievedAt: string;
   readonly referencePrice: number;
+  readonly reference?: OptionPaperPlanReference;
 }) {
   const instrument = useMemo(
     () => readBrokerWorkflowInstrument(contract.instrument),
@@ -113,6 +116,12 @@ export function BrokerDerivativePaperPlan({
   const [result, setResult] = useState<Estimate | null>(null);
   const expired = brokerDerivativeContractExpired(contract.expiry);
   const referenceAligned = brokerDerivativePriceAligned(referencePrice, contract.tickSize);
+  const referenceMatches =
+    reference !== undefined &&
+    reference.price === referencePrice &&
+    reference.expiry === contract.expiry &&
+    reference.strike === contract.strike &&
+    reference.optionSide === (contract.instrumentType === "CE" ? "call" : contract.instrumentType === "PE" ? "put" : undefined);
   const priceValueLabel = contract.instrumentType === "FUT"
     ? "Gross price-value reference"
     : "Gross premium reference";
@@ -213,6 +222,31 @@ export function BrokerDerivativePaperPlan({
         NIVEDGE does not calculate or claim broker margin, span exposure, option maximum loss,
         delta exposure or executable buying power here.
       </p>
+
+      {referenceMatches ? (
+        <aside className={styles.reference} aria-label="Broker price reference">
+          <div>
+            <span>Editable Zerodha starting reference</span>
+            <strong>{money.format(reference.price)}</strong>
+          </div>
+          <p>
+            {reference.sourceLabel} · observed{" "}
+            {new Intl.DateTimeFormat("en-IN", {
+              timeZone: "Asia/Kolkata",
+              day: "2-digit",
+              month: "short",
+              year: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+              second: "2-digit",
+              hour12: true
+            }).format(new Date(reference.observedAt))}
+            {" "}· snapshot age when loaded {(reference.ageMs / 1000).toFixed(1)}s.
+            The value is editable and is not a fill, executable quote, broker
+            order or verified execution record.
+          </p>
+        </aside>
+      ) : null}
 
       {expired ? (
         <p className={styles.issue} role="alert">
