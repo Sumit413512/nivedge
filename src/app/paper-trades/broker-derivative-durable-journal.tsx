@@ -23,6 +23,11 @@ import {
   filterBrokerDerivativeReviewEntries,
   type BrokerDerivativeReviewFilter
 } from "@/modules/paper-trading/broker-derivative-review-filter";
+import {
+  createBrokerDerivativeReviewReport,
+  serializeBrokerDerivativeReviewReportCsv,
+  serializeBrokerDerivativeReviewReportJson
+} from "@/modules/paper-trading/broker-derivative-review-report";
 import { BrokerDerivativeReviewAnalyticsPanel } from "./broker-derivative-review-analytics";
 import { BrokerDerivativeRiskNormalizedReviewPanel } from "./broker-derivative-risk-normalized-review";
 import styles from "./session-drafts.module.css";
@@ -47,6 +52,16 @@ function signedMoney(value: number) {
 function noteId() {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();
   return "review_" + Date.now().toString(36);
+}
+
+function downloadTextFile(filename: string, content: string, type: string) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  URL.revokeObjectURL(url);
 }
 
 export function BrokerDerivativeDurableJournal({
@@ -118,17 +133,44 @@ export function BrokerDerivativeDurableJournal({
   function exportBackup() {
     try {
       const payload = createBrokerDerivativePaperJournalBackup();
-      const blob = new Blob([payload], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = "nivedge-derivative-review-backup-" +
-        new Date().toISOString().slice(0, 10) + ".json";
-      anchor.click();
-      URL.revokeObjectURL(url);
+      downloadTextFile(
+        "nivedge-derivative-review-backup-" + new Date().toISOString().slice(0, 10) + ".json",
+        payload,
+        "application/json"
+      );
       setNotice("Full derivative review backup exported. It contains simulated results and review notes only.");
     } catch {
       setNotice("Derivative review backup could not be exported.");
+    }
+  }
+
+  function exportReviewReport(format: "json" | "csv") {
+    if (!scopedEntries) return;
+    try {
+      const report = createBrokerDerivativeReviewReport(
+        scopedEntries,
+        reviewFilter,
+        scope
+      );
+      const date = new Date().toISOString().slice(0, 10);
+      if (format === "json") {
+        downloadTextFile(
+          "nivedge-derivative-review-report-" + date + ".json",
+          serializeBrokerDerivativeReviewReportJson(report),
+          "application/json"
+        );
+      } else {
+        downloadTextFile(
+          "nivedge-derivative-review-report-" + date + ".csv",
+          serializeBrokerDerivativeReviewReportCsv(report),
+          "text/csv;charset=utf-8"
+        );
+      }
+      setNotice(
+        "Filtered simulated review report exported. This report is not a backup, broker statement, or account history."
+      );
+    } catch {
+      setNotice("Filtered derivative review report could not be exported.");
     }
   }
 
@@ -328,6 +370,32 @@ export function BrokerDerivativeDurableJournal({
             >
               Reset filters
             </button>
+          </div>
+
+          <div className={styles.reviewReport}>
+            <div>
+              <strong>Export filtered review report</strong>
+              <p>
+                Exports only the current filtered simulated review set. Reports are non-restorable and are not broker P&amp;L,
+                account history, tax records, or the full portable journal backup.
+              </p>
+            </div>
+            <div className={styles.reviewReportActions}>
+              <button
+                type="button"
+                disabled={!filteredEntries || filteredEntries.length === 0}
+                onClick={() => exportReviewReport("csv")}
+              >
+                Export filtered CSV
+              </button>
+              <button
+                type="button"
+                disabled={!filteredEntries || filteredEntries.length === 0}
+                onClick={() => exportReviewReport("json")}
+              >
+                Export filtered JSON report
+              </button>
+            </div>
           </div>
         </section>
       ) : null}
