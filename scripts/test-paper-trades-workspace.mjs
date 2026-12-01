@@ -96,7 +96,10 @@ assert(
     derivativeAnalytics.includes("NOT BROKER P&L") &&
     derivativeAnalytics.includes("not an account equity curve") &&
     derivativeAnalytics.includes("Sequence drawdown") &&
-    derivativeAnalytics.includes("Exit reason mix"),
+    derivativeAnalytics.includes("Exit reason mix") &&
+    derivativeAnalytics.includes("Direction review") &&
+    derivativeAnalytics.includes("Review-note coverage") &&
+    derivativeAnalytics.includes("reviewNoteCoverage"),
   "Derivative review analytics must remain explicitly simulated, bounded to review history and separate from broker/account performance claims."
 );
 
