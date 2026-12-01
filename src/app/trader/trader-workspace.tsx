@@ -1192,6 +1192,13 @@ export function TraderWorkspace({
 
         {symbol && (
           <ManualPaperPlan
+            key={[
+              symbol,
+              expiry ?? "",
+              strike ?? "",
+              optionSide ?? "",
+              manualPlanReference?.observedAt ?? ""
+            ].join(":")}
             symbol={symbol}
             expiry={expiry}
             strike={strike}
