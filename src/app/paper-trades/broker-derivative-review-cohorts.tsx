@@ -116,10 +116,10 @@ export function BrokerDerivativeReviewCohortsPanel({
           </thead>
           <tbody>
             {cohorts.map(cohort => (
-              <tr key={cohort.underlying + "|" + cohort.expiry + "|" + cohort.instrumentType}>
+              <tr key={cohort.exchange + "|" + cohort.underlying + "|" + cohort.expiry + "|" + cohort.instrumentType}>
                 <th scope="row">
                   <strong>{cohort.underlying}</strong>
-                  <span>{cohort.expiry} · {cohort.instrumentType}</span>
+                  <span>{cohort.exchange} · {cohort.expiry} · {cohort.instrumentType}</span>
                 </th>
                 <td>{cohort.count}</td>
                 <td>{cohort.wins} / {cohort.losses} / {cohort.breakeven}</td>
