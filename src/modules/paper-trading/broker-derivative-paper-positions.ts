@@ -1,5 +1,6 @@
 import {
   brokerDerivativeDraftKey,
+  brokerDerivativePriceAligned,
   estimateBrokerDerivativeDraft,
   type BrokerDerivativeDraft
 } from "./broker-derivative-paper-drafts";
@@ -96,6 +97,7 @@ function readFill(
       !validTimestamp(raw.observedAt) ||
       !validTimestamp(raw.simulatedAt) ||
       !finitePositive(raw.price) ||
+      !brokerDerivativePriceAligned(raw.price, draft.tickSize) ||
       Date.parse(raw.simulatedAt) < Date.parse(raw.observedAt)) {
     return null;
   }
@@ -118,6 +120,7 @@ function requireExactMark(
       mark.instrument !== draft.instrument ||
       mark.instrumentToken !== draft.instrumentToken ||
       !finitePositive(mark.lastPrice) ||
+      !brokerDerivativePriceAligned(mark.lastPrice, draft.tickSize) ||
       (mark.source !== "quote_snapshot" && mark.source !== "live_stream") ||
       !validTimestamp(mark.observedAt)) {
     throw new TypeError("Current market evidence does not match this derivative paper contract.");
@@ -218,6 +221,7 @@ export function markBrokerDerivativePaperPosition(
       mark.instrument !== position.draft.instrument ||
       mark.instrumentToken !== position.draft.instrumentToken ||
       !finitePositive(mark.lastPrice) ||
+      !brokerDerivativePriceAligned(mark.lastPrice, position.draft.tickSize) ||
       (mark.source !== "quote_snapshot" && mark.source !== "live_stream") ||
       !validTimestamp(mark.observedAt) ||
       Date.parse(mark.observedAt) < Date.parse(position.openedAt)) {
