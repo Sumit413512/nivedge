@@ -5,8 +5,12 @@ import { secureWorkerResponse } from "./worker-response-security.mjs";
 import { checkEdgeRequestBudget } from "./worker-request-budget.mjs";
 import { checkWorkerMaintenance } from "./worker-maintenance.mjs";
 import { routeMarketStream } from "./market-stream-route.mjs";
+import { MarketStreamRoom as MarketStreamRoomBase } from "./market-stream-room.mjs";
 export * from "./.open-next/worker.js";
-export { MarketStreamRoom } from "./market-stream-room.mjs";
+
+// Keep the implementation in its focused module, but expose a concrete named
+// class from the Worker entrypoint so Cloudflare can bind it as a Durable Object.
+export class MarketStreamRoom extends MarketStreamRoomBase {}
 
 export default {
   async fetch(request, env, ctx) {
