@@ -27,8 +27,10 @@ const navigation = read("src/modules/marketplace/research-navigation.ts");
 for (const label of ["Selected instrument", "Markets", "Option Chain", "Chart & Plan", "Research", "Paper Trades", "Paper first", "no order sent"]) {
   assert(contextBar.includes(label), `Instrument context rail is missing ${label}.`);
 }
-assert(contextBar.includes("instrumentHref(path, symbol, expiry") && contextBar.includes("strike") && contextBar.includes("optionSide"),
-  "Every tool link must retain the exact supported contract context.");
+assert(contextBar.includes("targetPath") && contextBar.includes("instrumentHref(") &&
+  contextBar.includes("symbol") && contextBar.includes("expiry") &&
+  contextBar.includes("strike") && contextBar.includes("optionSide"),
+  "Every tool link must retain the exact supported contract context while allowing reviewed route overrides.");
 assert(contextBar.includes('aria-current={current === tool ? "page"') && contextBar.includes('aria-label={`${symbol} workflow`}'),
   "Context rail must identify the current tool and expose named navigation.");
 
@@ -73,7 +75,8 @@ assert(paperTrades.includes('current="paper-trades"') && paperTrades.includes("r
   "Paper Trades must join the shared instrument workflow and pass only validated context to session drafts.");
 assert(sessionDrafts.includes("visibleDrafts") && sessionDrafts.includes("readUnderlying(draft.symbol) !== symbol") && sessionDrafts.includes("draft.optionSide !== optionSide"),
   "Paper Trades session drafts must scope by validated instrument context without changing account-history truth.");
-assert(trader.includes('instrumentHref("/options", symbol, expiry, "", strike, optionSide)') &&
+assert(trader.includes('optionsPath = "/options"') &&
+  trader.includes('instrumentHref(optionsPath, symbol, expiry, "", strike, optionSide)') &&
   trader.includes('instrumentHref("/verification", symbol, expiry, "", strike, optionSide)') &&
   trader.includes('instrumentHref("/methodology", symbol, expiry, "", strike, optionSide)') &&
   trader.includes('instrumentHref("/opportunities", symbol, expiry, "", strike, optionSide)'),
