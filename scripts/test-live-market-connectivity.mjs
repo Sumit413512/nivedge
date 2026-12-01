@@ -14,20 +14,17 @@ const brokerPage = readFileSync("src/app/brokers/page.tsx", "utf8");
 const readiness = readFileSync("src/modules/brokers/public-provider-readiness.ts", "utf8");
 
 for (const required of [
-  "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js",
-  "tradingview-widget-container__widget",
-  "tradingview-widget-container",
-  "window.setTimeout",
-  "window.clearTimeout",
-  "node.isConnected",
-  'timezone: "Asia/Kolkata"',
-  'allow_symbol_change: false',
-  'support_host: "https://www.tradingview.com"',
+  "https://widgets.tradingview-widget.com/w/en/tv-advanced-chart.js",
+  '"tv-advanced-chart"',
+  'widget.setAttribute("symbol", symbol)',
+  'widget.setAttribute("interval", "15")',
+  "customElements.whenDefined",
   "External market chart · TradingView"
 ]) {
   assert(component.includes(required), `TradingView chart integration is missing: ${required}`);
 }
 assert(!component.includes("dangerouslySetInnerHTML"), "External chart integration must not inject copied HTML.");
+assert(!component.includes("external-embedding/embed-widget-advanced-chart.js"), "Legacy iframe-injection widget must not return.");
 assert(workspace.includes("TradingViewAdvancedChart") && workspace.includes("resolveTradingViewSymbol"),
   "Trader workspace must render the reviewed external chart through the symbol resolver.");
 assert(brokerPage.includes("publicBrokerReadiness") && brokerPage.includes("Live order submission"),
