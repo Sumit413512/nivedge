@@ -17,6 +17,7 @@ const derivativeAnalytics = read("src/app/paper-trades/broker-derivative-review-
 const derivativeFilter = read("src/modules/paper-trading/broker-derivative-review-filter.ts");
 const derivativeRiskReview = read("src/app/paper-trades/broker-derivative-risk-normalized-review.tsx");
 const derivativeRiskModel = read("src/modules/paper-trading/broker-derivative-risk-normalized-review.ts");
+const derivativeReport = read("src/modules/paper-trading/broker-derivative-review-report.ts");
 const brokerContextBar = read("src/components/broker-instrument-context-bar.tsx");
 const draftStyles = read("src/app/paper-trades/session-drafts.module.css");
 const states = read("src/components/paper-trading/paper-trade-route-state.tsx");
@@ -122,6 +123,21 @@ assert(
 );
 
 assert(
+  derivativeJournal.includes("Export filtered JSON") &&
+    derivativeJournal.includes("Export filtered CSV") &&
+    derivativeJournal.includes("createBrokerDerivativeReviewReport") &&
+    derivativeJournal.includes("not restorable and excludes review-note text") &&
+    derivativeJournal.includes("Review-note text, provider tokens and broker/account secrets are excluded.") &&
+    derivativeReport.includes("SIMULATED REVIEW ONLY — NOT BROKER STATEMENT / NOT ACCOUNT HISTORY") &&
+    derivativeReport.includes("REVIEW NOTE TEXT EXCLUDED — COUNTS ONLY") &&
+    derivativeReport.includes("restorable: false") &&
+    derivativeReport.includes("riskAtSimulatedEntry") &&
+    derivativeReport.includes("netR") &&
+    !derivativeReport.includes("readonly reviewNotes"),
+  "Filtered derivative review reports must be non-restorable, privacy-bounded, risk-normalized exports distinct from full-journal backup."
+);
+
+assert(
   derivativeJournal.includes("Review filters") &&
     derivativeJournal.includes("Search journal") &&
     derivativeJournal.includes("All outcomes") &&
@@ -183,9 +199,9 @@ for (const css of [pageStyles, draftStyles]) {
 }
 assert(pageStyles.includes("prefers-reduced-motion"), "Paper workspace must respect reduced-motion preferences.");
 
-const combined = [page, drafts, planner, brokerPlanner, brokerDrafts, derivativePlanner, derivativeDrafts, derivativePositions, derivativeJournal, derivativeAnalytics, derivativeFilter, derivativeRiskReview, derivativeRiskModel, brokerContextBar, states, detail].join("\n");
+const combined = [page, drafts, planner, brokerPlanner, brokerDrafts, derivativePlanner, derivativeDrafts, derivativePositions, derivativeJournal, derivativeAnalytics, derivativeFilter, derivativeRiskReview, derivativeRiskModel, derivativeReport, brokerContextBar, states, detail].join("\n");
 for (const forbidden of ["live profit", "guaranteed", "risk-free", "sample P&L", "submitOrder(", "supabase."]) {
   assert(!combined.toLowerCase().includes(forbidden.toLowerCase()), `Paper workspace contains unsupported behavior or claim: ${forbidden}`);
 }
 
-console.log("Paper Trades workspace tests passed: lifecycle, validated instrument-scoped session drafts, derivative review filters/analytics/risk normalization, durable stored-identity account filtering, contract-aware planner/reopen links, full-scope portable backups, connected detail navigation, focus and mobile behavior verified.");
+console.log("Paper Trades workspace tests passed: lifecycle, validated instrument-scoped session drafts, derivative review filters/analytics/risk normalization/report export, durable stored-identity account filtering, contract-aware planner/reopen links, full-scope portable backups, connected detail navigation, focus and mobile behavior verified.");
