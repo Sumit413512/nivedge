@@ -45,9 +45,11 @@ assert(disconnect.includes("isDevelopmentMutationOrigin") && disconnect.includes
   disconnect.includes("provider_revocation_manual_required"),
   "Disconnect route must enforce same-origin mutation and preserve explicit provider-revocation states.");
 const disconnectFunction = edge.slice(edge.indexOf("async function disconnect(req: Request)"), edge.indexOf("async function portfolio(req: Request)"));
-assert(disconnectFunction.includes("stageLocalDisconnect") && disconnectFunction.includes("invalidateKiteSession(accessToken)") &&
+assert(disconnectFunction.includes("stageLocalDisconnect") && disconnectFunction.includes("revocationCredential") &&
+  disconnectFunction.includes("invalidateKiteSession(accessToken)") &&
+  disconnectFunction.indexOf("stageLocalDisconnect") < disconnectFunction.indexOf("revocationCredential") &&
   disconnectFunction.indexOf("stageLocalDisconnect") < disconnectFunction.indexOf("invalidateKiteSession(accessToken)"),
-  "Disconnect must cut local read access before provider logout.");
+  "Disconnect must cut local read access before credential handling and provider logout.");
 assert(edge.includes('state: "revocation_pending"') && edge.includes("finalizeLocalCredential"),
   "Transient provider logout must preserve a retryable encrypted revocation state.");
 assert(server.includes("getSession() is used only to transport") && server.includes("client.auth.getUser()") &&
