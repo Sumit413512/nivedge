@@ -93,6 +93,7 @@ try {
     wrap([{ ...updated, target: 90 }]),
     wrap([{ ...updated, fees: -1 }]),
     wrap([{ ...updated, note: "x".repeat(501) }]),
+    wrap([(() => { const { target: _target, ...withoutTarget } = updated; return withoutTarget; })()]),
     JSON.stringify({ format: "nivedge-broker-paper-drafts", version: 2, drafts: [updated] }),
     "x".repeat(130000)
   ];
