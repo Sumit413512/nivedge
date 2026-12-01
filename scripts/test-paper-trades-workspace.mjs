@@ -93,7 +93,7 @@ assert(
 assert(
   derivativeAnalytics.includes("Paper review analytics") &&
     derivativeAnalytics.includes("Simulated result pattern") &&
-    derivativeAnalytics.includes("NOT BROKER P&L") &&
+    derivativeAnalytics.includes("NOT BROKER P&amp;L") &&
     derivativeAnalytics.includes("not an account equity curve") &&
     derivativeAnalytics.includes("Sequence drawdown") &&
     derivativeAnalytics.includes("Exit reason mix") &&
