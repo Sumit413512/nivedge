@@ -6,6 +6,8 @@ import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 
 const edge = readFileSync("supabase/functions/broker-zerodha/index.ts", "utf8");
+const coreSource = readFileSync("supabase/functions/broker-zerodha/core.ts", "utf8");
+const controlPlane = edge + "\n" + coreSource;
 const deno = readFileSync("supabase/functions/broker-zerodha/deno.json", "utf8");
 const page = readFileSync("src/app/development/brokers/page.tsx", "utf8");
 const connect = readFileSync("src/app/development/brokers/zerodha/connect/route.ts", "utf8");
@@ -23,10 +25,10 @@ for (const contract of [
   "NIVEDGE_ZERODHA_API_SECRET",
   "NIVEDGE_BROKER_KEY_V1_HEX",
   "orderSubmission: \"disabled\""
-]) assert(edge.includes(contract), "Zerodha control plane is missing: " + contract);
+]) assert(controlPlane.includes(contract), "Zerodha control plane is missing: " + contract);
 
 for (const forbidden of ["/orders", "/gtt", "place_order", "modify_order", "cancel_order", 'method: "PUT"']) {
-  assert(!edge.toLowerCase().includes(forbidden.toLowerCase()), "Read-only control plane contains forbidden order capability: " + forbidden);
+  assert(!controlPlane.toLowerCase().includes(forbidden.toLowerCase()), "Read-only control plane contains forbidden order capability: " + forbidden);
 }
 assert(!edge.includes("service_role"), "Edge Function must not depend on a service-role credential.");
 assert(deno.includes("npm:@supabase/supabase-js@2.117.1") && deno.includes("npm:postgres@3.4.3"),
