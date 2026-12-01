@@ -27,7 +27,10 @@ export default async function ResearchPage({ searchParams }: {
     readModel.listExperts()
   ]);
   const brokerInstrument = readBrokerWorkflowInstrument(params.broker);
-  const { symbol, expiry, strike, optionSide } = brokerInstrument ? {} : readInstrumentContext(params);
+  const optionContext = brokerInstrument
+    ? { symbol: undefined, expiry: undefined, strike: undefined, optionSide: undefined }
+    : readInstrumentContext(params);
+  const { symbol, expiry, strike, optionSide } = optionContext;
   const contextHref = (path: string) => brokerInstrument
     ? brokerWorkflowHref(path, brokerInstrument)
     : symbol
