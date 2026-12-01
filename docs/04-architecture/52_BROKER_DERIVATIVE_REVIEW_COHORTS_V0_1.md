@@ -6,17 +6,18 @@ This checkpoint groups the currently filtered, validated derivative paper-review
 
 ## Cohort identity
 
-A cohort is defined by:
+A strike-family cohort is defined by:
 
+- exchange: NFO or BFO;
 - verified underlying/name;
 - expiry;
 - instrument type: CE, PE or FUT.
 
-Strike is deliberately excluded from cohort identity so nearby strikes within the same underlying/expiry/type can be reviewed together.
+Strike is deliberately excluded so nearby strikes within the same verified exchange/underlying/expiry/type can be reviewed together. If provider metadata has no underlying name, the exact verified symbol is used as the isolation key instead of inferring an underlying.
 
 ## Cohort metrics
 
-Each cohort derives:
+Each strike-family cohort derives:
 
 - archived result count;
 - win/loss/breakeven counts and win rate;
@@ -24,6 +25,14 @@ Each cohort derives:
 - average, best and worst net R;
 - reviewed count and review-note coverage;
 - long/short counts.
+
+The same filtered set also exposes fixed comparison cohorts for:
+
+- contract type: CE, PE, FUT;
+- direction: long, short;
+- exit method: manual, stop reached, target reached.
+
+Each comparison shows sample count, win rate, average net scenario, average net R, simulated profit factor, average risk at simulated entry and review coverage. Empty cohorts remain visible as no-evidence states.
 
 The same validated risk-normalized entry model powers R calculations.
 
@@ -45,4 +54,4 @@ No market request, broker request, WebSocket action, Supabase write, order actio
 
 ## Verification
 
-Executable tests cover cohort identity, multi-strike aggregation, outcome/R metrics, note coverage, direction counts, ordering, empty state, tampered-entry rejection and duplicate identity rejection.
+Executable tests cover exchange-safe cohort identity, multi-strike aggregation, CE/PE/FUT comparisons, direction and exit-method comparisons, outcome/R metrics, note coverage, ordering, empty/no-evidence states, tampered-entry rejection and duplicate identity rejection.
