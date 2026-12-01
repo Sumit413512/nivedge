@@ -144,6 +144,8 @@ assert(server.includes("parseZerodhaOptionChainSnapshot") &&
   server.includes("validateOptionChainObservation") &&
   server.includes("parseZerodhaOptionContracts") &&
   server.includes("parseZerodhaOptionContractMetadata") &&
+  server.includes("!Array.isArray(raw.contracts)") &&
+  server.includes("contracts.length !== selection.strikeCount") &&
   server.includes("call.lotSize !== put.lotSize") &&
   server.includes("call.tickSize !== put.tickSize") &&
   server.includes('raw.segment !== "NFO-OPT"') &&
