@@ -116,6 +116,33 @@ function writePresets(presets: readonly BrokerDerivativeReviewPreset[]) {
   localStorage.setItem(storageKey, encoded);
 }
 
+export function replaceBrokerDerivativeReviewPresets(
+  presetsInput: readonly unknown[]
+): BrokerDerivativeReviewPreset[] {
+  if (!Array.isArray(presetsInput) ||
+      presetsInput.length > brokerDerivativeReviewPresetLimit) {
+    throw new RangeError("Derivative review saved-view capacity reached.");
+  }
+
+  const parsed = presetsInput.map(parseBrokerDerivativeReviewPreset);
+  if (parsed.some(item => item === null)) {
+    throw new TypeError("Derivative review saved-view set contains an invalid record.");
+  }
+
+  const presets = parsed as BrokerDerivativeReviewPreset[];
+  if (new Set(presets.map(item => item.id)).size !== presets.length) {
+    throw new TypeError("Derivative review saved-view set contains duplicate identities.");
+  }
+
+  const sorted = [...presets].sort(
+    (left, right) =>
+      Date.parse(right.createdAt) - Date.parse(left.createdAt) ||
+      left.id.localeCompare(right.id)
+  );
+  writePresets(sorted);
+  return sorted;
+}
+
 export function createBrokerDerivativeReviewPreset(
   idInput: string,
   nameInput: string,
