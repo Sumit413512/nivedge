@@ -15,6 +15,7 @@ const optionsReadModel = readFileSync("src/modules/options/option-chain-read-mod
 const optionsMarketData = readFileSync("src/domain/options-market-data.ts", "utf8");
 const options = `${optionsPage}\n${optionsWorkspace}\n${optionsReadModel}\n${optionsMarketData}`;
 const brokers = readFileSync("src/app/brokers/page.tsx", "utf8");
+const brokerReadiness = readFileSync("src/modules/brokers/public-provider-readiness.ts", "utf8");
 const security = readFileSync("src/app/security/page.tsx", "utf8");
 const roadmap = readFileSync(
   "docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md",
@@ -65,12 +66,14 @@ assert(
 );
 
 assert(
-  brokers.includes("Zerodha") &&
-    brokers.includes("Upstox") &&
-    brokers.includes("Dhan") &&
-    brokers.includes("Login with your broker") &&
-    brokers.includes("Confirm live orders"),
-  "Broker entry must use simple Indian-trader language while keeping connection separate from live execution."
+  brokers.includes("publicBrokerReadiness") &&
+    brokers.includes("Provider login") &&
+    brokers.includes("Server token exchange") &&
+    brokers.includes("Live order submission") &&
+    brokerReadiness.includes("Zerodha Kite Connect") &&
+    brokerReadiness.includes("Upstox") &&
+    brokerReadiness.includes("DhanHQ Partner"),
+  "Broker entry must map current official provider authorization paths while keeping connection separate from live execution."
 );
 
 assert(

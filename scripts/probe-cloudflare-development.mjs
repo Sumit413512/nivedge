@@ -3,7 +3,7 @@ import { pathToFileURL } from "node:url";
 
 // No credentials, cookies, external origins, or production targets are accepted.
 const stableOrigin = "https://nivedge.jagtapsumit192005.workers.dev";
-const publicPaths = ["/", "/trader", "/options", "/paper-trades", "/security"];
+const publicPaths = ["/", "/trader", "/brokers", "/options", "/paper-trades", "/security"];
 const privatePaths = ["/api/development/profile", "/api/development/paper",
   "/api/development/paper/history", "/api/development/paper/portfolio", "/api/development/publication-evidence"];
 const correlationPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -94,10 +94,10 @@ export async function testProbeDevelopment() {
     return Response.json({error: post ? "origin_denied" : "authentication_required"},
       {status: post ? 403 : 401, headers: {...headers, "x-nivedge-correlation-id":correlation, "cache-control": "private, no-store", vary: "Cookie"}});
   }
-  assert.equal(await probeDevelopment(stableOrigin, fixture), 12);
-  assert.equal(requests, 12);
+  assert.equal(await probeDevelopment(stableOrigin, fixture), 13);
+  assert.equal(requests, 13);
   await assert.rejects(probeDevelopment("https://example.com", fixture), /dedicated stable/);
-  assert.equal(requests, 12);
+  assert.equal(requests, 13);
   for (const [name, override] of [
     ["missing security header", () => Response.json({status: "ok", service: "nivedge-web"})],
     ["wrong health body", () => Response.json({status: "ok", service: "wrong"}, {headers: {...headers, "cache-control": "no-store"}})],

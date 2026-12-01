@@ -61,6 +61,8 @@ jobs:
       - run: npm run test:provider-reconciliation-persistence-command
       - run: npm run test:provider-reconciliation-persistence-adapter
       - run: npm run test:trader-workspace
+      - run: npm run test:live-market-connectivity
+      - run: npm run test:broker-authorization-url
       - run: npm run test:product-shell
       - run: npm run test:india-language
       - run: npm run test:options-workspace
