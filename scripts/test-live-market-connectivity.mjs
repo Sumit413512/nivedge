@@ -15,6 +15,8 @@ const readiness = readFileSync("src/modules/brokers/public-provider-readiness.ts
 
 for (const required of [
   "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js",
+  "tradingview-widget-container__widget",
+  "tradingview-widget-container",
   'timezone: "Asia/Kolkata"',
   'allow_symbol_change: false',
   'support_host: "https://www.tradingview.com"',
