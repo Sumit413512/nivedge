@@ -190,13 +190,15 @@ assert(
 );
 
 assert(
-  workspace.includes("Chart data is not connected yet.") &&
-    workspace.includes("No sample") &&
+  workspace.includes("TradingViewAdvancedChart") &&
+    workspace.includes("resolveTradingViewSymbol") &&
+    workspace.includes("TradingView · external data") &&
+    workspace.includes("No reviewed external chart mapping for this instrument.") &&
     workspace.includes('aria-labelledby="chart-title"') &&
     traderStyles.includes(".chartPanel") &&
     traderStyles.includes(".chartEmpty") &&
     traderStyles.includes(".chartSide"),
-  "Chart contract must fail closed without fabricated candles and retain dedicated responsive styling."
+  "Trader chart must use the reviewed external provider mapping and still fail closed for unsupported instruments."
 );
 
 assert(

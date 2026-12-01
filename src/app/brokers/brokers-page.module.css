@@ -27,6 +27,9 @@
 .providerGrid h3 { margin: 12px 0; font-size: 1.8rem; letter-spacing: -.04em; }
 .providerGrid p { margin: 0; color: #76636c; font-size: .9rem; line-height: 1.6; }
 .notConnected { grid-column: 1 / -1; align-self: end; padding-top: 18px; border-top: 1px solid #e2d6da; color: #6f263e; font-size: .83rem; }
+.providerStatus { grid-column: 1 / -1; align-self: end; display: flex; justify-content: space-between; gap: 12px; padding-top: 18px; border-top: 1px solid #e2d6da; }
+.providerStatus strong { color: #6f263e; font-size: .83rem; }
+.providerStatus span { color: #8b6574; font-size: .7rem; }
 .capabilitySection { display: grid; grid-template-columns: minmax(260px, .65fr) minmax(0, 1.35fr); gap: clamp(36px, 7vw, 90px); align-items: start; }
 .capabilitySection > div:first-child > p:not(.eyebrow) { color: #76636c; line-height: 1.65; }
 .capabilitySection a { display: inline-block; margin-top: 16px; color: #65213c; font-weight: 700; text-underline-offset: 5px; }

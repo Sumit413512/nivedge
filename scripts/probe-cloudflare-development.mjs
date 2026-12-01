@@ -3,7 +3,7 @@ import { pathToFileURL } from "node:url";
 
 // No credentials, cookies, external origins, or production targets are accepted.
 const stableOrigin = "https://nivedge.jagtapsumit192005.workers.dev";
-const publicPaths = ["/", "/trader", "/options", "/paper-trades", "/security"];
+const publicPaths = ["/", "/trader?symbol=NIFTY", "/brokers", "/options", "/paper-trades", "/security"];
 const privatePaths = ["/api/development/profile", "/api/development/paper",
   "/api/development/paper/history", "/api/development/paper/portfolio", "/api/development/publication-evidence"];
 const correlationPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;

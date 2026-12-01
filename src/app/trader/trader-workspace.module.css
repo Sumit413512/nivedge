@@ -239,12 +239,12 @@
 }
 
 .chartMeta strong {
-  color: var(--trader-warning);
+  color: var(--trader-accent);
   font-size: .72rem;
 }
 
 .chartBody {
-  min-height: 250px;
+  min-height: 430px;
   display: grid;
   grid-template-columns: minmax(0, 1.55fr) minmax(230px, .45fr);
 }

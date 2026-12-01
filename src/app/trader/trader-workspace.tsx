@@ -21,6 +21,8 @@ import type { IndianOptionsUnderlying } from "@/domain/options-market-data";
 import { instrumentHref, type OptionSide } from "@/modules/options/instrument-context";
 import { ManualPaperPlan } from "./manual-paper-plan";
 import { InstrumentContextBar } from "@/components/instrument-context-bar";
+import { TradingViewAdvancedChart } from "@/components/market/tradingview-advanced-chart";
+import { resolveTradingViewSymbol } from "@/modules/market-data/tradingview-symbol";
 import styles from "./trader-workspace.module.css";
 
 type WorkspaceFilter = "all" | "evidence" | "expert" | "paper" | "watchlist";
@@ -298,6 +300,12 @@ export function TraderWorkspace({
       (opportunity) =>
         opportunity.versionId === selectedVersionId
     ) ?? null;
+  const chartInstrument = {
+    symbol: selected?.symbol ?? symbol ?? "NIFTY",
+    market: selected?.market ?? (symbol ? "NSE" : undefined)
+  };
+  const tradingViewSymbol = resolveTradingViewSymbol(chartInstrument);
+  const chartLabel = selected?.symbol ?? symbol ?? "NIFTY";
 
   const quantity = positiveIntegerFromInput(paperQuantity);
   const entry = numberFromInput(paperEntry);
@@ -627,28 +635,29 @@ export function TraderWorkspace({
       <section className={styles.chartPanel} aria-labelledby="chart-title">
         <div className={styles.chartHead}>
           <div>
-            <p className={styles.eyebrow}>Chart</p>
-            <h2 id="chart-title">
-              {selected?.symbol ?? symbol ?? "No instrument selected"}
-            </h2>
+            <p className={styles.eyebrow}>Market chart</p>
+            <h2 id="chart-title">{chartLabel}</h2>
           </div>
           <div className={styles.chartMeta}>
-            <span>Price feed</span>
-            <strong>Unavailable</strong>
+            <span>Chart source</span>
+            <strong>{tradingViewSymbol ? "TradingView · external data" : "Unsupported instrument"}</strong>
           </div>
         </div>
         <div className={styles.chartBody}>
-          <div className={styles.chartEmpty} role="status">
-            <span aria-hidden="true">↗</span>
-            <div>
-              <strong>Chart data is not connected yet.</strong>
-              <p>
-                NIVEDGE will render price candles, volume and option context here
-                only after an approved market-data source is connected. No sample
-                chart is shown on production routes.
-              </p>
+          {tradingViewSymbol ? (
+            <TradingViewAdvancedChart symbol={tradingViewSymbol} label={chartLabel} />
+          ) : (
+            <div className={styles.chartEmpty} role="status">
+              <span aria-hidden="true">↗</span>
+              <div>
+                <strong>No reviewed external chart mapping for this instrument.</strong>
+                <p>
+                  NIVEDGE does not guess exchange symbols. Select NIFTY, BANKNIFTY,
+                  FINNIFTY, or a reviewed NSE/BSE cash symbol.
+                </p>
+              </div>
             </div>
-          </div>
+          )}
           <aside className={styles.chartSide} aria-label="Instrument context">
             <div>
               <span>Instrument</span>
