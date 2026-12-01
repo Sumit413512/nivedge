@@ -17,6 +17,12 @@ import {
   createBrokerDerivativePaperJournalBackup,
   importBrokerDerivativePaperJournalBackup
 } from "@/modules/paper-trading/broker-derivative-paper-journal-backup";
+import {
+  brokerDerivativeReviewQueryLimit,
+  defaultBrokerDerivativeReviewFilter,
+  filterBrokerDerivativeReviewEntries,
+  type BrokerDerivativeReviewFilter
+} from "@/modules/paper-trading/broker-derivative-review-filter";
 import { BrokerDerivativeReviewAnalyticsPanel } from "./broker-derivative-review-analytics";
 import styles from "./session-drafts.module.css";
 
@@ -52,22 +58,30 @@ export function BrokerDerivativeDurableJournal({
   const [draftNotes, setDraftNotes] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState("");
   const [transferBusy, setTransferBusy] = useState(false);
+  const [reviewFilter, setReviewFilter] = useState<BrokerDerivativeReviewFilter>(
+    defaultBrokerDerivativeReviewFilter
+  );
 
-  const visible = useMemo(() => {
+  const scopedEntries = useMemo(() => {
     if (!entries) return null;
     if (instrument && !scope) return [];
     if (!scope) return entries;
     return entries.filter(entry => entry.position.draft.instrument === scope);
   }, [entries, instrument, scope]);
 
+  const filteredEntries = useMemo(() => {
+    if (!scopedEntries) return null;
+    return filterBrokerDerivativeReviewEntries(scopedEntries, reviewFilter);
+  }, [scopedEntries, reviewFilter]);
+
   const summary = useMemo(() => {
-    if (!visible) return null;
+    if (!scopedEntries) return null;
     return {
-      total: visible.length,
-      notes: visible.reduce((sum, entry) => sum + entry.notes.length, 0),
-      closedNet: visible.reduce((sum, entry) => sum + entry.position.netResultAfterPlanCosts, 0)
+      total: scopedEntries.length,
+      notes: scopedEntries.reduce((sum, entry) => sum + entry.notes.length, 0),
+      closedNet: scopedEntries.reduce((sum, entry) => sum + entry.position.netResultAfterPlanCosts, 0)
     };
-  }, [visible]);
+  }, [scopedEntries]);
 
   useEffect(() => {
     const reload = () => {
@@ -198,11 +212,146 @@ export function BrokerDerivativeDurableJournal({
 
       {notice ? <p className={styles.status} role="status">{notice}</p> : null}
 
-      {visible && visible.length > 0 ? (
-        <BrokerDerivativeReviewAnalyticsPanel entries={visible} />
+      {scopedEntries && scopedEntries.length > 0 ? (
+        <section className={styles.reviewFilters} aria-labelledby="derivative-review-filters-title">
+          <div className={styles.reviewFilterHead}>
+            <div>
+              <p className={styles.eyebrow}>Review filters</p>
+              <h3 id="derivative-review-filters-title">Find archived simulations</h3>
+            </div>
+            <p>
+              Showing <strong>{filteredEntries?.length ?? 0}</strong> of <strong>{scopedEntries.length}</strong> in this review scope.
+              Backup and restore remain full-journal operations.
+            </p>
+          </div>
+
+          <div className={styles.reviewFilterGrid}>
+            <label>
+              Search journal
+              <input
+                type="search"
+                maxLength={brokerDerivativeReviewQueryLimit}
+                value={reviewFilter.query}
+                placeholder="Symbol, strike, expiry or review note"
+                onChange={event => setReviewFilter(current => ({
+                  ...current,
+                  query: event.target.value
+                }))}
+              />
+            </label>
+
+            <label>
+              Outcome
+              <select
+                value={reviewFilter.outcome}
+                onChange={event => setReviewFilter(current => ({
+                  ...current,
+                  outcome: event.target.value as BrokerDerivativeReviewFilter["outcome"]
+                }))}
+              >
+                <option value="all">All outcomes</option>
+                <option value="win">Wins</option>
+                <option value="loss">Losses</option>
+                <option value="breakeven">Breakeven</option>
+              </select>
+            </label>
+
+            <label>
+              Direction
+              <select
+                value={reviewFilter.direction}
+                onChange={event => setReviewFilter(current => ({
+                  ...current,
+                  direction: event.target.value as BrokerDerivativeReviewFilter["direction"]
+                }))}
+              >
+                <option value="all">All directions</option>
+                <option value="long">Long</option>
+                <option value="short">Short</option>
+              </select>
+            </label>
+
+            <label>
+              Exit reason
+              <select
+                value={reviewFilter.exitReason}
+                onChange={event => setReviewFilter(current => ({
+                  ...current,
+                  exitReason: event.target.value as BrokerDerivativeReviewFilter["exitReason"]
+                }))}
+              >
+                <option value="all">All exits</option>
+                <option value="manual">Manual</option>
+                <option value="stop_loss">Stop reached</option>
+                <option value="target">Target reached</option>
+              </select>
+            </label>
+
+            <label>
+              Review state
+              <select
+                value={reviewFilter.notes}
+                onChange={event => setReviewFilter(current => ({
+                  ...current,
+                  notes: event.target.value as BrokerDerivativeReviewFilter["notes"]
+                }))}
+              >
+                <option value="all">All review states</option>
+                <option value="reviewed">Reviewed with notes</option>
+                <option value="unreviewed">Needs review</option>
+              </select>
+            </label>
+
+            <label>
+              Sort review
+              <select
+                value={reviewFilter.sort}
+                onChange={event => setReviewFilter(current => ({
+                  ...current,
+                  sort: event.target.value as BrokerDerivativeReviewFilter["sort"]
+                }))}
+              >
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+                <option value="best_net">Best net scenario</option>
+                <option value="worst_net">Worst net scenario</option>
+              </select>
+            </label>
+          </div>
+
+          <div className={styles.reviewFilterStatus}>
+            <span>Filters affect only this review list and its simulated analytics.</span>
+            <button
+              type="button"
+              onClick={() => setReviewFilter(defaultBrokerDerivativeReviewFilter)}
+            >
+              Reset filters
+            </button>
+          </div>
+        </section>
       ) : null}
 
-      {visible?.length === 0 ? (
+      {filteredEntries && filteredEntries.length > 0 ? (
+        <BrokerDerivativeReviewAnalyticsPanel entries={filteredEntries} />
+      ) : null}
+
+      {scopedEntries && scopedEntries.length > 0 && filteredEntries?.length === 0 ? (
+        <div className={styles.empty}>
+          <strong>No archived derivative results match current review filters.</strong>
+          <p>The underlying journal is unchanged. Reset the local review filters to see all archived results in this scope.</p>
+          <div className={styles.emptyActions}>
+            <button
+              className={styles.secondaryEmptyAction}
+              type="button"
+              onClick={() => setReviewFilter(defaultBrokerDerivativeReviewFilter)}
+            >
+              Reset filters
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {scopedEntries?.length === 0 ? (
         <div className={styles.empty}>
           <strong>
             {scope
@@ -214,7 +363,7 @@ export function BrokerDerivativeDurableJournal({
       ) : null}
 
       <ul className={styles.drafts}>
-        {visible?.map(entry => {
+        {filteredEntries?.map(entry => {
           const position = entry.position;
           const contractHref = brokerContractHref(position.draft.exchange, position.draft.symbol);
           return (
