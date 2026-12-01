@@ -103,6 +103,13 @@ try {
   assert.throws(
     () => reference.createOptionPaperPlanReference({
       ...valid,
+      price: 88.03
+    }),
+    /price does not align to the verified tick size/
+  );
+  assert.throws(
+    () => reference.createOptionPaperPlanReference({
+      ...valid,
       instrument: "NSE:NIFTY"
     }),
     /instrument is invalid/
