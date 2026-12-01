@@ -149,6 +149,11 @@ assert(room.includes("parseKrakenStreamMessage(event.data)") &&
   "Durable Object must preserve decimal lexemes and reconnect on checksum mismatch or stale provider traffic.");
 assert(room.includes("maxClientsPerRoom=100") && room.includes("reconnectDelays") && room.includes("heartbeatMs=45_000"),
   "Streaming room must bound clients and implement reconnect/heartbeat behavior.");
+assert(room.includes("this.ctx.waitUntil(Promise.resolve().then(()=>this.startUpstreamSafely()))") &&
+  room.includes("startUpstreamSafely()") &&
+  room.includes("Provider connection could not start; NIVEDGE will retry.") &&
+  room.includes("this.startUpstreamSafely();"),
+  "Inbound WebSocket 101 must be independent of provider startup; synchronous provider failures must degrade and retry instead of escaping Durable Object fetch/alarm.");
 assert(!room.includes("ws-auth.kraken.com") && !room.toLowerCase().includes("add_order") && !room.toLowerCase().includes("cancel_order"),
   "Public stream gateway must not contain private trading endpoints.");
 assert(worker.includes("routeMarketStream(correlated.request, env)") && worker.includes("MarketStreamRoom"),
