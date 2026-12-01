@@ -72,6 +72,21 @@ When compatible evidence is available, Paper Trades shows a dedicated “BROKER 
 
 The panel states that the information is not a fill, executable quote, order, position, account history or performance evidence, and that it is excluded from draft backup files.
 
+## Descriptive plan-vs-reference review
+
+Paper Trades derives a small comparison from the already-validated saved draft and its session reference evidence:
+
+- planned entry minus the saved broker reference in rupees;
+- the same difference expressed in verified tick-size units;
+- planned quantity expressed as verified contract lots;
+- a neutral relationship label: above, below or at the saved reference.
+
+The comparison is derived at render time and is not stored as a separate result or performance record.
+
+It does not classify the plan as good, bad, favorable, unfavorable, early, late or optimal. It is explicitly not slippage, execution quality, edge, profitability, a recommendation or a current quote.
+
+If the sidecar no longer matches the draft or the draft no longer satisfies the verified lot/tick constraints, the comparison fails closed and is not shown.
+
 ## Refresh navigation
 
 When compatible reference evidence is present in Paper Trades, the draft keeps its normal public `/trader` reopen action and also exposes two explicit development-only actions:
