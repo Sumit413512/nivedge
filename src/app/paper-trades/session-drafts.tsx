@@ -218,10 +218,9 @@ export function SessionDrafts({ symbol, expiry, strike, optionSide }: SessionDra
                     This records the broker reference used when this paper
                     draft was saved. The refresh action re-requests the exact
                     contract through the protected development Zerodha flow;
-                    this saved value is never treated as current. It is not a
-                    fill, executable quote, broker order, position, account
-                    history or performance evidence. It is not included in
-                    draft backup files.
+                    this saved value is never treated as current. It is not a fill, executable quote,
+                    broker order, position, account history or performance
+                    evidence. It is not included in draft backup files.
                   </p>
                 </aside>
               ) : null}
