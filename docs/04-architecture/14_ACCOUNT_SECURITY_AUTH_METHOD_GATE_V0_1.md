@@ -1,4 +1,4 @@
-# Account Security / Primary Auth Method Gate v0.4
+# Account Security / Primary Auth Method Gate v0.5
 
 Date: 2026-09-26
 Updated: 2026-12-01
@@ -11,6 +11,7 @@ Gate: 4 — Development Foundation
 - Live execution confirmation requires fresh TOTP under the Nivedge step-up policy.
 - Users need MFA factor-management and scoped session-revocation capabilities.
 - Returning sessions may elevate from AAL1 to AAL2 using an explicitly selected registered authenticator.
+- A new TOTP enrollment cleans only abandoned unverified TOTP factors after any required AAL2 gate, preventing stale setup state from accumulating.
 - Removing the last verified authenticator is not a normal settings action; a verified backup must remain.
 - Normal settings expose one deterministic server-approved removal candidate per verified factor snapshot so concurrent requests cannot select different factors from the same state.
 - When verified MFA exists, remote/global session revocation requires AAL2; local sign-out remains available at AAL1.
@@ -24,6 +25,7 @@ Lost-authenticator recovery is also not frozen. It requires an identity-proofing
 ## Implementation boundary
 - The feature-gated customer account-security route supports verified factor listing, transient enrollment, enrollment verification, explicit multi-factor selection for session step-up, protected factor removal and scoped session revocation.
 - Additional authenticator enrollment requires an already elevated AAL2 session when a verified factor exists.
+- Before a new enrollment is created, the server removes only user-owned unverified TOTP factors; cleanup failure blocks the new enrollment and verified factors are never included.
 - Enrollment verification confirms the submitted factor belongs to the current account, is pending TOTP and results in both a verified factor and AAL2.
 - Factor removal requires AAL2, requires the selected factor to belong to the account, fails closed when it is the only verified authenticator, and requires the selected factor to match the deterministic removal candidate for the current factor snapshot.
 - If verified MFA exists, `others` and `global` session revocation require AAL2; `local` sign-out intentionally does not, preventing the security UI from trapping an AAL1 user in the current session.

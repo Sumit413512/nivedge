@@ -81,6 +81,17 @@ async function checkAccountSecurity(page) {
   await page.getByRole("heading", { name: "Protect access to your research workspace." }).waitFor();
   assert.ok(await page.locator("main").evaluate(main => main.scrollWidth <= main.clientWidth + 1), "Desktop account security must fit");
 
+  await page.getByLabel("Authenticator label").fill("Abandoned authenticator");
+  await page.getByRole("button", { name: "Add authenticator" }).click();
+  await page.locator("code").waitFor();
+  await page.reload();
+  await page.getByRole("heading", { name: "Protect access to your research workspace." }).waitFor();
+  await page.getByLabel("Authenticator label").fill("Abandoned authenticator");
+  await page.getByRole("button", { name: "Add authenticator" }).click();
+  await page.getByRole("status").filter({ hasText: "Setup started" }).waitFor();
+  await page.getByRole("button", { name: "Cancel setup" }).click();
+  await page.getByRole("status").filter({ hasText: "Authenticator setup canceled" }).waitFor();
+
   await enrollAuthenticator(page, "Primary authenticator");
   const backup = await enrollAuthenticator(page, "Backup authenticator");
   await page.getByText("Authenticator verified", { exact: true }).first().waitFor();

@@ -40,6 +40,18 @@ async function customerClient() {
   return client;
 }
 
+async function removeUnverifiedCustomerTotpFactors(client: Awaited<ReturnType<typeof customerClient>>): Promise<void> {
+  const listed = await client.auth.mfa.listFactors();
+  if (listed.error) throw new Error("security_state_unavailable");
+  const pending = listed.data.all.filter(
+    (factor) => factor.factor_type === "totp" && factor.status === "unverified"
+  );
+  for (const factor of pending) {
+    const removed = await client.auth.mfa.unenroll({ factorId: factor.id });
+    if (removed.error) throw new Error("pending_factor_cleanup_failed");
+  }
+}
+
 async function securitySnapshot(client: Awaited<ReturnType<typeof customerClient>>): Promise<CustomerSecuritySnapshot> {
   const [assurance, factors] = await Promise.all([
     client.auth.mfa.getAuthenticatorAssuranceLevel(),
@@ -75,6 +87,7 @@ export async function beginCustomerTotp(friendlyName: string): Promise<SecurityR
     const client = await customerClient();
     const current = await securitySnapshot(client);
     if (current.factors.length > 0 && current.currentLevel !== "aal2") return { ok: false, error: "verify_required" };
+    await removeUnverifiedCustomerTotpFactors(client);
     const { data, error } = await client.auth.mfa.enroll({ factorType: "totp", friendlyName: name });
     if (error) return { ok: false, error: "failed" };
     return { ok: true, value: { factorId: data.id, secret: data.totp.secret } };
