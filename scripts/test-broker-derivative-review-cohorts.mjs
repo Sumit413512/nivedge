@@ -121,13 +121,20 @@ try {
     symbol:"BANKNIFTY26DEC60000CE",
     name:"BANKNIFTY",
     strike:60000
-  }, 115, "target", true);
+  }, 120, "target", true);
+  const niftyFuture = makeEntry(5, {
+    instrument:"NFO:NIFTY26DECFUT",
+    symbol:"NIFTY26DECFUT",
+    strike:0,
+    instrumentType:"FUT",
+    segment:"NFO-FUT"
+  }, 104, "manual", true);
 
-  const result = cohorts.calculateBrokerDerivativeReviewCohorts([
-    niftyCeWin, niftyCeLoss, niftyPeWin, bankWin
-  ]);
+  const entries = [niftyCeWin, niftyCeLoss, niftyPeWin, bankWin, niftyFuture];
+  const result = cohorts.calculateBrokerDerivativeReviewCohorts(entries);
 
-  assert.equal(result.length, 3);
+  assert.equal(result.length, 4);
+  assert.equal(result[0].exchange, "NFO");
   assert.equal(result[0].underlying, "NIFTY");
   assert.equal(result[0].expiry, "2026-12-31");
   assert.equal(result[0].instrumentType, "CE");
@@ -145,12 +152,45 @@ try {
   assert(Number.isFinite(result[0].worstNetR));
 
   const identities = result.slice(1).map(item =>
-    item.underlying + "|" + item.expiry + "|" + item.instrumentType
+    item.exchange + "|" + item.underlying + "|" + item.expiry + "|" + item.instrumentType
   );
-  assert(identities.includes("NIFTY|2026-12-31|PE"));
-  assert(identities.includes("BANKNIFTY|2026-12-31|CE"));
+  assert(identities.includes("NFO|NIFTY|2026-12-31|PE"));
+  assert(identities.includes("NFO|NIFTY|2026-12-31|FUT"));
+  assert(identities.includes("NFO|BANKNIFTY|2026-12-31|CE"));
+
+  const breakdowns = cohorts.calculateBrokerDerivativeReviewBreakdowns(entries);
+  const ce = breakdowns.instrumentTypes.find(item => item.key === "CE");
+  const pe = breakdowns.instrumentTypes.find(item => item.key === "PE");
+  const fut = breakdowns.instrumentTypes.find(item => item.key === "FUT");
+  assert.equal(ce.count, 3);
+  assert.equal(pe.count, 1);
+  assert.equal(fut.count, 1);
+  assert.equal(fut.wins, 1);
+  assert.equal(fut.reviewedCount, 1);
+  assert(Number.isFinite(fut.averageNetR));
+  assert(Number.isFinite(fut.averageRiskAtSimulatedEntry));
+
+  const long = breakdowns.directions.find(item => item.key === "long");
+  const short = breakdowns.directions.find(item => item.key === "short");
+  assert.equal(long.count, 4);
+  assert.equal(short.count, 1);
+  assert.equal(short.losses, 1);
+  assert.equal(short.winRate, 0);
+
+  const manual = breakdowns.exitReasons.find(item => item.key === "manual");
+  const stopped = breakdowns.exitReasons.find(item => item.key === "stop_loss");
+  const targeted = breakdowns.exitReasons.find(item => item.key === "target");
+  assert.equal(manual.count, 2);
+  assert.equal(stopped.count, 1);
+  assert.equal(targeted.count, 2);
+  assert.equal(stopped.losses, 1);
+  assert.equal(targeted.wins, 2);
 
   assert.deepEqual(cohorts.calculateBrokerDerivativeReviewCohorts([]), []);
+  const emptyBreakdowns = cohorts.calculateBrokerDerivativeReviewBreakdowns([]);
+  assert.deepEqual(emptyBreakdowns.instrumentTypes.map(item => item.count), [0, 0, 0]);
+  assert.deepEqual(emptyBreakdowns.directions.map(item => item.count), [0, 0]);
+  assert.deepEqual(emptyBreakdowns.exitReasons.map(item => item.count), [0, 0, 0]);
 
   const tampered = structuredClone(niftyCeWin);
   tampered.position.netResultAfterPlanCosts = 999999;
@@ -162,8 +202,16 @@ try {
     () => cohorts.calculateBrokerDerivativeReviewCohorts([niftyCeWin, niftyCeWin]),
     TypeError
   );
+  assert.throws(
+    () => cohorts.calculateBrokerDerivativeReviewBreakdowns([tampered]),
+    TypeError
+  );
+  assert.throws(
+    () => cohorts.calculateBrokerDerivativeReviewBreakdowns([niftyCeWin, niftyCeWin]),
+    TypeError
+  );
 
-  console.log("Broker derivative review cohort tests passed: underlying/expiry/type grouping, outcome/R aggregates, review coverage, direction counts, stable ordering, empty state, tamper and duplicate rejection verified.");
+  console.log("Broker derivative review cohort tests passed: exchange-safe strike-family grouping, CE/PE/FUT, long/short and exit-method comparisons, outcome/R aggregates, review coverage, stable ordering, empty states, tamper and duplicate rejection verified.");
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }
