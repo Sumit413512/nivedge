@@ -13,8 +13,9 @@ assert(page.includes("readModel.listOpportunities()") && page.includes("readMode
   "Research must reuse the controlled eligible marketplace read model.");
 assert(page.includes("No published trade ideas are available right now.") && page.includes("will not insert sample calls") && page.includes("Missing evidence stays missing"),
   "Research must expose honest empty and missing-evidence states.");
-assert(page.includes("researchPaperPlanHref(opportunity, { symbol, expiry, strike, optionSide })") && navigation.includes("versionId") && navigation.includes('query.set("idea"'),
-  "Eligible published versions must retain identity and supported instrument context when entering paper planning.");
+assert(page.includes("researchPaperPlanHref(opportunity, { brokerInstrument, symbol, expiry, strike, optionSide })") &&
+  navigation.includes("versionId") && navigation.includes('query.set("idea"') && navigation.includes('query.set("broker"'),
+  "Eligible published versions must retain identity and validated option or broker instrument context when entering paper planning.");
 assert(page.includes('role="region" aria-label="Trade idea comparison"') && styles.includes("overflow-x: auto") && styles.includes("min-width: 720px"),
   "Comparison must stay aligned inside a contained mobile scroll region.");
 for (const forbidden of ["sample return", "guaranteed", "sure-shot", "fetch(", "createClient(", "supabase."]) {

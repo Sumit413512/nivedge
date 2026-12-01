@@ -186,8 +186,9 @@ assert(
     workspace.includes('href="/markets/crypto"') &&
     workspace.includes("Live spot") &&
     workspace.includes("Forex") &&
-    workspace.includes('href="/brokers"'),
-  "Trader workspace must expose the staged market switcher and broker-management shortcut."
+    workspace.includes('"/brokers"') &&
+    workspace.includes("brokerQuoteHref"),
+  "Trader workspace must expose the staged market switcher and broker-management or broker-context shortcut."
 );
 
 assert(

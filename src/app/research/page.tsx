@@ -3,6 +3,8 @@ import Link from "next/link";
 import { createPublicMarketplaceReadModel } from "@/modules/marketplace/public-read-model";
 import { researchPaperPlanHref } from "@/modules/marketplace/research-navigation";
 import { InstrumentContextBar } from "@/components/instrument-context-bar";
+import { BrokerInstrumentContextBar } from "@/components/broker-instrument-context-bar";
+import { brokerWorkflowHref, readBrokerWorkflowInstrument } from "@/modules/brokers/workflow-context";
 import { instrumentHref, readInstrumentContext } from "@/modules/options/instrument-context";
 import styles from "./research-page.module.css";
 
@@ -24,12 +26,22 @@ export default async function ResearchPage({ searchParams }: {
     readModel.listOpportunities(),
     readModel.listExperts()
   ]);
-  const { symbol, expiry, strike, optionSide } = readInstrumentContext(params);
-  const contextHref = (path: string) => symbol
-    ? instrumentHref(path, symbol, expiry, "", strike, optionSide)
-    : path;
+  const brokerInstrument = readBrokerWorkflowInstrument(params.broker);
+  const optionContext = brokerInstrument
+    ? { symbol: undefined, expiry: undefined, strike: undefined, optionSide: undefined }
+    : readInstrumentContext(params);
+  const { symbol, expiry, strike, optionSide } = optionContext;
+  const contextHref = (path: string) => brokerInstrument
+    ? brokerWorkflowHref(path, brokerInstrument)
+    : symbol
+      ? instrumentHref(path, symbol, expiry, "", strike, optionSide)
+      : path;
   const allIdeas = published.slice(0, 8);
-  const ideas = symbol ? allIdeas.filter(item => item.opportunity.instrument.symbol.toUpperCase() === symbol) : allIdeas;
+  const ideas = brokerInstrument
+    ? allIdeas.filter(item => item.opportunity.instrument.symbol.toUpperCase() === brokerInstrument.symbol && item.opportunity.instrument.market.toUpperCase() === brokerInstrument.exchange)
+    : symbol
+      ? allIdeas.filter(item => item.opportunity.instrument.symbol.toUpperCase() === symbol)
+      : allIdeas;
   const leftId = typeof params.left === "string" ? params.left : undefined;
   const rightId = typeof params.right === "string" ? params.right : undefined;
   const left = ideas.find(item => item.opportunity.versionId === leftId);
@@ -61,7 +73,9 @@ export default async function ResearchPage({ searchParams }: {
         </div>
       </header>
 
-      {symbol ? (
+      {brokerInstrument ? (
+        <BrokerInstrumentContextBar instrument={brokerInstrument} current="research" />
+      ) : symbol ? (
         <InstrumentContextBar symbol={symbol} expiry={expiry} strike={strike} optionSide={optionSide} current="research" />
       ) : null}
 
@@ -75,13 +89,13 @@ export default async function ResearchPage({ searchParams }: {
       <section className={styles.ledger} aria-labelledby="published-ideas">
         <div className={styles.sectionHead}>
           <div><p className={styles.eyebrow}>Published ledger</p><h2 id="published-ideas">Published trade ideas</h2></div>
-          <p>{symbol ? `Showing eligible published records for ${symbol}. ` : ""}Only records returned by the eligible public read model appear here. Missing evidence stays missing.</p>
+          <p>{brokerInstrument ? `Showing eligible published records for ${brokerInstrument.instrument}. ` : symbol ? `Showing eligible published records for ${symbol}. ` : ""}Only records returned by the eligible public read model appear here. Missing evidence stays missing.</p>
         </div>
 
         {ideas.length ? (
           <ol className={styles.ideaGrid}>
             {ideas.map(({ opportunity, evidence }) => {
-              const paperHref = researchPaperPlanHref(opportunity, { symbol, expiry, strike, optionSide });
+              const paperHref = researchPaperPlanHref(opportunity, { brokerInstrument, symbol, expiry, strike, optionSide });
               return (
                 <li key={opportunity.versionId}>
                   <div className={styles.ideaTopline}><span>{opportunity.instrument.market}</span><span>Version {opportunity.versionNumber}</span></div>
@@ -106,7 +120,7 @@ export default async function ResearchPage({ searchParams }: {
             <span>NO ELIGIBLE RECORDS</span>
             <div>
               <h3>No published trade ideas are available right now.</h3>
-              <p>{symbol ? `No eligible published record currently matches ${symbol}. ` : ""}Nivedge will not insert sample calls, invented performance, or synthetic expert records to make this workspace look active.</p>
+              <p>{brokerInstrument ? `No eligible published record currently matches ${brokerInstrument.instrument}. ` : symbol ? `No eligible published record currently matches ${symbol}. ` : ""}Nivedge will not insert sample calls, invented performance, or synthetic expert records to make this workspace look active.</p>
             </div>
             <Link href={contextHref("/verification")}>Review the evidence standard</Link>
           </div>
@@ -140,6 +154,7 @@ export default async function ResearchPage({ searchParams }: {
         {ideas.length >= 2 ? (
           <>
             <form action="/research" className={styles.compareForm}>
+              {brokerInstrument ? <input type="hidden" name="broker" value={brokerInstrument.instrument} /> : null}
               {symbol ? <input type="hidden" name="symbol" value={symbol} /> : null}
               {expiry ? <input type="hidden" name="expiry" value={expiry} /> : null}
               {strike !== undefined ? <input type="hidden" name="strike" value={strike} /> : null}

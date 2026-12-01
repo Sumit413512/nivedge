@@ -18,9 +18,11 @@ import type {
   TraderWorkspaceOpportunityProjection
 } from "@/modules/trader/workspace-read-model";
 import type { IndianOptionsUnderlying } from "@/domain/options-market-data";
+import { brokerQuoteHref, brokerWorkflowHref, type BrokerWorkflowInstrument } from "@/modules/brokers/workflow-context";
 import { instrumentHref, type OptionSide } from "@/modules/options/instrument-context";
 import { ManualPaperPlan } from "./manual-paper-plan";
 import { InstrumentContextBar } from "@/components/instrument-context-bar";
+import { BrokerInstrumentContextBar } from "@/components/broker-instrument-context-bar";
 import { TradingViewAdvancedChart } from "@/components/market/tradingview-advanced-chart";
 import { resolveTradingViewSymbol } from "@/modules/market-data/tradingview-symbol";
 import styles from "./trader-workspace.module.css";
@@ -28,6 +30,7 @@ import styles from "./trader-workspace.module.css";
 type WorkspaceFilter = "all" | "evidence" | "expert" | "paper" | "watchlist";
 
 interface TraderWorkspaceProps {
+  readonly brokerInstrument?: BrokerWorkflowInstrument;
   readonly symbol?: IndianOptionsUnderlying;
   readonly expiry?: string;
   readonly strike?: number;
@@ -233,7 +236,7 @@ function humanizeToken(value: string): string {
 }
 
 export function TraderWorkspace({
-  opportunities, symbol, expiry, strike, optionSide, initialIdea
+  opportunities, brokerInstrument, symbol, expiry, strike, optionSide, initialIdea
 }: TraderWorkspaceProps) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] =
@@ -301,11 +304,11 @@ export function TraderWorkspace({
         opportunity.versionId === selectedVersionId
     ) ?? null;
   const chartInstrument = {
-    symbol: selected?.symbol ?? symbol ?? "NIFTY",
-    market: selected?.market ?? (symbol ? "NSE" : undefined)
+    symbol: selected?.symbol ?? brokerInstrument?.symbol ?? symbol ?? "NIFTY",
+    market: selected?.market ?? brokerInstrument?.exchange ?? (symbol ? "NSE" : undefined)
   };
   const tradingViewSymbol = resolveTradingViewSymbol(chartInstrument);
-  const chartLabel = selected?.symbol ?? symbol ?? "NIFTY";
+  const chartLabel = selected?.symbol ?? brokerInstrument?.symbol ?? symbol ?? "NIFTY";
 
   const quantity = positiveIntegerFromInput(paperQuantity);
   const entry = numberFromInput(paperEntry);
@@ -528,7 +531,9 @@ export function TraderWorkspace({
         </div>
       </section>
 
-      {symbol ? (
+      {brokerInstrument ? (
+        <BrokerInstrumentContextBar instrument={brokerInstrument} current="trader" />
+      ) : symbol ? (
         <InstrumentContextBar
           symbol={symbol}
           expiry={expiry}
@@ -540,14 +545,21 @@ export function TraderWorkspace({
 
       <section className={styles.marketDock} aria-label="Market workspace switcher">
         <div className={styles.marketTabs}>
-          <Link className={styles.marketTabActive} href={symbol ? instrumentHref("/options", symbol, expiry, "", strike, optionSide) : "/options"}>
+          <Link className={brokerInstrument ? undefined : styles.marketTabActive} href={symbol ? instrumentHref("/options", symbol, expiry, "", strike, optionSide) : "/options"}>
             <span>Options</span>
-            <small>Primary</small>
+            <small>{brokerInstrument ? "Explore" : "Primary"}</small>
           </Link>
-          <button type="button" disabled>
-            <span>Equity swing</span>
-            <small>Next</small>
-          </button>
+          {brokerInstrument ? (
+            <Link className={styles.marketTabActive} href={brokerWorkflowHref("/trader", brokerInstrument)}>
+              <span>Equity swing</span>
+              <small>Broker context</small>
+            </Link>
+          ) : (
+            <button type="button" disabled>
+              <span>Equity swing</span>
+              <small>Next</small>
+            </button>
+          )}
           <Link href="/markets/crypto">
             <span>Crypto</span>
             <small>Live spot</small>
@@ -559,8 +571,12 @@ export function TraderWorkspace({
         </div>
         <div className={styles.connectionShortcut}>
           <span>Broker</span>
-          <strong>Not connected</strong>
-          <Link href="/brokers">Manage →</Link>
+          <strong>{brokerInstrument ? brokerInstrument.instrument : "Not connected"}</strong>
+          <Link href={brokerInstrument
+            ? brokerQuoteHref(brokerInstrument.exchange, brokerInstrument.symbol) ?? "/brokers"
+            : "/brokers"}>
+            {brokerInstrument ? "Quote & depth →" : "Manage →"}
+          </Link>
         </div>
       </section>
 
@@ -661,11 +677,11 @@ export function TraderWorkspace({
           <aside className={styles.chartSide} aria-label="Instrument context">
             <div>
               <span>Instrument</span>
-              <strong>{selected?.symbol ?? symbol ?? "—"}</strong>
+              <strong>{selected?.symbol ?? brokerInstrument?.symbol ?? symbol ?? "—"}</strong>
             </div>
             <div>
               <span>Market</span>
-              <strong>{selected?.market ?? (symbol ? "Indian index options" : "—")}</strong>
+              <strong>{selected?.market ?? brokerInstrument?.exchange ?? (symbol ? "Indian index options" : "—")}</strong>
             </div>
             <div>
               <span>Direction</span>
@@ -1158,6 +1174,18 @@ export function TraderWorkspace({
         </div>
 
         {symbol && <ManualPaperPlan symbol={symbol} expiry={expiry} strike={strike} optionSide={optionSide} />}
+        {brokerInstrument && !selected ? (
+          <div className={styles.brokerPlanNotice} role="status">
+            <div>
+              <strong>No eligible published setup currently matches {brokerInstrument.instrument}.</strong>
+              <p>
+                The broker instrument stays selected, but NIVEDGE will not invent a direction, entry, stop or target.
+                Paper-plan inputs unlock only when an eligible published setup for this exact symbol and market exists.
+              </p>
+            </div>
+            <Link href={brokerWorkflowHref("/research", brokerInstrument)}>Review matching research</Link>
+          </div>
+        ) : null}
         <div className={styles.paperGrid}>
           <form
             className={styles.paperForm}
