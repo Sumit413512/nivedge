@@ -118,3 +118,15 @@
 .riskReviewFoot strong { color: #482535; font-variant-numeric: tabular-nums; }
 @media (max-width: 800px) { .riskReviewGrid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media (max-width: 520px) { .riskReview { margin-inline: 1rem; } .riskReviewGrid { grid-template-columns: 1fr; } }
+
+.reviewReport { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border-top: 1px solid #ead8d0; padding: .85rem 1rem 1rem; background: #fffdf8; }
+.reviewReport > div:first-child { min-width: 0; }
+.reviewReport strong { color: #3f2131; font-size: .82rem; }
+.reviewReport p { max-width: 46rem; margin: .25rem 0 0; color: #6d5963; font-size: .76rem; line-height: 1.5; }
+.reviewReportActions { display: flex; flex: 0 0 auto; flex-wrap: wrap; justify-content: flex-end; gap: .55rem; }
+.reviewReportActions button { min-height: 2.45rem; border: 1px solid #8b566c; border-radius: .65rem; padding: .5rem .75rem; background: #fffaf0; color: #5a213d; font: inherit; font-size: .76rem; font-weight: 850; cursor: pointer; }
+.reviewReportActions button:hover:not(:disabled) { background: #f8ece5; }
+.reviewReportActions button:disabled { opacity: .48; cursor: not-allowed; }
+.reviewReportActions button:focus-visible { outline: 3px solid #c8784d; outline-offset: 2px; }
+@media (max-width: 760px) { .reviewReport { align-items: stretch; flex-direction: column; } .reviewReportActions { justify-content: flex-start; } }
+@media (max-width: 520px) { .reviewReportActions { display: grid; grid-template-columns: 1fr; } .reviewReportActions button { width: 100%; } }
