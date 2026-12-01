@@ -40,6 +40,7 @@ export function CustomerSecurityManager({ initial }: { initial: CustomerSecurity
     ? snapshot.factors[0]
     : snapshot.factors.find((factor) => factor.factorId === stepUpFactorId);
   const requiresStepUp = snapshot.factors.length > 0 && snapshot.currentLevel !== "aal2";
+  const remoteSessionRevocationLocked = requiresStepUp;
   const [removeFactor, setRemoveFactor] = useState<string | null>(null);
   const [sessionScope, setSessionScope] = useState<SessionScope | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -242,6 +243,7 @@ export function CustomerSecurityManager({ initial }: { initial: CustomerSecurity
           <p className={styles.eyebrow}>Signed-in browsers</p>
           <h2 id="sessions-title">Control active sessions.</h2>
           <p>Every sign-out scope requires a separate confirmation. Other-session revocation keeps this browser signed in.</p>
+          {remoteSessionRevocationLocked ? <p>Verify this browser before signing out other sessions. Signing out only this browser remains available.</p> : null}
         </div>
         <div className={styles.sessionGrid}>
           {([
@@ -254,7 +256,7 @@ export function CustomerSecurityManager({ initial }: { initial: CustomerSecurity
               <h3>{title}</h3><p>{description}</p>
               {sessionScope === scope ? (
                 <div className={styles.confirmation}><p>Confirm {title.toLowerCase()} sign out?</p><div><button type="button" className={scope === "others" ? styles.primaryButton : styles.dangerButton} onClick={confirmRevocation} disabled={isPending}>Confirm sign out</button><button type="button" className={styles.quietButton} onClick={() => setSessionScope(null)} disabled={isPending}>Cancel</button></div></div>
-              ) : <button type="button" className={styles.quietButton} onClick={() => setSessionScope(scope)} disabled={isPending}>Review sign out</button>}
+              ) : <button type="button" className={styles.quietButton} onClick={() => setSessionScope(scope)} disabled={isPending || (scope !== "local" && remoteSessionRevocationLocked)}>Review sign out</button>}
             </article>
           ))}
         </div>

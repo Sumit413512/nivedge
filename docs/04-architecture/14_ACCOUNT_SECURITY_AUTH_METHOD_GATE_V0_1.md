@@ -12,6 +12,7 @@ Gate: 4 — Development Foundation
 - Users need MFA factor-management and scoped session-revocation capabilities.
 - Returning sessions may elevate from AAL1 to AAL2 using an explicitly selected registered authenticator.
 - Removing the last verified authenticator is not a normal settings action; a verified backup must remain.
+- When verified MFA exists, remote/global session revocation requires AAL2; local sign-out remains available at AAL1.
 - Session revocation semantics are explicit: current (`local`), other (`others`) and all (`global`).
 
 ## Not frozen
@@ -24,6 +25,7 @@ Lost-authenticator recovery is also not frozen. It requires an identity-proofing
 - Additional authenticator enrollment requires an already elevated AAL2 session when a verified factor exists.
 - Enrollment verification confirms the submitted factor belongs to the current account, is pending TOTP and results in both a verified factor and AAL2.
 - Factor removal requires AAL2, requires the selected factor to belong to the account, and fails closed when it is the only verified authenticator.
+- If verified MFA exists, `others` and `global` session revocation require AAL2; `local` sign-out intentionally does not, preventing the security UI from trapping an AAL1 user in the current session.
 - Client controls mirror those server rules but are not trusted as the authorization boundary.
 - Production activation remains gated by assigned Auth configuration and release controls. No broker or live-execution activation is implied by these account controls.
 

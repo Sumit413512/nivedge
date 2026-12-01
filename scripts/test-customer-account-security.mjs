@@ -33,6 +33,9 @@ assert(manager.includes("Authenticator to verify with") && manager.includes("!se
 const removalAction = actions.slice(actions.indexOf("export async function removeCustomerTotp"), actions.indexOf("export async function revokeCustomerSessions"));
 assert(removalAction.includes('current.factors.length <= 1') && removalAction.includes('error: "last_factor"'), "Server-side factor removal must fail closed when only one verified authenticator remains.");
 assert(manager.includes("Protected as your only authenticator. Add a backup before removal.") && manager.includes("snapshot.factors.length <= 1"), "Customer security UI must explain and disable last-factor removal.");
+const sessionAction = actions.slice(actions.indexOf("export async function revokeCustomerSessions"));
+assert(sessionAction.includes('scope !== "local"') && sessionAction.includes('current.factors.length > 0 && current.currentLevel !== "aal2"') && sessionAction.includes('error: "verify_required"'), "Remote/global session revocation must enforce AAL2 when the account has a verified authenticator.");
+assert(manager.includes("remoteSessionRevocationLocked") && manager.includes('scope !== "local" && remoteSessionRevocationLocked'), "Customer security UI must keep local sign-out available while locking remote/global revocation behind AAL2.");
 assert(account.includes('href="/account/security"') && account.includes("Manage login &amp; devices"), "Verified account must link to its security controls.");
 
 for (const css of [pageStyles, managerStyles]) {
@@ -46,7 +49,7 @@ for (const forbidden of ["localStorage", "sessionStorage", "console.", "access_t
 }
 assert(!actions.includes("console.") && !actions.includes("localStorage") && !actions.includes("sessionStorage"), "Server security actions must not log or browser-store security material.");
 
-for (const rehearsal of ["Add authenticator", "Verify authenticator", "Other browser sessions were signed out", "Verify this session", "Current authenticator code", "Confirm removal", "Mobile account security must fit", "Backup authenticator", "Changing factors must clear the previous code", "AAL1 must block additional enrollment", "AAL1 must block factor removal", "Only the chosen authenticator is removed", "Last authenticator removal must stay blocked", "Protected as your only authenticator. Add a backup before removal."]) {
+for (const rehearsal of ["Add authenticator", "Verify authenticator", "Other browser sessions were signed out", "Verify this session", "Current authenticator code", "Confirm removal", "Mobile account security must fit", "Backup authenticator", "Changing factors must clear the previous code", "AAL1 must block additional enrollment", "AAL1 must block factor removal", "Only the chosen authenticator is removed", "Last authenticator removal must stay blocked", "Protected as your only authenticator. Add a backup before removal.", "Local sign-out must remain available at AAL1", "AAL1 with MFA must block other-session revocation", "AAL1 with MFA must block global session revocation", "AAL2 must unlock other-session revocation", "AAL2 must unlock global session revocation"]) {
   assert(browserTest.includes(rehearsal), `Customer auth browser rehearsal is missing: ${rehearsal}`);
 }
 assert(authRehearsal.includes("[auth.mfa.totp]") && authRehearsal.includes("enroll_enabled = true") && authRehearsal.includes("verify_enabled = true"), "Disposable customer Auth must explicitly enable TOTP enrollment and verification.");

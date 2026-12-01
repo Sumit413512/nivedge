@@ -139,6 +139,12 @@ try {
   for (const button of await mobile.getByRole("button", { name: "Review removal" }).all()) {
     assert.ok(await button.isDisabled(), "AAL1 must block factor removal");
   }
+  const localSession = mobile.getByRole("heading", { name: "This browser" }).locator("..");
+  const otherSessions = mobile.getByRole("heading", { name: "Other browsers" }).locator("..");
+  const allSessions = mobile.getByRole("heading", { name: "Every browser" }).locator("..");
+  assert.ok(!(await localSession.getByRole("button", { name: "Review sign out" }).isDisabled()), "Local sign-out must remain available at AAL1");
+  assert.ok(await otherSessions.getByRole("button", { name: "Review sign out" }).isDisabled(), "AAL1 with MFA must block other-session revocation");
+  assert.ok(await allSessions.getByRole("button", { name: "Review sign out" }).isDisabled(), "AAL1 with MFA must block global session revocation");
   const choice = mobile.getByLabel("Authenticator to verify with");
   const options = await choice.locator("option").allTextContents();
   const primary = options.find((option) => option.startsWith("Primary authenticator"));
@@ -156,6 +162,8 @@ try {
   await mobile.getByRole("button", { name: "Verify this session" }).click();
   await mobile.getByRole("status").filter({ hasText: "This browser is now verified" }).waitFor();
   await mobile.getByText("Authenticator verified", { exact: true }).first().waitFor();
+  assert.ok(!(await otherSessions.getByRole("button", { name: "Review sign out" }).isDisabled()), "AAL2 must unlock other-session revocation");
+  assert.ok(!(await allSessions.getByRole("button", { name: "Review sign out" }).isDisabled()), "AAL2 must unlock global session revocation");
   const primaryFactor = mobile.getByText("Primary authenticator", { exact: true }).locator("../..");
   await primaryFactor.getByRole("button", { name: "Review removal" }).click();
   await primaryFactor.getByRole("button", { name: "Confirm removal" }).click();

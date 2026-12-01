@@ -168,6 +168,12 @@ export async function revokeCustomerSessions(scope: "local" | "others" | "global
   if (!(["local", "others", "global"] as const).includes(scope)) return { ok: false, error: "invalid" };
   try {
     const client = await customerClient();
+    if (scope !== "local") {
+      const current = await securitySnapshot(client);
+      if (current.factors.length > 0 && current.currentLevel !== "aal2") {
+        return { ok: false, error: "verify_required" };
+      }
+    }
     const { error } = await client.auth.signOut({ scope });
     if (error) return { ok: false, error: "failed" };
     return { ok: true, value: { signedOut: scope !== "others" } };

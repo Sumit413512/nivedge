@@ -14,6 +14,7 @@ Gate: 4 — Development Foundation
 - The customer account-security manager composes the approved Supabase MFA/session adapters: assurance refresh, verified TOTP-factor listing, transient TOTP enrollment/verification, explicit-confirmation factor removal and explicit-scope session revocation.
 - Returning AAL1 sessions can step up through any selected verified TOTP factor; multi-factor accounts do not silently depend on the first factor returned by the provider.
 - Settings-level factor removal fails closed when only one verified authenticator remains. The user must verify a backup factor before removing another; lost-device recovery remains a separate, deliberately unimplemented workflow.
+- When an account has verified MFA, revoking other or all browser sessions requires an AAL2 session; local sign-out remains available at AAL1 so a user can always end the current browser session.
 - The customer account-security route remains feature-gated by the dedicated Nivedge Auth configuration and is exercised in the disposable customer-auth rehearsal before production activation.
 
 ## High-risk step-up policy
