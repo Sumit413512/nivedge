@@ -13,7 +13,7 @@ try {
   const manifest = JSON.stringify({
     dependencies: { next: "16.3.8" },
     devDependencies: { typescript: "7.0.2" },
-    overrides: { "@node-minify/core": { glob: "10.5.0" } },
+    overrides: { "@node-minify/core": { glob: "10.5.0" }, ws: "8.23.1" },
     scripts: { "cloudflare:prepare": prepare, postinstall: "must never run" }
   });
   writeFileSync(join(root, "package.json"), manifest);
@@ -32,7 +32,7 @@ try {
       const tooling = JSON.parse(readFileSync(join(options.cwd, "package.json"), "utf8"));
       assert.deepEqual(tooling.dependencies, { next: "16.3.8", "@opennextjs/cloudflare": "1.20.19", wrangler: "4.170.0" });
       assert.deepEqual(tooling.devDependencies, { typescript: "7.0.2" });
-      assert.deepEqual(tooling.overrides, { "@node-minify/core": { glob: "10.5.0" } });
+      assert.deepEqual(tooling.overrides, { "@node-minify/core": { glob: "10.5.0" }, ws: "8.23.1" });
       if (calls.length === 1) {
         assert.equal(readFileSync(join(options.cwd, "package-lock.json"), "utf8"), "application-lock-sentinel\n");
         writeFileSync(join(options.cwd, "package-lock.json"), JSON.stringify({
