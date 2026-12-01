@@ -66,6 +66,7 @@ jobs:
       - run: npm run test:market-stream-gateway
       - run: npm run test:broker-authorization-url
       - run: npm run test:zerodha-readonly-control-plane
+      - run: npm run test:broker-portfolio-intelligence
       - run: npm run test:product-shell
       - run: npm run test:india-language
       - run: npm run test:options-workspace

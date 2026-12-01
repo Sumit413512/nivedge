@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ZerodhaLiveStream } from "./zerodha-live-stream";
+import { brokerQuoteHref, summarizeBrokerPortfolio } from "@/modules/brokers/portfolio-intelligence";
 import { getApprovedDevelopmentAccount } from "@/modules/identity/development-account-server";
 import {
   getZerodhaReadiness,
@@ -128,6 +129,7 @@ export default async function DevelopmentBrokersPage({
       : connectionState === "revocation_pending"
         ? "NIVEDGE reads are blocked while provider revocation is retried."
         : "No active read-only broker session.";
+  const portfolioIntelligence = portfolio ? summarizeBrokerPortfolio(portfolio) : null;
 
   return (
     <main id="main-content" className={styles.page}>
@@ -343,19 +345,102 @@ export default async function DevelopmentBrokersPage({
           {portfolio ? (
             <>
               <p className={styles.asOf}>Broker account {portfolio.account} · refreshed {new Date(portfolio.asOf).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</p>
+              {portfolioIntelligence ? (
+                <section className={styles.intelligence} aria-labelledby="portfolio-intelligence-title">
+                  <header className={styles.intelligenceHead}>
+                    <div>
+                      <p className={styles.eyebrow}>Derived from this read-only sync</p>
+                      <h3 id="portfolio-intelligence-title">Portfolio intelligence</h3>
+                    </div>
+                    <span>Session response only · no portfolio persistence</span>
+                  </header>
+                  <dl className={styles.intelligenceFacts}>
+                    <div>
+                      <dt>Holdings market value</dt>
+                      <dd>{money(portfolioIntelligence.holdingsMarketValue)}</dd>
+                      <small>Cost value {money(portfolioIntelligence.holdingsCostValue)}</small>
+                    </div>
+                    <div>
+                      <dt>Total broker P&amp;L</dt>
+                      <dd>{money(portfolioIntelligence.totalPnl)}</dd>
+                      <small>Holdings {money(portfolioIntelligence.holdingsPnl)} · positions {money(portfolioIntelligence.positionsPnl)}</small>
+                    </div>
+                    <div>
+                      <dt>Gross displayed exposure</dt>
+                      <dd>{money(portfolioIntelligence.grossDisplayedExposure)}</dd>
+                      <small>Absolute price × quantity across returned rows</small>
+                    </div>
+                    <div>
+                      <dt>Net displayed value</dt>
+                      <dd>{money(portfolioIntelligence.netDisplayedExposure)}</dd>
+                      <small>Signed price × quantity; shorts reduce the value</small>
+                    </div>
+                  </dl>
+                  <div className={styles.intelligenceGrid}>
+                    <article className={styles.exposureMix}>
+                      <h4>Exposure by exchange</h4>
+                      <p>Share of the gross displayed exposure in this broker response.</p>
+                      {portfolioIntelligence.exchangeExposure.length ? (
+                        <ul>
+                          {portfolioIntelligence.exchangeExposure.map(row => (
+                            <li key={row.exchange}>
+                              <div><strong>{row.exchange}</strong><span>{row.sharePercentage.toLocaleString("en-IN", { maximumFractionDigits: 2 })}% · {money(row.displayedExposure)}</span></div>
+                              <meter min={0} max={100} value={row.sharePercentage}>{row.sharePercentage}%</meter>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : <p className={styles.emptyExposure}>No non-zero displayed exposure in the returned portfolio.</p>}
+                    </article>
+                    <article className={styles.exposureLeader}>
+                      <div>
+                        <p className={styles.eyebrow}>Largest displayed exposure</p>
+                        {portfolioIntelligence.largestExposure ? (
+                          <>
+                            <strong className={styles.leaderSymbol}>{portfolioIntelligence.largestExposure.symbol}</strong>
+                            <span>{portfolioIntelligence.largestExposure.exchange} · {portfolioIntelligence.largestExposure.product} · {portfolioIntelligence.largestExposure.source}</span>
+                            <dl>
+                              <div><dt>Displayed exposure</dt><dd>{money(portfolioIntelligence.largestExposure.displayedExposure)}</dd></div>
+                              <div><dt>Portfolio share</dt><dd>{portfolioIntelligence.largestExposureSharePercentage.toLocaleString("en-IN", { maximumFractionDigits: 2 })}%</dd></div>
+                              <div><dt>Broker P&amp;L</dt><dd>{money(portfolioIntelligence.largestExposure.pnl)}</dd></div>
+                            </dl>
+                            {brokerQuoteHref(portfolioIntelligence.largestExposure.exchange, portfolioIntelligence.largestExposure.symbol) ? (
+                              <Link className={styles.inspectLink} href={brokerQuoteHref(portfolioIntelligence.largestExposure.exchange, portfolioIntelligence.largestExposure.symbol)!}>
+                                Inspect quote, depth &amp; live stream
+                              </Link>
+                            ) : null}
+                          </>
+                        ) : <p>No non-zero exposure returned.</p>}
+                      </div>
+                      <div className={styles.outcomeCounts} aria-label="Portfolio P and L row counts">
+                        <span><strong>{portfolioIntelligence.winners}</strong> positive</span>
+                        <span><strong>{portfolioIntelligence.losers}</strong> negative</span>
+                        <span><strong>{portfolioIntelligence.flat}</strong> flat</span>
+                      </div>
+                    </article>
+                  </div>
+                  <p className={styles.intelligenceBoundary}>
+                    Displayed exposure is a simple price × quantity view for orientation. It is not broker margin, futures contract notional,
+                    option delta exposure, VaR or a recommendation. NIVEDGE does not use this summary to submit an order.
+                  </p>
+                </section>
+              ) : null}
               <div className={styles.tables}>
                 <div>
                   <h3>Holdings <span>{portfolio.holdings.length}</span></h3>
                   <div className={styles.tableWrap}>
                     <table>
-                      <thead><tr><th>Instrument</th><th>Qty</th><th>Avg</th><th>Last</th><th>P&amp;L</th></tr></thead>
+                      <thead><tr><th>Instrument</th><th>Qty</th><th>Avg</th><th>Last</th><th>P&amp;L</th><th>Inspect</th></tr></thead>
                       <tbody>
-                        {portfolio.holdings.length ? portfolio.holdings.map(row => (
-                          <tr key={row.exchange + ":" + row.symbol}>
-                            <td><strong>{row.symbol}</strong><small>{row.exchange} · {row.product}</small></td>
-                            <td>{row.quantity}</td><td>{money(row.averagePrice)}</td><td>{money(row.lastPrice)}</td><td>{money(row.pnl)}</td>
-                          </tr>
-                        )) : <tr><td colSpan={5}>No holdings returned by Zerodha.</td></tr>}
+                        {portfolio.holdings.length ? portfolio.holdings.map(row => {
+                          const inspectHref = brokerQuoteHref(row.exchange, row.symbol);
+                          return (
+                            <tr key={row.exchange + ":" + row.symbol}>
+                              <td><strong>{row.symbol}</strong><small>{row.exchange} · {row.product}</small></td>
+                              <td>{row.quantity}</td><td>{money(row.averagePrice)}</td><td>{money(row.lastPrice)}</td><td>{money(row.pnl)}</td>
+                              <td>{inspectHref ? <Link className={styles.rowInspect} href={inspectHref}>Quote &amp; depth</Link> : <span className={styles.unavailable}>Unavailable</span>}</td>
+                            </tr>
+                          );
+                        }) : <tr><td colSpan={6}>No holdings returned by Zerodha.</td></tr>}
                       </tbody>
                     </table>
                   </div>
@@ -364,14 +449,18 @@ export default async function DevelopmentBrokersPage({
                   <h3>Open/net positions <span>{portfolio.positions.length}</span></h3>
                   <div className={styles.tableWrap}>
                     <table>
-                      <thead><tr><th>Instrument</th><th>Qty</th><th>Avg</th><th>Last</th><th>P&amp;L</th></tr></thead>
+                      <thead><tr><th>Instrument</th><th>Qty</th><th>Avg</th><th>Last</th><th>P&amp;L</th><th>Inspect</th></tr></thead>
                       <tbody>
-                        {portfolio.positions.length ? portfolio.positions.map(row => (
-                          <tr key={row.exchange + ":" + row.symbol + ":" + row.product}>
-                            <td><strong>{row.symbol}</strong><small>{row.exchange} · {row.product}</small></td>
-                            <td>{row.quantity}</td><td>{money(row.averagePrice)}</td><td>{money(row.lastPrice)}</td><td>{money(row.pnl)}</td>
-                          </tr>
-                        )) : <tr><td colSpan={5}>No open/net positions returned by Zerodha.</td></tr>}
+                        {portfolio.positions.length ? portfolio.positions.map(row => {
+                          const inspectHref = brokerQuoteHref(row.exchange, row.symbol);
+                          return (
+                            <tr key={row.exchange + ":" + row.symbol + ":" + row.product}>
+                              <td><strong>{row.symbol}</strong><small>{row.exchange} · {row.product}</small></td>
+                              <td>{row.quantity}</td><td>{money(row.averagePrice)}</td><td>{money(row.lastPrice)}</td><td>{money(row.pnl)}</td>
+                              <td>{inspectHref ? <Link className={styles.rowInspect} href={inspectHref}>Quote &amp; depth</Link> : <span className={styles.unavailable}>Unavailable</span>}</td>
+                            </tr>
+                          );
+                        }) : <tr><td colSpan={6}>No open/net positions returned by Zerodha.</td></tr>}
                       </tbody>
                     </table>
                   </div>
