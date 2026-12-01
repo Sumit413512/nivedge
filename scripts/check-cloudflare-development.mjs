@@ -24,7 +24,8 @@ const required = [
   "sleep 5",
   "/healthz",
   "development_url",
-  'node scripts/probe-cloudflare-development.mjs "$DEVELOPMENT_URL"'
+  'node scripts/probe-cloudflare-development.mjs "$DEVELOPMENT_URL"',
+  'node scripts/probe-market-stream-websocket.mjs "$DEVELOPMENT_URL"'
 ];
 
 for (const marker of required) {
