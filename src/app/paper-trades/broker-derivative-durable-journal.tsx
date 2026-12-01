@@ -37,6 +37,11 @@ import {
   removeBrokerDerivativeReviewPreset,
   type BrokerDerivativeReviewPreset
 } from "@/modules/paper-trading/broker-derivative-review-presets";
+import {
+  brokerDerivativeReviewPresetBackupByteLimit,
+  createBrokerDerivativeReviewPresetBackup,
+  importBrokerDerivativeReviewPresetBackup
+} from "@/modules/paper-trading/broker-derivative-review-preset-backup";
 import { BrokerDerivativeReviewAnalyticsPanel } from "./broker-derivative-review-analytics";
 import { BrokerDerivativeRiskNormalizedReviewPanel } from "./broker-derivative-risk-normalized-review";
 import { BrokerDerivativeReviewCohortsPanel } from "./broker-derivative-review-cohorts";
@@ -87,6 +92,7 @@ export function BrokerDerivativeDurableJournal({
   const [reviewPresets, setReviewPresets] = useState<BrokerDerivativeReviewPreset[]>([]);
   const [reviewPresetName, setReviewPresetName] = useState("");
   const [selectedReviewPresetId, setSelectedReviewPresetId] = useState("");
+  const [reviewPresetTransferBusy, setReviewPresetTransferBusy] = useState(false);
 
   const scopedEntries = useMemo(() => {
     if (!entries) return null;
@@ -271,6 +277,59 @@ export function BrokerDerivativeDurableJournal({
       );
     } catch {
       setNotice("Saved review view could not be removed.");
+    }
+  }
+
+  function exportReviewPresetBackup() {
+    try {
+      const payload = createBrokerDerivativeReviewPresetBackup();
+      const blob = new Blob([payload], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download =
+        "nivedge-derivative-saved-views-" +
+        new Date().toISOString().slice(0, 10) +
+        ".json";
+      anchor.click();
+      URL.revokeObjectURL(url);
+      setNotice(
+        "Saved review views exported. The file contains structural filters only; free-text search and review-note text are excluded."
+      );
+    } catch {
+      setNotice("Saved review views could not be exported.");
+    }
+  }
+
+  async function importReviewPresetBackup(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+    if (file.size > brokerDerivativeReviewPresetBackupByteLimit) {
+      setNotice("Saved-view backup is larger than the supported 128 KB limit.");
+      return;
+    }
+
+    setReviewPresetTransferBusy(true);
+    try {
+      const result = importBrokerDerivativeReviewPresetBackup(await file.text());
+      setReviewPresets(result.presets);
+      if (selectedReviewPresetId &&
+          !result.presets.some(item => item.id === selectedReviewPresetId)) {
+        setSelectedReviewPresetId("");
+      }
+      setNotice(
+        "Saved review views restored: " +
+        result.addedPresets + " new, " +
+        result.unchangedPresets + " already present. Journal history was not changed."
+      );
+    } catch {
+      setNotice(
+        "Saved-view backup was rejected because it is malformed, conflicting, duplicate, or outside supported limits."
+      );
+    } finally {
+      setReviewPresetTransferBusy(false);
     }
   }
 
@@ -543,6 +602,30 @@ export function BrokerDerivativeDurableJournal({
               >
                 Delete view
               </button>
+            </div>
+
+            <div className={styles.reviewPresetTransfer}>
+              <span>
+                Portable saved-view file · structural filters only · free-text search and review-note text are excluded · separate from journal backup.
+              </span>
+              <div>
+                <button
+                  type="button"
+                  disabled={reviewPresetTransferBusy}
+                  onClick={exportReviewPresetBackup}
+                >
+                  Export saved views
+                </button>
+                <label>
+                  {reviewPresetTransferBusy ? "Restoring…" : "Restore saved views"}
+                  <input
+                    type="file"
+                    accept="application/json,.json"
+                    disabled={reviewPresetTransferBusy}
+                    onChange={importReviewPresetBackup}
+                  />
+                </label>
+              </div>
             </div>
           </div>
 

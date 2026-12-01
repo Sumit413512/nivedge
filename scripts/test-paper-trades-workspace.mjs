@@ -25,6 +25,7 @@ const derivativePlanExitModel = read("src/modules/paper-trading/broker-derivativ
 const derivativeScopeComparison = read("src/app/paper-trades/broker-derivative-review-scope-comparison.tsx");
 const derivativeScopeComparisonModel = read("src/modules/paper-trading/broker-derivative-review-scope-comparison.ts");
 const derivativeReviewPresets = read("src/modules/paper-trading/broker-derivative-review-presets.ts");
+const derivativeReviewPresetBackup = read("src/modules/paper-trading/broker-derivative-review-preset-backup.ts");
 const brokerContextBar = read("src/components/broker-instrument-context-bar.tsx");
 const draftStyles = read("src/app/paper-trades/session-drafts.module.css");
 const states = read("src/components/paper-trading/paper-trade-route-state.tsx");
@@ -246,6 +247,23 @@ assert(
 );
 
 assert(
+  derivativeJournal.includes("Export saved views") &&
+    derivativeJournal.includes("Restore saved views") &&
+    derivativeJournal.includes("free-text search and review-note text are excluded") &&
+    derivativeJournal.includes("separate from journal backup") &&
+    derivativeJournal.includes("createBrokerDerivativeReviewPresetBackup") &&
+    derivativeJournal.includes("importBrokerDerivativeReviewPresetBackup") &&
+    derivativeReviewPresetBackup.includes("nivedge-broker-derivative-review-presets-backup") &&
+    derivativeReviewPresetBackup.includes("brokerDerivativeReviewPresetBackupVersion = 1") &&
+    derivativeReviewPresetBackup.includes("parseBrokerDerivativeReviewPreset") &&
+    derivativeReviewPresetBackup.includes("replaceBrokerDerivativeReviewPresets") &&
+    derivativeReviewPresetBackup.includes("conflicts with an existing saved-view identity") &&
+    derivativeReviewPresets.includes("replaceBrokerDerivativeReviewPresets") &&
+    derivativeReviewPresets.includes("contains duplicate identities"),
+  "Saved derivative review-view backup must remain structural-filter-only, conflict-safe, separate from journal backup and unable to persist free-text review-note search."
+);
+
+assert(
   derivativeJournal.includes("Broker-linked paper review journal") &&
     derivativeJournal.includes("createBrokerDerivativePaperJournalBackup") &&
     derivativeJournal.includes("importBrokerDerivativePaperJournalBackup") &&
@@ -290,9 +308,9 @@ for (const css of [pageStyles, draftStyles]) {
 }
 assert(pageStyles.includes("prefers-reduced-motion"), "Paper workspace must respect reduced-motion preferences.");
 
-const combined = [page, drafts, planner, brokerPlanner, brokerDrafts, derivativePlanner, derivativeDrafts, derivativePositions, derivativeJournal, derivativeAnalytics, derivativeFilter, derivativeRiskReview, derivativeRiskModel, derivativeReport, derivativeCohorts, derivativeCohortModel, derivativePlanExit, derivativePlanExitModel, derivativeScopeComparison, derivativeScopeComparisonModel, derivativeReviewPresets, brokerContextBar, states, detail].join("\n");
+const combined = [page, drafts, planner, brokerPlanner, brokerDrafts, derivativePlanner, derivativeDrafts, derivativePositions, derivativeJournal, derivativeAnalytics, derivativeFilter, derivativeRiskReview, derivativeRiskModel, derivativeReport, derivativeCohorts, derivativeCohortModel, derivativePlanExit, derivativePlanExitModel, derivativeScopeComparison, derivativeScopeComparisonModel, derivativeReviewPresets, derivativeReviewPresetBackup, brokerContextBar, states, detail].join("\n");
 for (const forbidden of ["live profit", "guaranteed", "risk-free", "sample P&L", "submitOrder(", "supabase."]) {
   assert(!combined.toLowerCase().includes(forbidden.toLowerCase()), `Paper workspace contains unsupported behavior or claim: ${forbidden}`);
 }
 
-console.log("Paper Trades workspace tests passed: lifecycle, validated instrument-scoped session drafts, derivative review filters/saved views/analytics/risk normalization/report export/cohorts, durable stored-identity account filtering, contract-aware planner/reopen links, full-scope portable backups, connected detail navigation, focus and mobile behavior verified.");
+console.log("Paper Trades workspace tests passed: lifecycle, validated instrument-scoped session drafts, derivative review filters/saved views/portable saved-view backup/analytics/risk normalization/report export/cohorts, durable stored-identity account filtering, contract-aware planner/reopen links, full-scope portable backups, connected detail navigation, focus and mobile behavior verified.");
