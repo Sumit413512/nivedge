@@ -54,6 +54,20 @@ export function brokerQuoteHref(
   return "/development/brokers?" + query.toString() + "#zerodha-market-depth";
 }
 
+export function brokerContractHref(
+  exchange: string,
+  symbol: string
+): string | null {
+  const instrument = readBrokerWorkflowInstrument(exchange + ":" + symbol);
+  if (!instrument) return null;
+  const query = new URLSearchParams({
+    quote: "1",
+    contract: "1",
+    instrument: instrument.instrument
+  });
+  return "/development/brokers?" + query.toString() + "#zerodha-contract-specification";
+}
+
 export function brokerChartSupported(
   instrument: BrokerWorkflowInstrument
 ): boolean {

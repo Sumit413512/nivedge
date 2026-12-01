@@ -34,6 +34,12 @@ for (const contract of [
   "stageLocalDisconnect",
   "market-quote",
   "kiteQuoteRequest",
+  "instrument-metadata",
+  "kiteInstrumentMasterRequest",
+  "findKiteInstrumentMetadata",
+  "https://api.kite.trade/instruments/",
+  "instrument_metadata",
+  "ephemeral_edge_memory",
   "nivedge-zerodha-v1",
   "wss://ws.kite.trade",
   "parseKiteBinaryFrame"
@@ -86,6 +92,34 @@ assert(marketQuoteFunction.includes("verifiedIdentity(req, true)") &&
   marketQuoteFunction.includes("normalizeKiteMarketQuote") &&
   marketQuoteFunction.includes('orderSubmission: "disabled"'),
   "Broker quote/depth must require fresh AAL2, the bound encrypted credential and read-only response semantics.");
+const instrumentMetadataFunction = edge.slice(
+  edge.indexOf("async function instrumentMetadata(req: Request)"),
+  edge.indexOf('const zerodhaStreamProtocol = "nivedge-zerodha-v1"')
+);
+assert(instrumentMetadataFunction.includes("verifiedIdentity(req, true)") &&
+  instrumentMetadataFunction.includes("readCredential(claims, connection)") &&
+  instrumentMetadataFunction.includes('kiteRequest("/user/profile", accessToken)') &&
+  instrumentMetadataFunction.includes("kiteInstrumentMasterRequest(instrument, accessToken)") &&
+  instrumentMetadataFunction.includes('orderSubmission: "disabled"') &&
+  instrumentMetadataFunction.includes('accountPersistence: "none"') &&
+  instrumentMetadataFunction.includes('instrumentMasterPersistence: "ephemeral_edge_memory"'),
+  "Instrument metadata must require fresh AAL2, validate the bound broker account and remain read-only/non-account-persistent.");
+assert(edge.includes('new URL("https://api.kite.trade/instruments/" + encodeURIComponent(exchange))') &&
+  edge.includes('if (action === "instrument-metadata") return instrumentMetadata(req);') &&
+  edge.includes("kiteInstrumentMasterMaxBytes = 24 * 1024 * 1024") &&
+  edge.includes("kiteInstrumentMasterMaxCachedExchanges = 2") &&
+  edge.includes("nextKiteInstrumentMasterRefreshMs(fetchedAt)"),
+  "Instrument master reads must use a bounded exchange-scoped provider fetch with bounded ephemeral cache and explicit routing.");
+assert(page.includes("Contract specification") &&
+  page.includes("Verified Kite instrument master") &&
+  page.includes("instrumentMetadata.metadata.lotSize") &&
+  page.includes("instrumentMetadata.metadata.tickSize") &&
+  page.includes("instrumentMetadata.metadata.expiry") &&
+  page.includes("instrumentMetadata.metadata.strike") &&
+  page.includes("instrumentMetadata.metadata.instrumentToken !== marketQuote.quote.instrumentToken") &&
+  page.includes('params.contract === "1" && params.quote === "1"') &&
+  page.includes("This metadata is not margin, underlying notional, delta exposure, a fill, or permission to place an order."),
+  "Broker UI must show verified contract fields only inside an explicit quote workbench and reject quote/master identity mismatches.");
 assert(server.includes("getSession() is used only to transport") && server.includes("client.auth.getUser()") &&
   server.includes("client.auth.getClaims()"), "Raw session token transport must follow verified user/claims checks.");
 assert(server.includes('evaluateStepUp(evidence, "broker.connect")') && server.includes("freshTotp"),
@@ -204,6 +238,43 @@ try {
   assert.equal(core.kitePriceDivisor("NSE:INFY"),100);
   assert.equal(core.kitePriceDivisor("CDS:USDINR26DEC"),10_000_000);
 
+  const beforeRefresh = Date.UTC(2026,11,1,3,4,0);
+  const afterRefresh = Date.UTC(2026,11,1,3,6,0);
+  assert.equal(new Date(core.nextKiteInstrumentMasterRefreshMs(beforeRefresh)).toISOString(), "2026-12-01T03:05:00.000Z");
+  assert.equal(new Date(core.nextKiteInstrumentMasterRefreshMs(afterRefresh)).toISOString(), "2026-12-02T03:05:00.000Z");
+
+  const instrumentHeader = "instrument_token,exchange_token,tradingsymbol,name,last_price,expiry,strike,tick_size,lot_size,instrument_type,segment,exchange";
+  const instrumentCsv = [
+    instrumentHeader,
+    '408065,1594,INFY,INFOSYS,0,,0,0.05,1,EQ,NSE,NSE',
+    '123456,98765,NIFTY26DEC25000CE,NIFTY,0,2026-12-31,25000,0.05,65,CE,NFO-OPT,NFO',
+    '123457,98766,NIFTY26DECFUT,NIFTY,0,2026-12-31,0,0.05,65,FUT,NFO-FUT,NFO',
+    '500001,5555,RELIANCE,"Reliance, Industries",0,,0,0.05,1,EQ,BSE,BSE'
+  ].join("\n");
+  const optionMetadata = core.findKiteInstrumentMetadata(instrumentCsv, "NFO:NIFTY26DEC25000CE");
+  assert.deepEqual(optionMetadata, {
+    instrument: "NFO:NIFTY26DEC25000CE",
+    instrumentToken: 123456,
+    exchangeToken: "98765",
+    symbol: "NIFTY26DEC25000CE",
+    name: "NIFTY",
+    expiry: "2026-12-31",
+    strike: 25000,
+    tickSize: 0.05,
+    lotSize: 65,
+    instrumentType: "CE",
+    segment: "NFO-OPT",
+    exchange: "NFO"
+  });
+  assert.equal("lastPrice" in optionMetadata, false, "Daily instrument-master last_price must not be exposed as live market data.");
+  assert.equal(core.findKiteInstrumentMetadata(instrumentCsv, "NFO:NIFTY26DECFUT")?.strike, null);
+  assert.equal(core.findKiteInstrumentMetadata(instrumentCsv, "BSE:RELIANCE")?.name, "Reliance, Industries");
+  assert.equal(core.findKiteInstrumentMetadata(instrumentCsv, "NFO:MISSING"), null);
+  assert.equal(core.findKiteInstrumentMetadata(instrumentCsv.replace("tick_size", "tick"), "NSE:INFY"), null);
+  assert.equal(core.findKiteInstrumentMetadata(instrumentCsv + "\n123456,98765,NIFTY26DEC25000CE,NIFTY,0,2026-12-31,25000,0.05,65,CE,NFO-OPT,NFO", "NFO:NIFTY26DEC25000CE"), null);
+  assert.equal(core.findKiteInstrumentMetadata(instrumentCsv.replace(",65,CE,NFO-OPT,NFO", ",0,CE,NFO-OPT,NFO"), "NFO:NIFTY26DEC25000CE"), null);
+  assert.equal(core.findKiteInstrumentMetadata(instrumentCsv.replace("2026-12-31,25000", "2026-99-99,25000"), "NFO:NIFTY26DEC25000CE"), null);
+
   const packet = Buffer.alloc(184);
   packet.writeUInt32BE(408065,0);
   packet.writeInt32BE(160000,4);
@@ -246,4 +317,4 @@ try {
   rmSync(temp, { recursive: true, force: true });
 }
 
-console.log("Zerodha read-only control-plane tests passed: fresh AAL2, one-time login state, official read/logout/market-quote endpoints, server-only authenticated WebSocket streaming, stale-feed watchdog, client freshness telemetry, binary full-mode parsing, 5-level depth normalization, expiry, two-phase revocation, pinned Edge dependencies and no live-order surface verified.");
+console.log("Zerodha read-only control-plane tests passed: fresh AAL2, one-time login state, official read/logout/market-quote/instrument-master endpoints, exact contract metadata parsing, bounded daily master cache, server-only authenticated WebSocket streaming, stale-feed watchdog, 5-level depth normalization, expiry, two-phase revocation, pinned Edge dependencies and no live-order surface verified.");

@@ -3,13 +3,14 @@ import { ZerodhaLiveStream } from "./zerodha-live-stream";
 import { TradingViewAdvancedChart } from "@/components/market/tradingview-advanced-chart";
 import { buildBrokerMarketWorkbench } from "@/modules/brokers/market-workbench";
 import { brokerQuoteHref, summarizeBrokerPortfolio } from "@/modules/brokers/portfolio-intelligence";
-import { brokerWorkflowHref, readBrokerWorkflowInstrument } from "@/modules/brokers/workflow-context";
+import { brokerContractHref, brokerWorkflowHref, readBrokerWorkflowInstrument } from "@/modules/brokers/workflow-context";
 import { getApprovedDevelopmentAccount } from "@/modules/identity/development-account-server";
 import {
   getZerodhaReadiness,
   invokeZerodhaEdge,
   verifiedDevelopmentAccessToken,
   type ZerodhaConnectionStatus,
+  type ZerodhaInstrumentMetadata,
   type ZerodhaMarketQuote,
   type ZerodhaPortfolio
 } from "@/modules/brokers/zerodha-edge-server";
@@ -46,7 +47,7 @@ function money(value: number) {
 export default async function DevelopmentBrokersPage({
   searchParams
 }: {
-  searchParams: Promise<{ zerodha?: string; sync?: string; quote?: string; instrument?: string }>;
+  searchParams: Promise<{ zerodha?: string; sync?: string; quote?: string; contract?: string; instrument?: string }>;
 }) {
   const { client, userId } = await getApprovedDevelopmentAccount();
   const params = await searchParams;
@@ -60,6 +61,8 @@ export default async function DevelopmentBrokersPage({
   let portfolioError: string | null = null;
   let marketQuote: ZerodhaMarketQuote | null = null;
   let marketQuoteError: string | null = null;
+  let instrumentMetadata: ZerodhaInstrumentMetadata | null = null;
+  let instrumentMetadataError: string | null = null;
   const requestedInstrument = typeof params.instrument === "string" && params.instrument.length <= 96
     ? params.instrument.trim().toUpperCase()
     : "NSE:INFY";
@@ -91,6 +94,34 @@ export default async function DevelopmentBrokersPage({
                 : error?.error === "rate_limited"
                   ? "Zerodha rate-limited this quote request. Try again later."
                   : "Broker market depth could not be refreshed.";
+        }
+      }
+    }
+
+    if (params.contract === "1" && params.quote === "1" && connection?.connected) {
+      if (!verified.freshTotp) {
+        instrumentMetadataError = "Refresh authenticator verification before inspecting Kite contract metadata.";
+      } else {
+        const metadataResult = await invokeZerodhaEdge(
+          "instrument-metadata",
+          verified.accessToken,
+          { instrument: requestedInstrument }
+        );
+        if (metadataResult.ok) {
+          instrumentMetadata = metadataResult.body as ZerodhaInstrumentMetadata;
+        } else {
+          const error = metadataResult.body as { error?: string } | null;
+          instrumentMetadataError = error?.error === "invalid_instrument"
+            ? "Use a reviewed Kite exchange:symbol pair before requesting contract metadata."
+            : error?.error === "instrument_not_found"
+              ? "The current Kite instrument master did not contain this exact exchange:symbol contract."
+              : error?.error === "fresh_aal2_required"
+                ? "Refresh authenticator verification before inspecting contract metadata."
+                : error?.error === "reauthorization_required"
+                  ? "The Zerodha session is no longer valid. Connect Zerodha again."
+                  : error?.error === "rate_limited"
+                    ? "Zerodha rate-limited the instrument-master request. Try again later."
+                    : "Kite contract metadata could not be verified.";
         }
       }
     }
@@ -132,8 +163,17 @@ export default async function DevelopmentBrokersPage({
       : connectionState === "revocation_pending"
         ? "NIVEDGE reads are blocked while provider revocation is retried."
         : "No active read-only broker session.";
+  if (instrumentMetadata && marketQuote &&
+      (instrumentMetadata.metadata.instrument !== marketQuote.quote.instrument ||
+       instrumentMetadata.metadata.instrumentToken !== marketQuote.quote.instrumentToken)) {
+    instrumentMetadata = null;
+    instrumentMetadataError = "Kite quote and instrument-master identity did not match, so contract metadata was rejected.";
+  }
   const portfolioIntelligence = portfolio ? summarizeBrokerPortfolio(portfolio) : null;
   const marketWorkbench = marketQuote ? buildBrokerMarketWorkbench(marketQuote.quote.instrument) : null;
+  const contractHref = marketWorkbench
+    ? brokerContractHref(marketWorkbench.instrument.exchange, marketWorkbench.instrument.symbol)
+    : null;
 
   return (
     <main id="main-content" className={styles.page}>
@@ -290,6 +330,7 @@ export default async function DevelopmentBrokersPage({
                       <Link href={marketWorkbench.traderHref}>Open Trader</Link>
                       <Link href={marketWorkbench.researchHref}>Research</Link>
                       <Link href={marketWorkbench.paperTradesHref}>Paper Trades</Link>
+                      {contractHref ? <Link href={contractHref}>Contract specs</Link> : null}
                     </div>
                   </header>
                   <div className={styles.workbenchGrid}>
@@ -339,6 +380,39 @@ export default async function DevelopmentBrokersPage({
                   Quote data is shown below, but chart and analysis handoffs stay disabled.
                 </p>
               )}
+              {instrumentMetadata ? (
+                <section className={styles.contractSpec} id="zerodha-contract-specification" aria-labelledby="zerodha-contract-specification-title">
+                  <header className={styles.contractSpecHead}>
+                    <div>
+                      <p className={styles.eyebrow}>Verified Kite instrument master</p>
+                      <h3 id="zerodha-contract-specification-title">Contract specification</h3>
+                      <p>
+                        Exact metadata from Zerodha&apos;s daily instruments master for {instrumentMetadata.metadata.instrument}.
+                        The real-time quote and live stream above remain separate market-data sources.
+                      </p>
+                    </div>
+                    {contractHref ? <Link className={styles.rowInspect} href={contractHref}>Refresh specification</Link> : null}
+                  </header>
+                  <dl className={styles.contractFacts}>
+                    <div><dt>Trading symbol</dt><dd>{instrumentMetadata.metadata.symbol}</dd><small>{instrumentMetadata.metadata.name ?? "No company/underlying label"}</small></div>
+                    <div><dt>Exchange / segment</dt><dd>{instrumentMetadata.metadata.exchange}</dd><small>{instrumentMetadata.metadata.segment}</small></div>
+                    <div><dt>Instrument type</dt><dd>{instrumentMetadata.metadata.instrumentType}</dd><small>Provider classification</small></div>
+                    <div><dt>Expiry</dt><dd>{instrumentMetadata.metadata.expiry ?? "Not applicable"}</dd><small>Daily instrument master</small></div>
+                    <div><dt>Strike</dt><dd>{instrumentMetadata.metadata.strike === null ? "Not applicable" : instrumentMetadata.metadata.strike.toLocaleString("en-IN")}</dd><small>Provider contract value</small></div>
+                    <div><dt>Lot size</dt><dd>{instrumentMetadata.metadata.lotSize.toLocaleString("en-IN")}</dd><small>Units per provider lot</small></div>
+                    <div><dt>Tick size</dt><dd>{instrumentMetadata.metadata.tickSize.toLocaleString("en-IN", { maximumFractionDigits: 8 })}</dd><small>Minimum quoted price increment</small></div>
+                    <div><dt>Instrument token</dt><dd>{instrumentMetadata.metadata.instrumentToken.toLocaleString("en-IN")}</dd><small>Matched to the current quote snapshot</small></div>
+                  </dl>
+                  <p className={styles.contractProvenance}>
+                    Retrieved {new Date(instrumentMetadata.retrievedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} ·
+                    next provider-master refresh boundary {new Date(instrumentMetadata.refreshAfter).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} ·
+                    {instrumentMetadata.masterCache === "edge-memory-hit" ? " reused bounded edge-memory master" : " fetched provider master"}.
+                    This metadata is not margin, underlying notional, delta exposure, a fill, or permission to place an order.
+                  </p>
+                </section>
+              ) : instrumentMetadataError ? (
+                <p id="zerodha-contract-specification" role="alert" className={styles.notice}>{instrumentMetadataError}</p>
+              ) : null}
               <div className={styles.depthGrid}>
                 <div>
                   <h3>Buy depth</h3>
@@ -505,6 +579,7 @@ export default async function DevelopmentBrokersPage({
                       <tbody>
                         {portfolio.holdings.length ? portfolio.holdings.map(row => {
                           const inspectHref = brokerQuoteHref(row.exchange, row.symbol);
+                          const contractSpecHref = brokerContractHref(row.exchange, row.symbol);
                           const workflowInstrument = readBrokerWorkflowInstrument(row.exchange + ":" + row.symbol);
                           return (
                             <tr key={row.exchange + ":" + row.symbol}>
@@ -514,6 +589,7 @@ export default async function DevelopmentBrokersPage({
                                 {workflowInstrument ? (
                                   <nav className={styles.rowWorkflows} aria-label={row.exchange + ":" + row.symbol + " workflow"}>
                                     {inspectHref ? <Link className={styles.rowInspect} href={inspectHref}>Quote</Link> : null}
+                                    {contractSpecHref ? <Link className={styles.rowInspect} href={contractSpecHref}>Contract</Link> : null}
                                     <Link className={styles.rowInspect} href={brokerWorkflowHref("/trader", workflowInstrument)}>Chart</Link>
                                     <Link className={styles.rowInspect} href={brokerWorkflowHref("/research", workflowInstrument)}>Research</Link>
                                     <Link className={styles.rowInspect} href={brokerWorkflowHref("/trader", workflowInstrument, "#paper-trade")}>Paper plan</Link>
@@ -535,6 +611,7 @@ export default async function DevelopmentBrokersPage({
                       <tbody>
                         {portfolio.positions.length ? portfolio.positions.map(row => {
                           const inspectHref = brokerQuoteHref(row.exchange, row.symbol);
+                          const contractSpecHref = brokerContractHref(row.exchange, row.symbol);
                           const workflowInstrument = readBrokerWorkflowInstrument(row.exchange + ":" + row.symbol);
                           return (
                             <tr key={row.exchange + ":" + row.symbol + ":" + row.product}>
@@ -544,6 +621,7 @@ export default async function DevelopmentBrokersPage({
                                 {workflowInstrument ? (
                                   <nav className={styles.rowWorkflows} aria-label={row.exchange + ":" + row.symbol + " workflow"}>
                                     {inspectHref ? <Link className={styles.rowInspect} href={inspectHref}>Quote</Link> : null}
+                                    {contractSpecHref ? <Link className={styles.rowInspect} href={contractSpecHref}>Contract</Link> : null}
                                     <Link className={styles.rowInspect} href={brokerWorkflowHref("/trader", workflowInstrument)}>Chart</Link>
                                     <Link className={styles.rowInspect} href={brokerWorkflowHref("/research", workflowInstrument)}>Research</Link>
                                     <Link className={styles.rowInspect} href={brokerWorkflowHref("/trader", workflowInstrument, "#paper-trade")}>Paper plan</Link>
