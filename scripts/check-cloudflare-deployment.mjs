@@ -21,7 +21,7 @@ const gitignore = read(".gitignore");
 assert(config.name === "nivedge", "Cloudflare Worker name must remain nivedge.");
 assert(config.main === "cloudflare-worker.mjs", "Cloudflare Worker entry must enforce the final response policy.");
 const worker = read("cloudflare-worker.mjs");
-assert(worker.includes('from "./market-stream-route.mjs"') && worker.includes('export { MarketStreamRoom } from "./market-stream-room.mjs"') && worker.includes("routeMarketStream(correlated.request, env)") && worker.includes('from "./.open-next/worker.js"') && worker.includes('from "./worker-correlation.mjs"') && worker.includes('from "./worker-request-budget.mjs"') && worker.includes('from "./worker-maintenance.mjs"') && worker.includes("correlateWorkerRequest(request)") && worker.includes("checkWorkerMaintenance(correlated.request, env)") && worker.includes("await checkEdgeRequestBudget(correlated.request, env)") && worker.includes("await handler.fetch(correlated.request, env, ctx)") && worker.includes("correlated.correlationId"), "Worker must establish server-owned correlation before maintenance and opt-in request-budget controls, then delegate the correlated request to OpenNext and enforce correlated response security.");
+assert(worker.includes('from "./market-stream-route.mjs"') && worker.includes('import { MarketStreamRoom } from "./market-stream-room.mjs"') && worker.includes("export { MarketStreamRoom };") && worker.includes("routeMarketStream(correlated.request, env)") && worker.includes('from "./.open-next/worker.js"') && worker.includes('from "./worker-correlation.mjs"') && worker.includes('from "./worker-request-budget.mjs"') && worker.includes('from "./worker-maintenance.mjs"') && worker.includes("correlateWorkerRequest(request)") && worker.includes("checkWorkerMaintenance(correlated.request, env)") && worker.includes("await checkEdgeRequestBudget(correlated.request, env)") && worker.includes("await handler.fetch(correlated.request, env, ctx)") && worker.includes("correlated.correlationId"), "Worker must establish server-owned correlation before maintenance and opt-in request-budget controls, then delegate the correlated request to OpenNext and enforce correlated response security.");
 assert(config.compatibility_date === "2026-09-28", "Cloudflare compatibility date must remain explicit and reviewed.");
 assert(Array.isArray(config.compatibility_flags) && config.compatibility_flags.includes("nodejs_compat"), "Cloudflare deployment must retain nodejs_compat.");
 assert(config.workers_dev === false, "Wrangler config must not implicitly manage the stable workers.dev route; workflows own development and preview routing.");
@@ -32,6 +32,7 @@ assert(JSON.stringify(config.assets?.run_worker_first) === JSON.stringify(["/*",
 assert(config.assets?.html_handling === "none" && config.assets?.not_found_handling === "none", "Worker-first routing requires exact static paths and no asset fallback.");
 assert(config.observability?.enabled === true, "Cloudflare Worker observability must remain enabled.");
 assert(JSON.stringify(config.durable_objects?.bindings) === JSON.stringify([{name:"MARKET_STREAM_ROOMS",class_name:"MarketStreamRoom"}]), "Public live market streaming must use the reviewed MarketStreamRoom Durable Object binding.");
+assert(JSON.stringify(config.previews?.durable_objects?.bindings) === JSON.stringify([{name:"MARKET_STREAM_ROOMS",class_name:"MarketStreamRoom"}]), "Cloudflare Previews must explicitly bind MarketStreamRoom because the stream router reads the namespace from env.");
 assert(JSON.stringify(config.migrations) === JSON.stringify([{tag:"market-stream-v1",new_sqlite_classes:["MarketStreamRoom"]}]), "MarketStreamRoom must be introduced through an explicit SQLite Durable Object migration.");
 assert(config.previews && typeof config.previews === "object", "Cloudflare previews configuration must remain explicit.");
 assert(config.vars?.NIVEDGE_EDGE_ABUSE_ENABLED === "false", "Stable development edge budget must remain explicitly inactive until a separately reviewed activation.");
@@ -86,6 +87,7 @@ for (const required of [
   "worker-request-budget.mjs",
   "worker-maintenance.mjs",
   "node scripts/probe-preview-private-budget.mjs",
+  'bash scripts/probe-market-stream-websocket.sh "${{ steps.preview.outputs.preview_url }}"',
   "npx --no-install wrangler preview",
   "wrangler-preview-output.txt",
   "Cloudflare created the Preview but returned no immutable deployment URL.",

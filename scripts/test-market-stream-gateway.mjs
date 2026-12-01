@@ -76,6 +76,8 @@ assert.deepEqual(calls,[["id","kraken:BTCUSD"],["get","fixture-id"],["fetch","BT
 const room=readFileSync("market-stream-room.mjs","utf8");
 const worker=readFileSync("cloudflare-worker.mjs","utf8");
 const client=readFileSync("src/components/market/live-crypto-stream.tsx","utf8");
+const workerSource=readFileSync("cloudflare-worker.mjs","utf8");
+const websocketProbe=readFileSync("scripts/probe-market-stream-websocket.sh","utf8");
 const config=JSON.parse(readFileSync("wrangler.jsonc","utf8"));
 assert(room.includes("new WebSocket(krakenPublicWebSocketUrl)") && room.includes("ctx.acceptWebSocket") &&
   room.includes("krakenSubscribeRequests"), "Durable Object must connect only through reviewed provider protocol helpers.");
@@ -85,9 +87,17 @@ assert(!room.includes("ws-auth.kraken.com") && !room.toLowerCase().includes("add
   "Public stream gateway must not contain private trading endpoints.");
 assert(worker.includes("routeMarketStream(correlated.request, env)") && worker.includes("MarketStreamRoom"),
   "Root Worker must route the stream before OpenNext and export the Durable Object class.");
+assert(workerSource.includes('import { MarketStreamRoom } from "./market-stream-room.mjs"') &&
+  workerSource.includes("export { MarketStreamRoom };"),
+  "Custom OpenNext Worker must explicitly import and export the Durable Object class.");
+assert(websocketProbe.includes("Sec-WebSocket-Protocol: nivedge-market-v1") &&
+  websocketProbe.includes("HTTP/1\\.[01] 101") &&
+  websocketProbe.includes("x-nivedge-correlation-id"),
+  "Cloudflare release probe must prove a real 101 upgrade through the Durable Object route.");
 assert(client.includes("new WebSocket(") && client.includes('"nivedge-market-v1"') && client.includes("retrying automatically"),
   "Crypto UI must consume the normalized same-origin stream with reconnect behavior.");
 assert.deepEqual(config.durable_objects.bindings,[{name:"MARKET_STREAM_ROOMS",class_name:"MarketStreamRoom"}]);
+assert.deepEqual(config.previews.durable_objects.bindings,[{name:"MARKET_STREAM_ROOMS",class_name:"MarketStreamRoom"}]);
 assert.deepEqual(config.migrations,[{tag:"market-stream-v1",new_sqlite_classes:["MarketStreamRoom"]}]);
 
 console.log("Live market stream gateway tests passed: reviewed Kraken v2 ticker/book normalization, same-origin protocol gate, shared Durable Object routing, reconnect controls and no private execution surface verified.");
