@@ -72,6 +72,19 @@ When compatible evidence is available, Paper Trades shows a dedicated “BROKER 
 
 The panel states that the information is not a fill, executable quote, order, position, account history or performance evidence, and that it is excluded from draft backup files.
 
+## Refresh navigation
+
+When compatible reference evidence is present in Paper Trades, the draft keeps its normal public `/trader` reopen action and also exposes two explicit development-only actions:
+
+- **Refresh broker reference** opens the exact contract in `/development/trader`.
+- **Review development Option Chain** opens the exact contract in `/development/options`.
+
+Only contract identity (underlying, expiry, strike and call/put side) is carried in those links. The saved LTP, source label, observed timestamp, snapshot age and policy reference are never copied into URL state.
+
+The protected development routes re-verify the approved Development account and broker session and re-request the broker snapshot server-side. The historical sidecar value is therefore never presented as a current quote.
+
+The evidence panel also shows the snapshot age at the time the original reference was loaded and the time the evidence was attached to the paper draft.
+
 ## Execution boundary
 
 This checkpoint adds no:
