@@ -140,9 +140,9 @@ export function BrokerSessionDrafts({
 
       {summary ? (
         <dl className={styles.summary} aria-label="Broker session draft summary">
-          <div><dt>Draft plans</dt><dd>{summary.count}</dd></div>
-          <div><dt>Instruments</dt><dd>{summary.instruments}</dd></div>
-          <div><dt>Combined planned risk</dt><dd>{money.format(summary.totalRisk)}</dd></div>
+          <div><dt>Broker drafts</dt><dd>{summary.count}</dd></div>
+          <div><dt>Cash instruments</dt><dd>{summary.instruments}</dd></div>
+          <div><dt>Broker planned risk</dt><dd>{money.format(summary.totalRisk)}</dd></div>
           <div><dt>Manual notional</dt><dd>{money.format(summary.totalNotional)}</dd></div>
         </dl>
       ) : (
