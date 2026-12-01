@@ -68,8 +68,12 @@ export function getStepUpRequirement(capability: Capability): StepUpRequirement 
  * `iat` is intentionally not used as a reauthentication timestamp because token
  * refresh can advance it without proving a new high-assurance challenge.
  */
+export type StepUpIdentityEvidence =
+  Pick<VerifiedIdentity, "assuranceLevel" | "authenticationMethods"> &
+  Partial<Pick<VerifiedIdentity, "userId" | "email" | "appMetadata">>;
+
 export function evaluateStepUp(
-  identity: Pick<VerifiedIdentity, "assuranceLevel" | "authenticationMethods">,
+  identity: StepUpIdentityEvidence,
   capability: Capability,
   nowEpochSeconds = Math.floor(Date.now() / 1000)
 ): StepUpEvaluation {
