@@ -23,6 +23,12 @@ export function TradingViewAdvancedChart({
     node.replaceChildren();
     setState("loading");
 
+    const widget = document.createElement("div");
+    widget.className = "tradingview-widget-container__widget";
+    widget.style.height = "calc(100% - 32px)";
+    widget.style.width = "100%";
+    node.appendChild(widget);
+
     const script = document.createElement("script");
     script.type = "text/javascript";
     script.src = widgetScript;
@@ -56,8 +62,8 @@ export function TradingViewAdvancedChart({
     <div className={styles.shell}>
       <div
         ref={host}
-        className={styles.widget}
-        aria-label={`Live market chart for ${label}`}
+        className={`${styles.widget} tradingview-widget-container`}
+        aria-label={`Market chart for ${label}`}
       />
       {state !== "ready" ? (
         <div className={styles.status} role="status">
