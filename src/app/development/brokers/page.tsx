@@ -50,6 +50,10 @@ function money(value: number) {
   return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(value);
 }
 
+function quoteMoney(value: number | null) {
+  return value === null ? "—" : money(value);
+}
+
 export default async function DevelopmentBrokersPage({
   searchParams
 }: {
@@ -534,6 +538,93 @@ export default async function DevelopmentBrokersPage({
             </>
           ) : (
             <p className={styles.empty}>Enter an exchange:symbol instrument to request a current broker snapshot. No background polling is enabled.</p>
+          )}
+        </section>
+      ) : null}
+
+      {connectionState === "connected" ? (
+        <section className={styles.marketDepth} aria-labelledby="zerodha-option-chain-title">
+          <div className={styles.portfolioHead}>
+            <div>
+              <p className={styles.eyebrow}>Connection-gated derivatives snapshot</p>
+              <h2 id="zerodha-option-chain-title">Zerodha index Option Chain</h2>
+              <p>
+                One on-demand, user-scoped Kite snapshot for the nearest 31 paired CE/PE strikes.
+                It uses the current daily NFO instrument master plus full quotes and never polls or submits orders.
+              </p>
+            </div>
+          </div>
+          <form className={styles.quoteForm} method="get" action="/development/brokers">
+            <input type="hidden" name="chain" value="1" />
+            <label>
+              Underlying
+              <select name="underlying" defaultValue={requestedUnderlying}>
+                <option value="NIFTY">NIFTY</option>
+                <option value="BANKNIFTY">BANKNIFTY</option>
+                <option value="FINNIFTY">FINNIFTY</option>
+              </select>
+            </label>
+            <label>
+              Expiry (optional)
+              <input
+                name="expiry"
+                type="date"
+                defaultValue={requestedExpiry}
+                autoComplete="off"
+              />
+            </label>
+            <button type="submit" disabled={!freshTotp || !readiness.runtimeReady}>Refresh Option Chain</button>
+          </form>
+          {!freshTotp ? (
+            <Link className={styles.refresh} href="/development/security?reauth=broker">Refresh authenticator first</Link>
+          ) : null}
+          {optionChainError ? <p role="alert" className={styles.notice}>{optionChainError}</p> : null}
+          {optionChain ? (
+            <>
+              <p className={styles.asOf}>
+                {optionChain.chain.underlying} · expiry {optionChain.chain.expiry} · spot {money(optionChain.chain.underlyingPrice)} ·
+                broker account {optionChain.account} · observed {new Date(optionChain.chain.observedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}
+              </p>
+              <dl className={styles.quoteFacts}>
+                <div><dt>Selected strikes</dt><dd>{optionChain.selection.strikeCount}</dd></div>
+                <div><dt>Coverage</dt><dd>Partial / bounded</dd></div>
+                <div><dt>Master cache</dt><dd>{optionChain.instrumentMasterCache === "edge-memory-hit" ? "Daily cache" : "Provider fetch"}</dd></div>
+                <div><dt>Order mode</dt><dd>Disabled</dd></div>
+              </dl>
+              <div className={styles.tableWrap}>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Call OI</th><th>Call bid</th><th>Call LTP</th><th>Call ask</th>
+                      <th>Strike</th>
+                      <th>Put bid</th><th>Put LTP</th><th>Put ask</th><th>Put OI</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {optionChain.chain.strikes.map(row => (
+                      <tr key={row.strike}>
+                        <td>{row.call.openInterest?.toLocaleString("en-IN") ?? "—"}</td>
+                        <td>{quoteMoney(row.call.bid)}</td>
+                        <td>{quoteMoney(row.call.ltp)}</td>
+                        <td>{quoteMoney(row.call.ask)}</td>
+                        <td><strong>{row.strike.toLocaleString("en-IN")}</strong></td>
+                        <td>{quoteMoney(row.put.bid)}</td>
+                        <td>{quoteMoney(row.put.ltp)}</td>
+                        <td>{quoteMoney(row.put.ask)}</td>
+                        <td>{row.put.openInterest?.toLocaleString("en-IN") ?? "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className={styles.boundary}>
+                This is a bounded user-scoped broker snapshot, not a platform-wide licensed feed and not a complete-chain claim.
+                NIVEDGE does not calculate PCR or Max Pain from this partial window. Kite full quotes do not provide IV or Greeks here,
+                so those fields remain unavailable instead of being estimated. Live order submission remains disabled.
+              </p>
+            </>
+          ) : (
+            <p className={styles.empty}>Choose an underlying to request one authenticated snapshot. No background Option Chain polling is enabled.</p>
           )}
         </section>
       ) : null}
