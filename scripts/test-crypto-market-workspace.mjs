@@ -27,7 +27,7 @@ try {
     extends: resolve("tsconfig.json"),
     compilerOptions: {
       noEmit: false, incremental: false, module: "Node16", moduleResolution: "Node16",
-      rootDir: resolve("."), outDir: temp
+      rootDir: resolve("."), outDir: temp, types: ["node"]
     },
     files: [resolve("src/modules/market-data/crypto-market.ts")],
     include: [], exclude: []
