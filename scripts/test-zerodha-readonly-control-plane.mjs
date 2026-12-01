@@ -11,6 +11,7 @@ const controlPlane = edge + "\n" + coreSource;
 const deno = readFileSync("supabase/functions/broker-zerodha/deno.json", "utf8");
 const page = readFileSync("src/app/development/brokers/page.tsx", "utf8");
 const connect = readFileSync("src/app/development/brokers/zerodha/connect/route.ts", "utf8");
+const disconnect = readFileSync("src/app/development/brokers/zerodha/disconnect/route.ts", "utf8");
 const server = readFileSync("src/modules/brokers/zerodha-edge-server.ts", "utf8");
 
 for (const contract of [
@@ -24,7 +25,10 @@ for (const contract of [
   "NIVEDGE_ZERODHA_API_KEY",
   "NIVEDGE_ZERODHA_API_SECRET",
   "NIVEDGE_BROKER_KEY_V1_HEX",
-  "orderSubmission: \"disabled\""
+  "orderSubmission: \"disabled\"",
+  'method: "DELETE"',
+  "provider_revocation_pending",
+  "stageLocalDisconnect"
 ]) assert(controlPlane.includes(contract), "Zerodha control plane is missing: " + contract);
 
 for (const forbidden of ["/orders", "/gtt", "place_order", "modify_order", "cancel_order", 'method: "PUT"']) {
@@ -37,6 +41,15 @@ assert(page.includes("Live order submission stays disabled") && page.includes("p
   page.includes("never pasted into NIVEDGE or chat"), "Development broker workspace must state read-only and secret boundaries.");
 assert(connect.includes("isDevelopmentMutationOrigin") && connect.includes('login.origin === "https://kite.zerodha.com"') &&
   connect.includes("method") === false, "Connect route must enforce same-origin mutation and exact broker redirect host.");
+assert(disconnect.includes("isDevelopmentMutationOrigin") && disconnect.includes('invokeZerodhaEdge("disconnect"') &&
+  disconnect.includes("provider_revocation_manual_required"),
+  "Disconnect route must enforce same-origin mutation and preserve explicit provider-revocation states.");
+const disconnectFunction = edge.slice(edge.indexOf("async function disconnect(req: Request)"), edge.indexOf("async function portfolio(req: Request)"));
+assert(disconnectFunction.includes("stageLocalDisconnect") && disconnectFunction.includes("invalidateKiteSession(accessToken)") &&
+  disconnectFunction.indexOf("stageLocalDisconnect") < disconnectFunction.indexOf("invalidateKiteSession(accessToken)"),
+  "Disconnect must cut local read access before provider logout.");
+assert(edge.includes('state: "revocation_pending"') && edge.includes("finalizeLocalCredential"),
+  "Transient provider logout must preserve a retryable encrypted revocation state.");
 assert(server.includes("getSession() is used only to transport") && server.includes("client.auth.getUser()") &&
   server.includes("client.auth.getClaims()"), "Raw session token transport must follow verified user/claims checks.");
 
@@ -69,6 +82,12 @@ try {
 
   const sample = Date.UTC(2026, 11, 1, 8, 0, 0);
   assert.equal(new Date(core.nextKiteAccessExpiryMs(sample)).toISOString(), "2026-12-02T00:30:00.000Z");
+  assert.equal(core.classifyKiteLogoutResponse(200, {status:"success",data:true}), "revoked");
+  assert.equal(core.classifyKiteLogoutResponse(401, null), "already_revoked");
+  assert.equal(core.classifyKiteLogoutResponse(403, {status:"error"}), "already_revoked");
+  assert.equal(core.classifyKiteLogoutResponse(429, {status:"error"}), "retry");
+  assert.equal(core.classifyKiteLogoutResponse(503, null), "retry");
+  assert.equal(core.classifyKiteLogoutResponse(200, {status:"success",data:false}), "retry");
 
   const user = "11111111-1111-4111-8111-111111111111";
   const session = "22222222-2222-4222-8222-222222222222";
@@ -93,4 +112,4 @@ try {
   rmSync(temp, { recursive: true, force: true });
 }
 
-console.log("Zerodha read-only control-plane tests passed: fresh AAL2, one-time login state, official read endpoints, expiry, normalization, pinned Edge dependencies and no live-order surface verified.");
+console.log("Zerodha read-only control-plane tests passed: fresh AAL2, one-time login state, official read/logout endpoints, expiry, two-phase revocation, normalization, pinned Edge dependencies and no live-order surface verified.");

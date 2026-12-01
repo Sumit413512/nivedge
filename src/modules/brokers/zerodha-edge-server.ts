@@ -15,9 +15,12 @@ export interface ZerodhaReadiness {
 }
 export interface ZerodhaConnectionStatus {
   readonly connected: boolean;
+  readonly state: "not_connected" | "connected" | "expired" | "revocation_pending";
+  readonly revocationPending: boolean;
   readonly provider: "zerodha_kite";
   readonly account?: string;
   readonly expiresAt?: string;
+  readonly revokedAt?: string;
   readonly orderSubmission: "disabled";
 }
 export interface ZerodhaPortfolio {
@@ -51,7 +54,7 @@ async function boundedJson(response: Response): Promise<unknown> {
   try { return await response.json(); } catch { return null; }
 }
 
-export async function invokeZerodhaEdge(action: "readiness" | "start" | "status" | "portfolio", accessToken?: string) {
+export async function invokeZerodhaEdge(action: "readiness" | "start" | "status" | "disconnect" | "portfolio", accessToken?: string) {
   const { publishableKey } = getSupabasePublicConfig();
   const method = action === "readiness" ? "GET" : "POST";
   const headers: Record<string, string> = {

@@ -5,6 +5,7 @@ import {
   brokerKeyVersion,
   brokerStateTtlMs,
   buildKiteLoginUrl,
+  classifyKiteLogoutResponse,
   fromHex,
   hex,
   kiteChecksum,
@@ -292,6 +293,16 @@ async function completeConnection(
     `;
     if (live.length !== 1 || live[0]?.active !== true) throw new Error("session_expired");
     await tx`select pg_advisory_xact_lock(hashtextextended(${"zerodha-read:" + state.userId},0))`;
+    const pending = await tx`
+      select exists(
+        select 1
+        from private.broker_read_connections c
+        join private.broker_read_credentials k on k.connection_id=c.id
+        where c.owner_id=${state.userId}::uuid and c.provider_code='zerodha_kite'
+          and c.enabled is false and c.revoked_at is not null
+      ) as pending
+    `;
+    if (pending.length !== 1 || pending[0]?.pending === true) throw new Error("provider_revocation_pending");
     await tx`
       update private.broker_evidence_capture_approvals
       set enabled=false
@@ -301,13 +312,14 @@ async function completeConnection(
       delete from private.broker_read_credentials k
       using private.broker_read_connections c
       where k.connection_id=c.id and c.owner_id=${state.userId}::uuid and c.provider_code='zerodha_kite'
+        and c.enabled and c.revoked_at is null
     `;
     await tx`
       update private.broker_read_connections
       set enabled=false,
           revoked_at=coalesce(revoked_at,clock_timestamp()),
           revision=case when revision<9007199254740991 then revision+1 else revision end
-      where owner_id=${state.userId}::uuid and provider_code='zerodha_kite' and (enabled or revoked_at is null)
+      where owner_id=${state.userId}::uuid and provider_code='zerodha_kite' and enabled and revoked_at is null
     `;
     await tx`
       insert into private.broker_read_connections(id,owner_id,provider_code,provider_account_id,revision,enabled,revoked_at)
@@ -336,35 +348,192 @@ async function completeConnection(
 }
 
 type CurrentConnection = {
-  connectionId: string; providerAccountId: string; expiresAtMs: number; revision: number;
+  connectionId: string;
+  providerAccountId: string;
+  expiresAtMs: number;
+  revision: number;
   approvalId: string;
+  approvalEnabled: boolean;
+  approvalValidUntilMs: number;
 };
 
-async function currentConnection(userId: string): Promise<CurrentConnection | null> {
+type PendingRevocation = {
+  connectionId: string;
+  providerAccountId: string;
+  expiresAtMs: number;
+  revokedAt: string;
+};
+
+async function activeConnectionState(userId: string): Promise<CurrentConnection | null> {
   if (!sql) return null;
   const rows = await sql`
     select c.id::text as "connectionId", c.provider_account_id as "providerAccountId",
-      c.revision::text as revision, k.expires_at_ms::text as "expiresAtMs", a.id::text as "approvalId"
+      c.revision::text as revision, k.expires_at_ms::text as "expiresAtMs",
+      a.id::text as "approvalId", a.enabled as "approvalEnabled",
+      floor(extract(epoch from a.valid_until)*1000)::bigint::text as "approvalValidUntilMs"
     from private.broker_read_connections c
     join private.broker_read_credentials k on k.connection_id=c.id and k.owner_id=c.owner_id and k.provider_code=c.provider_code
     join private.broker_evidence_capture_approvals a on a.connection_id=c.id and a.owner_id=c.owner_id and a.provider_code=c.provider_code
     where c.owner_id=${userId}::uuid and c.provider_code='zerodha_kite' and c.enabled and c.revoked_at is null
-      and k.expires_at_ms>floor(extract(epoch from clock_timestamp())*1000)
-      and a.enabled and a.valid_until>clock_timestamp()
     order by c.id
     limit 2
   `;
+  if (rows.length === 0) return null;
   if (rows.length !== 1 || typeof rows[0]?.connectionId !== "string" ||
-      !validAccountId(rows[0]?.providerAccountId)) return null;
-  const expiry = Number(rows[0].expiresAtMs), revision = Number(rows[0].revision);
-  if (!Number.isSafeInteger(expiry) || !Number.isSafeInteger(revision) || revision < 1) return null;
+      !validAccountId(rows[0]?.providerAccountId)) throw new Error("connection_state_ambiguous");
+  const expiry = Number(rows[0].expiresAtMs);
+  const revision = Number(rows[0].revision);
+  const approvalValidUntilMs = Number(rows[0].approvalValidUntilMs);
+  if (!Number.isSafeInteger(expiry) || !Number.isSafeInteger(revision) || revision < 1 ||
+      !Number.isSafeInteger(approvalValidUntilMs) || typeof rows[0].approvalEnabled !== "boolean") {
+    throw new Error("connection_state_invalid");
+  }
   return {
     connectionId: rows[0].connectionId,
     providerAccountId: rows[0].providerAccountId,
     expiresAtMs: expiry,
     revision,
-    approvalId: rows[0].approvalId
+    approvalId: rows[0].approvalId,
+    approvalEnabled: rows[0].approvalEnabled,
+    approvalValidUntilMs
   };
+}
+
+async function pendingRevocation(userId: string): Promise<PendingRevocation | null> {
+  if (!sql) return null;
+  const rows = await sql`
+    select c.id::text as "connectionId", c.provider_account_id as "providerAccountId",
+      k.expires_at_ms::text as "expiresAtMs", c.revoked_at::text as "revokedAt"
+    from private.broker_read_connections c
+    join private.broker_read_credentials k on k.connection_id=c.id and k.owner_id=c.owner_id and k.provider_code=c.provider_code
+    where c.owner_id=${userId}::uuid and c.provider_code='zerodha_kite'
+      and c.enabled is false and c.revoked_at is not null
+    order by c.revoked_at desc, c.id desc
+    limit 2
+  `;
+  if (rows.length === 0) return null;
+  if (rows.length !== 1 || typeof rows[0]?.connectionId !== "string" ||
+      !validAccountId(rows[0]?.providerAccountId) || typeof rows[0]?.revokedAt !== "string") {
+    throw new Error("pending_revocation_state_ambiguous");
+  }
+  const expiry = Number(rows[0].expiresAtMs);
+  if (!Number.isSafeInteger(expiry)) throw new Error("pending_revocation_state_invalid");
+  return {
+    connectionId: rows[0].connectionId,
+    providerAccountId: rows[0].providerAccountId,
+    expiresAtMs: expiry,
+    revokedAt: rows[0].revokedAt
+  };
+}
+
+async function connectionSnapshot(userId: string) {
+  const [active, pending] = await Promise.all([
+    activeConnectionState(userId),
+    pendingRevocation(userId)
+  ]);
+  return { active, pending };
+}
+
+async function currentConnection(userId: string): Promise<CurrentConnection | null> {
+  const connection = await activeConnectionState(userId);
+  if (!connection) return null;
+  const now = Date.now();
+  if (connection.expiresAtMs <= now || !connection.approvalEnabled || connection.approvalValidUntilMs <= now) return null;
+  return connection;
+}
+
+async function assertFreshAal2DatabaseSession(tx: postgres.TransactionSql, claims: VerifiedDevelopmentClaims) {
+  const live = await tx`
+    select exists(
+      select 1 from auth.sessions s join auth.users u on u.id=s.user_id
+      where s.id=${claims.session_id}::uuid and s.user_id=${claims.sub}::uuid
+        and s.aal='aal2' and (s.not_after is null or s.not_after>clock_timestamp())
+        and u.is_anonymous is not true
+        and u.raw_app_meta_data->'nivedge_development'='true'::jsonb
+        and (u.banned_until is null or u.banned_until<=clock_timestamp())
+      for share of s,u
+    ) as active
+  `;
+  if (live.length !== 1 || live[0]?.active !== true) throw new Error("session_expired");
+}
+
+async function revocationCredential(
+  claims: VerifiedDevelopmentClaims,
+  connectionId: string,
+  expiresAtMs: number
+) {
+  if (!sql) return null;
+  const rows = await sql.begin(async tx => {
+    await tx.unsafe("set local statement_timeout = '8s'");
+    await tx.unsafe("set local lock_timeout = '2s'");
+    await assertFreshAal2DatabaseSession(tx, claims);
+    return tx`
+      select k.key_version as "keyVersion", k.nonce_hex as "nonceHex",
+        k.ciphertext_hex as "ciphertextHex", k.expires_at_ms::text as "expiresAtMs"
+      from private.broker_read_connections c
+      join private.broker_read_credentials k on k.connection_id=c.id and k.owner_id=c.owner_id and k.provider_code=c.provider_code
+      where c.id=${connectionId}::uuid and c.owner_id=${claims.sub}::uuid and c.provider_code='zerodha_kite'
+      limit 2
+    `;
+  });
+  if (rows.length !== 1 || Number(rows[0]?.expiresAtMs) !== expiresAtMs) return null;
+  return {
+    userId: claims.sub,
+    connectionId,
+    keyVersion: rows[0]?.keyVersion,
+    nonceHex: rows[0]?.nonceHex,
+    ciphertextHex: rows[0]?.ciphertextHex,
+    expiresAtMs
+  };
+}
+
+async function stageLocalDisconnect(claims: VerifiedDevelopmentClaims, connectionId: string): Promise<boolean> {
+  if (!sql) return false;
+  return sql.begin(async tx => {
+    await tx.unsafe("set local statement_timeout = '8s'");
+    await tx.unsafe("set local lock_timeout = '2s'");
+    await assertFreshAal2DatabaseSession(tx, claims);
+    await tx`select pg_advisory_xact_lock(hashtextextended(${"zerodha-read:" + claims.sub},0))`;
+    await tx`
+      update private.broker_evidence_capture_approvals
+      set enabled=false
+      where owner_id=${claims.sub}::uuid and connection_id=${connectionId}::uuid and provider_code='zerodha_kite'
+    `;
+    const disabled = await tx`
+      update private.broker_read_connections
+      set enabled=false, revoked_at=coalesce(revoked_at,clock_timestamp()),
+        revision=case when revision<9007199254740991 then revision+1 else revision end
+      where id=${connectionId}::uuid and owner_id=${claims.sub}::uuid and provider_code='zerodha_kite'
+        and enabled and revoked_at is null
+      returning id
+    `;
+    return disabled.length === 1;
+  });
+}
+
+async function finalizeLocalCredential(claims: VerifiedDevelopmentClaims, connectionId: string): Promise<void> {
+  if (!sql) throw new Error("database_unavailable");
+  await sql.begin(async tx => {
+    await tx.unsafe("set local statement_timeout = '8s'");
+    await tx.unsafe("set local lock_timeout = '2s'");
+    await assertFreshAal2DatabaseSession(tx, claims);
+    await tx`select pg_advisory_xact_lock(hashtextextended(${"zerodha-read:" + claims.sub},0))`;
+    await tx`
+      update private.broker_evidence_capture_approvals
+      set enabled=false
+      where owner_id=${claims.sub}::uuid and connection_id=${connectionId}::uuid and provider_code='zerodha_kite'
+    `;
+    await tx`
+      update private.broker_read_connections
+      set enabled=false, revoked_at=coalesce(revoked_at,clock_timestamp()),
+        revision=case when enabled and revision<9007199254740991 then revision+1 else revision end
+      where id=${connectionId}::uuid and owner_id=${claims.sub}::uuid and provider_code='zerodha_kite'
+    `;
+    await tx`
+      delete from private.broker_read_credentials
+      where connection_id=${connectionId}::uuid and owner_id=${claims.sub}::uuid and provider_code='zerodha_kite'
+    `;
+  });
 }
 
 async function readCredential(claims: VerifiedDevelopmentClaims, connection: CurrentConnection) {
@@ -443,10 +612,51 @@ async function readiness() {
   });
 }
 
+async function invalidateKiteSession(accessToken: string) {
+  if (!providerConfigured || !validProviderValue(accessToken)) return "retry" as const;
+  const url = new URL("https://api.kite.trade/session/token");
+  url.searchParams.set("api_key", apiKey);
+  url.searchParams.set("access_token", accessToken);
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: "DELETE",
+      headers: { "X-Kite-Version": "3", "Accept": "application/json" },
+      redirect: "error",
+      credentials: "omit",
+      cache: "no-store",
+      signal: AbortSignal.timeout(8_000)
+    });
+  } catch {
+    return "retry" as const;
+  }
+  if (response.redirected) {
+    void response.body?.cancel().catch(() => undefined);
+    return "retry" as const;
+  }
+  if (response.status === 401 || response.status === 403) {
+    void response.body?.cancel().catch(() => undefined);
+    return classifyKiteLogoutResponse(response.status, null);
+  }
+  const payload = await readJsonLimited(response, 64 * 1024).catch(() => null);
+  return classifyKiteLogoutResponse(response.status, payload);
+}
+
 async function start(req: Request) {
   if (!runtimeReady || !sql) return json({ error: "provider_configuration_required" }, 503);
   const claims = await verifiedIdentity(req, true);
   if (!claims) return json({ error: "fresh_aal2_required" }, 403);
+
+  const snapshot = await connectionSnapshot(claims.sub);
+  if (snapshot.pending) return json({ error: "provider_revocation_pending" }, 409);
+  if (snapshot.active) {
+    const now = Date.now();
+    const usable = snapshot.active.expiresAtMs > now &&
+      snapshot.active.approvalEnabled && snapshot.active.approvalValidUntilMs > now;
+    if (usable) return json({ error: "already_connected" }, 409);
+    await finalizeLocalCredential(claims, snapshot.active.connectionId);
+  }
+
   const state = hex(crypto.getRandomValues(new Uint8Array(32)));
   if (!await issueState(claims, state)) return json({ error: "authorization_state_unavailable" }, 503);
   return json({ loginUrl: buildKiteLoginUrl(apiKey, state), expiresInSeconds: brokerStateTtlMs / 1000 });
@@ -455,30 +665,137 @@ async function start(req: Request) {
 async function status(req: Request) {
   const claims = await verifiedIdentity(req, false);
   if (!claims) return json({ error: "authentication_required" }, 401);
-  const connection = await currentConnection(claims.sub);
-  return json(connection ? {
-    connected: true,
+  const snapshot = await connectionSnapshot(claims.sub);
+  if (snapshot.pending) {
+    return json({
+      connected: false,
+      state: "revocation_pending",
+      revocationPending: true,
+      provider,
+      account: maskBrokerAccount(snapshot.pending.providerAccountId),
+      expiresAt: new Date(snapshot.pending.expiresAtMs).toISOString(),
+      revokedAt: snapshot.pending.revokedAt,
+      orderSubmission: "disabled"
+    });
+  }
+  if (snapshot.active) {
+    const now = Date.now();
+    const usable = snapshot.active.expiresAtMs > now &&
+      snapshot.active.approvalEnabled && snapshot.active.approvalValidUntilMs > now;
+    return json({
+      connected: usable,
+      state: usable ? "connected" : "expired",
+      revocationPending: false,
+      provider,
+      account: maskBrokerAccount(snapshot.active.providerAccountId),
+      expiresAt: new Date(snapshot.active.expiresAtMs).toISOString(),
+      orderSubmission: "disabled"
+    });
+  }
+  return json({
+    connected: false,
+    state: "not_connected",
+    revocationPending: false,
     provider,
-    account: maskBrokerAccount(connection.providerAccountId),
-    expiresAt: new Date(connection.expiresAtMs).toISOString(),
     orderSubmission: "disabled"
-  } : { connected: false, provider, orderSubmission: "disabled" });
+  });
+}
+
+async function disconnect(req: Request) {
+  if (!runtimeReady || !sql) return json({ error: "provider_configuration_required" }, 503);
+  const claims = await verifiedIdentity(req, true);
+  if (!claims) return json({ error: "fresh_aal2_required" }, 403);
+
+  const snapshot = await connectionSnapshot(claims.sub);
+  const target = snapshot.active ?? snapshot.pending;
+  if (!target) {
+    return json({
+      disconnected: true,
+      state: "not_connected",
+      providerRevoked: true,
+      revocationPending: false,
+      result: "already_disconnected"
+    });
+  }
+
+  if (target.expiresAtMs <= Date.now()) {
+    await finalizeLocalCredential(claims, target.connectionId);
+    const remaining = await pendingRevocation(claims.sub);
+    return json({
+      disconnected: true,
+      state: remaining ? "revocation_pending" : "not_connected",
+      providerRevoked: true,
+      revocationPending: Boolean(remaining),
+      result: "expired_cleaned"
+    });
+  }
+
+  const envelope = await revocationCredential(claims, target.connectionId, target.expiresAtMs);
+  if (!envelope) {
+    return json({
+      error: "provider_revocation_manual_required",
+      disconnected: snapshot.active ? false : true,
+      revocationPending: true
+    }, 409);
+  }
+  const accessToken = await openAccessToken(envelope);
+  if (!accessToken) {
+    return json({
+      error: "provider_revocation_manual_required",
+      disconnected: snapshot.active ? false : true,
+      revocationPending: true
+    }, 409);
+  }
+
+  if (snapshot.active) {
+    const staged = await stageLocalDisconnect(claims, target.connectionId);
+    if (!staged) return json({ error: "connection_state_changed" }, 409);
+  }
+
+  const providerOutcome = await invalidateKiteSession(accessToken);
+  if (providerOutcome === "retry") {
+    return json({
+      disconnected: true,
+      state: "revocation_pending",
+      providerRevoked: false,
+      revocationPending: true,
+      result: "provider_retry_required"
+    }, 202);
+  }
+
+  await finalizeLocalCredential(claims, target.connectionId);
+  const remaining = await pendingRevocation(claims.sub);
+  return json({
+    disconnected: true,
+    state: remaining ? "revocation_pending" : "not_connected",
+    providerRevoked: true,
+    revocationPending: Boolean(remaining),
+    result: providerOutcome
+  });
 }
 
 async function portfolio(req: Request) {
   if (!runtimeReady) return json({ error: "provider_configuration_required" }, 503);
   const claims = await verifiedIdentity(req, true);
   if (!claims) return json({ error: "fresh_aal2_required" }, 403);
+  const snapshot = await connectionSnapshot(claims.sub);
+  if (snapshot.pending) return json({ error: "provider_revocation_pending" }, 409);
   const connection = await currentConnection(claims.sub);
-  if (!connection) return json({ error: "not_connected" }, 409);
+  if (!connection) return json({ error: snapshot.active ? "reauthorization_required" : "not_connected" }, 409);
   const envelope = await readCredential(claims, connection);
   if (!envelope) return json({ error: "credential_unavailable" }, 409);
   const accessToken = await openAccessToken(envelope);
-  if (!accessToken) return json({ error: "reauthorization_required" }, 401);
+  if (!accessToken) {
+    await finalizeLocalCredential(claims, connection.connectionId);
+    return json({ error: "reauthorization_required" }, 401);
+  }
 
   try {
     const profile = await kiteRequest("/user/profile", accessToken);
-    if (profileAccount(profile) !== connection.providerAccountId) return json({ error: "broker_account_mismatch" }, 409);
+    if (profileAccount(profile) !== connection.providerAccountId) {
+      await finalizeLocalCredential(claims, connection.connectionId);
+      return json({ error: "broker_account_mismatch" }, 409);
+    }
     const [holdingsPayload, positionsPayload] = await Promise.all([
       kiteRequest("/portfolio/holdings", accessToken),
       kiteRequest("/portfolio/positions", accessToken)
@@ -497,7 +814,11 @@ async function portfolio(req: Request) {
     });
   } catch (error) {
     const code = error instanceof Error ? error.message : "provider_unavailable";
-    const statusCode = code === "reauthorization_required" ? 401 : code === "rate_limited" ? 429 : 502;
+    if (code === "reauthorization_required") {
+      await finalizeLocalCredential(claims, connection.connectionId);
+      return json({ error: code }, 401);
+    }
+    const statusCode = code === "rate_limited" ? 429 : 502;
     return json({ error: code }, statusCode);
   }
 }
@@ -523,7 +844,10 @@ async function callback(req: Request) {
       return redirectBack("storage-failed");
     }
     return redirectBack("connected");
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.message === "provider_revocation_pending") {
+      return redirectBack("revocation-pending");
+    }
     return redirectBack("provider-verification-failed");
   }
 }
@@ -537,6 +861,7 @@ Deno.serve(async req => {
     if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
     if (action === "start") return start(req);
     if (action === "status") return status(req);
+    if (action === "disconnect") return disconnect(req);
     if (action === "portfolio") return portfolio(req);
     return json({ error: "not_found" }, 404);
   } catch {

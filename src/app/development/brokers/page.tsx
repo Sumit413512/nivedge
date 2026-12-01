@@ -22,7 +22,14 @@ const notices: Readonly<Record<string, string>> = {
   "storage-failed": "The broker session could not be stored safely. Start the connection again.",
   "provider-verification-failed": "Zerodha account verification could not be completed.",
   "configuration-required": "Provider credentials and the broker encryption key must be configured before connection.",
-  "verify-session": "Verify this browser with your authenticator before starting broker login.",
+  "verify-session": "Verify this browser with your authenticator before changing broker access.",
+  "already-connected": "Zerodha is already connected. Disconnect it before starting a new broker login.",
+  disconnected: "Zerodha API access was revoked and the local encrypted credential was removed.",
+  "already-disconnected": "Zerodha is already disconnected.",
+  "expired-cleaned": "The expired Zerodha session was removed locally. You can connect again.",
+  "revocation-pending": "NIVEDGE read access is disabled. Zerodha revocation is still pending and can be retried safely.",
+  "revocation-manual": "NIVEDGE read access is blocked, but the provider token could not be opened for automatic revocation. Revoke the app from Zerodha Connected Apps if needed.",
+  "connection-changed": "The broker connection changed while the disconnect was being processed. Refresh and try again.",
   unavailable: "The broker control plane is temporarily unavailable."
 };
 
@@ -59,17 +66,34 @@ export default async function DevelopmentBrokersPage({
         const error = portfolioResult.body as { error?: string } | null;
         portfolioError = error?.error === "fresh_aal2_required"
           ? "Verify this browser with your authenticator before refreshing broker data."
-          : error?.error === "reauthorization_required"
-            ? "The Zerodha session is no longer valid. Connect Zerodha again."
-            : error?.error === "rate_limited"
-              ? "Zerodha rate-limited this refresh. Try again later."
-              : "Read-only broker data could not be refreshed.";
+          : error?.error === "provider_revocation_pending"
+            ? "Broker reads stay blocked until the pending Zerodha revocation is resolved."
+            : error?.error === "reauthorization_required"
+              ? "The Zerodha session is no longer valid. Connect Zerodha again."
+              : error?.error === "rate_limited"
+                ? "Zerodha rate-limited this refresh. Try again later."
+                : "Read-only broker data could not be refreshed.";
       }
     }
   }
 
   const notice = params.zerodha && notices[params.zerodha] ? notices[params.zerodha] : null;
   const aal2 = verified?.assurance === "aal2";
+  const connectionState = connection?.state ?? "not_connected";
+  const accountStateLabel = connectionState === "connected"
+    ? connection?.account ?? "Connected"
+    : connectionState === "expired"
+      ? "Session expired"
+      : connectionState === "revocation_pending"
+        ? "Revocation pending"
+        : "Not connected";
+  const accountStateDetail = connectionState === "connected" && connection?.expiresAt
+    ? "Session expires " + new Date(connection.expiresAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })
+    : connectionState === "expired"
+      ? "The stored API session is no longer usable. Reconnect through Zerodha."
+      : connectionState === "revocation_pending"
+        ? "NIVEDGE reads are blocked while provider revocation is retried."
+        : "No active read-only broker session.";
 
   return (
     <main id="main-content" className={styles.page}>
@@ -106,12 +130,12 @@ export default async function DevelopmentBrokersPage({
         <article>
           <span>Session security</span>
           <strong>{aal2 ? "AAL2 verified" : "Step-up required"}</strong>
-          <p>Broker connect and portfolio refresh require a recent authenticator verification.</p>
+          <p>Connect, disconnect, revocation retry and portfolio refresh require a recent authenticator verification.</p>
         </article>
         <article>
           <span>Zerodha account</span>
-          <strong>{connection?.connected ? connection.account ?? "Connected" : "Not connected"}</strong>
-          <p>{connection?.connected && connection.expiresAt ? "Session expires " + new Date(connection.expiresAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) : "No active read-only broker session."}</p>
+          <strong>{accountStateLabel}</strong>
+          <p>{accountStateDetail}</p>
         </article>
       </section>
 
@@ -131,7 +155,18 @@ export default async function DevelopmentBrokersPage({
         <div className={styles.connectActions}>
           {!aal2 ? <Link className={styles.secondary} href="/development/security">Verify this session</Link> : null}
           <form method="post" action="/development/brokers/zerodha/connect">
-            <button type="submit" disabled={!readiness.runtimeReady || !aal2}>Connect Zerodha</button>
+            <button
+              type="submit"
+              disabled={!readiness.runtimeReady || !aal2 || connectionState === "connected" || connectionState === "revocation_pending"}
+            >
+              {connectionState === "connected"
+                ? "Zerodha connected"
+                : connectionState === "revocation_pending"
+                  ? "Resolve revocation first"
+                  : connectionState === "expired"
+                    ? "Reconnect Zerodha"
+                    : "Connect Zerodha"}
+            </button>
           </form>
           {!readiness.runtimeReady ? (
             <p className={styles.missing}>
@@ -142,7 +177,26 @@ export default async function DevelopmentBrokersPage({
         </div>
       </section>
 
-      {connection?.connected ? (
+      {(connectionState === "connected" || connectionState === "revocation_pending") ? (
+        <section className={styles.connectionControl} aria-labelledby="zerodha-connection-control">
+          <div>
+            <p className={styles.eyebrow}>Connection control</p>
+            <h2 id="zerodha-connection-control">{connectionState === "revocation_pending" ? "Finish provider revocation" : "Disconnect Zerodha safely"}</h2>
+            <p>
+              {connectionState === "revocation_pending"
+                ? "NIVEDGE has already disabled local broker reads. Retry the provider logout so the remaining encrypted revocation credential can be erased."
+                : "Disconnect first disables NIVEDGE read access, then invalidates the Zerodha API session. If Zerodha is temporarily unreachable, the encrypted token stays non-readable only for a later revocation retry."}
+            </p>
+          </div>
+          <form method="post" action="/development/brokers/zerodha/disconnect">
+            <button className={styles.danger} type="submit" disabled={!aal2 || !readiness.runtimeReady}>
+              {connectionState === "revocation_pending" ? "Retry Zerodha revocation" : "Disconnect Zerodha"}
+            </button>
+          </form>
+        </section>
+      ) : null}
+
+      {connectionState === "connected" ? (
         <section className={styles.portfolio} aria-labelledby="zerodha-portfolio">
           <div className={styles.portfolioHead}>
             <div>
