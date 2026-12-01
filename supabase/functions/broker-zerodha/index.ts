@@ -378,6 +378,46 @@ async function kiteQuoteRequest(instrument: string, accessToken: string): Promis
   return readJsonLimited(response, 512 * 1024);
 }
 
+async function kiteBatchQuoteRequest(
+  instruments: readonly string[],
+  accessToken: string
+): Promise<unknown> {
+  if (!Array.isArray(instruments) || instruments.length < 1 || instruments.length > 122 ||
+      new Set(instruments).size !== instruments.length ||
+      instruments.some(instrument => !validKiteInstrument(instrument)) ||
+      !validProviderValue(accessToken) || !validProviderValue(apiKey)) {
+    throw new Error("invalid_instrument");
+  }
+  const endpoint = new URL("https://api.kite.trade/quote");
+  for (const instrument of instruments) endpoint.searchParams.append("i", instrument);
+  if (endpoint.toString().length > 16_000) throw new Error("provider_request_too_large");
+
+  let response: Response;
+  try {
+    response = await fetch(endpoint, {
+      method: "GET",
+      headers: {
+        "X-Kite-Version": "3",
+        "Authorization": "token " + apiKey + ":" + accessToken,
+        "Accept": "application/json"
+      },
+      redirect: "error",
+      cache: "no-store",
+      credentials: "omit",
+      signal: AbortSignal.timeout(8_000)
+    });
+  } catch {
+    throw new Error("provider_unavailable");
+  }
+  if (!response.ok || response.redirected) {
+    void response.body?.cancel().catch(() => undefined);
+    if (response.status === 401 || response.status === 403) throw new Error("reauthorization_required");
+    if (response.status === 429) throw new Error("rate_limited");
+    throw new Error("provider_unavailable");
+  }
+  return readJsonLimited(response, 2 * 1024 * 1024);
+}
+
 function profileAccount(payload: unknown): string | null {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
   const envelope = payload as Record<string, unknown>;
