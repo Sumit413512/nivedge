@@ -6,12 +6,14 @@ import {
   brokerStateTtlMs,
   buildKiteLoginUrl,
   classifyKiteLogoutResponse,
+  findKiteInstrumentMetadata,
   fromHex,
   hex,
   kiteChecksum,
   kitePriceDivisor,
   maskBrokerAccount,
   nextKiteAccessExpiryMs,
+  nextKiteInstrumentMasterRefreshMs,
   normalizeKiteHoldings,
   normalizeKiteMarketQuote,
   normalizeKitePositions,
@@ -55,6 +57,16 @@ const sql = databaseConfigured ? postgres(databaseUrl, {
 const authClient = authConfigured ? createClient(supabaseUrl, publishableKey, {
   auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
 }) : null;
+
+type KiteInstrumentMasterCacheEntry = {
+  readonly csv: string;
+  readonly fetchedAt: number;
+  readonly refreshAfter: number;
+};
+const kiteInstrumentMasterCache = new Map<string, KiteInstrumentMasterCacheEntry>();
+const kiteInstrumentMasterMaxBytes = 24 * 1024 * 1024;
+const kiteInstrumentMasterMaxCachedExchanges = 2;
+
 
 function responseHeaders(extra: HeadersInit = {}): Headers {
   return new Headers({
@@ -192,6 +204,105 @@ async function readJsonLimited(response: Response, limit = 2 * 1024 * 1024): Pro
     void reader.cancel().catch(() => undefined);
   }
 }
+
+async function readTextLimited(response: Response, limit: number): Promise<string> {
+  const type = (response.headers.get("content-type") ?? "").split(";")[0]!.trim().toLowerCase();
+  if (!["text/csv", "text/plain", "application/octet-stream"].includes(type)) {
+    throw new Error("provider_invalid_content_type");
+  }
+  const declared = Number(response.headers.get("content-length") ?? "0");
+  if (Number.isFinite(declared) && declared > limit) throw new Error("provider_response_too_large");
+  const reader = response.body?.getReader();
+  if (!reader) throw new Error("provider_empty_body");
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let text = "", bytes = 0;
+  try {
+    for (;;) {
+      const chunk = await reader.read();
+      if (chunk.done) {
+        text += decoder.decode();
+        return text;
+      }
+      bytes += chunk.value.byteLength;
+      if (bytes > limit) throw new Error("provider_response_too_large");
+      text += decoder.decode(chunk.value, { stream: true });
+    }
+  } finally {
+    void reader.cancel().catch(() => undefined);
+  }
+}
+
+function instrumentExchange(instrument: string): string {
+  return instrument.slice(0, instrument.indexOf(":")).toUpperCase();
+}
+
+function cacheInstrumentMaster(exchange: string, csv: string, fetchedAt: number) {
+  const entry: KiteInstrumentMasterCacheEntry = {
+    csv,
+    fetchedAt,
+    refreshAfter: nextKiteInstrumentMasterRefreshMs(fetchedAt)
+  };
+  kiteInstrumentMasterCache.delete(exchange);
+  kiteInstrumentMasterCache.set(exchange, entry);
+  while (kiteInstrumentMasterCache.size > kiteInstrumentMasterMaxCachedExchanges) {
+    const oldest = kiteInstrumentMasterCache.keys().next().value;
+    if (typeof oldest !== "string") break;
+    kiteInstrumentMasterCache.delete(oldest);
+  }
+  return entry;
+}
+
+async function kiteInstrumentMasterRequest(
+  instrument: string,
+  accessToken: string
+): Promise<{ metadata: ReturnType<typeof findKiteInstrumentMetadata>; fetchedAt: number; refreshAfter: number; cache: "edge-memory-hit" | "provider-fetch" }> {
+  if (!validKiteInstrument(instrument) || !validProviderValue(accessToken) || !validProviderValue(apiKey)) {
+    throw new Error("invalid_instrument");
+  }
+  const exchange = instrumentExchange(instrument);
+  const now = Date.now();
+  const cached = kiteInstrumentMasterCache.get(exchange);
+  if (cached && cached.refreshAfter > now) {
+    const metadata = findKiteInstrumentMetadata(cached.csv, instrument);
+    return { metadata, fetchedAt: cached.fetchedAt, refreshAfter: cached.refreshAfter, cache: "edge-memory-hit" };
+  }
+  kiteInstrumentMasterCache.delete(exchange);
+
+  const endpoint = new URL("https://api.kite.trade/instruments/" + encodeURIComponent(exchange));
+  let response: Response;
+  try {
+    response = await fetch(endpoint, {
+      method: "GET",
+      headers: {
+        "X-Kite-Version": "3",
+        "Authorization": "token " + apiKey + ":" + accessToken,
+        "Accept": "text/csv"
+      },
+      redirect: "error",
+      cache: "no-store",
+      credentials: "omit",
+      signal: AbortSignal.timeout(12_000)
+    });
+  } catch {
+    throw new Error("provider_unavailable");
+  }
+  if (!response.ok || response.redirected) {
+    void response.body?.cancel().catch(() => undefined);
+    if (response.status === 401 || response.status === 403) throw new Error("reauthorization_required");
+    if (response.status === 429) throw new Error("rate_limited");
+    throw new Error("provider_unavailable");
+  }
+  const fetchedAt = Date.now();
+  const csv = await readTextLimited(response, kiteInstrumentMasterMaxBytes);
+  const entry = cacheInstrumentMaster(exchange, csv, fetchedAt);
+  return {
+    metadata: findKiteInstrumentMetadata(csv, instrument),
+    fetchedAt: entry.fetchedAt,
+    refreshAfter: entry.refreshAfter,
+    cache: "provider-fetch"
+  };
+}
+
 
 async function kiteRequest(path: "/user/profile" | "/portfolio/holdings" | "/portfolio/positions", accessToken: string): Promise<unknown> {
   if (!validProviderValue(accessToken) || !validProviderValue(apiKey)) throw new Error("provider_configuration_required");
