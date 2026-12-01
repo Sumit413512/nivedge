@@ -149,6 +149,11 @@ jobs:
           echo "::error::Stable development security/privacy probes failed after route propagation window."
           exit 1
 
+      - name: Verify stable market stream WebSocket
+        env:
+          DEVELOPMENT_URL: ${{ steps.development_url.outputs.deployment_url }}
+        run: node scripts/probe-market-stream-websocket.mjs "$DEVELOPMENT_URL"
+
       - name: Publish deployment summary
         run: |
           {
@@ -156,5 +161,5 @@ jobs:
             echo ""
             echo "Commit: \`${{ github.sha }}\`"
             echo "URL: ${{ steps.development_url.outputs.deployment_url }}"
-            echo "Health, public routes, anonymous privacy and foreign-origin denial: PASS"
+            echo "Health, public routes, anonymous privacy, foreign-origin denial and market-stream WebSocket: PASS"
           } >> "$GITHUB_STEP_SUMMARY"
