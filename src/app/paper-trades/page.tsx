@@ -4,6 +4,7 @@ import { SessionDrafts } from "./session-drafts";
 import { BrokerSessionDrafts } from "./broker-session-drafts";
 import { BrokerDerivativeSessionDrafts } from "./broker-derivative-session-drafts";
 import { BrokerDerivativeSessionPositions } from "./broker-derivative-session-positions";
+import { BrokerDerivativeDurableJournal } from "./broker-derivative-durable-journal";
 
 import { InstrumentContextBar } from "@/components/instrument-context-bar";
 import { BrokerInstrumentContextBar } from "@/components/broker-instrument-context-bar";
@@ -123,6 +124,7 @@ export default async function PaperTradesPage({ searchParams }: {
       ) : null}
       <BrokerDerivativeSessionDrafts instrument={brokerInstrument} />
       <BrokerDerivativeSessionPositions instrument={brokerInstrument} />
+      <BrokerDerivativeDurableJournal instrument={brokerInstrument} />
 
       <section className={styles.history} aria-labelledby="account-history-title">
         <div className={styles.sectionHeading}>
@@ -135,7 +137,7 @@ export default async function PaperTradesPage({ searchParams }: {
             {symbol
               ? " The account view below filters only against durable stored option identity. Older or unclassified records are never inferred from a trading symbol just because this URL carries a selection."
               : brokerInstrument
-                ? " Broker-linked manual drafts above are session-only hypotheses. This URL does not use a Zerodha symbol to infer or filter durable paper-account history."
+                ? " Broker-linked manual drafts and the derivative browser review journal above remain separate from the published-opportunity account history. This URL does not use a Zerodha symbol to infer or filter durable paper-account history."
                 : ""}
           </p>
         </div>
