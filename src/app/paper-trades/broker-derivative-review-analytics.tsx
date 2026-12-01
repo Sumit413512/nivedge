@@ -123,6 +123,49 @@ export function BrokerDerivativeReviewAnalyticsPanel({
           </dl>
         </div>
       </div>
+
+      <div className={styles.analyticsBreakdowns}>
+        <div className={styles.directionMix}>
+          <div className={styles.analyticsSubhead}>
+            <strong>Direction review</strong>
+            <span>Validated simulated positions</span>
+          </div>
+          <dl>
+            <div>
+              <dt>Long</dt>
+              <dd>
+                <strong>{analytics.directions.long.count}</strong>
+                <span>{signedMoney(analytics.directions.long.netScenario)}</span>
+              </dd>
+            </div>
+            <div>
+              <dt>Short</dt>
+              <dd>
+                <strong>{analytics.directions.short.count}</strong>
+                <span>{signedMoney(analytics.directions.short.netScenario)}</span>
+              </dd>
+            </div>
+          </dl>
+        </div>
+
+        <div className={styles.reviewCoverage}>
+          <div className={styles.analyticsSubhead}>
+            <strong>Review-note coverage</strong>
+            <span>{analytics.totalReviewNotes} note{analytics.totalReviewNotes === 1 ? "" : "s"}</span>
+          </div>
+          <div className={styles.coverageValue}>
+            <strong>{percent.format(analytics.reviewNoteCoverage)}</strong>
+            <span>{analytics.entriesWithNotes} of {analytics.total} archived results reviewed with notes</span>
+          </div>
+          <div
+            className={styles.coverageTrack}
+            role="img"
+            aria-label={percent.format(analytics.reviewNoteCoverage) + " of archived simulated results have review notes"}
+          >
+            <span style={{ width: percent.format(analytics.reviewNoteCoverage) }} />
+          </div>
+        </div>
+      </div>
     </section>
   );
 }
