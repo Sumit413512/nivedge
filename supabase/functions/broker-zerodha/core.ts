@@ -78,6 +78,16 @@ export function nextKiteAccessExpiryMs(nowMs: number): number {
   return expiry;
 }
 
+export type KiteLogoutClassification = "revoked" | "already_revoked" | "retry";
+
+export function classifyKiteLogoutResponse(status: number, payload: unknown): KiteLogoutClassification {
+  if (!Number.isInteger(status) || status < 100 || status > 599) return "retry";
+  if (status === 401 || status === 403) return "already_revoked";
+  if (status !== 200) return "retry";
+  const envelope = object(payload);
+  return envelope?.status === "success" && envelope.data === true ? "revoked" : "retry";
+}
+
 export interface VerifiedDevelopmentClaims {
   readonly sub: string;
   readonly session_id: string;

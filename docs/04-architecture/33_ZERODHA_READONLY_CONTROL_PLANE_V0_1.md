@@ -1,11 +1,11 @@
-# Zerodha read-only control plane v0.1
+# Zerodha read-only control plane v0.2
 
-Status: development deployment foundation. Live order submission is not part of this control plane.
+Status: development deployment foundation with explicit connection lifecycle. Live order submission is not part of this control plane.
 
 ## Purpose
-Mount NIVEDGE's already-promoted broker authorization-state and encrypted-credential boundaries into an end-to-end Zerodha Kite Connect v3 read-only workflow.
+Mount NIVEDGE's promoted broker authorization-state and encrypted-credential boundaries into an end-to-end Zerodha Kite Connect v3 read-only workflow, including safe disconnect, provider revocation retry and session-expiry recovery.
 
-## Flow
+## Connection flow
 1. An approved NIVEDGE Development account signs in and reaches fresh AAL2 with TOTP.
 2. The Cloudflare application POSTs the verified Supabase access token server-to-server to the `broker-zerodha` Edge Function.
 3. The Edge Function independently verifies Supabase user + signed claims and asks the existing restricted broker runtime to persist only a SHA-256 digest of a random five-minute login state.
@@ -15,6 +15,23 @@ Mount NIVEDGE's already-promoted broker authorization-state and encrypted-creden
 7. The access token is AES-256-GCM encrypted with connection-bound additional authenticated data before the encrypted envelope is stored in the existing private broker tables.
 8. On-demand portfolio refresh re-verifies fresh AAL2, decrypts the credential server-side, verifies the broker profile, then reads only `GET /portfolio/holdings` and `GET /portfolio/positions`.
 9. Portfolio responses are returned with no-store semantics and are not persisted into paper-trading records.
+
+## Disconnect and revocation flow
+1. Disconnect requires a recent TOTP-backed AAL2 session.
+2. NIVEDGE reads the encrypted credential only inside the trusted Edge Function and verifies it belongs to the current owner/connection.
+3. Local broker read access and capture approval are disabled before the provider network call.
+4. The Edge Function calls Zerodha's documented `DELETE /session/token` endpoint using the server-only API key and access token.
+5. A confirmed provider logout, or a provider response that proves the token is already invalid, causes the encrypted credential to be deleted locally.
+6. A timeout, rate limit or provider 5xx does not pretend revocation succeeded. The connection stays disabled and the encrypted credential remains only in a revocation-pending state for a later retry.
+7. A new Zerodha connection and all portfolio reads are blocked while any revocation-pending credential exists.
+8. If the stored token has already reached its documented expiry, NIVEDGE removes the local credential without making an unnecessary provider call.
+9. If Zerodha returns an authentication failure during a portfolio read, NIVEDGE treats the API session as invalid and removes the local credential instead of repeatedly presenting a stale connected state.
+
+## Connection states
+- `not_connected`: no active read credential.
+- `connected`: active encrypted credential plus active approval and unexpired provider session.
+- `expired`: local connection exists but the access/approval lifetime is no longer usable; reconnect cleans it before issuing a new login state.
+- `revocation_pending`: NIVEDGE reads are already blocked, but provider logout has not yet been confirmed.
 
 ## Required Edge Function secrets
 The code intentionally fails closed until all are configured directly in the NIVEDGE Supabase project:
@@ -30,12 +47,13 @@ Register the exact callback URL returned by the deployed readiness endpoint for 
 ## Security boundaries
 - Raw authorization state is never persisted; only its SHA-256 digest is stored.
 - State is owner/session/provider bound and expires after five minutes.
-- Connect and portfolio reads require a recent TOTP-backed AAL2 session.
+- Connect, disconnect, revocation retry and portfolio reads require a recent TOTP-backed AAL2 session.
 - API secret and access token are server-only.
 - Stored access tokens use non-extractable AES-GCM keys and connection-bound AAD.
-- Prior Zerodha read connections are disabled when a new connection completes.
+- Provider logout failure never re-enables NIVEDGE broker reads.
+- New broker login is blocked while provider revocation is unresolved.
 - No background portfolio polling.
-- No order, GTT, position-conversion, holding-sale, or execution endpoint exists in this function.
+- No order, GTT, position-conversion, holding-sale or execution endpoint exists in this function.
 - Portfolio data is not used as a paper-trading market-data source.
 
 ## Activation boundary

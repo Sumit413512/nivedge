@@ -41,6 +41,10 @@ export async function POST() {
     ? "verify-session"
     : body?.error === "provider_configuration_required"
       ? "configuration-required"
-      : "unavailable";
+      : body?.error === "provider_revocation_pending"
+        ? "revocation-pending"
+        : body?.error === "already_connected"
+          ? "already-connected"
+          : "unavailable";
   return NextResponse.redirect(new URL("/development/brokers?zerodha=" + code, "https://nivedge.jagtapsumit192005.workers.dev"), 303);
 }
