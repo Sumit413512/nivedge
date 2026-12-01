@@ -95,6 +95,14 @@ try {
   assert.throws(
     () => api.createBrokerDerivativePaperPosition(
       draft,
+      { ...openingMark, lastPrice: 102.03 },
+      openNow
+    ),
+    TypeError
+  );
+  assert.throws(
+    () => api.createBrokerDerivativePaperPosition(
+      draft,
       { ...openingMark, lastPrice: 90 },
       openNow
     ),
