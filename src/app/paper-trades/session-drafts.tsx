@@ -5,9 +5,23 @@ import { useEffect, useMemo, useState } from "react";
 import type { IndianOptionsUnderlying } from "@/domain/options-market-data";
 import { instrumentHref, readUnderlying, type OptionSide } from "@/modules/options/instrument-context";
 import { draftKey, estimateManualDraft, readManualDrafts, removeManualDraft, exportManualDrafts, importManualDrafts, manualDraftBackupMaxBytes, type ManualDraft } from "@/modules/paper-trading/manual-drafts";
+import {
+  readManualDraftReferenceEvidence,
+  removeManualDraftReferenceEvidence
+} from "@/modules/paper-trading/manual-draft-reference-evidence";
 import styles from "./session-drafts.module.css";
 
 const money = new Intl.NumberFormat("en-IN", {style: "currency", currency: "INR"});
+const referenceTime = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata",
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hour12: true
+});
 
 interface SessionDraftsProps {
   readonly symbol?: IndianOptionsUnderlying;
@@ -48,7 +62,7 @@ export function SessionDrafts({ symbol, expiry, strike, optionSide }: SessionDra
       link.href = url; link.download = "nivedge-paper-drafts.json";
       document.body.appendChild(link); link.click(); link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setNotice("Backup download requested. It contains your hypothetical inputs and journal notes; keep it private.");
+      setNotice("Backup download requested. It contains your hypothetical inputs and journal notes; keep it private. Broker reference evidence is session-only and is not included.");
       setError(false);
     } catch { setError(true); setNotice(""); }
   }
@@ -59,7 +73,7 @@ export function SessionDrafts({ symbol, expiry, strike, optionSide }: SessionDra
       if (file.size > manualDraftBackupMaxBytes) throw new RangeError("Choose a Nivedge backup smaller than 128 KB.");
       const result = importManualDrafts(await file.text());
       setDrafts(result.drafts); setError(false);
-      setNotice(`Restored ${result.added} drafts. Kept ${result.skipped} existing drafts unchanged. Download a backup before closing this tab.`);
+      setNotice(`Restored ${result.added} drafts. Kept ${result.skipped} existing drafts unchanged. Broker reference evidence is not restored from draft backups. Download a backup before closing this tab.`);
     } catch (cause) {
       setNotice(cause instanceof RangeError ? cause.message : "Backup could not be restored. Choose a valid Nivedge paper-drafts JSON file and ensure browser storage is available. Existing drafts were not changed.");
     } finally { setRestoring(false); }
@@ -89,7 +103,7 @@ export function SessionDrafts({ symbol, expiry, strike, optionSide }: SessionDra
         </dl>
       ) : <p className={styles.status} role="status">Reading this tab's drafts.</p>}
       <div className={styles.transfer}>
-        <p>Download a backup before closing the tab. Restore it here to continue on another device. Backups are not account sync or evidence of executed trades.</p>
+        <p>Download a backup before closing the tab. Restore it here to continue on another device. Backups are not account sync or evidence of executed trades. Broker reference evidence stays session-only and is intentionally excluded from these backups.</p>
         <div className={styles.actions}>
         <button type="button" disabled={!drafts?.length || restoring} onClick={downloadBackup}>Download draft backup</button>
         <label>Restore draft backup<input type="file" accept=".json,application/json" disabled={restoring} onChange={event => {
@@ -117,6 +131,8 @@ export function SessionDrafts({ symbol, expiry, strike, optionSide }: SessionDra
           const key = draftKey(draft);
           const symbol = readUnderlying(draft.symbol);
           const estimate = estimateManualDraft(draft);
+          const referenceEvidence =
+            readManualDraftReferenceEvidence(draft);
           if (!symbol) return null;
           return (
             <li key={key}>
@@ -129,11 +145,65 @@ export function SessionDrafts({ symbol, expiry, strike, optionSide }: SessionDra
                 <div><dt>Target</dt><dd>{draft.target === null ? "Not set" : money.format(draft.target)}</dd></div>
                 <div><dt>Planned risk</dt><dd>{money.format(estimate.risk)}</dd></div>
               </dl>
+              {referenceEvidence ? (
+                <aside
+                  className={styles.referenceEvidence}
+                  aria-label="Saved broker reference evidence"
+                >
+                  <div className={styles.referenceEvidenceHead}>
+                    <strong>BROKER REFERENCE</strong>
+                    <span>SESSION EVIDENCE</span>
+                  </div>
+                  <dl className={styles.referenceEvidenceFacts}>
+                    <div>
+                      <dt>Contract</dt>
+                      <dd>{referenceEvidence.reference.instrument}</dd>
+                    </div>
+                    <div>
+                      <dt>Reference LTP</dt>
+                      <dd>{money.format(referenceEvidence.reference.price)}</dd>
+                    </div>
+                    <div>
+                      <dt>Lot size</dt>
+                      <dd>{referenceEvidence.reference.lotSize.toLocaleString("en-IN")}</dd>
+                    </div>
+                    <div>
+                      <dt>Tick size</dt>
+                      <dd>{money.format(referenceEvidence.reference.tickSize)}</dd>
+                    </div>
+                    <div>
+                      <dt>Observed</dt>
+                      <dd>{referenceTime.format(new Date(referenceEvidence.reference.observedAt))}</dd>
+                    </div>
+                    <div>
+                      <dt>Source</dt>
+                      <dd>{referenceEvidence.reference.sourceLabel}</dd>
+                    </div>
+                  </dl>
+                  <p>
+                    This records the fresh broker reference used when this
+                    paper draft was saved. It is not a fill, executable quote,
+                    broker order, position, account history or performance
+                    evidence. It is not included in draft backup files.
+                  </p>
+                </aside>
+              ) : null}
               {draft.note && <blockquote>{draft.note}</blockquote>}
               <div className={styles.draftActions}>
                 <Link className={styles.reopen} href={instrumentHref("/trader", symbol, draft.expiry, "#paper-trade", draft.strike, draft.optionSide)}>Reopen {symbol} draft</Link>
                 <button className={styles.remove} type="button" onClick={() => {
-                  try { setDrafts(removeManualDraft(key)); setError(false); } catch { setError(true); }
+                  try {
+                    const remaining = removeManualDraft(key);
+                    setDrafts(remaining);
+                    setError(false);
+                    try {
+                      removeManualDraftReferenceEvidence(key);
+                    } catch {
+                      setError(true);
+                    }
+                  } catch {
+                    setError(true);
+                  }
                 }}>Remove {symbol} draft</button>
               </div>
             </li>
