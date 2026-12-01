@@ -32,6 +32,7 @@ try {
     readBrokerWorkflowInstrument,
     brokerWorkflowHref,
     brokerQuoteHref,
+    brokerContractHref,
     brokerChartSupported
   } = require(join(tempDir, "modules", "brokers", "workflow-context.js"));
 
@@ -49,6 +50,10 @@ try {
   assert.equal(
     brokerQuoteHref("NSE", "INFY"),
     "/development/brokers?sync=1&quote=1&instrument=NSE%3AINFY#zerodha-market-depth"
+  );
+  assert.equal(
+    brokerContractHref("NFO", "NIFTY26DEC25000CE"),
+    "/development/brokers?quote=1&contract=1&instrument=NFO%3ANIFTY26DEC25000CE#zerodha-contract-specification"
   );
 
   const option = readBrokerWorkflowInstrument("NFO:NIFTY26DEC25000CE");
@@ -81,8 +86,10 @@ try {
       brokerPage.includes('brokerWorkflowHref("/trader"') &&
       brokerPage.includes('brokerWorkflowHref("/research"') &&
       brokerPage.includes("Paper plan") &&
-      brokerPage.includes("Quote"),
-    "Broker portfolio rows must expose validated quote, chart, research and paper-plan handoffs."
+      brokerPage.includes("Quote") &&
+      brokerPage.includes("brokerContractHref") &&
+      brokerPage.includes("Contract"),
+    "Broker portfolio rows must expose validated quote, contract, chart, research and paper-plan handoffs."
   );
 
   assert(
