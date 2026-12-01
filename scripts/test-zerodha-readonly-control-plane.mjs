@@ -50,8 +50,10 @@ assert(page.includes("Live order submission stays disabled") && page.includes("p
 assert(page.includes("Portfolio intelligence") &&
   page.includes("Displayed exposure is a simple price × quantity view for orientation.") &&
   page.includes("brokerQuoteHref") &&
-  page.includes("Quote &amp; depth"),
-  "Broker workspace must expose read-only portfolio intelligence and safe quote/depth drill-down without execution language.");
+  page.includes('brokerWorkflowHref("/trader"') &&
+  page.includes('brokerWorkflowHref("/research"') &&
+  page.includes("Paper plan"),
+  "Broker workspace must expose read-only portfolio intelligence plus validated quote/chart/research/paper-plan handoffs without execution language.");
 assert(connect.includes("isDevelopmentMutationOrigin") && connect.includes('login.origin === "https://kite.zerodha.com"') &&
   connect.includes("method") === false, "Connect route must enforce same-origin mutation and exact broker redirect host.");
 assert(disconnect.includes("isDevelopmentMutationOrigin") && disconnect.includes('invokeZerodhaEdge("disconnect"') &&
