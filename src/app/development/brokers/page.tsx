@@ -98,7 +98,7 @@ export default async function DevelopmentBrokersPage({
       }
     }
 
-    if (params.contract === "1" && connection?.connected) {
+    if (params.contract === "1" && params.quote === "1" && connection?.connected) {
       if (!verified.freshTotp) {
         instrumentMetadataError = "Refresh authenticator verification before inspecting Kite contract metadata.";
       } else {
