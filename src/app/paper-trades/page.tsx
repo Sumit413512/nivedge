@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SessionDrafts } from "./session-drafts";
 import { BrokerSessionDrafts } from "./broker-session-drafts";
+import { BrokerDerivativeSessionDrafts } from "./broker-derivative-session-drafts";
 
 import { InstrumentContextBar } from "@/components/instrument-context-bar";
 import { BrokerInstrumentContextBar } from "@/components/broker-instrument-context-bar";
@@ -104,6 +105,7 @@ export default async function PaperTradesPage({ searchParams }: {
         <SessionDrafts symbol={symbol} expiry={expiry} strike={strike} optionSide={optionSide} />
       ) : null}
       <BrokerSessionDrafts instrument={brokerInstrument} />
+      <BrokerDerivativeSessionDrafts instrument={brokerInstrument} />
 
       <section className={styles.history} aria-labelledby="account-history-title">
         <div className={styles.sectionHeading}>
