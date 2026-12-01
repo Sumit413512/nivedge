@@ -1,0 +1,225 @@
+.panel {
+  margin: 1.25rem 0;
+  overflow: hidden;
+  border: 1px solid rgba(132, 88, 104, .38);
+  border-radius: 1.25rem;
+  background: linear-gradient(145deg, #fffdf8 0%, #f7eee7 100%);
+  color: #2b1c24;
+  box-shadow: 0 1.1rem 2.8rem rgba(42, 20, 31, .1);
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding: 1.35rem 1.5rem 1rem;
+}
+
+.head h3 {
+  margin: .2rem 0 .45rem;
+  max-width: 26ch;
+  font-size: clamp(1.35rem, 2vw, 1.9rem);
+  letter-spacing: -.035em;
+}
+
+.head p:last-child {
+  margin: 0;
+  color: #69525e;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.eyebrow {
+  margin: 0;
+  color: #742f4a;
+  font-size: .8rem;
+  font-weight: 850;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.sourceBadge {
+  flex: none;
+  border: 1px solid #ab7d67;
+  border-radius: 999px;
+  padding: .48rem .7rem;
+  background: #efe0d4;
+  color: #5c3041;
+  font-size: .72rem;
+  font-weight: 900;
+  letter-spacing: .07em;
+}
+
+.sourceBadge[data-state="live"] {
+  border-color: #47705b;
+  background: #edf6ef;
+  color: #28523d;
+}
+
+.sourceBadge[data-state="stale"] {
+  border-color: #a96b42;
+  background: #fff1df;
+  color: #7a3f1f;
+}
+
+.boundary {
+  margin: 0;
+  border-block: 1px solid rgba(145, 100, 77, .25);
+  padding: 1rem 1.5rem;
+  background: rgba(255, 255, 255, .48);
+  color: #604b56;
+  line-height: 1.6;
+}
+
+.notice {
+  margin: 1rem 1.5rem 0;
+  border: 1px solid #b87566;
+  border-radius: .75rem;
+  padding: .8rem .9rem;
+  background: #fff5ec;
+  color: #6d313b;
+}
+
+.empty {
+  display: grid;
+  gap: .55rem;
+  margin: 1rem 1.5rem 1.5rem;
+  border: 1px dashed #c4a995;
+  border-radius: .85rem;
+  padding: 1rem;
+  background: #fffaf4;
+}
+
+.empty strong {
+  color: #472737;
+}
+
+.empty p {
+  margin: 0;
+  color: #66525b;
+  line-height: 1.55;
+}
+
+.empty a {
+  width: fit-content;
+  color: #6a2945;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.empty a:focus-visible {
+  outline: 3px solid #c8784d;
+  outline-offset: 2px;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  border-bottom: 1px solid #decfc4;
+  background: #decfc4;
+}
+
+.metrics > div {
+  min-width: 0;
+  display: grid;
+  gap: .3rem;
+  padding: 1rem 1.2rem;
+  background: #fffaf4;
+}
+
+.metrics dt,
+.planGrid span {
+  color: #816b74;
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.metrics dd {
+  margin: 0;
+  color: #3d2130;
+  font-size: 1.1rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.metrics small,
+.planGrid small {
+  color: #74616a;
+  line-height: 1.4;
+}
+
+.planGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .8rem;
+  padding: 1.1rem 1.5rem;
+}
+
+.planGrid article {
+  display: grid;
+  gap: .28rem;
+  border: 1px solid #dcc8bb;
+  border-radius: .85rem;
+  padding: .85rem;
+  background: #fffdf8;
+}
+
+.planGrid article[data-state="alert"] {
+  border-color: #b86158;
+  background: #fff1ed;
+}
+
+.planGrid article[data-state="target"] {
+  border-color: #62816d;
+  background: #f0f7f1;
+}
+
+.planGrid strong {
+  color: #3f2432;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.provenance {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55rem 1.1rem;
+  border-top: 1px solid #e0d0c4;
+  padding: .95rem 1.5rem;
+  background: #f5eadf;
+  color: #614b55;
+  font-size: .86rem;
+}
+
+.panel footer {
+  border-top: 1px solid #dbc8bb;
+  padding: .85rem 1.5rem;
+  background: #2d1a27;
+  color: #eadde2;
+  font-size: .82rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 900px) {
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .planGrid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 620px) {
+  .head { flex-direction: column; padding-inline: 1rem; }
+  .boundary,
+  .planGrid,
+  .provenance,
+  .panel footer { padding-inline: 1rem; }
+  .notice,
+  .empty { margin-inline: 1rem; }
+  .metrics { grid-template-columns: 1fr; }
+  .metrics > div { padding-inline: 1rem; }
+}
