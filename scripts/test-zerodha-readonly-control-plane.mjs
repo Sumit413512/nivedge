@@ -54,6 +54,16 @@ assert(page.includes("Portfolio intelligence") &&
   page.includes('brokerWorkflowHref("/research"') &&
   page.includes("Paper plan"),
   "Broker workspace must expose read-only portfolio intelligence plus validated quote/chart/research/paper-plan handoffs without execution language.");
+assert(page.includes("Broker market workbench") &&
+  page.includes("TradingViewAdvancedChart") &&
+  page.includes("buildBrokerMarketWorkbench") &&
+  page.includes("Zerodha provides the authenticated quote, depth and live stream.") &&
+  page.includes("TradingView · separate from Zerodha snapshot") &&
+  page.includes("Open Trader") &&
+  page.includes("Research") &&
+  page.includes("Paper Trades") &&
+  page.includes("No reviewed external chart mapping for this instrument."),
+  "Broker quote workspace must compose the reviewed external chart with Zerodha snapshot/live data while preserving source separation and fail-closed mapping.");
 assert(connect.includes("isDevelopmentMutationOrigin") && connect.includes('login.origin === "https://kite.zerodha.com"') &&
   connect.includes("method") === false, "Connect route must enforce same-origin mutation and exact broker redirect host.");
 assert(disconnect.includes("isDevelopmentMutationOrigin") && disconnect.includes('invokeZerodhaEdge("disconnect"') &&
