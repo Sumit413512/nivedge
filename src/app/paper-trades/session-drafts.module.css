@@ -152,3 +152,22 @@
 .cohortBreakdownEmpty { margin: 0; color: #806974; font-size: .76rem; line-height: 1.45; }
 @media (max-width: 900px) { .cohortBreakdownGrid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media (max-width: 560px) { .cohortBreakdowns { padding: .8rem; } .cohortBreakdownGrid { grid-template-columns: 1fr; } }
+
+.planExitReview { margin: 1rem 1.4rem 0; overflow: hidden; border: 1px solid #dec9ba; border-radius: 1rem; background: #fffdf8; }
+.planExitGrid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 1px; margin: 0; background: #ead8d0; }
+.planExitGrid > div { min-width: 0; padding: .8rem 1rem; background: #fffdf8; }
+.planExitGrid dt { color: #806974; font-size: .67rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.planExitGrid dd { margin: .25rem 0 0; color: #422535; font-size: .9rem; font-weight: 850; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.planExitTableWrap { max-height: 30rem; overflow: auto; border-top: 1px solid #ead8d0; border-bottom: 1px solid #ead8d0; }
+.planExitTable { width: 100%; min-width: 76rem; border-collapse: collapse; color: #422535; font-size: .76rem; font-variant-numeric: tabular-nums; }
+.planExitTable th,.planExitTable td { border-bottom: 1px solid #efe0d8; padding: .7rem .75rem; text-align: right; vertical-align: top; white-space: nowrap; }
+.planExitTable thead th { position: sticky; top: 0; z-index: 1; background: #f8ece5; color: #6b4d5c; font-size: .65rem; letter-spacing: .04em; text-transform: uppercase; }
+.planExitTable th:first-child,.planExitTable td:first-child,.planExitTable td:nth-child(5) { text-align: left; }
+.planExitTable tbody th { display: grid; gap: .18rem; background: #fffdf8; }
+.planExitTable tbody th strong { color: #3d2030; font-size: .8rem; }
+.planExitTable tbody th span { color: #806974; font-size: .68rem; font-weight: 750; text-transform: uppercase; }
+.planExitTable tbody tr:last-child th,.planExitTable tbody tr:last-child td { border-bottom: 0; }
+.planExitFoot { margin: 0; padding: .75rem 1rem; color: #624e58; font-size: .76rem; line-height: 1.55; }
+.planExitFoot strong { color: #482535; font-variant-numeric: tabular-nums; }
+@media (max-width: 800px) { .planExitGrid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 520px) { .planExitReview { margin-inline: 1rem; } .planExitGrid { grid-template-columns: 1fr 1fr; } }
