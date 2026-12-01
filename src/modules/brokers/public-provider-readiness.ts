@@ -20,7 +20,7 @@ export const publicBrokerReadiness: readonly PublicBrokerReadiness[] = [
     authorization: "Broker-hosted login + request-token exchange",
     activationState: "credentials_required",
     statusLabel: "App credentials required",
-    note: "NIVEDGE can use the official server-side handshake after an API key, API secret and registered redirect URL are provisioned. Secrets and access tokens must never be exposed to the browser.",
+    note: "NIVEDGE now has a validated official login-URL builder; activation still requires an API key, API secret and registered redirect URL. Secrets and access tokens must never be exposed to the browser.",
     reviewedAt: "2026-12-01"
   },
   {
@@ -29,7 +29,7 @@ export const publicBrokerReadiness: readonly PublicBrokerReadiness[] = [
     authorization: "OAuth 2.0 authorization-code flow",
     activationState: "external_approval_required",
     statusLabel: "Business onboarding paused",
-    note: "The OAuth flow is documented, but Upstox currently states that new Business API onboarding for third-party fintechs is paused. NIVEDGE therefore does not expose a public connect button.",
+    note: "NIVEDGE now has a validated OAuth authorization-URL builder, but Upstox currently states that new Business API onboarding for third-party fintechs is paused. NIVEDGE therefore does not expose a public connect button.",
     reviewedAt: "2026-12-01"
   },
   {

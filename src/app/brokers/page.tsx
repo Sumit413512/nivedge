@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 const capabilities = [
   ["Real market chart", "Available", "TradingView-backed chart is available in the Trader workspace."],
-  ["Broker authorization plumbing", "Prepared", "Official provider login models are mapped; activation still depends on approved app credentials/onboarding."],
+  ["Broker authorization plumbing", "Prepared", "Validated Upstox and Zerodha authorization URL builders are code-ready; activation still depends on approved app credentials/onboarding."],
   ["Account and holdings read", "Gated", "Turns on only after a real broker session is securely established."],
   ["Live order submission", "Disabled", "This release does not send broker orders."]
 ] as const;
@@ -30,7 +30,7 @@ export default function BrokersPage() {
           </p>
           <div className={styles.actions}>
             <Link className={styles.primaryAction} href="/trader?symbol=NIFTY">
-              Open Live Market Chart <span aria-hidden="true">→</span>
+              Open Market Chart <span aria-hidden="true">→</span>
             </Link>
             <Link className={styles.secondaryAction} href="/paper-trades">Paper Trades</Link>
           </div>
