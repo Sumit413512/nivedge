@@ -32,6 +32,10 @@ const globalStyles = readFileSync(
   "src/app/globals.css",
   "utf8"
 );
+const brokerManualPlanner = readFileSync(
+  "src/app/trader/broker-manual-paper-plan.tsx",
+  "utf8"
+);
 
 assert(
   header.includes('["Markets", "/markets"]'),
@@ -153,6 +157,10 @@ for (const forbidden of [
   );
 }
 
+for (const forbidden of ["submitOrder(", "executeAtomically(", "fetch(", "createClient(", "supabase."]) {
+  assert(!brokerManualPlanner.includes(forbidden), "Manual broker paper planner must not activate provider or persistence behavior: " + forbidden);
+}
+
 for (const forbidden of [
   "submitOrder(",
   "executeAtomically(",
@@ -216,6 +224,15 @@ assert(
     traderStyles.includes(".marketTabs a,") &&
     traderStyles.includes("min-width: 0"),
   "Mobile market switcher must show all staged markets in a two-column grid without forcing horizontal-only discovery."
+);
+
+assert(
+  workspace.includes("BrokerManualPaperPlan") &&
+    workspace.includes("brokerManualDraftSupported") &&
+    workspace.includes("will not invent research, direction, entry, stop or target") &&
+    brokerManualPlanner.includes("Manual broker-linked cash planner") &&
+    brokerManualPlanner.includes("No market price, fill, broker order or account position was created."),
+  "Broker-linked cash instruments must have an explicitly manual session-only planner without converting absent research into a setup."
 );
 
 assert(
