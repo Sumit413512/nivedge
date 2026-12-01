@@ -759,7 +759,7 @@ async function readiness() {
     callbackUrl,
     missingConfiguration: missing,
     orderSubmission: "disabled",
-    dataScope: ["profile", "holdings", "positions", "market_quote_depth", "market_stream"],
+    dataScope: ["profile", "holdings", "positions", "market_quote_depth", "market_stream", "instrument_metadata"],
     reviewedFlow: "zerodha-kite-connect-v3"
   });
 }
@@ -1019,6 +1019,62 @@ async function marketQuote(req: Request) {
       return json({ error: code }, 401);
     }
     const statusCode = code === "invalid_instrument" ? 400 : code === "rate_limited" ? 429 : 502;
+    return json({ error: code }, statusCode);
+  }
+}
+
+
+
+async function instrumentMetadata(req: Request) {
+  if (!runtimeReady) return json({ error: "provider_configuration_required" }, 503);
+  const claims = await verifiedIdentity(req, true);
+  if (!claims) return json({ error: "fresh_aal2_required" }, 403);
+  const instrument = new URL(req.url).searchParams.get("instrument");
+  if (!validKiteInstrument(instrument)) return json({ error: "invalid_instrument" }, 400);
+
+  const snapshot = await connectionSnapshot(claims.sub);
+  if (snapshot.pending) return json({ error: "provider_revocation_pending" }, 409);
+  const connection = await currentConnection(claims.sub);
+  if (!connection) return json({ error: snapshot.active ? "reauthorization_required" : "not_connected" }, 409);
+  const envelope = await readCredential(claims, connection);
+  if (!envelope) return json({ error: "credential_unavailable" }, 409);
+  const accessToken = await openAccessToken(envelope);
+  if (!accessToken) {
+    await finalizeLocalCredential(claims, connection.connectionId);
+    return json({ error: "reauthorization_required" }, 401);
+  }
+
+  try {
+    const profile = await kiteRequest("/user/profile", accessToken);
+    if (profileAccount(profile) !== connection.providerAccountId) {
+      await finalizeLocalCredential(claims, connection.connectionId);
+      return json({ error: "broker_account_mismatch" }, 409);
+    }
+    const result = await kiteInstrumentMasterRequest(instrument, accessToken);
+    if (!result.metadata) return json({ error: "instrument_not_found" }, 404);
+    return json({
+      provider,
+      account: maskBrokerAccount(connection.providerAccountId),
+      asOf: new Date().toISOString(),
+      source: "Zerodha Kite instruments v3",
+      providerGeneratedDaily: true,
+      retrievedAt: new Date(result.fetchedAt).toISOString(),
+      refreshAfter: new Date(result.refreshAfter).toISOString(),
+      masterCache: result.cache,
+      metadata: result.metadata,
+      orderSubmission: "disabled",
+      accountPersistence: "none",
+      instrumentMasterPersistence: "ephemeral_edge_memory"
+    });
+  } catch (error) {
+    const code = error instanceof Error ? error.message : "provider_unavailable";
+    if (code === "reauthorization_required") {
+      await finalizeLocalCredential(claims, connection.connectionId);
+      return json({ error: code }, 401);
+    }
+    const statusCode = code === "invalid_instrument" ? 400 :
+      code === "rate_limited" ? 429 :
+      code === "provider_response_too_large" || code === "provider_invalid_content_type" ? 502 : 502;
     return json({ error: code }, statusCode);
   }
 }
@@ -1297,6 +1353,7 @@ Deno.serve(async req => {
     if (action === "disconnect") return disconnect(req);
     if (action === "portfolio") return portfolio(req);
     if (action === "market-quote") return marketQuote(req);
+    if (action === "instrument-metadata") return instrumentMetadata(req);
     return json({ error: "not_found" }, 404);
   } catch {
     return json({ error: "broker_control_plane_unavailable" }, 503);
