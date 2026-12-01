@@ -5,6 +5,10 @@ import { getPublicEnv, getSupabasePublicConfig } from "@/lib/config/env";
 import { parseSignedAuthenticationEvidence } from "@/modules/identity/authentication-evidence";
 import { evaluateStepUp } from "@/modules/identity/step-up-policy";
 import { validateOptionChainObservation, type OptionChainObservation } from "@/domain/options-market-data";
+import {
+  readBrokerDerivativeContract,
+  type BrokerDerivativeContract
+} from "@/modules/paper-trading/broker-derivative-paper-drafts";
 
 const functionName = "broker-zerodha";
 
@@ -80,6 +84,12 @@ export interface ZerodhaMarketQuote {
   readonly persistence: "none";
 }
 
+export interface ZerodhaOptionChainContractPair {
+  readonly strike: number;
+  readonly call: BrokerDerivativeContract;
+  readonly put: BrokerDerivativeContract;
+}
+
 export interface ZerodhaOptionChainSnapshot {
   readonly provider: "zerodha_kite";
   readonly account: string;
@@ -93,6 +103,7 @@ export interface ZerodhaOptionChainSnapshot {
     readonly strikeCount: number;
     readonly maxStrikeCount: 31;
   };
+  readonly contracts?: readonly ZerodhaOptionChainContractPair[];
   readonly source: "Zerodha Kite instruments v3 + full quote";
   readonly providerGeneratedDailyInstrumentMaster: true;
   readonly instrumentMasterRetrievedAt: string;
@@ -101,6 +112,49 @@ export interface ZerodhaOptionChainSnapshot {
   readonly orderSubmission: "disabled";
   readonly persistence: "none";
   readonly instrumentMasterPersistence: "ephemeral_edge_memory";
+}
+
+function parseZerodhaOptionContractPair(
+  value: unknown,
+  expectedExpiry: string
+): ZerodhaOptionChainContractPair | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const raw = value as Record<string, unknown>;
+  if (
+    Object.keys(raw).sort().join(",") !== "call,put,strike" ||
+    typeof raw.strike !== "number" ||
+    !Number.isFinite(raw.strike) ||
+    raw.strike <= 0
+  ) {
+    return null;
+  }
+
+  const call = readBrokerDerivativeContract(raw.call);
+  const put = readBrokerDerivativeContract(raw.put);
+  if (
+    !call ||
+    !put ||
+    call.exchange !== "NFO" ||
+    put.exchange !== "NFO" ||
+    call.instrumentType !== "CE" ||
+    put.instrumentType !== "PE" ||
+    call.segment !== "NFO-OPT" ||
+    put.segment !== "NFO-OPT" ||
+    call.expiry !== expectedExpiry ||
+    put.expiry !== expectedExpiry ||
+    call.strike !== raw.strike ||
+    put.strike !== raw.strike ||
+    call.lotSize !== put.lotSize ||
+    call.tickSize !== put.tickSize
+  ) {
+    return null;
+  }
+
+  return Object.freeze({
+    strike: raw.strike,
+    call,
+    put
+  });
 }
 
 export function parseZerodhaOptionChainSnapshot(value: unknown): ZerodhaOptionChainSnapshot | null {
@@ -131,6 +185,34 @@ export function parseZerodhaOptionChainSnapshot(value: unknown): ZerodhaOptionCh
   }
   if (chain.expiry !== selection.selectedExpiry || chain.strikes.length !== selection.strikeCount) return null;
 
+  let contracts: readonly ZerodhaOptionChainContractPair[] | undefined;
+  if (raw.contracts !== undefined) {
+    if (!Array.isArray(raw.contracts) || raw.contracts.length !== chain.strikes.length) return null;
+    const parsed = raw.contracts.map(value =>
+      parseZerodhaOptionContractPair(value, selection.selectedExpiry as string)
+    );
+    if (parsed.some(value => value === null)) return null;
+    const valid = parsed as ZerodhaOptionChainContractPair[];
+    for (let index = 0; index < valid.length; index++) {
+      if (valid[index]!.strike !== chain.strikes[index]!.strike) return null;
+    }
+    const instruments = valid.flatMap(pair => [
+      pair.call.instrument,
+      pair.put.instrument
+    ]);
+    const tokens = valid.flatMap(pair => [
+      pair.call.instrumentToken,
+      pair.put.instrumentToken
+    ]);
+    if (
+      new Set(instruments).size !== instruments.length ||
+      new Set(tokens).size !== tokens.length
+    ) {
+      return null;
+    }
+    contracts = Object.freeze(valid);
+  }
+
   return Object.freeze({
     provider: "zerodha_kite",
     account: raw.account,
@@ -144,6 +226,7 @@ export function parseZerodhaOptionChainSnapshot(value: unknown): ZerodhaOptionCh
       strikeCount: Number(selection.strikeCount),
       maxStrikeCount: 31
     }),
+    ...(contracts ? { contracts } : {}),
     source: "Zerodha Kite instruments v3 + full quote",
     providerGeneratedDailyInstrumentMaster: true,
     instrumentMasterRetrievedAt: raw.instrumentMasterRetrievedAt,
