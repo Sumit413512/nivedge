@@ -158,6 +158,9 @@ jobs:
             .open-next
             wrangler.jsonc
             cloudflare-worker.mjs
+            market-stream-room.mjs
+            market-stream-route.mjs
+            market-stream-protocol.mjs
             worker-response-security.mjs
             worker-request-budget.mjs
             worker-maintenance.mjs

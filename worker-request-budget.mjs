@@ -41,6 +41,10 @@ export function requestBudgetClass(request) {
     return readMethods.has(request.method) ? "read" : "write";
   }
 
+  if (path === "/api/market-stream") {
+    return "read";
+  }
+
   if (
     !readMethods.has(request.method) &&
     mutationRoots.some((root) => under(path, root))
