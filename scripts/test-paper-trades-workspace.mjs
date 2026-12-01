@@ -11,6 +11,7 @@ const brokerPlanner = read("src/app/trader/broker-manual-paper-plan.tsx");
 const brokerDrafts = read("src/app/paper-trades/broker-session-drafts.tsx");
 const derivativePlanner = read("src/app/development/brokers/broker-derivative-paper-plan.tsx");
 const derivativeDrafts = read("src/app/paper-trades/broker-derivative-session-drafts.tsx");
+const derivativePositions = read("src/app/paper-trades/broker-derivative-session-positions.tsx");
 const brokerContextBar = read("src/components/broker-instrument-context-bar.tsx");
 const draftStyles = read("src/app/paper-trades/session-drafts.module.css");
 const states = read("src/components/paper-trading/paper-trade-route-state.tsx");
@@ -27,7 +28,7 @@ for (const stage of ["Draft", "Waiting", "Simulated"]) {
   assert(page.includes(stage), `Paper lifecycle is missing ${stage}.`);
 }
 assert(page.includes("PAPER / SIMULATED — NO BROKER EXECUTION") || states.includes("PAPER / SIMULATED — NO BROKER EXECUTION"), "Paper-only boundary must remain visible.");
-assert(page.includes("<SessionDrafts") && page.includes("<BrokerSessionDrafts") && page.includes("<BrokerDerivativeSessionDrafts") && page.includes("PaperTradePortfolioRouteState"), "Page must compose option drafts, cash broker drafts, derivative broker drafts and durable account history without conflating them.");
+assert(page.includes("<SessionDrafts") && page.includes("<BrokerSessionDrafts") && page.includes("<BrokerDerivativeSessionDrafts") && page.includes("<BrokerDerivativeSessionPositions") && page.includes("PaperTradePortfolioRouteState"), "Page must compose option drafts, cash broker drafts, derivative broker drafts, derivative simulated positions and durable account history without conflating them.");
 assert(page.includes("accountHistorySelection") && page.includes("selection={accountHistorySelection}"), "Validated instrument context must be passed as a filter request only at the ready account-history presentation boundary.");
 assert(page.includes("readInstrumentContext") && page.includes('current="paper-trades"') && page.includes("symbol={symbol}") && page.includes("expiry={expiry}") && page.includes("strike={strike}") && page.includes("optionSide={optionSide}"), "Paper Trades must preserve validated instrument and contract context without using URL state as account-history evidence.");
 assert(page.includes("filters only against durable stored option identity") && page.includes("never inferred from a trading symbol"), "Private account history must use URL selection only to filter durable stored option identity, never to infer legacy records.");
@@ -87,6 +88,18 @@ assert(
   "Derivative session drafts must preserve provider contract identity, verified lot/tick snapshots, full backup scope and paper-only semantics."
 );
 
+assert(
+  derivativePositions.includes("Simulated derivative positions") &&
+    derivativePositions.includes("Broker-linked paper position session") &&
+    derivativePositions.includes("readBrokerDerivativePaperPositions") &&
+    derivativePositions.includes("not Zerodha positions, fills, orders, margin records") &&
+    derivativePositions.includes("Open simulated") &&
+    derivativePositions.includes("Closed simulated") &&
+    derivativePositions.includes("immutable plan snapshot") &&
+    derivativePositions.includes("removeClosedBrokerDerivativePaperPosition"),
+  "Broker derivative simulated positions must remain a separate session-only lifecycle, visibly distinct from drafts and durable account history."
+);
+
 for (const label of ["Draft plans", "Instruments", "Combined planned risk", "Browser tab"]) {
   assert(drafts.includes(label), `Session summary is missing ${label}.`);
 }
@@ -109,7 +122,7 @@ for (const css of [pageStyles, draftStyles]) {
 }
 assert(pageStyles.includes("prefers-reduced-motion"), "Paper workspace must respect reduced-motion preferences.");
 
-const combined = [page, drafts, planner, brokerPlanner, brokerDrafts, derivativePlanner, derivativeDrafts, brokerContextBar, states, detail].join("\n");
+const combined = [page, drafts, planner, brokerPlanner, brokerDrafts, derivativePlanner, derivativeDrafts, derivativePositions, brokerContextBar, states, detail].join("\n");
 for (const forbidden of ["live profit", "guaranteed", "risk-free", "sample P&L", "submitOrder(", "supabase."]) {
   assert(!combined.toLowerCase().includes(forbidden.toLowerCase()), `Paper workspace contains unsupported behavior or claim: ${forbidden}`);
 }
