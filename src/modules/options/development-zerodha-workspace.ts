@@ -2,6 +2,7 @@ import "server-only";
 
 import {
   evaluateOptionChainFreshness,
+  indianOptionsUnderlyings,
   requireFreshOptionChain,
   type OptionChainObservation
 } from "@/domain/options-market-data";
@@ -37,7 +38,7 @@ function disconnectedBrokerModel(
   observation: OptionChainObservation
 ): OptionsWorkspaceReadModel {
   return {
-    supportedUnderlyings: ["NIFTY", "BANKNIFTY", "FINNIFTY"],
+    supportedUnderlyings: indianOptionsUnderlyings,
     marketDataConnected: false,
     brokerConnected: true,
     snapshot: createDisconnectedOptionsSnapshot(observation.underlying)
