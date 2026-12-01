@@ -170,6 +170,7 @@ jobs:
 
       - name: Explain missing Cloudflare credentials
         if: steps.cloudflare_auth.outputs.configured != 'true'
+        continue-on-error: true
         run: |
           gh pr comment "${{ github.event.pull_request.number }}" \
             --edit-last --create-if-none \
@@ -255,6 +256,7 @@ jobs:
 
       - name: Comment Cloudflare Preview URL
         if: steps.cloudflare_auth.outputs.configured == 'true'
+        continue-on-error: true
         run: |
           gh pr comment "${{ github.event.pull_request.number }}" \
             --edit-last --create-if-none \
