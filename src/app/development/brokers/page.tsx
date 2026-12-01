@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ZerodhaLiveStream } from "./zerodha-live-stream";
 import { brokerQuoteHref, summarizeBrokerPortfolio } from "@/modules/brokers/portfolio-intelligence";
+import { brokerWorkflowHref, readBrokerWorkflowInstrument } from "@/modules/brokers/workflow-context";
 import { getApprovedDevelopmentAccount } from "@/modules/identity/development-account-server";
 import {
   getZerodhaReadiness,
@@ -403,11 +404,23 @@ export default async function DevelopmentBrokersPage({
                               <div><dt>Portfolio share</dt><dd>{portfolioIntelligence.largestExposureSharePercentage.toLocaleString("en-IN", { maximumFractionDigits: 2 })}%</dd></div>
                               <div><dt>Broker P&amp;L</dt><dd>{money(portfolioIntelligence.largestExposure.pnl)}</dd></div>
                             </dl>
-                            {brokerQuoteHref(portfolioIntelligence.largestExposure.exchange, portfolioIntelligence.largestExposure.symbol) ? (
-                              <Link className={styles.inspectLink} href={brokerQuoteHref(portfolioIntelligence.largestExposure.exchange, portfolioIntelligence.largestExposure.symbol)!}>
-                                Inspect quote, depth &amp; live stream
-                              </Link>
-                            ) : null}
+                            {(() => {
+                              const workflowInstrument = readBrokerWorkflowInstrument(
+                                portfolioIntelligence.largestExposure.exchange + ":" + portfolioIntelligence.largestExposure.symbol
+                              );
+                              const quoteHref = brokerQuoteHref(
+                                portfolioIntelligence.largestExposure.exchange,
+                                portfolioIntelligence.largestExposure.symbol
+                              );
+                              return workflowInstrument ? (
+                                <div className={styles.leaderActions}>
+                                  {quoteHref ? <Link className={styles.inspectLink} href={quoteHref}>Quote, depth &amp; live</Link> : null}
+                                  <Link className={styles.inspectLink} href={brokerWorkflowHref("/trader", workflowInstrument)}>Open chart</Link>
+                                  <Link className={styles.inspectLink} href={brokerWorkflowHref("/research", workflowInstrument)}>Research</Link>
+                                  <Link className={styles.inspectLink} href={brokerWorkflowHref("/trader", workflowInstrument, "#paper-trade")}>Paper plan</Link>
+                                </div>
+                              ) : null;
+                            })()}
                           </>
                         ) : <p>No non-zero exposure returned.</p>}
                       </div>
@@ -433,11 +446,21 @@ export default async function DevelopmentBrokersPage({
                       <tbody>
                         {portfolio.holdings.length ? portfolio.holdings.map(row => {
                           const inspectHref = brokerQuoteHref(row.exchange, row.symbol);
+                          const workflowInstrument = readBrokerWorkflowInstrument(row.exchange + ":" + row.symbol);
                           return (
                             <tr key={row.exchange + ":" + row.symbol}>
                               <td><strong>{row.symbol}</strong><small>{row.exchange} · {row.product}</small></td>
                               <td>{row.quantity}</td><td>{money(row.averagePrice)}</td><td>{money(row.lastPrice)}</td><td>{money(row.pnl)}</td>
-                              <td>{inspectHref ? <Link className={styles.rowInspect} href={inspectHref}>Quote &amp; depth</Link> : <span className={styles.unavailable}>Unavailable</span>}</td>
+                              <td>
+                                {workflowInstrument ? (
+                                  <nav className={styles.rowWorkflows} aria-label={row.exchange + ":" + row.symbol + " workflow"}>
+                                    {inspectHref ? <Link className={styles.rowInspect} href={inspectHref}>Quote</Link> : null}
+                                    <Link className={styles.rowInspect} href={brokerWorkflowHref("/trader", workflowInstrument)}>Chart</Link>
+                                    <Link className={styles.rowInspect} href={brokerWorkflowHref("/research", workflowInstrument)}>Research</Link>
+                                    <Link className={styles.rowInspect} href={brokerWorkflowHref("/trader", workflowInstrument, "#paper-trade")}>Paper plan</Link>
+                                  </nav>
+                                ) : <span className={styles.unavailable}>Unavailable</span>}
+                              </td>
                             </tr>
                           );
                         }) : <tr><td colSpan={6}>No holdings returned by Zerodha.</td></tr>}
@@ -453,11 +476,21 @@ export default async function DevelopmentBrokersPage({
                       <tbody>
                         {portfolio.positions.length ? portfolio.positions.map(row => {
                           const inspectHref = brokerQuoteHref(row.exchange, row.symbol);
+                          const workflowInstrument = readBrokerWorkflowInstrument(row.exchange + ":" + row.symbol);
                           return (
                             <tr key={row.exchange + ":" + row.symbol + ":" + row.product}>
                               <td><strong>{row.symbol}</strong><small>{row.exchange} · {row.product}</small></td>
                               <td>{row.quantity}</td><td>{money(row.averagePrice)}</td><td>{money(row.lastPrice)}</td><td>{money(row.pnl)}</td>
-                              <td>{inspectHref ? <Link className={styles.rowInspect} href={inspectHref}>Quote &amp; depth</Link> : <span className={styles.unavailable}>Unavailable</span>}</td>
+                              <td>
+                                {workflowInstrument ? (
+                                  <nav className={styles.rowWorkflows} aria-label={row.exchange + ":" + row.symbol + " workflow"}>
+                                    {inspectHref ? <Link className={styles.rowInspect} href={inspectHref}>Quote</Link> : null}
+                                    <Link className={styles.rowInspect} href={brokerWorkflowHref("/trader", workflowInstrument)}>Chart</Link>
+                                    <Link className={styles.rowInspect} href={brokerWorkflowHref("/research", workflowInstrument)}>Research</Link>
+                                    <Link className={styles.rowInspect} href={brokerWorkflowHref("/trader", workflowInstrument, "#paper-trade")}>Paper plan</Link>
+                                  </nav>
+                                ) : <span className={styles.unavailable}>Unavailable</span>}
+                              </td>
                             </tr>
                           );
                         }) : <tr><td colSpan={6}>No open/net positions returned by Zerodha.</td></tr>}
