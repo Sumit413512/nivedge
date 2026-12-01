@@ -74,6 +74,7 @@ jobs:
       - run: npm run test:broker-derivative-paper-positions
       - run: npm run test:broker-derivative-paper-journal
       - run: npm run test:broker-derivative-paper-journal-backup
+      - run: npm run test:broker-derivative-review-analytics
       - run: npm run test:broker-market-workbench
       - run: npm run test:product-shell
       - run: npm run test:india-language
