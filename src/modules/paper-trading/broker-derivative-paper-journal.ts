@@ -19,8 +19,8 @@ export interface BrokerDerivativePaperJournalEntry {
 }
 
 const storageKey = "nivedge.broker-derivative-paper-journal.v1";
-const entryLimit = 100;
-const noteLimit = 40;
+export const brokerDerivativePaperJournalEntryLimit = 100;
+export const brokerDerivativePaperJournalNoteLimit = 40;
 const storageByteLimit = 768_000;
 const noteByteLimit = 2_000;
 
@@ -60,7 +60,7 @@ function validNote(value: unknown): BrokerDerivativePaperJournalNote | null {
   });
 }
 
-function parseEntry(value: unknown): BrokerDerivativePaperJournalEntry | null {
+export function parseBrokerDerivativePaperJournalEntry(value: unknown): BrokerDerivativePaperJournalEntry | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const raw = value as Record<string, unknown>;
   if (Object.keys(raw).sort().join(",") !== "archivedAt,id,notes,position,positionId" ||
@@ -68,7 +68,7 @@ function parseEntry(value: unknown): BrokerDerivativePaperJournalEntry | null {
       typeof raw.positionId !== "string" ||
       !validTimestamp(raw.archivedAt) ||
       !Array.isArray(raw.notes) ||
-      raw.notes.length > noteLimit) {
+      raw.notes.length > brokerDerivativePaperJournalNoteLimit) {
     return null;
   }
   const position = parseBrokerDerivativePaperPosition(raw.position);
@@ -97,14 +97,14 @@ export function readBrokerDerivativePaperJournal(): BrokerDerivativePaperJournal
   let parsed: unknown;
   try { parsed = JSON.parse(raw); } catch { return []; }
   if (!Array.isArray(parsed)) return [];
-  const valid = parsed.slice(0, entryLimit).map(parseEntry)
+  const valid = parsed.slice(0, brokerDerivativePaperJournalEntryLimit).map(parseBrokerDerivativePaperJournalEntry)
     .filter((entry): entry is BrokerDerivativePaperJournalEntry => entry !== null);
   return [...new Map(valid.map(entry => [entry.id, entry])).values()]
     .sort((a, b) => Date.parse(b.archivedAt) - Date.parse(a.archivedAt));
 }
 
 function writeJournal(entries: readonly BrokerDerivativePaperJournalEntry[]) {
-  if (entries.length > entryLimit) {
+  if (entries.length > brokerDerivativePaperJournalEntryLimit) {
     throw new RangeError("Browser derivative review journal capacity reached.");
   }
   const encoded = JSON.stringify(entries);
@@ -112,6 +112,28 @@ function writeJournal(entries: readonly BrokerDerivativePaperJournalEntry[]) {
     throw new RangeError("Browser derivative review journal storage limit reached.");
   }
   localStorage.setItem(storageKey, encoded);
+}
+
+export function replaceBrokerDerivativePaperJournal(
+  entriesInput: readonly unknown[]
+): BrokerDerivativePaperJournalEntry[] {
+  if (!Array.isArray(entriesInput) ||
+      entriesInput.length > brokerDerivativePaperJournalEntryLimit) {
+    throw new RangeError("Browser derivative review journal capacity reached.");
+  }
+  const parsed = entriesInput.map(parseBrokerDerivativePaperJournalEntry);
+  if (parsed.some(entry => entry === null)) {
+    throw new TypeError("Browser derivative review journal contains an invalid record.");
+  }
+  const entries = parsed as BrokerDerivativePaperJournalEntry[];
+  if (new Set(entries.map(entry => entry.id)).size !== entries.length) {
+    throw new TypeError("Browser derivative review journal contains duplicate identities.");
+  }
+  const sorted = [...entries].sort(
+    (a, b) => Date.parse(b.archivedAt) - Date.parse(a.archivedAt)
+  );
+  writeJournal(sorted);
+  return sorted;
 }
 
 export function archiveBrokerDerivativePaperPosition(
@@ -139,7 +161,7 @@ export function archiveBrokerDerivativePaperPosition(
     }
     return { status: "already_archived", entry: prior, entries: existing };
   }
-  if (existing.length >= entryLimit) {
+  if (existing.length >= brokerDerivativePaperJournalEntryLimit) {
     throw new RangeError("Browser derivative review journal capacity reached.");
   }
   const entry: BrokerDerivativePaperJournalEntry = Object.freeze({
@@ -187,7 +209,7 @@ export function appendBrokerDerivativePaperJournalNote(
     }
     return { status: "already_applied", entry: target, entries };
   }
-  if (target.notes.length >= noteLimit) {
+  if (target.notes.length >= brokerDerivativePaperJournalNoteLimit) {
     throw new RangeError("Derivative review note limit reached for this position.");
   }
   const nextNote: BrokerDerivativePaperJournalNote = Object.freeze({
