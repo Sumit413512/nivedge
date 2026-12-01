@@ -64,7 +64,7 @@ export function readBrokerDerivativeContract(value: unknown): BrokerDerivativeCo
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const raw = value as Record<string, unknown>;
   const keys = Object.keys(raw);
-  if (keys.some(key => !contractFields.has(key))) return null;
+  if (keys.some(key => !draftFields.has(key))) return null;
 
   const exchange = raw.exchange;
   const symbol = typeof raw.symbol === "string" ? raw.symbol.trim().toUpperCase() : "";
