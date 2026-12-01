@@ -18,6 +18,8 @@ const derivativeFilter = read("src/modules/paper-trading/broker-derivative-revie
 const derivativeRiskReview = read("src/app/paper-trades/broker-derivative-risk-normalized-review.tsx");
 const derivativeRiskModel = read("src/modules/paper-trading/broker-derivative-risk-normalized-review.ts");
 const derivativeReport = read("src/modules/paper-trading/broker-derivative-review-report.ts");
+const derivativeCohorts = read("src/app/paper-trades/broker-derivative-review-cohorts.tsx");
+const derivativeCohortModel = read("src/modules/paper-trading/broker-derivative-review-cohorts.ts");
 const brokerContextBar = read("src/components/broker-instrument-context-bar.tsx");
 const draftStyles = read("src/app/paper-trades/session-drafts.module.css");
 const states = read("src/components/paper-trading/paper-trade-route-state.tsx");
@@ -123,6 +125,27 @@ assert(
 );
 
 assert(
+  derivativeJournal.includes("BrokerDerivativeReviewCohortsPanel") &&
+    derivativeCohorts.includes("Filtered cohort review") &&
+    derivativeCohorts.includes("Underlying × expiry × contract type") &&
+    derivativeCohorts.includes("not a performance ranking") &&
+    derivativeCohorts.includes("Samples") &&
+    derivativeCohorts.includes("Avg net R") &&
+    derivativeCohorts.includes("Contract type comparison") &&
+    derivativeCohorts.includes("Direction comparison") &&
+    derivativeCohorts.includes("Exit-method comparison") &&
+    derivativeCohorts.includes("No matching simulated results.") &&
+    derivativeCohortModel.includes("calculateBrokerDerivativeReviewCohorts") &&
+    derivativeCohortModel.includes("calculateBrokerDerivativeReviewBreakdowns") &&
+    derivativeCohortModel.includes("instrument_type") &&
+    derivativeCohortModel.includes("exit_reason") &&
+    derivativeCohortModel.includes("parseBrokerDerivativePaperJournalEntry") &&
+    derivativeCohortModel.includes("calculateBrokerDerivativeRiskNormalizedEntry") &&
+    derivativeCohortModel.includes("reviewCoverage"),
+  "Derivative cohort review must group validated filtered paper history while showing sample size and avoiding broker/performance ranking claims."
+);
+
+assert(
   derivativeJournal.includes("Export filtered JSON") &&
     derivativeJournal.includes("Export filtered CSV") &&
     derivativeJournal.includes("createBrokerDerivativeReviewReport") &&
@@ -199,9 +222,9 @@ for (const css of [pageStyles, draftStyles]) {
 }
 assert(pageStyles.includes("prefers-reduced-motion"), "Paper workspace must respect reduced-motion preferences.");
 
-const combined = [page, drafts, planner, brokerPlanner, brokerDrafts, derivativePlanner, derivativeDrafts, derivativePositions, derivativeJournal, derivativeAnalytics, derivativeFilter, derivativeRiskReview, derivativeRiskModel, derivativeReport, brokerContextBar, states, detail].join("\n");
+const combined = [page, drafts, planner, brokerPlanner, brokerDrafts, derivativePlanner, derivativeDrafts, derivativePositions, derivativeJournal, derivativeAnalytics, derivativeFilter, derivativeRiskReview, derivativeRiskModel, derivativeReport, derivativeCohorts, derivativeCohortModel, brokerContextBar, states, detail].join("\n");
 for (const forbidden of ["live profit", "guaranteed", "risk-free", "sample P&L", "submitOrder(", "supabase."]) {
   assert(!combined.toLowerCase().includes(forbidden.toLowerCase()), `Paper workspace contains unsupported behavior or claim: ${forbidden}`);
 }
 
-console.log("Paper Trades workspace tests passed: lifecycle, validated instrument-scoped session drafts, derivative review filters/analytics/risk normalization/report export, durable stored-identity account filtering, contract-aware planner/reopen links, full-scope portable backups, connected detail navigation, focus and mobile behavior verified.");
+console.log("Paper Trades workspace tests passed: lifecycle, validated instrument-scoped session drafts, derivative review filters/analytics/risk normalization/report export/cohorts, durable stored-identity account filtering, contract-aware planner/reopen links, full-scope portable backups, connected detail navigation, focus and mobile behavior verified.");
