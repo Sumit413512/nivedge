@@ -56,7 +56,9 @@ assert(
     optionsWorkspace.includes("instrumentHref(optionsPath, item)") &&
     optionsWorkspace.includes("optionsPath={optionsPath}") &&
     contextBar.includes('optionsPath = "/options"') &&
-    contextBar.includes('tool === "options" ? optionsPath : path'),
+    contextBar.includes('tool === "options" && optionsPath !== "/options"') &&
+    contextBar.includes("instrumentHref(optionsPath, symbol") &&
+    contextBar.includes("instrumentHref(path, symbol"),
   "Reusable Options navigation must default to public routes while allowing the development-only preview to keep Option Chain navigation inside development."
 );
 
