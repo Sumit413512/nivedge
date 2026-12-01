@@ -181,8 +181,10 @@ try {
   assert.equal(enabledRemovalButtons.length, 1, "Exactly one authenticator removal candidate must be exposed");
   const initialRemovalCard = enabledRemovalButtons[0].locator("xpath=ancestor::article[1]");
   const removedName = (await initialRemovalCard.locator("strong").innerText()).trim();
-  await enabledRemovalButtons[0].click();
-  const removalCard = mobile.locator("article").filter({ hasText: removedName }).first();
+  const removalCard = mobile.locator("article").filter({
+    has: mobile.getByText(removedName, { exact: true })
+  }).first();
+  await removalCard.getByRole("button", { name: "Review removal" }).click();
   await removalCard.getByRole("button", { name: "Confirm removal" }).click();
   await mobile.getByRole("status").filter({ hasText: "Authenticator removed" }).waitFor();
   assert.equal(await mobile.getByText(removedName, { exact: true }).count(), 0, "The serialized removal candidate must be the factor removed");
