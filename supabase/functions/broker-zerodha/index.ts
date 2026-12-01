@@ -812,7 +812,7 @@ async function readiness() {
     callbackUrl,
     missingConfiguration: missing,
     orderSubmission: "disabled",
-    dataScope: ["profile", "holdings", "positions", "market_quote_depth", "market_stream", "instrument_metadata"],
+    dataScope: ["profile", "holdings", "positions", "market_quote_depth", "market_stream", "instrument_metadata", "option_chain_snapshot"],
     reviewedFlow: "zerodha-kite-connect-v3"
   });
 }
@@ -1560,6 +1560,7 @@ Deno.serve(async req => {
     if (action === "portfolio") return portfolio(req);
     if (action === "market-quote") return marketQuote(req);
     if (action === "instrument-metadata") return instrumentMetadata(req);
+    if (action === "option-chain") return optionChain(req);
     return json({ error: "not_found" }, 404);
   } catch {
     return json({ error: "broker_control_plane_unavailable" }, 503);
