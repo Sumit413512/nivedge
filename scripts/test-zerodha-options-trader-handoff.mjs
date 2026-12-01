@@ -76,13 +76,19 @@ assert(
 
 assert(
   manualPlanner.includes("optionPaperPlanReferenceMatches") &&
+    manualPlanner.includes("optionPaperPlanQuantityAligned") &&
+    manualPlanner.includes("optionPaperPlanPriceAligned") &&
     manualPlanner.includes("initial?.entry ?? matchingReference?.price ??") &&
+    manualPlanner.includes("initial?.quantity ?? matchingReference?.lotSize ??") &&
+    manualPlanner.includes("verified lot size") &&
+    manualPlanner.includes("verified tick size") &&
+    manualPlanner.includes("matchingReference?.tickSize") &&
     manualPlanner.includes("Editable starting reference") &&
     manualPlanner.includes("This only prefills the entry field") &&
     manualPlanner.includes("not a fill") &&
     manualPlanner.includes("executable quote") &&
     manualPlanner.includes("verified execution record"),
-  "Manual paper planner must use only an exact matching reference as an editable entry prefill with explicit non-execution provenance."
+  "Manual paper planner must use only an exact matching reference as an editable entry prefill and enforce verified lot/tick paper constraints with explicit non-execution provenance."
 );
 
 assert(
@@ -90,6 +96,11 @@ assert(
     referenceContract.includes("optionPaperPlanReferenceMatches") &&
     referenceContract.includes("requireIsoDate") &&
     referenceContract.includes("requireIso8601Timestamp") &&
+    referenceContract.includes("optionPaperPlanPriceAligned") &&
+    referenceContract.includes("optionPaperPlanQuantityAligned") &&
+    referenceContract.includes("reference.lotSize") &&
+    referenceContract.includes("reference.tickSize") &&
+    referenceContract.includes("reference.instrument") &&
     referenceContract.includes("age must be a non-negative safe integer"),
   "Option paper-plan reference contract must validate identity, price, timestamp and freshness age before entering the client planner."
 );
@@ -98,6 +109,10 @@ assert(
   adapter.includes("selectZerodhaUserScopedOptionPlanReference") &&
     adapter.includes("if (price === null) return null") &&
     adapter.includes("createOptionPaperPlanReference") &&
+    adapter.includes("read.contracts.find") &&
+    adapter.includes("contract.lotSize") &&
+    adapter.includes("contract.tickSize") &&
+    adapter.includes("contract.instrument") &&
     adapter.includes("read.ageMs") &&
     adapter.includes("read.policyReference"),
   "Zerodha adapter must select only the exact fresh LTP and preserve reviewed freshness provenance without bid/ask fallback."
@@ -108,6 +123,9 @@ for (const forbiddenField of [
   "sourceLabel",
   "observedAt",
   "policyReference",
+  "lotSize",
+  "tickSize",
+  "contractInstrument",
   "executionStatus",
   "fillPrice"
 ]) {
@@ -148,5 +166,5 @@ for (const source of [
 }
 
 console.log(
-  "Zerodha Options-to-Trader handoff contract tests passed: server-refreshed exact contract reference, public-route isolation, development navigation, editable non-fill prefill, transient provenance and no-order/no-polling boundaries verified."
+  "Zerodha Options-to-Trader handoff contract tests passed: server-refreshed exact contract reference, public-route isolation, development navigation, editable non-fill prefill, verified lot/tick paper constraints, transient provenance and no-order/no-polling boundaries verified."
 );
