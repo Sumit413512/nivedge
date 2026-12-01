@@ -2,6 +2,8 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getPublicEnv, getSupabasePublicConfig } from "@/lib/config/env";
+import { parseSignedAuthenticationEvidence } from "@/modules/identity/authentication-evidence";
+import { evaluateStepUp } from "@/modules/identity/step-up-policy";
 
 const functionName = "broker-zerodha";
 
@@ -79,7 +81,7 @@ export async function invokeZerodhaEdge(action: "readiness" | "start" | "status"
 export async function verifiedDevelopmentAccessToken(
   client: SupabaseClient,
   expectedUserId: string
-): Promise<{ accessToken: string; assurance: string | null } | null> {
+): Promise<{ accessToken: string; assurance: string | null; freshTotp: boolean } | null> {
   const [userResult, claimsResult] = await Promise.all([
     client.auth.getUser(),
     client.auth.getClaims()
@@ -87,12 +89,16 @@ export async function verifiedDevelopmentAccessToken(
   if (userResult.error || claimsResult.error || userResult.data.user?.id !== expectedUserId ||
       claimsResult.data?.claims.sub !== expectedUserId) return null;
 
+  const evidence = parseSignedAuthenticationEvidence(claimsResult.data.claims);
+  if (!evidence) return null;
+  const freshTotp = evaluateStepUp(evidence, "broker.connect").satisfied;
+
   // getSession() is used only to transport the already-verified raw access token
   // to the server-side Edge Function. It is never used as an authorization proof.
   const sessionResult = await client.auth.getSession();
   const accessToken = sessionResult.data.session?.access_token;
   if (sessionResult.error || typeof accessToken !== "string" || accessToken.length < 20) return null;
-  return { accessToken, assurance: typeof claimsResult.data.claims.aal === "string" ? claimsResult.data.claims.aal : null };
+  return { accessToken, assurance: evidence.assuranceLevel, freshTotp };
 }
 
 export async function getZerodhaReadiness(): Promise<ZerodhaReadiness> {

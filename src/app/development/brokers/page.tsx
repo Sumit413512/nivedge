@@ -79,6 +79,7 @@ export default async function DevelopmentBrokersPage({
 
   const notice = params.zerodha && notices[params.zerodha] ? notices[params.zerodha] : null;
   const aal2 = verified?.assurance === "aal2";
+  const freshTotp = verified?.freshTotp === true;
   const connectionState = connection?.state ?? "not_connected";
   const accountStateLabel = connectionState === "connected"
     ? connection?.account ?? "Connected"
@@ -129,8 +130,8 @@ export default async function DevelopmentBrokersPage({
         </article>
         <article>
           <span>Session security</span>
-          <strong>{aal2 ? "AAL2 verified" : "Step-up required"}</strong>
-          <p>Connect, disconnect, revocation retry and portfolio refresh require a recent authenticator verification.</p>
+          <strong>{freshTotp ? "Recent TOTP verified" : aal2 ? "Refresh required" : "Step-up required"}</strong>
+          <p>Connect, disconnect, revocation retry and portfolio refresh require a TOTP proof from the last 10 minutes.</p>
         </article>
         <article>
           <span>Zerodha account</span>
@@ -153,11 +154,15 @@ export default async function DevelopmentBrokersPage({
           ) : null}
         </div>
         <div className={styles.connectActions}>
-          {!aal2 ? <Link className={styles.secondary} href="/development/security">Verify this session</Link> : null}
+          {!freshTotp ? (
+            <Link className={styles.secondary} href="/development/security?reauth=broker">
+              {aal2 ? "Refresh broker verification" : "Verify this session"}
+            </Link>
+          ) : null}
           <form method="post" action="/development/brokers/zerodha/connect">
             <button
               type="submit"
-              disabled={!readiness.runtimeReady || !aal2 || connectionState === "connected" || connectionState === "revocation_pending"}
+              disabled={!readiness.runtimeReady || !freshTotp || connectionState === "connected" || connectionState === "revocation_pending"}
             >
               {connectionState === "connected"
                 ? "Zerodha connected"
@@ -189,7 +194,7 @@ export default async function DevelopmentBrokersPage({
             </p>
           </div>
           <form method="post" action="/development/brokers/zerodha/disconnect">
-            <button className={styles.danger} type="submit" disabled={!aal2 || !readiness.runtimeReady}>
+            <button className={styles.danger} type="submit" disabled={!freshTotp || !readiness.runtimeReady}>
               {connectionState === "revocation_pending" ? "Retry Zerodha revocation" : "Disconnect Zerodha"}
             </button>
           </form>
@@ -204,7 +209,11 @@ export default async function DevelopmentBrokersPage({
               <h2 id="zerodha-portfolio">Holdings &amp; positions</h2>
               <p>Fetched on demand from Zerodha. This page does not persist the portfolio response.</p>
             </div>
-            <Link className={styles.refresh} href="/development/brokers?sync=1">Refresh from Zerodha</Link>
+            {freshTotp ? (
+              <Link className={styles.refresh} href="/development/brokers?sync=1">Refresh from Zerodha</Link>
+            ) : (
+              <Link className={styles.refresh} href="/development/security?reauth=broker">Refresh authenticator first</Link>
+            )}
           </div>
           {portfolioError ? <p role="alert" className={styles.notice}>{portfolioError}</p> : null}
           {portfolio ? (

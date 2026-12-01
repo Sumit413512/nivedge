@@ -27,6 +27,11 @@ Mount NIVEDGE's promoted broker authorization-state and encrypted-credential bou
 8. If the stored token has already reached its documented expiry, NIVEDGE removes the local credential without making an unnecessary provider call.
 9. If Zerodha returns an authentication failure during a portfolio read, NIVEDGE treats the API session as invalid and removes the local credential instead of repeatedly presenting a stale connected state.
 
+## Fresh broker reauthentication
+Broker connect, disconnect and portfolio refresh use the existing signed step-up policy and require the latest signed authentication method to include TOTP no more than 600 seconds old. A session may remain `aal2` after that freshness window, so AAL2 alone is not a broker-action readiness signal.
+
+The broker workspace derives a `freshTotp` readiness value from verified Supabase claims on the server. When the proof is stale, sensitive broker controls fail closed and link to an explicit broker reauthentication mode. That mode can challenge an already-verified TOTP factor even while the session remains AAL2; successful Supabase MFA verification refreshes the browser session before returning to the broker workspace. The Edge Function independently rechecks signed AMR freshness, so the UI signal is advisory and never replaces server authorization.
+
 ## Connection states
 - `not_connected`: no active read credential.
 - `connected`: active encrypted credential plus active approval and unexpired provider session.

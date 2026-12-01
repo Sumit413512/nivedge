@@ -18,18 +18,24 @@ const passwordMessages = {
   verify: "Verify this session with your authenticator before changing your password.",
 } as const;
 
-export default async function DevelopmentSecurityPage({ searchParams }: { searchParams: Promise<{ password?: string }> }) {
+export default async function DevelopmentSecurityPage({ searchParams }: { searchParams: Promise<{ password?: string; reauth?: string }> }) {
   const { user } = await getApprovedDevelopmentAccount();
-  const { password } = await searchParams;
+  const { password, reauth } = await searchParams;
+  const brokerReauthentication = reauth === "broker";
   const message = typeof password === "string" && Object.hasOwn(passwordMessages, password)
     ? passwordMessages[password as keyof typeof passwordMessages]
     : null;
 
   return (
     <main id="main-content" className={styles.page}>
-      <Link href="/development">Back to development account</Link>
+      <Link href={brokerReauthentication ? "/development/brokers" : "/development"}>
+        {brokerReauthentication ? "Back to broker connections" : "Back to development account"}
+      </Link>
       <h1>Account security</h1>
       {message && <p role={password === "changed" ? "status" : "alert"}>{message}</p>}
+      {brokerReauthentication && (
+        <p role="status">Broker actions require a TOTP verification from the last 10 minutes.</p>
+      )}
       <section className={styles.password} aria-labelledby="change-password">
         <h2 id="change-password">Change password</h2>
         <p>Enter your current password and choose a new one with at least 12 characters.</p>
@@ -51,6 +57,10 @@ export default async function DevelopmentSecurityPage({ searchParams }: { search
         config={getSupabasePublicConfig()}
         primaryMethods={[{ kind: "password", label: "Development email and password" }]}
         signedOutPath="/development"
+        reauthentication={brokerReauthentication ? {
+          returnPath: "/development/brokers",
+          purpose: "Broker connect, disconnect and portfolio refresh"
+        } : undefined}
       />
     </main>
   );

@@ -37,7 +37,10 @@ try {
           rootDir: repoRoot,
           outDir
         },
-        files: [resolve(repoRoot, "src/modules/identity/step-up-policy.ts")],
+        files: [
+          resolve(repoRoot, "src/modules/identity/step-up-policy.ts"),
+          resolve(repoRoot, "src/modules/identity/authentication-evidence.ts")
+        ],
         include: [],
         exclude: []
       },
@@ -65,6 +68,9 @@ try {
   );
 
   const require = createRequire(import.meta.url);
+  const { parseSignedAuthenticationEvidence } = require(
+    join(outDir, "src", "modules", "identity", "authentication-evidence.js")
+  );
   const {
     evaluateStepUp,
     getStepUpRequirement,
@@ -73,6 +79,22 @@ try {
   } = require(join(outDir, "src", "modules", "identity", "step-up-policy.js"));
 
   const now = 1_800_000_000;
+
+  const signedEvidence = parseSignedAuthenticationEvidence({
+    aal: "aal2",
+    amr: [
+      { method: "password", timestamp: now - 100 },
+      { method: "totp", timestamp: now - 10 }
+    ]
+  });
+  assert(signedEvidence?.assuranceLevel === "aal2" && signedEvidence.authenticationMethods.length === 2,
+    "Signed authentication evidence must preserve valid AAL and AMR entries.");
+  assert(parseSignedAuthenticationEvidence({aal:"aal2",amr:[{method:"totp",timestamp:NaN}]}) === null,
+    "Malformed signed AMR timestamps must fail closed.");
+  assert(parseSignedAuthenticationEvidence({aal:"aal2",amr:Array.from({length:33},()=>({method:"totp",timestamp:now}))}) === null,
+    "Oversized signed AMR arrays must fail closed.");
+  assert(parseSignedAuthenticationEvidence({aal:"aal1"})?.authenticationMethods.length === 0,
+    "Missing AMR may map to empty evidence but cannot manufacture a factor proof.");
 
   const unrestricted = evaluateStepUp(
     identity({ assuranceLevel: "aal1" }),

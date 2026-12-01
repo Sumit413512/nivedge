@@ -13,6 +13,8 @@ const page = readFileSync("src/app/development/brokers/page.tsx", "utf8");
 const connect = readFileSync("src/app/development/brokers/zerodha/connect/route.ts", "utf8");
 const disconnect = readFileSync("src/app/development/brokers/zerodha/disconnect/route.ts", "utf8");
 const server = readFileSync("src/modules/brokers/zerodha-edge-server.ts", "utf8");
+const securityPage = readFileSync("src/app/development/security/page.tsx", "utf8");
+const securityManager = readFileSync("src/components/account/account-security-manager.tsx", "utf8");
 
 for (const contract of [
   "https://api.kite.trade/session/token",
@@ -54,6 +56,14 @@ assert(edge.includes('state: "revocation_pending"') && edge.includes("finalizeLo
   "Transient provider logout must preserve a retryable encrypted revocation state.");
 assert(server.includes("getSession() is used only to transport") && server.includes("client.auth.getUser()") &&
   server.includes("client.auth.getClaims()"), "Raw session token transport must follow verified user/claims checks.");
+assert(server.includes('evaluateStepUp(evidence, "broker.connect")') && server.includes("freshTotp"),
+  "Broker UI readiness must derive recent TOTP from the signed step-up policy.");
+assert(page.includes('verified?.freshTotp === true') && page.includes('/development/security?reauth=broker'),
+  "Broker controls must fail closed on stale TOTP and route users to reauthentication.");
+assert(securityPage.includes('reauth === "broker"') && securityPage.includes('returnPath: "/development/brokers"'),
+  "Development security must expose only the explicit broker reauthentication mode.");
+assert(securityManager.includes("Refresh verification") && securityManager.includes("window.location.replace(reauthentication.returnPath)"),
+  "A verified AAL2 session must still be able to re-challenge TOTP and return to the broker workspace.");
 
 const temp = mkdtempSync(join(tmpdir(), "nivedge-zerodha-core-"));
 try {
