@@ -6,12 +6,23 @@ import type { IndianOptionsUnderlying } from "@/domain/options-market-data";
 import { instrumentHref, readUnderlying, type OptionSide } from "@/modules/options/instrument-context";
 import { draftKey, estimateManualDraft, readManualDrafts, removeManualDraft, exportManualDrafts, importManualDrafts, manualDraftBackupMaxBytes, type ManualDraft } from "@/modules/paper-trading/manual-drafts";
 import {
+  calculateManualDraftReferenceComparison,
   readManualDraftReferenceEvidence,
   removeManualDraftReferenceEvidence
 } from "@/modules/paper-trading/manual-draft-reference-evidence";
 import styles from "./session-drafts.module.css";
 
 const money = new Intl.NumberFormat("en-IN", {style: "currency", currency: "INR"});
+function signedMoney(value: number): string {
+  const formatted = money.format(value);
+  return value > 0 ? "+" + formatted : formatted;
+}
+
+function signedTicks(value: number): string {
+  const formatted = value.toLocaleString("en-IN");
+  return value > 0 ? "+" + formatted : formatted;
+}
+
 const referenceTime = new Intl.DateTimeFormat("en-IN", {
   timeZone: "Asia/Kolkata",
   day: "2-digit",
@@ -133,6 +144,13 @@ export function SessionDrafts({ symbol, expiry, strike, optionSide }: SessionDra
           const estimate = estimateManualDraft(draft);
           const referenceEvidence =
             readManualDraftReferenceEvidence(draft);
+          const referenceComparison =
+            referenceEvidence
+              ? calculateManualDraftReferenceComparison(
+                  draft,
+                  referenceEvidence
+                )
+              : null;
           if (!symbol) return null;
           return (
             <li key={key}>
@@ -188,6 +206,50 @@ export function SessionDrafts({ symbol, expiry, strike, optionSide }: SessionDra
                       <dd>{referenceTime.format(new Date(referenceEvidence.attachedAt))}</dd>
                     </div>
                   </dl>
+                  {referenceComparison ? (
+                    <section
+                      className={styles.referenceComparison}
+                      aria-label="Plan versus saved broker reference"
+                    >
+                      <div className={styles.referenceComparisonHead}>
+                        <strong>Plan vs saved reference</strong>
+                        <span>DESCRIPTIVE ONLY</span>
+                      </div>
+                      <dl>
+                        <div>
+                          <dt>Entry relationship</dt>
+                          <dd>
+                            {referenceComparison.relation === "equal"
+                              ? "At saved reference"
+                              : referenceComparison.relation === "above"
+                                ? "Above saved reference"
+                                : "Below saved reference"}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>Entry delta</dt>
+                          <dd>{signedMoney(referenceComparison.entryDifference)}</dd>
+                        </div>
+                        <div>
+                          <dt>Tick distance</dt>
+                          <dd>{signedTicks(referenceComparison.entryDifferenceTicks)} ticks</dd>
+                        </div>
+                        <div>
+                          <dt>Planned lots</dt>
+                          <dd>
+                            {referenceComparison.plannedLots.toLocaleString("en-IN")}
+                            {referenceComparison.plannedLots === 1 ? " lot" : " lots"}
+                          </dd>
+                        </div>
+                      </dl>
+                      <p>
+                        This compares your saved hypothetical entry with the
+                        saved broker LTP only. It is not slippage, execution
+                        quality, edge, profitability, a recommendation or a
+                        current quote.
+                      </p>
+                    </section>
+                  ) : null}
                   <div className={styles.referenceEvidenceActions}>
                     <Link
                       href={instrumentHref(
