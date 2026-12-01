@@ -1839,3 +1839,9 @@
 @media (max-width: 480px) {
   .marketIdentity h1 { font-size: 2.3rem; }
 }
+
+
+.brokerPlanNotice{display:flex;justify-content:space-between;gap:18px;align-items:center;padding:16px 18px;border-bottom:1px solid var(--trader-line);background:var(--trader-warning-soft)}
+.brokerPlanNotice>div{min-width:0}.brokerPlanNotice strong{display:block;color:var(--trader-warning);font-size:.82rem}.brokerPlanNotice p{max-width:78ch;margin:5px 0 0;color:var(--trader-soft);font-size:.73rem;line-height:1.5}
+.brokerPlanNotice a{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:7px 11px;border:1px solid var(--trader-line-strong);border-radius:8px;background:var(--trader-panel);color:var(--trader-ink);font-size:.7rem;font-weight:720;text-decoration:none}
+@media(max-width:720px){.brokerPlanNotice{align-items:stretch;flex-direction:column}.brokerPlanNotice a{width:100%}}
