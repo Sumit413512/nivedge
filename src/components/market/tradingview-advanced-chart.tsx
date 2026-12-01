@@ -28,10 +28,13 @@ export function TradingViewAdvancedChart({
   readonly symbol: string;
   readonly label: string;
 }) {
+  const isolatedRehearsal =
+    process.env.NEXT_PUBLIC_APP_ENV === "nivedge-product-rehearsal";
   const host = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
 
   useEffect(() => {
+    if (isolatedRehearsal) return;
     const node = host.current;
     if (!node) return;
 
@@ -69,7 +72,7 @@ export function TradingViewAdvancedChart({
       loader.removeEventListener("error", onError);
       node.replaceChildren();
     };
-  }, [symbol]);
+  }, [isolatedRehearsal, symbol]);
 
   return (
     <div className={styles.shell}>
@@ -78,7 +81,11 @@ export function TradingViewAdvancedChart({
         className={styles.widget}
         aria-label={`Market chart for ${label}`}
       />
-      {state !== "ready" ? (
+      {isolatedRehearsal ? (
+        <div className={styles.status} role="status">
+          External market widgets are disabled in the isolated local rehearsal.
+        </div>
+      ) : state !== "ready" ? (
         <div className={styles.status} role="status">
           {state === "failed"
             ? "External market chart is temporarily unavailable."
