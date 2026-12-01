@@ -29,6 +29,14 @@ import {
   serializeBrokerDerivativeReviewReportCsv,
   serializeBrokerDerivativeReviewReportJson
 } from "@/modules/paper-trading/broker-derivative-review-report";
+import {
+  brokerDerivativeReviewPresetLimit,
+  brokerDerivativeReviewPresetNameCharacterLimit,
+  createBrokerDerivativeReviewPreset,
+  readBrokerDerivativeReviewPresets,
+  removeBrokerDerivativeReviewPreset,
+  type BrokerDerivativeReviewPreset
+} from "@/modules/paper-trading/broker-derivative-review-presets";
 import { BrokerDerivativeReviewAnalyticsPanel } from "./broker-derivative-review-analytics";
 import { BrokerDerivativeRiskNormalizedReviewPanel } from "./broker-derivative-risk-normalized-review";
 import { BrokerDerivativeReviewCohortsPanel } from "./broker-derivative-review-cohorts";
@@ -58,6 +66,11 @@ function noteId() {
   return "review_" + Date.now().toString(36);
 }
 
+function reviewPresetId() {
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();
+  return "view_" + Date.now().toString(36);
+}
+
 export function BrokerDerivativeDurableJournal({
   instrument
 }: {
@@ -71,6 +84,9 @@ export function BrokerDerivativeDurableJournal({
   const [reviewFilter, setReviewFilter] = useState<BrokerDerivativeReviewFilter>(
     defaultBrokerDerivativeReviewFilter
   );
+  const [reviewPresets, setReviewPresets] = useState<BrokerDerivativeReviewPreset[]>([]);
+  const [reviewPresetName, setReviewPresetName] = useState("");
+  const [selectedReviewPresetId, setSelectedReviewPresetId] = useState("");
 
   const scopedEntries = useMemo(() => {
     if (!entries) return null;
@@ -105,6 +121,10 @@ export function BrokerDerivativeDurableJournal({
     reload();
     window.addEventListener(brokerDerivativePaperJournalChangedEventName, reload);
     return () => window.removeEventListener(brokerDerivativePaperJournalChangedEventName, reload);
+  }, []);
+
+  useEffect(() => {
+    setReviewPresets(readBrokerDerivativeReviewPresets());
   }, []);
 
   if (instrument && !scope) return null;
@@ -198,6 +218,59 @@ export function BrokerDerivativeDurableJournal({
       );
     } catch {
       setNotice("Filtered derivative review report could not be exported.");
+    }
+  }
+
+  function saveReviewPreset() {
+    try {
+      const result = createBrokerDerivativeReviewPreset(
+        reviewPresetId(),
+        reviewPresetName,
+        reviewFilter
+      );
+      setReviewPresets(result.presets);
+      setSelectedReviewPresetId(result.preset.id);
+      setReviewPresetName("");
+      setNotice(
+        "Saved browser-local review view. Free-text search was not persisted and the view is not part of journal backup."
+      );
+    } catch {
+      setNotice(
+        "Review view was not saved. Use a valid name and keep no more than " +
+        brokerDerivativeReviewPresetLimit + " saved views."
+      );
+    }
+  }
+
+  function applyReviewPreset() {
+    const preset = reviewPresets.find(item => item.id === selectedReviewPresetId);
+    if (!preset) {
+      setNotice("Choose a saved review view before applying it.");
+      return;
+    }
+    setReviewFilter(preset.filter);
+    setNotice(
+      'Applied saved review view "' + preset.name +
+      '". Free-text search is cleared by design.'
+    );
+  }
+
+  function deleteReviewPreset() {
+    if (!selectedReviewPresetId) {
+      setNotice("Choose a saved review view before deleting it.");
+      return;
+    }
+    try {
+      const result = removeBrokerDerivativeReviewPreset(selectedReviewPresetId);
+      setReviewPresets(result.presets);
+      setSelectedReviewPresetId("");
+      setNotice(
+        result.status === "removed"
+          ? "Saved review view removed from this browser."
+          : "Saved review view was already absent."
+      );
+    } catch {
+      setNotice("Saved review view could not be removed.");
     }
   }
 
@@ -417,6 +490,60 @@ export function BrokerDerivativeDurableJournal({
                 <option value="worst_net">Worst net scenario</option>
               </select>
             </label>
+          </div>
+
+          <div className={styles.reviewPresetPanel}>
+            <div className={styles.reviewPresetCopy}>
+              <strong>Saved review views</strong>
+              <span>
+                Browser-local only · max {brokerDerivativeReviewPresetLimit} · free-text search is never saved · not included in journal backup.
+              </span>
+            </div>
+            <div className={styles.reviewPresetControls}>
+              <label>
+                View name
+                <input
+                  type="text"
+                  maxLength={brokerDerivativeReviewPresetNameCharacterLimit}
+                  value={reviewPresetName}
+                  placeholder="e.g. NFO calls — December"
+                  onChange={event => setReviewPresetName(event.target.value)}
+                />
+              </label>
+              <button
+                type="button"
+                disabled={!reviewPresetName.trim()}
+                onClick={saveReviewPreset}
+              >
+                Save current view
+              </button>
+              <label>
+                Saved views
+                <select
+                  value={selectedReviewPresetId}
+                  onChange={event => setSelectedReviewPresetId(event.target.value)}
+                >
+                  <option value="">Choose saved view</option>
+                  {reviewPresets.map(preset => (
+                    <option key={preset.id} value={preset.id}>{preset.name}</option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                disabled={!selectedReviewPresetId}
+                onClick={applyReviewPreset}
+              >
+                Apply view
+              </button>
+              <button
+                type="button"
+                disabled={!selectedReviewPresetId}
+                onClick={deleteReviewPreset}
+              >
+                Delete view
+              </button>
+            </div>
           </div>
 
           <div className={styles.reviewFilterStatus}>
