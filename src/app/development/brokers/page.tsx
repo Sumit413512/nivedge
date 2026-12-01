@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ZerodhaLiveStream } from "./zerodha-live-stream";
 import { BrokerDerivativePaperPlan } from "./broker-derivative-paper-plan";
+import { BrokerDerivativePaperMonitor } from "./broker-derivative-paper-monitor";
 import { TradingViewAdvancedChart } from "@/components/market/tradingview-advanced-chart";
 import { buildBrokerMarketWorkbench } from "@/modules/brokers/market-workbench";
 import { brokerQuoteHref, summarizeBrokerPortfolio } from "@/modules/brokers/portfolio-intelligence";
@@ -419,11 +420,22 @@ export default async function DevelopmentBrokersPage({
                 <p id="zerodha-contract-specification" role="alert" className={styles.notice}>{instrumentMetadataError}</p>
               ) : null}
               {derivativeContract && instrumentMetadata && marketQuote ? (
-                <BrokerDerivativePaperPlan
-                  contract={derivativeContract}
-                  metadataRetrievedAt={instrumentMetadata.retrievedAt}
-                  referencePrice={marketQuote.quote.lastPrice}
-                />
+                <>
+                  <BrokerDerivativePaperPlan
+                    contract={derivativeContract}
+                    metadataRetrievedAt={instrumentMetadata.retrievedAt}
+                    referencePrice={marketQuote.quote.lastPrice}
+                  />
+                  <BrokerDerivativePaperMonitor
+                    contract={derivativeContract}
+                    initialQuote={{
+                      instrument: marketQuote.quote.instrument,
+                      instrumentToken: marketQuote.quote.instrumentToken,
+                      lastPrice: marketQuote.quote.lastPrice,
+                      observedAt: marketQuote.asOf
+                    }}
+                  />
+                </>
               ) : null}
               <div className={styles.depthGrid}>
                 <div>
