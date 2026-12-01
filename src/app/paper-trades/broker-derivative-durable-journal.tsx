@@ -23,6 +23,11 @@ import {
   filterBrokerDerivativeReviewEntries,
   type BrokerDerivativeReviewFilter
 } from "@/modules/paper-trading/broker-derivative-review-filter";
+import {
+  createBrokerDerivativeReviewReport,
+  serializeBrokerDerivativeReviewReportCsv,
+  serializeBrokerDerivativeReviewReportJson
+} from "@/modules/paper-trading/broker-derivative-review-report";
 import { BrokerDerivativeReviewAnalyticsPanel } from "./broker-derivative-review-analytics";
 import { BrokerDerivativeRiskNormalizedReviewPanel } from "./broker-derivative-risk-normalized-review";
 import styles from "./session-drafts.module.css";
@@ -156,6 +161,39 @@ export function BrokerDerivativeDurableJournal({
       setNotice("Review backup was rejected because it is malformed, tampered, conflicting, or outside journal limits.");
     } finally {
       setTransferBusy(false);
+    }
+  }
+
+  function downloadReviewReport(format: "json" | "csv") {
+    if (!scopedEntries) return;
+    try {
+      const report = createBrokerDerivativeReviewReport(
+        scopedEntries,
+        reviewFilter,
+        scope
+      );
+      const payload = format === "json"
+        ? serializeBrokerDerivativeReviewReportJson(report)
+        : serializeBrokerDerivativeReviewReportCsv(report);
+      const blob = new Blob(
+        [payload],
+        { type: format === "json" ? "application/json" : "text/csv;charset=utf-8" }
+      );
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download =
+        "nivedge-derivative-filtered-review-" +
+        new Date().toISOString().slice(0, 10) +
+        "." + format;
+      anchor.click();
+      URL.revokeObjectURL(url);
+      setNotice(
+        "Filtered simulated review " + format.toUpperCase() +
+        " exported. It is not restorable and excludes review-note text."
+      );
+    } catch {
+      setNotice("Filtered derivative review report could not be exported.");
     }
   }
 
@@ -322,13 +360,33 @@ export function BrokerDerivativeDurableJournal({
 
           <div className={styles.reviewFilterStatus}>
             <span>Filters affect only this review list and its simulated analytics.</span>
-            <button
-              type="button"
-              onClick={() => setReviewFilter(defaultBrokerDerivativeReviewFilter)}
-            >
-              Reset filters
-            </button>
+            <div className={styles.reviewFilterActions}>
+              <button
+                type="button"
+                disabled={!filteredEntries || filteredEntries.length === 0}
+                onClick={() => downloadReviewReport("json")}
+              >
+                Export filtered JSON
+              </button>
+              <button
+                type="button"
+                disabled={!filteredEntries || filteredEntries.length === 0}
+                onClick={() => downloadReviewReport("csv")}
+              >
+                Export filtered CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => setReviewFilter(defaultBrokerDerivativeReviewFilter)}
+              >
+                Reset filters
+              </button>
+            </div>
           </div>
+          <p className={styles.reviewReportBoundary}>
+            Filtered reports are derived, non-restorable simulated-review exports.
+            Review-note text, provider tokens and broker/account secrets are excluded.
+          </p>
         </section>
       ) : null}
 
