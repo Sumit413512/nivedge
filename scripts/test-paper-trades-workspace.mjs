@@ -131,7 +131,14 @@ assert(
     derivativeCohorts.includes("not a performance ranking") &&
     derivativeCohorts.includes("Samples") &&
     derivativeCohorts.includes("Avg net R") &&
+    derivativeCohorts.includes("Contract type comparison") &&
+    derivativeCohorts.includes("Direction comparison") &&
+    derivativeCohorts.includes("Exit-method comparison") &&
+    derivativeCohorts.includes("No matching simulated results.") &&
     derivativeCohortModel.includes("calculateBrokerDerivativeReviewCohorts") &&
+    derivativeCohortModel.includes("calculateBrokerDerivativeReviewBreakdowns") &&
+    derivativeCohortModel.includes("instrument_type") &&
+    derivativeCohortModel.includes("exit_reason") &&
     derivativeCohortModel.includes("parseBrokerDerivativePaperJournalEntry") &&
     derivativeCohortModel.includes("calculateBrokerDerivativeRiskNormalizedEntry") &&
     derivativeCohortModel.includes("reviewCoverage"),
