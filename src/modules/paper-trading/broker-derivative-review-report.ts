@@ -15,7 +15,7 @@ import type {
 
 export const brokerDerivativeReviewReportFormat =
   "nivedge-broker-derivative-review-report";
-export const brokerDerivativeReviewReportVersion = 2;
+export const brokerDerivativeReviewReportVersion = 3;
 export const brokerDerivativeReviewReportByteLimit = 2_000_000;
 
 export interface BrokerDerivativeReviewReportScope {
