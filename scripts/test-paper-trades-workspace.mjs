@@ -32,6 +32,7 @@ const brokerContextBar = read("src/components/broker-instrument-context-bar.tsx"
 const draftStyles = read("src/app/paper-trades/session-drafts.module.css");
 const states = read("src/components/paper-trading/paper-trade-route-state.tsx");
 const detail = read("src/components/paper-trading/paper-trade-detail-view.tsx");
+const draftReferenceEvidence = read("src/modules/paper-trading/manual-draft-reference-evidence.ts");
 
 for (const copy of [
   "Plan the trade. Record the decision. Review the outcome.",
@@ -315,6 +316,35 @@ assert(drafts.includes("Backup and restore still cover every draft in this tab."
 assert(planner.includes('instrumentHref("/paper-trades", symbol, expiry, "", strike, optionSide)'), "Paper planner must carry its exact supported contract into Paper Trades.");
 assert(drafts.includes("exportManualDrafts") && drafts.includes("importManualDrafts") && drafts.includes("manualDraftBackupMaxBytes"), "Portable backups must retain existing validation and size limits.");
 assert(drafts.includes("not fills, positions or account performance"), "Session storage must be distinguished from performance history.");
+assert(
+  planner.includes("saveManualDraftReferenceEvidence") &&
+    planner.includes("removeManualDraftReferenceEvidence") &&
+    drafts.includes("readManualDraftReferenceEvidence") &&
+    drafts.includes("removeManualDraftReferenceEvidence") &&
+    drafts.includes("BROKER REFERENCE") &&
+    drafts.includes("SESSION EVIDENCE") &&
+    drafts.includes("Reference LTP") &&
+    drafts.includes("Lot size") &&
+    drafts.includes("Tick size") &&
+    drafts.includes("not a fill, executable quote") &&
+    drafts.includes("not included in draft backup files") &&
+    drafts.includes("intentionally excluded from these backups") &&
+    draftStyles.includes(".referenceEvidence") &&
+    draftStyles.includes(".referenceEvidenceFacts"),
+  "Broker-validated option reference evidence must survive into Paper Trades only as a separate session sidecar, remain visibly non-executional, and stay outside portable draft backups."
+);
+assert(
+  draftReferenceEvidence.includes("nivedge.manual-paper-draft-reference-evidence.v1") &&
+    draftReferenceEvidence.includes("optionPaperPlanQuantityAligned") &&
+    draftReferenceEvidence.includes("optionPaperPlanPriceAligned") &&
+    draftReferenceEvidence.includes("referenceDraftKey") &&
+    draftReferenceEvidence.includes("readManualDraftReferenceEvidence") &&
+    draftReferenceEvidence.includes("saveManualDraftReferenceEvidence") &&
+    draftReferenceEvidence.includes("removeManualDraftReferenceEvidence") &&
+    draftReferenceEvidence.includes("return []") &&
+    !draftReferenceEvidence.includes("localStorage"),
+  "Reference evidence must be validated against exact contract/lot/tick constraints, fail closed on unreadable state, and remain sessionStorage-only."
+);
 
 for (const link of ['href="/sign-in"', 'href="/register"', 'href="/markets"', 'href="/security"']) {
   assert(states.includes(link), `Blocked account states must provide a useful ${link} action.`);
@@ -328,7 +358,7 @@ for (const css of [pageStyles, draftStyles]) {
 }
 assert(pageStyles.includes("prefers-reduced-motion"), "Paper workspace must respect reduced-motion preferences.");
 
-const combined = [page, drafts, planner, brokerPlanner, brokerDrafts, derivativePlanner, derivativeDrafts, derivativePositions, derivativeJournal, derivativeAnalytics, derivativeFilter, derivativeRiskReview, derivativeRiskModel, derivativeReport, derivativeCohorts, derivativeCohortModel, derivativePlanExit, derivativePlanExitModel, derivativeScopeComparison, derivativeScopeComparisonModel, derivativeSavedViewComparison, derivativeSavedViewComparisonModel, derivativeReviewPresets, derivativeReviewPresetBackup, brokerContextBar, states, detail].join("\n");
+const combined = [page, drafts, planner, draftReferenceEvidence, brokerPlanner, brokerDrafts, derivativePlanner, derivativeDrafts, derivativePositions, derivativeJournal, derivativeAnalytics, derivativeFilter, derivativeRiskReview, derivativeRiskModel, derivativeReport, derivativeCohorts, derivativeCohortModel, derivativePlanExit, derivativePlanExitModel, derivativeScopeComparison, derivativeScopeComparisonModel, derivativeSavedViewComparison, derivativeSavedViewComparisonModel, derivativeReviewPresets, derivativeReviewPresetBackup, brokerContextBar, states, detail].join("\n");
 for (const forbidden of ["live profit", "guaranteed", "risk-free", "sample P&L", "submitOrder(", "supabase."]) {
   assert(!combined.toLowerCase().includes(forbidden.toLowerCase()), `Paper workspace contains unsupported behavior or claim: ${forbidden}`);
 }
