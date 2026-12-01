@@ -32,6 +32,11 @@ function integer(value: number | null | undefined) {
     ? "—"
     : Math.trunc(value).toLocaleString("en-IN");
 }
+function duration(value: number | null | undefined) {
+  if (value === null || value === undefined || !Number.isFinite(value) || value < 0) return "—";
+  if (value < 1000) return Math.round(value) + " ms";
+  return (Math.round(value / 100) / 10).toLocaleString("en-IN") + " s";
+}
 function safeLevels(value: unknown): DepthLevel[] | null {
   if (!Array.isArray(value) || value.length > 5) return null;
   const levels: DepthLevel[] = [];
@@ -87,12 +92,22 @@ export function ZerodhaLiveStream({ instrument, enabled }: { instrument: string;
   const [state,setState] = useState<"idle"|"connecting"|"live"|"degraded">("idle");
   const [detail,setDetail] = useState("Start manually when you need a live broker feed.");
   const [tick,setTick] = useState<StreamTick | null>(null);
+  const [lastRelayTickAt,setLastRelayTickAt] = useState<number | null>(null);
+  const [lastBrowserTickAt,setLastBrowserTickAt] = useState<number | null>(null);
+  const [lastExchangeTickAt,setLastExchangeTickAt] = useState<number | null>(null);
+  const [clock,setClock] = useState(() => Date.now());
 
   useEffect(() => () => {
     const socket = socketRef.current;
     socketRef.current = null;
     if (socket && socket.readyState < WebSocket.CLOSING) socket.close(1000,"page_closed");
   }, []);
+
+  useEffect(() => {
+    if (state !== "live") return;
+    const interval = window.setInterval(() => setClock(Date.now()), 1000);
+    return () => window.clearInterval(interval);
+  }, [state]);
 
   const stop = () => {
     const socket = socketRef.current;
@@ -107,6 +122,11 @@ export function ZerodhaLiveStream({ instrument, enabled }: { instrument: string;
         socketRef.current?.readyState === WebSocket.CONNECTING) return;
     setState("connecting");
     setDetail("Verifying this session before opening Zerodha market data.");
+    setTick(null);
+    setLastRelayTickAt(null);
+    setLastBrowserTickAt(null);
+    setLastExchangeTickAt(null);
+    setClock(Date.now());
     const supabase = createSupabaseBrowserClient();
     const [userResult,claimsResult,sessionResult] = await Promise.all([
       supabase.auth.getUser(),
@@ -159,7 +179,14 @@ export function ZerodhaLiveStream({ instrument, enabled }: { instrument: string;
           message.persistence !== "none") return;
       const normalized = safeTick(message.tick);
       if (normalized) {
+        const browserReceivedAt = Date.now();
+        const relayReceivedAt = typeof message.asOf === "string" ? Date.parse(message.asOf) : Number.NaN;
+        const exchangeReceivedAt = normalized.exchangeTimestamp ? Date.parse(normalized.exchangeTimestamp) : Number.NaN;
         setTick(normalized);
+        setLastBrowserTickAt(browserReceivedAt);
+        setLastRelayTickAt(Number.isFinite(relayReceivedAt) ? relayReceivedAt : browserReceivedAt);
+        setLastExchangeTickAt(Number.isFinite(exchangeReceivedAt) ? exchangeReceivedAt : null);
+        setClock(browserReceivedAt);
         setState("live");
         setDetail("Receiving normalized Zerodha market-data ticks.");
       }
@@ -170,13 +197,22 @@ export function ZerodhaLiveStream({ instrument, enabled }: { instrument: string;
     };
     socket.onclose = () => {
       if (socketRef.current === socket) socketRef.current = null;
-      setState(current => current === "idle" ? "idle" : "degraded");
-      setDetail(current => current === "Live broker stream stopped." ? current : "Stream closed. Re-verify TOTP if needed, then start it again.");
+      setState(current => current === "idle" || current === "degraded" ? current : "degraded");
+      setDetail(current => current === "Live broker stream stopped." || current.startsWith("Market data stopped arriving from Zerodha.")
+        ? current
+        : "Stream closed. Re-verify TOTP if needed, then start it again.");
     };
   };
 
   const bestBid = tick?.buyDepth[0];
   const bestAsk = tick?.sellDepth[0];
+  const tickAgeMs = lastBrowserTickAt === null ? null : Math.max(0, clock - lastBrowserTickAt);
+  const relayDeliveryMs = lastBrowserTickAt === null || lastRelayTickAt === null
+    ? null
+    : Math.max(0, lastBrowserTickAt - lastRelayTickAt);
+  const exchangeToBrowserMs = lastBrowserTickAt === null || lastExchangeTickAt === null
+    ? null
+    : Math.max(0, lastBrowserTickAt - lastExchangeTickAt);
 
   return (
     <section className={styles.panel} aria-labelledby="zerodha-live-stream-title">
@@ -206,6 +242,9 @@ export function ZerodhaLiveStream({ instrument, enabled }: { instrument: string;
         <div><dt>Volume</dt><dd>{integer(tick?.volume)}</dd></div>
         <div><dt>Open interest</dt><dd>{integer(tick?.openInterest)}</dd></div>
         <div><dt>Mode</dt><dd>{tick?.mode ?? "Waiting"}</dd></div>
+        <div><dt>Last broker tick</dt><dd>{duration(tickAgeMs)}</dd></div>
+        <div><dt>Relay delivery</dt><dd>{duration(relayDeliveryMs)}</dd></div>
+        <div><dt>Exchange → browser</dt><dd>{duration(exchangeToBrowserMs)}</dd></div>
       </dl>
 
       <div className={styles.books}>
@@ -226,7 +265,7 @@ export function ZerodhaLiveStream({ instrument, enabled }: { instrument: string;
           </tbody></table>
         </div>
       </div>
-      <footer>Read-only market data · manual connection · no broker order updates relayed · no persistence · live order submission disabled</footer>
+      <footer>Read-only market data · server-side stale-feed watchdog · manual connection · no broker order updates relayed · no persistence · live order submission disabled</footer>
     </section>
   );
 }

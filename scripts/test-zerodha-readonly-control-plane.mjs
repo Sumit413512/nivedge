@@ -83,6 +83,10 @@ assert(streamFunction.includes('req.headers.get("origin") !== stableReturnOrigin
   streamFunction.includes('{ a: "subscribe", v: [marketQuote.instrumentToken] }') &&
   streamFunction.includes('{ a: "mode", v: ["full", [marketQuote.instrumentToken]] }') &&
   streamFunction.includes("Order postbacks and broker messages are intentionally not relayed.") &&
+  streamFunction.includes("zerodhaStreamStaleAfterMs") &&
+  streamFunction.includes("lastProviderActivityAt") &&
+  streamFunction.includes("provider_stream_stale") &&
+  streamFunction.includes("clearInterval(providerWatchdog)") &&
   streamFunction.includes('orderSubmission: "disabled"') &&
   streamFunction.includes('persistence: "none"'),
   "Live broker relay must enforce origin + fresh TOTP, keep credential server-side, use fixed Kite WebSocket and relay market data only.");
@@ -91,6 +95,9 @@ assert(streamClient.includes('new WebSocket(endpoint.toString(), ["nivedge-zerod
   !streamClient.includes("NIVEDGE_ZERODHA_API_KEY") &&
   !streamClient.includes('searchParams.set("api_key"') &&
   streamClient.includes("No automatic reconnect") &&
+  streamClient.includes("Last broker tick") &&
+  streamClient.includes("Relay delivery") &&
+  streamClient.includes("server-side stale-feed watchdog") &&
   streamClient.includes("live order submission disabled"),
   "Browser stream must authenticate by custom protocol without provider credential exposure or automatic connection amplification.");
 assert(securityPage.includes('reauth === "broker"') && securityPage.includes('returnPath: "/development/brokers"'),
@@ -222,4 +229,4 @@ try {
   rmSync(temp, { recursive: true, force: true });
 }
 
-console.log("Zerodha read-only control-plane tests passed: fresh AAL2, one-time login state, official read/logout/market-quote endpoints, server-only authenticated WebSocket streaming, binary full-mode parsing, 5-level depth normalization, expiry, two-phase revocation, pinned Edge dependencies and no live-order surface verified.");
+console.log("Zerodha read-only control-plane tests passed: fresh AAL2, one-time login state, official read/logout/market-quote endpoints, server-only authenticated WebSocket streaming, stale-feed watchdog, client freshness telemetry, binary full-mode parsing, 5-level depth normalization, expiry, two-phase revocation, pinned Edge dependencies and no live-order surface verified.");
