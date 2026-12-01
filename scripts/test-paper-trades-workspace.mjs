@@ -20,6 +20,8 @@ const derivativeRiskModel = read("src/modules/paper-trading/broker-derivative-ri
 const derivativeReport = read("src/modules/paper-trading/broker-derivative-review-report.ts");
 const derivativeCohorts = read("src/app/paper-trades/broker-derivative-review-cohorts.tsx");
 const derivativeCohortModel = read("src/modules/paper-trading/broker-derivative-review-cohorts.ts");
+const derivativePlanExit = read("src/app/paper-trades/broker-derivative-plan-vs-exit-review.tsx");
+const derivativePlanExitModel = read("src/modules/paper-trading/broker-derivative-plan-vs-exit-review.ts");
 const brokerContextBar = read("src/components/broker-instrument-context-bar.tsx");
 const draftStyles = read("src/app/paper-trades/session-drafts.module.css");
 const states = read("src/components/paper-trading/paper-trade-route-state.tsx");
@@ -146,6 +148,23 @@ assert(
 );
 
 assert(
+  derivativeJournal.includes("BrokerDerivativePlanVsExitReviewPanel") &&
+    derivativePlanExit.includes("Plan-vs-exit review") &&
+    derivativePlanExit.includes("Saved plan vs simulated exit") &&
+    derivativePlanExit.includes("DESCRIPTIVE ONLY") &&
+    derivativePlanExit.includes("does not label the decision good, bad, late, compliant or optimal") &&
+    derivativePlanExit.includes("Manual inside bounds") &&
+    derivativePlanExit.includes("Manual after stop") &&
+    derivativePlanExit.includes("Manual after target") &&
+    derivativePlanExit.includes("not claims of broker-side automatic execution") &&
+    derivativePlanExitModel.includes("manual_after_stop_boundary") &&
+    derivativePlanExitModel.includes("manual_after_target_boundary") &&
+    derivativePlanExitModel.includes("calculateBrokerDerivativeRiskNormalizedEntry") &&
+    derivativePlanExitModel.includes("parseBrokerDerivativePaperJournalEntry"),
+  "Derivative plan-vs-exit review must remain a validated descriptive comparison of saved paper plans and simulated exits, never broker execution or decision-quality scoring."
+);
+
+assert(
   derivativeJournal.includes("Export filtered JSON") &&
     derivativeJournal.includes("Export filtered CSV") &&
     derivativeJournal.includes("createBrokerDerivativeReviewReport") &&
@@ -222,7 +241,7 @@ for (const css of [pageStyles, draftStyles]) {
 }
 assert(pageStyles.includes("prefers-reduced-motion"), "Paper workspace must respect reduced-motion preferences.");
 
-const combined = [page, drafts, planner, brokerPlanner, brokerDrafts, derivativePlanner, derivativeDrafts, derivativePositions, derivativeJournal, derivativeAnalytics, derivativeFilter, derivativeRiskReview, derivativeRiskModel, derivativeReport, derivativeCohorts, derivativeCohortModel, brokerContextBar, states, detail].join("\n");
+const combined = [page, drafts, planner, brokerPlanner, brokerDrafts, derivativePlanner, derivativeDrafts, derivativePositions, derivativeJournal, derivativeAnalytics, derivativeFilter, derivativeRiskReview, derivativeRiskModel, derivativeReport, derivativeCohorts, derivativeCohortModel, derivativePlanExit, derivativePlanExitModel, brokerContextBar, states, detail].join("\n");
 for (const forbidden of ["live profit", "guaranteed", "risk-free", "sample P&L", "submitOrder(", "supabase."]) {
   assert(!combined.toLowerCase().includes(forbidden.toLowerCase()), `Paper workspace contains unsupported behavior or claim: ${forbidden}`);
 }
