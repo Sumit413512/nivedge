@@ -545,14 +545,21 @@ export function TraderWorkspace({
 
       <section className={styles.marketDock} aria-label="Market workspace switcher">
         <div className={styles.marketTabs}>
-          <Link className={styles.marketTabActive} href={symbol ? instrumentHref("/options", symbol, expiry, "", strike, optionSide) : "/options"}>
+          <Link className={brokerInstrument ? undefined : styles.marketTabActive} href={symbol ? instrumentHref("/options", symbol, expiry, "", strike, optionSide) : "/options"}>
             <span>Options</span>
-            <small>Primary</small>
+            <small>{brokerInstrument ? "Explore" : "Primary"}</small>
           </Link>
-          <button type="button" disabled={!brokerInstrument}>
-            <span>Equity swing</span>
-            <small>{brokerInstrument ? "Broker context" : "Next"}</small>
-          </button>
+          {brokerInstrument ? (
+            <Link className={styles.marketTabActive} href={brokerWorkflowHref("/trader", brokerInstrument)}>
+              <span>Equity swing</span>
+              <small>Broker context</small>
+            </Link>
+          ) : (
+            <button type="button" disabled>
+              <span>Equity swing</span>
+              <small>Next</small>
+            </button>
+          )}
           <Link href="/markets/crypto">
             <span>Crypto</span>
             <small>Live spot</small>
