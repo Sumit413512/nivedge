@@ -178,6 +178,8 @@ try {
       derivativeMonitor.includes("detail.instrumentToken !== contract.instrumentToken") &&
       derivativeMonitor.includes("does not prove an entry fill") &&
       derivativeMonitor.includes("No automatic paper fill or exit is created") &&
+      !derivativeMonitor.includes("new WebSocket") &&
+      !derivativeMonitor.includes("sessionStorage.setItem") &&
       liveStream.includes("zerodhaMarketTickEventName") &&
       liveStream.includes("window.dispatchEvent(new CustomEvent") &&
       liveStream.includes('orderSubmission: "disabled"') &&
