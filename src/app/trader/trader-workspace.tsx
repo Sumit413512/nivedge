@@ -21,7 +21,9 @@ import type { IndianOptionsUnderlying } from "@/domain/options-market-data";
 import { brokerQuoteHref, brokerWorkflowHref, type BrokerWorkflowInstrument } from "@/modules/brokers/workflow-context";
 import { instrumentHref, type OptionSide } from "@/modules/options/instrument-context";
 import type { OptionPaperPlanReference } from "@/modules/options/option-paper-plan-reference";
+import type { BrokerDerivativeContract } from "@/modules/paper-trading/broker-derivative-paper-drafts";
 import { ManualPaperPlan } from "./manual-paper-plan";
+import { BrokerDerivativePaperPlan } from "./broker-derivative-paper-plan";
 import { BrokerManualPaperPlan } from "./broker-manual-paper-plan";
 import { brokerManualDraftSupported } from "@/modules/paper-trading/broker-manual-drafts";
 import { InstrumentContextBar } from "@/components/instrument-context-bar";
@@ -43,6 +45,11 @@ interface TraderWorkspaceProps {
   readonly optionsPath?: "/options" | "/development/options";
   readonly traderPath?: "/trader" | "/development/trader";
   readonly manualPlanReference?: OptionPaperPlanReference;
+  readonly brokerDerivativePlan?: {
+    readonly contract: BrokerDerivativeContract;
+    readonly metadataRetrievedAt: string;
+    readonly referencePrice: number;
+  };
 }
 
 interface SessionPaperDraft {
@@ -251,7 +258,8 @@ export function TraderWorkspace({
   initialIdea,
   optionsPath = "/options",
   traderPath = "/trader",
-  manualPlanReference
+  manualPlanReference,
+  brokerDerivativePlan
 }: TraderWorkspaceProps) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] =
@@ -1190,7 +1198,18 @@ export function TraderWorkspace({
           </strong>
         </div>
 
-        {symbol && (
+        {brokerDerivativePlan ? (
+          <BrokerDerivativePaperPlan
+            key={[
+              brokerDerivativePlan.contract.instrumentToken,
+              brokerDerivativePlan.metadataRetrievedAt,
+              brokerDerivativePlan.referencePrice
+            ].join(":")}
+            contract={brokerDerivativePlan.contract}
+            metadataRetrievedAt={brokerDerivativePlan.metadataRetrievedAt}
+            referencePrice={brokerDerivativePlan.referencePrice}
+          />
+        ) : symbol ? (
           <ManualPaperPlan
             key={[
               symbol,
@@ -1205,7 +1224,7 @@ export function TraderWorkspace({
             optionSide={optionSide}
             reference={manualPlanReference}
           />
-        )}
+        ) : null}
         {brokerInstrument && !selected ? (
           <>
             <div className={styles.brokerPlanNotice} role="status">
