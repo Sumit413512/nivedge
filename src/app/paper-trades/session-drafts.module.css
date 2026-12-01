@@ -118,3 +118,9 @@
 .riskReviewFoot strong { color: #482535; font-variant-numeric: tabular-nums; }
 @media (max-width: 800px) { .riskReviewGrid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media (max-width: 520px) { .riskReview { margin-inline: 1rem; } .riskReviewGrid { grid-template-columns: 1fr; } }
+
+.reviewFilterActions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
+.reviewFilterActions button:disabled { cursor: not-allowed; opacity: .5; }
+.reviewReportBoundary { margin: 0; border-top: 1px solid #ead8d0; padding: .7rem 1rem; background: #f8ece5; color: #624e58; font-size: .76rem; line-height: 1.5; }
+@media (max-width: 760px) { .reviewFilterActions { justify-content: flex-start; } }
+@media (max-width: 520px) { .reviewFilterActions { display: grid; grid-template-columns: 1fr; } .reviewFilterActions button { width: 100%; } }
