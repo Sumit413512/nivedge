@@ -28,6 +28,7 @@ export default async function DevelopmentPage({ searchParams }: { searchParams: 
           <DevelopmentProfile key={data.user.id} />
           <p><Link href="/development/security" prefetch={false}>Manage account security</Link></p>
           <p><Link href="/development/brokers" prefetch={false}>Open read-only broker connections</Link></p>
+          <p><Link href="/development/options" prefetch={false}>Open Zerodha-backed Development Options</Link></p>
           <p><Link href="/development/consent" prefetch={false}>Open consent rehearsal</Link></p>
           <p><Link href="/development/expert" prefetch={false}>Open expert application</Link></p>
           <p><Link href="/development/opportunities" prefetch={false}>Open development opportunities</Link></p>
