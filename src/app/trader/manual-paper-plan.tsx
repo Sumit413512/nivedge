@@ -11,6 +11,10 @@ import {
   type OptionPaperPlanReference
 } from "@/modules/options/option-paper-plan-reference";
 import { draftKey, estimateManualDraft, readManualDrafts, saveManualDraft, type ManualDraft } from "@/modules/paper-trading/manual-drafts";
+import {
+  removeManualDraftReferenceEvidence,
+  saveManualDraftReferenceEvidence
+} from "@/modules/paper-trading/manual-draft-reference-evidence";
 import styles from "./manual-paper-plan.module.css";
 
 type Estimates = { risk: number; reward: number | null; costs: number; breakEven: number; notional: number };
@@ -148,8 +152,36 @@ export function ManualPaperPlan({ symbol, expiry, strike, optionSide, reference 
       setResult({ ...estimate, breakEven, notional }); setErrors({}); setIssue("");
       const submitter = (event.nativeEvent as SubmitEvent).submitter;
       if (submitter?.getAttribute("value") === "save") {
-        try { saveManualDraft(draft); setInitial(draft); setNotice("Draft saved to this tab. It remains a paper plan, not a fill."); }
-        catch (error) { setNotice(error instanceof RangeError ? "Remove a draft in Paper Trades before saving another." : "The draft could not be saved in this tab."); }
+        try {
+          saveManualDraft(draft);
+          setInitial(draft);
+
+          let evidenceNotice = "";
+          try {
+            if (matchingReference) {
+              saveManualDraftReferenceEvidence(
+                draft,
+                matchingReference
+              );
+            } else {
+              removeManualDraftReferenceEvidence(contractKey);
+            }
+          } catch {
+            evidenceNotice =
+              " Broker reference evidence could not be retained in this tab; the paper draft itself is still saved.";
+          }
+
+          setNotice(
+            "Draft saved to this tab. It remains a paper plan, not a fill." +
+              evidenceNotice
+          );
+        } catch (error) {
+          setNotice(
+            error instanceof RangeError
+              ? "Remove a draft in Paper Trades before saving another."
+              : "The draft could not be saved in this tab."
+          );
+        }
       }
     } catch {
       setResult(null); setIssue("This paper estimate could not be calculated. Review the inputs and try again.");
