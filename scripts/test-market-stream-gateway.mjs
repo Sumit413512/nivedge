@@ -97,6 +97,7 @@ assert(websocketProbe.includes("Sec-WebSocket-Protocol: nivedge-market-v1") &&
 assert(client.includes("new WebSocket(") && client.includes('"nivedge-market-v1"') && client.includes("retrying automatically"),
   "Crypto UI must consume the normalized same-origin stream with reconnect behavior.");
 assert.deepEqual(config.durable_objects.bindings,[{name:"MARKET_STREAM_ROOMS",class_name:"MarketStreamRoom"}]);
+assert.deepEqual(config.previews.durable_objects.bindings,[{name:"MARKET_STREAM_ROOMS",class_name:"MarketStreamRoom"}]);
 assert.deepEqual(config.migrations,[{tag:"market-stream-v1",new_sqlite_classes:["MarketStreamRoom"]}]);
 
 console.log("Live market stream gateway tests passed: reviewed Kraken v2 ticker/book normalization, same-origin protocol gate, shared Durable Object routing, reconnect controls and no private execution surface verified.");
