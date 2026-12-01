@@ -173,6 +173,7 @@ assert(
     derivativeReport.includes("SIMULATED REVIEW ONLY — NOT BROKER STATEMENT / NOT ACCOUNT HISTORY") &&
     derivativeReport.includes("REVIEW NOTE TEXT EXCLUDED — COUNTS ONLY") &&
     derivativeReport.includes("restorable: false") &&
+    derivativeReport.includes("brokerDerivativeReviewReportVersion = 3") &&
     derivativeReport.includes("riskAtSimulatedEntry") &&
     derivativeReport.includes("netR") &&
     !derivativeReport.includes("readonly reviewNotes"),
@@ -186,11 +187,21 @@ assert(
     derivativeJournal.includes("All directions") &&
     derivativeJournal.includes("All exits") &&
     derivativeJournal.includes("Review state") &&
+    derivativeJournal.includes("All exchanges") &&
+    derivativeJournal.includes("All contract types") &&
+    derivativeJournal.includes("Closed from") &&
+    derivativeJournal.includes("Closed to") &&
+    derivativeJournal.includes("Asia/Kolkata") &&
     derivativeJournal.includes("Sort review") &&
     derivativeJournal.includes("Reset filters") &&
     derivativeJournal.includes("filterBrokerDerivativeReviewEntries") &&
     derivativeJournal.includes("Backup and restore remain full-journal operations.") &&
     derivativeFilter.includes("brokerDerivativeReviewQueryLimit = 120") &&
+    derivativeFilter.includes('brokerDerivativeReviewMarketTimeZone = "Asia/Kolkata"') &&
+    derivativeFilter.includes("closedFrom") &&
+    derivativeFilter.includes("closedTo") &&
+    derivativeFilter.includes("instrumentType") &&
+    derivativeFilter.includes("exchange") &&
     derivativeFilter.includes("parseBrokerDerivativePaperJournalEntry") &&
     derivativeFilter.includes("classifyBrokerDerivativeReviewOutcome"),
   "Derivative journal review filters must be validated, local to review display/analytics and unable to narrow portable backup scope."
