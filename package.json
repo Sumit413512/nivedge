@@ -146,7 +146,8 @@
   "overrides": {
     "@node-minify/core": {
       "glob": "10.5.0"
-    }
+    },
+    "ws": "8.23.1"
   },
   "devDependencies": {
     "@types/node": "26.6.1",
