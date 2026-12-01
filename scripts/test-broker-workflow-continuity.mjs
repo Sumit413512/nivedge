@@ -73,6 +73,8 @@ try {
   const researchPage = readFileSync("src/app/research/page.tsx", "utf8");
   const researchNavigation = readFileSync("src/modules/marketplace/research-navigation.ts", "utf8");
   const contextBar = readFileSync("src/components/broker-instrument-context-bar.tsx", "utf8");
+  const brokerPlanner = readFileSync("src/app/trader/broker-manual-paper-plan.tsx", "utf8");
+  const brokerPaperTrades = readFileSync("src/app/paper-trades/broker-session-drafts.tsx", "utf8");
 
   assert(
     brokerPage.includes("readBrokerWorkflowInstrument") &&
@@ -96,7 +98,9 @@ try {
       traderWorkspace.includes("brokerInstrument?.symbol") &&
       traderWorkspace.includes("brokerInstrument?.exchange") &&
       traderWorkspace.includes("No eligible published setup currently matches") &&
-      traderWorkspace.includes("will not invent a direction, entry, stop or target") &&
+      traderWorkspace.includes("will not invent research, direction, entry, stop or target") &&
+      traderWorkspace.includes("BrokerManualPaperPlan") &&
+      traderWorkspace.includes("brokerManualDraftSupported") &&
       traderWorkspace.includes('brokerWorkflowHref("/research", brokerInstrument)'),
     "Trader workspace must retain broker context, use reviewed chart mapping and fail closed when no eligible setup exists."
   );
@@ -116,11 +120,23 @@ try {
     "Research-to-paper handoff must retain both broker instrument identity and published idea identity."
   );
 
-  for (const label of ["Broker-linked instrument", "Quote &amp; Depth", "Chart &amp; Plan", "Research", "Read + paper", "No broker order sent"]) {
+  for (const label of ["Broker-linked instrument", "Quote &amp; Depth", "Chart &amp; Plan", "Research", "Paper Trades", "Read + paper", "No broker order sent"]) {
     assert(contextBar.includes(label), "Broker context rail is missing: " + label);
   }
 
-  const combined = [traderPage, traderWorkspace, researchPage, researchNavigation, contextBar].join("\n");
+  assert(
+    brokerPlanner.includes("Manual broker-linked cash planner") &&
+      brokerPlanner.includes("does not claim a published setup exists") &&
+      brokerPlanner.includes("saveBrokerManualDraft") &&
+      brokerPlanner.includes('brokerWorkflowHref("/paper-trades", instrument)') &&
+      brokerPaperTrades.includes("Broker-linked draft desk") &&
+      brokerPaperTrades.includes("not Zerodha orders") &&
+      brokerPaperTrades.includes("exportBrokerManualDrafts") &&
+      brokerPaperTrades.includes("importBrokerManualDrafts"),
+    "Broker-linked NSE/BSE cash context must support a separate session-only manual paper-draft path without masquerading as published research."
+  );
+
+  const combined = [traderPage, traderWorkspace, researchPage, researchNavigation, contextBar, brokerPlanner, brokerPaperTrades].join("\n");
   for (const forbidden of ["submitOrder(", "place_order", "modify_order", "cancel_order", "guaranteed return", "sure-shot"]) {
     assert(!combined.toLowerCase().includes(forbidden.toLowerCase()), "Broker workflow continuity activated prohibited behavior: " + forbidden);
   }
