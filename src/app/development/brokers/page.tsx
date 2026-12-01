@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ZerodhaLiveStream } from "./zerodha-live-stream";
-import { BrokerDerivativePaperPlan } from "./broker-derivative-paper-plan";
+import { BrokerDerivativePaperPlan } from "../../trader/broker-derivative-paper-plan";
 import { BrokerDerivativePaperMonitor } from "./broker-derivative-paper-monitor";
 import { BrokerDerivativePaperPositionLifecycle } from "./broker-derivative-paper-position-lifecycle";
 import { TradingViewAdvancedChart } from "@/components/market/tradingview-advanced-chart";
