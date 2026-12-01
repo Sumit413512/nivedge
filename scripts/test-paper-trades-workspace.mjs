@@ -329,8 +329,14 @@ assert(
     drafts.includes("not a fill, executable quote") &&
     drafts.includes("not included in draft backup files") &&
     drafts.includes("intentionally excluded from these backups") &&
+    drafts.includes("Refresh broker reference") &&
+    drafts.includes("Review development Option Chain") &&
+    drafts.includes('"/development/trader"') &&
+    drafts.includes('"/development/options"') &&
+    drafts.includes("this saved value is never treated as current") &&
     draftStyles.includes(".referenceEvidence") &&
-    draftStyles.includes(".referenceEvidenceFacts"),
+    draftStyles.includes(".referenceEvidenceFacts") &&
+    draftStyles.includes(".referenceEvidenceActions"),
   "Broker-validated option reference evidence must survive into Paper Trades only as a separate session sidecar, remain visibly non-executional, and stay outside portable draft backups."
 );
 assert(
