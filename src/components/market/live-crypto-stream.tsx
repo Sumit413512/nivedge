@@ -104,7 +104,7 @@ export function LiveCryptoStream({
         <p>Live provider stream</p>
         <h2 id="live-stream-title">{symbol} real-time tape</h2>
       </div>
-      <div className={styles.status} data-state={status}>
+      <div className={styles.status} data-state={status} aria-live="polite">
         <span aria-hidden="true" />
         <strong>{status==="live"?"Live":status==="isolated"?"Disabled":status==="reconnecting"?"Reconnecting":"Connecting"}</strong>
         <small>{detail}</small>
