@@ -88,6 +88,7 @@ jobs:
       - run: npm run test:india-language
       - run: npm run test:options-workspace
       - run: npm run test:options-underlying-selection
+      - run: npm run test:development-zerodha-options-workspace
       - run: npm run test:manual-draft-backup
       - run: npm run test:research-workspace
       - run: npm run test:research-detail-journey
