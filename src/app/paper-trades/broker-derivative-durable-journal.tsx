@@ -30,6 +30,7 @@ import {
 } from "@/modules/paper-trading/broker-derivative-review-report";
 import { BrokerDerivativeReviewAnalyticsPanel } from "./broker-derivative-review-analytics";
 import { BrokerDerivativeRiskNormalizedReviewPanel } from "./broker-derivative-risk-normalized-review";
+import { BrokerDerivativeReviewCohortsPanel } from "./broker-derivative-review-cohorts";
 import styles from "./session-drafts.module.css";
 
 const money = new Intl.NumberFormat("en-IN", {
@@ -396,6 +397,10 @@ export function BrokerDerivativeDurableJournal({
 
       {filteredEntries && filteredEntries.length > 0 ? (
         <BrokerDerivativeRiskNormalizedReviewPanel entries={filteredEntries} />
+      ) : null}
+
+      {filteredEntries && filteredEntries.length > 0 ? (
+        <BrokerDerivativeReviewCohortsPanel entries={filteredEntries} />
       ) : null}
 
       {scopedEntries && scopedEntries.length > 0 && filteredEntries?.length === 0 ? (
