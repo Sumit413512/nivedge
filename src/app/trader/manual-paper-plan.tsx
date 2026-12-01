@@ -5,6 +5,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { IndianOptionsUnderlying } from "@/domain/options-market-data";
 import { instrumentHref, type OptionSide } from "@/modules/options/instrument-context";
 import {
+  optionPaperPlanPriceAligned,
+  optionPaperPlanQuantityAligned,
   optionPaperPlanReferenceMatches,
   type OptionPaperPlanReference
 } from "@/modules/options/option-paper-plan-reference";
@@ -18,7 +20,11 @@ const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR
 
 function numberValue(values: FormData, name: FieldName) { return Number(values.get(name)); }
 
-function validateFields(values: FormData, direction: ManualDraft["direction"]): FieldErrors {
+function validateFields(
+  values: FormData,
+  direction: ManualDraft["direction"],
+  reference?: OptionPaperPlanReference
+): FieldErrors {
   const quantity = numberValue(values, "quantity");
   const entry = numberValue(values, "entry");
   const stop = numberValue(values, "stop");
@@ -40,6 +46,45 @@ function validateFields(values: FormData, direction: ManualDraft["direction"]): 
   if (!errors.entry && !errors.target && target !== null) {
     if (direction === "long" && target <= entry) errors.target = "For a long plan, target must be above entry.";
     if (direction === "short" && target >= entry) errors.target = "For a short plan, target must be below entry.";
+  }
+  if (reference) {
+    if (
+      !errors.quantity &&
+      !optionPaperPlanQuantityAligned(quantity, reference.lotSize)
+    ) {
+      errors.quantity =
+        "Use a whole number of contracts in multiples of the verified lot size (" +
+        reference.lotSize +
+        ").";
+    }
+    if (
+      !errors.entry &&
+      !optionPaperPlanPriceAligned(entry, reference.tickSize)
+    ) {
+      errors.entry =
+        "Entry must align to the verified tick size of ₹" +
+        reference.tickSize +
+        ".";
+    }
+    if (
+      !errors.stop &&
+      !optionPaperPlanPriceAligned(stop, reference.tickSize)
+    ) {
+      errors.stop =
+        "Stop loss must align to the verified tick size of ₹" +
+        reference.tickSize +
+        ".";
+    }
+    if (
+      target !== null &&
+      !errors.target &&
+      !optionPaperPlanPriceAligned(target, reference.tickSize)
+    ) {
+      errors.target =
+        "Target must align to the verified tick size of ₹" +
+        reference.tickSize +
+        ".";
+    }
   }
   return errors;
 }
@@ -84,7 +129,7 @@ export function ManualPaperPlan({ symbol, expiry, strike, optionSide, reference 
     event.preventDefault();
     const values = new FormData(event.currentTarget);
     const direction = values.get("direction") === "short" ? "short" : "long";
-    const nextErrors = validateFields(values, direction);
+    const nextErrors = validateFields(values, direction, matchingReference);
     if (Object.keys(nextErrors).length) {
       setErrors(nextErrors); setResult(null); setIssue("Review the highlighted inputs before calculating this paper plan.");
       return;
@@ -147,6 +192,9 @@ export function ManualPaperPlan({ symbol, expiry, strike, optionSide, reference 
             }).format(new Date(matchingReference.observedAt))}
             {" "}· snapshot age when loaded{" "}
             {(matchingReference.ageMs / 1000).toFixed(1)}s.
+            {" "}Contract {matchingReference.instrument} · lot size{" "}
+            {matchingReference.lotSize.toLocaleString("en-IN")} · tick{" "}
+            {money.format(matchingReference.tickSize)}.
             This only prefills the entry field. You may edit it; it is not a fill,
             executable quote, broker order, or verified execution record.
           </p>
@@ -160,10 +208,10 @@ export function ManualPaperPlan({ symbol, expiry, strike, optionSide, reference 
       {ready && <form className={styles.form} onSubmit={calculate} noValidate onChange={() => { setResult(null); setErrors({}); setIssue(""); setNotice(""); }}>
         <div className={styles.fields}>
           <label>Direction<select name="direction" defaultValue={initial?.direction ?? "long"}><option value="long">Long</option><option value="short">Short</option></select></label>
-          <label>Quantity<input aria-invalid={Boolean(errors.quantity)} aria-describedby={errors.quantity ? "quantity-error" : undefined} type="number" name="quantity" defaultValue={initial?.quantity ?? ""} min="1" step="1" inputMode="numeric" /><ErrorText name="quantity" errors={errors} /></label>
-          <label>Entry (₹)<input aria-invalid={Boolean(errors.entry)} aria-describedby={errors.entry ? "entry-error" : undefined} type="number" name="entry" defaultValue={initial?.entry ?? matchingReference?.price ?? ""} min=".01" step="any" inputMode="decimal" /><ErrorText name="entry" errors={errors} /></label>
-          <label>Stop loss (₹)<input aria-invalid={Boolean(errors.stop)} aria-describedby={errors.stop ? "stop-error" : undefined} type="number" name="stop" defaultValue={initial?.stop ?? ""} min=".01" step="any" inputMode="decimal" /><ErrorText name="stop" errors={errors} /></label>
-          <label>Target (₹)<input aria-invalid={Boolean(errors.target)} aria-describedby={errors.target ? "target-error" : undefined} type="number" name="target" defaultValue={initial?.target ?? ""} min=".01" step="any" inputMode="decimal" /><ErrorText name="target" errors={errors} /></label>
+          <label>Quantity<input aria-invalid={Boolean(errors.quantity)} aria-describedby={errors.quantity ? "quantity-error" : undefined} type="number" name="quantity" defaultValue={initial?.quantity ?? matchingReference?.lotSize ?? ""} min={matchingReference?.lotSize ?? 1} step={matchingReference?.lotSize ?? 1} inputMode="numeric" /><ErrorText name="quantity" errors={errors} /></label>
+          <label>Entry (₹)<input aria-invalid={Boolean(errors.entry)} aria-describedby={errors.entry ? "entry-error" : undefined} type="number" name="entry" defaultValue={initial?.entry ?? matchingReference?.price ?? ""} min=".01" step={matchingReference?.tickSize ?? "any"} inputMode="decimal" /><ErrorText name="entry" errors={errors} /></label>
+          <label>Stop loss (₹)<input aria-invalid={Boolean(errors.stop)} aria-describedby={errors.stop ? "stop-error" : undefined} type="number" name="stop" defaultValue={initial?.stop ?? ""} min=".01" step={matchingReference?.tickSize ?? "any"} inputMode="decimal" /><ErrorText name="stop" errors={errors} /></label>
+          <label>Target (₹)<input aria-invalid={Boolean(errors.target)} aria-describedby={errors.target ? "target-error" : undefined} type="number" name="target" defaultValue={initial?.target ?? ""} min=".01" step={matchingReference?.tickSize ?? "any"} inputMode="decimal" /><ErrorText name="target" errors={errors} /></label>
           <label>Total fees (₹)<input aria-invalid={Boolean(errors.fees)} aria-describedby={errors.fees ? "fees-error" : undefined} type="number" name="fees" min="0" step="any" inputMode="decimal" defaultValue={initial?.fees ?? 0} /><ErrorText name="fees" errors={errors} /></label>
           <label>Total slippage per unit (₹)<input aria-invalid={Boolean(errors.slippage)} aria-describedby={errors.slippage ? "slippage-error" : undefined} type="number" name="slippage" min="0" step="any" inputMode="decimal" defaultValue={initial?.slippage ?? 0} /><ErrorText name="slippage" errors={errors} /></label>
           <label className={styles.note}>Journal note<textarea name="note" maxLength={500} defaultValue={initial?.note} placeholder="Why this setup, what invalidates it, and what you will review" /></label>

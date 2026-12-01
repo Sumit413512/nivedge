@@ -82,11 +82,34 @@ try {
     ]
   };
 
+  const contract = (strike, instrumentType, overrides = {}) => {
+    const symbol = "NIFTY26DEC" + strike + instrumentType;
+    return {
+      instrument: "NFO:" + symbol,
+      symbol,
+      expiry: "2026-12-31",
+      strike,
+      tickSize: 0.05,
+      lotSize: 65,
+      instrumentType,
+      segment: "NFO-OPT",
+      exchange: "NFO",
+      ...overrides
+    };
+  };
+
+  const contracts = chain.strikes.map(row => ({
+    strike: row.strike,
+    call: contract(row.strike, "CE"),
+    put: contract(row.strike, "PE")
+  }));
+
   const snapshot = {
     provider: "zerodha_kite",
     account: "ZX1234",
     coverage: "partial_or_unknown",
     chain,
+    contracts,
     orderSubmission: "disabled",
     persistence: "none"
   };
@@ -125,6 +148,9 @@ try {
     strike: 26250,
     optionSide: "call",
     price: 88,
+    instrument: "NFO:NIFTY26DEC26250CE",
+    lotSize: 65,
+    tickSize: 0.05,
     sourceLabel: "Zerodha Kite · user-scoped",
     observedAt: "2026-12-01T10:00:00.000Z",
     ageMs: 10_000,
@@ -226,6 +252,39 @@ try {
 
   await assert.rejects(
     () => adapter.readZerodhaUserScopedOptionsWorkspace(
+      {
+        ...snapshot,
+        contracts: snapshot.contracts.map(pair =>
+          pair.strike === 26250
+            ? {
+                ...pair,
+                put: { ...pair.put, lotSize: 50 }
+              }
+            : pair
+        )
+      },
+      { underlying: "NIFTY", expiry: null },
+      "2026-12-01T10:00:10.000Z",
+      "ZX1234"
+    ),
+    /call\/put contract sizing does not match/
+  );
+
+  await assert.rejects(
+    () => adapter.readZerodhaUserScopedOptionsWorkspace(
+      {
+        ...snapshot,
+        contracts: snapshot.contracts.slice(0, 2)
+      },
+      { underlying: "NIFTY", expiry: null },
+      "2026-12-01T10:00:10.000Z",
+      "ZX1234"
+    ),
+    /contract coverage does not match/
+  );
+
+  await assert.rejects(
+    () => adapter.readZerodhaUserScopedOptionsWorkspace(
       { ...snapshot, coverage: "complete" },
       { underlying: "NIFTY", expiry: null },
       "2026-12-01T10:00:10.000Z",
@@ -264,7 +323,7 @@ try {
   );
 
   console.log(
-    "Zerodha Options workspace adapter tests passed: account binding, provider-neutral freshness, exact option-plan reference selection, missing-LTP fail-closed behavior, nearest/exact expiry matching, partial-coverage metric suppression, stale/future rejection and no-order/no-persistence envelope enforcement verified."
+    "Zerodha Options workspace adapter tests passed: account binding, provider-neutral freshness, exact option-plan reference selection with lot/tick metadata, contract-window/sizing rejection, missing-LTP fail-closed behavior, nearest/exact expiry matching, partial-coverage metric suppression, stale/future rejection and no-order/no-persistence envelope enforcement verified."
   );
 } finally {
   rmSync(temp, { recursive: true, force: true });

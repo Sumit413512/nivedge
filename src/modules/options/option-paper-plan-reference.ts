@@ -15,6 +15,9 @@ export interface OptionPaperPlanReference {
   readonly strike: number;
   readonly optionSide: OptionSide;
   readonly price: number;
+  readonly instrument: string;
+  readonly lotSize: number;
+  readonly tickSize: number;
   readonly sourceLabel: string;
   readonly observedAt: string;
   readonly ageMs: number;
@@ -26,6 +29,37 @@ function positiveFinite(value: number, name: string): number {
     throw new TypeError(name + " must be a finite number greater than zero.");
   }
   return value;
+}
+
+function positiveSafeInteger(value: number, name: string): number {
+  if (!Number.isSafeInteger(value) || value <= 0 || value > 10_000_000) {
+    throw new TypeError(name + " must be a positive safe integer.");
+  }
+  return value;
+}
+
+export function optionPaperPlanPriceAligned(
+  value: number,
+  tickSize: number
+): boolean {
+  if (!Number.isFinite(value) || value <= 0 || !Number.isFinite(tickSize) || tickSize <= 0) {
+    return false;
+  }
+  const units = value / tickSize;
+  return Math.abs(units - Math.round(units)) <= 1e-8;
+}
+
+export function optionPaperPlanQuantityAligned(
+  quantity: number,
+  lotSize: number
+): boolean {
+  return (
+    Number.isSafeInteger(quantity) &&
+    quantity > 0 &&
+    Number.isSafeInteger(lotSize) &&
+    lotSize > 0 &&
+    quantity % lotSize === 0
+  );
 }
 
 export function createOptionPaperPlanReference(
@@ -40,13 +74,28 @@ export function createOptionPaperPlanReference(
   if (!Number.isSafeInteger(input.ageMs) || input.ageMs < 0) {
     throw new TypeError("Option paper-plan reference age must be a non-negative safe integer.");
   }
+  const price = positiveFinite(input.price, "reference.price");
+  const tickSize = positiveFinite(input.tickSize, "reference.tickSize");
+  const lotSize = positiveSafeInteger(input.lotSize, "reference.lotSize");
+  if (!optionPaperPlanPriceAligned(price, tickSize)) {
+    throw new TypeError("Option paper-plan reference price does not align to the verified tick size.");
+  }
 
   return Object.freeze({
     underlying: input.underlying,
     expiry: requireIsoDate(input.expiry, "reference.expiry"),
     strike: positiveFinite(input.strike, "reference.strike"),
     optionSide: input.optionSide,
-    price: positiveFinite(input.price, "reference.price"),
+    price,
+    instrument: (() => {
+      const instrument = requireNonEmptyText(input.instrument, "reference.instrument").toUpperCase();
+      if (!/^NFO:[A-Z0-9][A-Z0-9._& -]{0,79}$/.test(instrument)) {
+        throw new TypeError("Option paper-plan reference instrument is invalid.");
+      }
+      return instrument;
+    })(),
+    lotSize,
+    tickSize,
     sourceLabel: requireNonEmptyText(
       input.sourceLabel,
       "reference.sourceLabel"

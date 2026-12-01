@@ -68,6 +68,7 @@ jobs:
       - run: npm run test:zerodha-readonly-control-plane
       - run: npm run test:zerodha-options-workspace-adapter
       - run: npm run test:zerodha-options-workspace-preview
+      - run: npm run test:option-paper-plan-reference
       - run: npm run test:zerodha-options-trader-handoff
       - run: npm run test:broker-portfolio-intelligence
       - run: npm run test:broker-workflow-continuity

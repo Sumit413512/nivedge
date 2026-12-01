@@ -120,10 +120,15 @@ assert(optionChainFunction.includes("verifiedIdentity(req, true)") &&
   optionChainFunction.includes("kiteIndexSpotInstrument") &&
   optionChainFunction.includes("selectKiteOptionChainWindow") &&
   optionChainFunction.includes("kiteBatchQuoteRequest") &&
+  optionChainFunction.includes("contracts: selectedPairs.map") &&
+  optionChainFunction.includes("pair.call.lotSize") &&
+  optionChainFunction.includes("pair.call.tickSize") &&
+  optionChainFunction.includes("pair.put.lotSize") &&
+  optionChainFunction.includes("pair.put.tickSize") &&
   optionChainFunction.includes('coverage: "partial_or_unknown"') &&
   optionChainFunction.includes('orderSubmission: "disabled"') &&
   optionChainFunction.includes('persistence: "none"'),
-  "Option Chain snapshot must require fresh AAL2, exact broker identity, bounded NFO contracts and read-only partial coverage.");
+  "Option Chain snapshot must require fresh AAL2, exact broker identity, bounded NFO contracts, paired lot/tick metadata and read-only partial coverage.");
 assert(edge.includes('if (action === "option-chain") return optionChain(req);') &&
   edge.includes("instruments.length > 122") &&
   edge.includes('new URL("https://api.kite.trade/quote")'),
@@ -137,8 +142,16 @@ assert(page.includes("Zerodha index Option Chain") &&
   "Broker workspace must expose the bounded Option Chain with explicit non-complete/non-execution boundaries.");
 assert(server.includes("parseZerodhaOptionChainSnapshot") &&
   server.includes("validateOptionChainObservation") &&
+  server.includes("parseZerodhaOptionContracts") &&
+  server.includes("parseZerodhaOptionContractMetadata") &&
+  server.includes("!Array.isArray(raw.contracts)") &&
+  server.includes("contracts.length !== selection.strikeCount") &&
+  server.includes("call.lotSize !== put.lotSize") &&
+  server.includes("call.tickSize !== put.tickSize") &&
+  server.includes('raw.segment !== "NFO-OPT"') &&
+  server.includes('raw.exchange !== "NFO"') &&
   server.includes('coverage: "partial_or_unknown"'),
-  "Server boundary must validate the Option Chain through the provider-neutral domain contract.");
+  "Server boundary must validate the Option Chain plus exact paired contract lot/tick metadata before development paper planning.");
 assert(edge.includes('new URL("https://api.kite.trade/instruments/" + encodeURIComponent(exchange))') &&
   edge.includes('if (action === "instrument-metadata") return instrumentMetadata(req);') &&
   edge.includes("kiteInstrumentMasterMaxBytes = 24 * 1024 * 1024") &&
@@ -407,4 +420,4 @@ try {
   rmSync(temp, { recursive: true, force: true });
 }
 
-console.log("Zerodha read-only control-plane tests passed: fresh AAL2, one-time login state, official read/logout/market-quote/instrument-master/option-chain endpoints, exact contract metadata and paired Option Chain parsing, bounded daily master cache, server-only authenticated WebSocket streaming, stale-feed watchdog, 5-level depth normalization, expiry, two-phase revocation, pinned Edge dependencies and no live-order surface verified.");
+console.log("Zerodha read-only control-plane tests passed: fresh AAL2, one-time login state, official read/logout/market-quote/instrument-master/option-chain endpoints, exact contract metadata, paired Option Chain lot/tick parsing, bounded daily master cache, server-only authenticated WebSocket streaming, stale-feed watchdog, 5-level depth normalization, expiry, two-phase revocation, pinned Edge dependencies and no live-order surface verified.");
