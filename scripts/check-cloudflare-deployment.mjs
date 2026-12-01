@@ -21,7 +21,7 @@ const gitignore = read(".gitignore");
 assert(config.name === "nivedge", "Cloudflare Worker name must remain nivedge.");
 assert(config.main === "cloudflare-worker.mjs", "Cloudflare Worker entry must enforce the final response policy.");
 const worker = read("cloudflare-worker.mjs");
-assert(worker.includes('from "./market-stream-route.mjs"') && worker.includes('export { MarketStreamRoom } from "./market-stream-room.mjs"') && worker.includes("routeMarketStream(correlated.request, env)") && worker.includes('from "./.open-next/worker.js"') && worker.includes('from "./worker-correlation.mjs"') && worker.includes('from "./worker-request-budget.mjs"') && worker.includes('from "./worker-maintenance.mjs"') && worker.includes("correlateWorkerRequest(request)") && worker.includes("checkWorkerMaintenance(correlated.request, env)") && worker.includes("await checkEdgeRequestBudget(correlated.request, env)") && worker.includes("await handler.fetch(correlated.request, env, ctx)") && worker.includes("correlated.correlationId"), "Worker must establish server-owned correlation before maintenance and opt-in request-budget controls, then delegate the correlated request to OpenNext and enforce correlated response security.");
+assert(worker.includes('from "./market-stream-route.mjs"') && worker.includes("export class MarketStreamRoom extends MarketStreamRoomBase") && worker.includes("routeMarketStream(correlated.request, env)") && worker.includes('from "./.open-next/worker.js"') && worker.includes('from "./worker-correlation.mjs"') && worker.includes('from "./worker-request-budget.mjs"') && worker.includes('from "./worker-maintenance.mjs"') && worker.includes("correlateWorkerRequest(request)") && worker.includes("checkWorkerMaintenance(correlated.request, env)") && worker.includes("await checkEdgeRequestBudget(correlated.request, env)") && worker.includes("await handler.fetch(correlated.request, env, ctx)") && worker.includes("correlated.correlationId"), "Worker must establish server-owned correlation before maintenance and opt-in request-budget controls, then delegate the correlated request to OpenNext and enforce correlated response security.");
 assert(config.compatibility_date === "2026-09-28", "Cloudflare compatibility date must remain explicit and reviewed.");
 assert(Array.isArray(config.compatibility_flags) && config.compatibility_flags.includes("nodejs_compat"), "Cloudflare deployment must retain nodejs_compat.");
 assert(config.workers_dev === false, "Wrangler config must not implicitly manage the stable workers.dev route; workflows own development and preview routing.");
@@ -86,6 +86,7 @@ for (const required of [
   "worker-request-budget.mjs",
   "worker-maintenance.mjs",
   "node scripts/probe-preview-private-budget.mjs",
+  "node scripts/probe-market-stream-websocket.mjs",
   "npx --no-install wrangler preview",
   "wrangler-preview-output.txt",
   "Cloudflare created the Preview but returned no immutable deployment URL.",
