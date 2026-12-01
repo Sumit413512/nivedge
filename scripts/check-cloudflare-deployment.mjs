@@ -32,6 +32,7 @@ assert(JSON.stringify(config.assets?.run_worker_first) === JSON.stringify(["/*",
 assert(config.assets?.html_handling === "none" && config.assets?.not_found_handling === "none", "Worker-first routing requires exact static paths and no asset fallback.");
 assert(config.observability?.enabled === true, "Cloudflare Worker observability must remain enabled.");
 assert(JSON.stringify(config.durable_objects?.bindings) === JSON.stringify([{name:"MARKET_STREAM_ROOMS",class_name:"MarketStreamRoom"}]), "Public live market streaming must use the reviewed MarketStreamRoom Durable Object binding.");
+assert(JSON.stringify(config.previews?.durable_objects?.bindings) === JSON.stringify([{name:"MARKET_STREAM_ROOMS",class_name:"MarketStreamRoom"}]), "Cloudflare Previews must explicitly bind MarketStreamRoom because the stream router reads the namespace from env.");
 assert(JSON.stringify(config.migrations) === JSON.stringify([{tag:"market-stream-v1",new_sqlite_classes:["MarketStreamRoom"]}]), "MarketStreamRoom must be introduced through an explicit SQLite Durable Object migration.");
 assert(config.previews && typeof config.previews === "object", "Cloudflare previews configuration must remain explicit.");
 assert(config.vars?.NIVEDGE_EDGE_ABUSE_ENABLED === "false", "Stable development edge budget must remain explicitly inactive until a separately reviewed activation.");
