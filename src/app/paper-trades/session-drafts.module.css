@@ -124,3 +124,16 @@
 .reviewReportBoundary { margin: 0; border-top: 1px solid #ead8d0; padding: .7rem 1rem; background: #f8ece5; color: #624e58; font-size: .76rem; line-height: 1.5; }
 @media (max-width: 760px) { .reviewFilterActions { justify-content: flex-start; } }
 @media (max-width: 520px) { .reviewFilterActions { display: grid; grid-template-columns: 1fr; } .reviewFilterActions button { width: 100%; } }
+
+.cohorts { margin: 1rem 1.4rem 0; overflow: hidden; border: 1px solid #dec9ba; border-radius: 1rem; background: #fffdf8; }
+.cohortTableWrap { max-height: 28rem; overflow: auto; border-top: 1px solid #ead8d0; border-bottom: 1px solid #ead8d0; }
+.cohortTable { width: 100%; min-width: 58rem; border-collapse: collapse; color: #422535; font-size: .78rem; font-variant-numeric: tabular-nums; }
+.cohortTable th,.cohortTable td { border-bottom: 1px solid #efe0d8; padding: .72rem .8rem; text-align: right; white-space: nowrap; }
+.cohortTable thead th { position: sticky; top: 0; z-index: 1; background: #f8ece5; color: #6b4d5c; font-size: .67rem; letter-spacing: .04em; text-transform: uppercase; }
+.cohortTable th:first-child,.cohortTable td:first-child { text-align: left; }
+.cohortTable tbody th { display: grid; gap: .18rem; background: #fffdf8; }
+.cohortTable tbody th strong { color: #3d2030; font-size: .82rem; }
+.cohortTable tbody th span { color: #806974; font-size: .68rem; font-weight: 700; }
+.cohortTable tbody tr:last-child th,.cohortTable tbody tr:last-child td { border-bottom: 0; }
+.cohortFoot { margin: 0; padding: .7rem 1rem; color: #624e58; font-size: .76rem; line-height: 1.5; }
+@media (max-width: 520px) { .cohorts { margin-inline: 1rem; } }
