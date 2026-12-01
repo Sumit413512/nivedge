@@ -134,6 +134,13 @@ try {
   }
 
   assert(
+    contextBar.includes("brokerContractHref") &&
+      contextBar.includes("Contract &amp; Plan") &&
+      contextBar.includes("Verified lot/tick planner"),
+    "NFO/BFO broker context rail must route planning back through verified contract metadata."
+  );
+
+  assert(
     brokerPlanner.includes("Manual broker-linked cash planner") &&
       brokerPlanner.includes("does not claim a published setup exists") &&
       brokerPlanner.includes("if (!supported) return null") &&
