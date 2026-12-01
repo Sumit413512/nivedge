@@ -40,3 +40,14 @@
 .remove { border: 0; background: transparent; color: #882f3a; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 @media (max-width: 800px) { .summary { grid-template-columns: repeat(2,minmax(0,1fr)); } .transfer { grid-template-columns: 1fr; } .drafts { grid-template-columns: 1fr; } }
 @media (max-width: 520px) { .heading { align-items: flex-start; padding-inline: 1rem; } .intro { padding-inline: 1rem; } .scope { margin-inline: 1rem; } .summary > div { padding-inline: 1rem; } .summary dd { font-size: 1rem; } .transfer { padding-inline: 1rem; } .actions > * { width: 100%; } .drafts { padding-inline: 1rem; } .draftMetrics { grid-template-columns: repeat(2,minmax(0,1fr)); } .draftActions > * { width: 100%; justify-content: center; } }
+
+.journalNotes { display: grid; gap: .55rem; margin-top: .9rem; }
+.journalNotes blockquote { display: grid; gap: .3rem; margin: 0; border-left: 3px solid #8a405a; padding: .55rem .75rem; background: #f8ece5; }
+.journalNotes p { margin: 0; color: #4f3943; line-height: 1.5; }
+.journalNotes small { color: #806974; font-size: .72rem; }
+.journalNoteForm { display: grid; gap: .5rem; margin-top: 1rem; }
+.journalNoteForm label { color: #5d213d; font-size: .78rem; font-weight: 850; }
+.journalNoteForm textarea { min-height: 5.5rem; resize: vertical; border: 1px solid #c6a99a; border-radius: .7rem; padding: .7rem .75rem; background: #fffdf8; color: #3d2030; font: inherit; line-height: 1.5; }
+.journalNoteForm button { justify-self: start; min-height: 2.55rem; border: 0; border-radius: .65rem; padding: .55rem .8rem; background: #5a213d; color: #fff8ec; font-weight: 850; cursor: pointer; }
+.journalNoteForm textarea:focus-visible,.journalNoteForm button:focus-visible { outline: 3px solid #c8784d; outline-offset: 2px; }
+@media (max-width: 520px) { .journalNoteForm button { width: 100%; } }

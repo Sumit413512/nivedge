@@ -15,6 +15,10 @@ import {
   removeClosedBrokerDerivativePaperPosition,
   type BrokerDerivativePaperPosition
 } from "@/modules/paper-trading/broker-derivative-paper-positions";
+import {
+  archiveBrokerDerivativePaperPosition,
+  brokerDerivativePaperJournalChangedEventName
+} from "@/modules/paper-trading/broker-derivative-paper-journal";
 import styles from "./session-drafts.module.css";
 
 const money = new Intl.NumberFormat("en-IN", {
@@ -90,7 +94,7 @@ export function BrokerDerivativeSessionPositions({
 
       <p className={styles.intro}>
         These records exist only because you explicitly confirmed simulated entry or exit using fresh matching broker market evidence.
-        They are not Zerodha positions, fills, orders, margin records, or durable NIVEDGE account history.
+        They are not Zerodha positions, fills, orders, margin records, or durable NIVEDGE account history. A closed result reaches the separate browser review journal only when you explicitly save it.
       </p>
 
       {summary ? (
@@ -173,20 +177,39 @@ export function BrokerDerivativeSessionPositions({
                   </Link>
                 ) : null}
                 {position.status === "closed" ? (
-                  <button
-                    className={styles.remove}
-                    type="button"
-                    onClick={() => {
-                      try {
-                        setPositions(removeClosedBrokerDerivativePaperPosition(position.id));
-                        setNotice("");
-                      } catch {
-                        setNotice("Only a valid closed simulated derivative position can be removed.");
-                      }
-                    }}
-                  >
-                    Remove closed {position.draft.symbol} session record
-                  </button>
+                  <>
+                    <button
+                      className={styles.reopen}
+                      type="button"
+                      onClick={() => {
+                        try {
+                          const result = archiveBrokerDerivativePaperPosition(position);
+                          setNotice(result.status === "archived"
+                            ? "Closed simulated result saved to the durable browser review journal."
+                            : "This closed simulated result is already in the durable browser review journal.");
+                          window.dispatchEvent(new Event(brokerDerivativePaperJournalChangedEventName));
+                        } catch {
+                          setNotice("Closed simulated result could not be saved to the durable browser review journal.");
+                        }
+                      }}
+                    >
+                      Save closed result to review journal
+                    </button>
+                    <button
+                      className={styles.remove}
+                      type="button"
+                      onClick={() => {
+                        try {
+                          setPositions(removeClosedBrokerDerivativePaperPosition(position.id));
+                          setNotice("");
+                        } catch {
+                          setNotice("Only a valid closed simulated derivative position can be removed.");
+                        }
+                      }}
+                    >
+                      Remove closed {position.draft.symbol} session record
+                    </button>
+                  </>
                 ) : null}
               </div>
             </li>
