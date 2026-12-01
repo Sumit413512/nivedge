@@ -14,6 +14,7 @@ try {
     "src/modules/brokers/zerodha-market-tick-event.ts",
     "--target", "ES2022",
     "--module", "commonjs",
+    "--rootDir", "src",
     "--outDir", temp,
     "--skipLibCheck",
     "--strict",
@@ -23,8 +24,8 @@ try {
   assert.equal(compiled.status, 0, compiled.stdout + compiled.stderr);
 
   const require = createRequire(import.meta.url);
-  const marks = require(join(temp, "paper-trading/broker-derivative-paper-mark.js"));
-  const events = require(join(temp, "brokers/zerodha-market-tick-event.js"));
+  const marks = require(join(temp, "modules/paper-trading/broker-derivative-paper-mark.js"));
+  const events = require(join(temp, "modules/brokers/zerodha-market-tick-event.js"));
 
   const draft = {
     exchange: "NFO",
