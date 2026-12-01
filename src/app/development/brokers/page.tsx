@@ -5,6 +5,7 @@ import {
   invokeZerodhaEdge,
   verifiedDevelopmentAccessToken,
   type ZerodhaConnectionStatus,
+  type ZerodhaMarketQuote,
   type ZerodhaPortfolio
 } from "@/modules/brokers/zerodha-edge-server";
 import styles from "./brokers.module.css";
@@ -40,7 +41,7 @@ function money(value: number) {
 export default async function DevelopmentBrokersPage({
   searchParams
 }: {
-  searchParams: Promise<{ zerodha?: string; sync?: string }>;
+  searchParams: Promise<{ zerodha?: string; sync?: string; quote?: string; instrument?: string }>;
 }) {
   const { client, userId } = await getApprovedDevelopmentAccount();
   const params = await searchParams;
@@ -52,11 +53,42 @@ export default async function DevelopmentBrokersPage({
   let connection: ZerodhaConnectionStatus | null = null;
   let portfolio: ZerodhaPortfolio | null = null;
   let portfolioError: string | null = null;
+  let marketQuote: ZerodhaMarketQuote | null = null;
+  let marketQuoteError: string | null = null;
+  const requestedInstrument = typeof params.instrument === "string" && params.instrument.length <= 96
+    ? params.instrument.trim().toUpperCase()
+    : "NSE:INFY";
 
   if (verified) {
     const statusResult = await invokeZerodhaEdge("status", verified.accessToken);
     const statusBody = statusResult.body as ZerodhaConnectionStatus | { error?: string } | null;
     if (statusResult.ok && statusBody && "connected" in statusBody) connection = statusBody;
+
+    if (params.quote === "1" && connection?.connected) {
+      if (!verified.freshTotp) {
+        marketQuoteError = "Refresh authenticator verification before requesting broker market depth.";
+      } else {
+        const quoteResult = await invokeZerodhaEdge(
+          "market-quote",
+          verified.accessToken,
+          { instrument: requestedInstrument }
+        );
+        if (quoteResult.ok) {
+          marketQuote = quoteResult.body as ZerodhaMarketQuote;
+        } else {
+          const error = quoteResult.body as { error?: string } | null;
+          marketQuoteError = error?.error === "invalid_instrument"
+            ? "Use a reviewed Kite instrument such as NSE:INFY, NSE:NIFTY 50 or a valid exchange:symbol pair."
+            : error?.error === "fresh_aal2_required"
+              ? "Refresh authenticator verification before requesting broker market depth."
+              : error?.error === "reauthorization_required"
+                ? "The Zerodha session is no longer valid. Connect Zerodha again."
+                : error?.error === "rate_limited"
+                  ? "Zerodha rate-limited this quote request. Try again later."
+                  : "Broker market depth could not be refreshed.";
+        }
+      }
+    }
 
     if (params.sync === "1" && connection?.connected) {
       const portfolioResult = await invokeZerodhaEdge("portfolio", verified.accessToken);
@@ -198,6 +230,91 @@ export default async function DevelopmentBrokersPage({
               {connectionState === "revocation_pending" ? "Retry Zerodha revocation" : "Disconnect Zerodha"}
             </button>
           </form>
+        </section>
+      ) : null}
+
+      {connectionState === "connected" ? (
+        <section className={styles.marketDepth} aria-labelledby="zerodha-market-depth">
+          <div className={styles.portfolioHead}>
+            <div>
+              <p className={styles.eyebrow}>Broker-connected market data</p>
+              <h2 id="zerodha-market-depth">Quote &amp; 5-level market depth</h2>
+              <p>
+                Fetched on demand from Zerodha Kite Connect&apos;s full quote endpoint. The snapshot is not persisted
+                and does not enable order placement.
+              </p>
+            </div>
+          </div>
+          <form className={styles.quoteForm} method="get" action="/development/brokers">
+            <input type="hidden" name="quote" value="1" />
+            <label>
+              Kite instrument
+              <input
+                name="instrument"
+                defaultValue={requestedInstrument}
+                maxLength={96}
+                placeholder="NSE:INFY"
+                autoComplete="off"
+              />
+            </label>
+            <button type="submit" disabled={!freshTotp || !readiness.runtimeReady}>Refresh quote &amp; depth</button>
+          </form>
+          {!freshTotp ? (
+            <Link className={styles.refresh} href="/development/security?reauth=broker">Refresh authenticator first</Link>
+          ) : null}
+          {marketQuoteError ? <p role="alert" className={styles.notice}>{marketQuoteError}</p> : null}
+          {marketQuote ? (
+            <>
+              <p className={styles.asOf}>
+                {marketQuote.quote.instrument} · broker account {marketQuote.account} · exchange timestamp {marketQuote.quote.exchangeTimestamp}
+              </p>
+              <dl className={styles.quoteFacts}>
+                <div><dt>Last</dt><dd>{money(marketQuote.quote.lastPrice)}</dd></div>
+                <div><dt>Open</dt><dd>{money(marketQuote.quote.open)}</dd></div>
+                <div><dt>High</dt><dd>{money(marketQuote.quote.high)}</dd></div>
+                <div><dt>Low</dt><dd>{money(marketQuote.quote.low)}</dd></div>
+                <div><dt>Previous close</dt><dd>{money(marketQuote.quote.close)}</dd></div>
+                <div><dt>Volume</dt><dd>{marketQuote.quote.volume.toLocaleString("en-IN")}</dd></div>
+              </dl>
+              <div className={styles.depthGrid}>
+                <div>
+                  <h3>Buy depth</h3>
+                  <div className={styles.tableWrap}>
+                    <table>
+                      <thead><tr><th>Price</th><th>Qty</th><th>Orders</th></tr></thead>
+                      <tbody>
+                        {marketQuote.quote.buyDepth.length ? marketQuote.quote.buyDepth.map((level,index) => (
+                          <tr key={"buy:" + index + ":" + level.price}>
+                            <td>{money(level.price)}</td><td>{level.quantity.toLocaleString("en-IN")}</td><td>{level.orders}</td>
+                          </tr>
+                        )) : <tr><td colSpan={3}>No buy depth returned.</td></tr>}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+                <div>
+                  <h3>Sell depth</h3>
+                  <div className={styles.tableWrap}>
+                    <table>
+                      <thead><tr><th>Price</th><th>Qty</th><th>Orders</th></tr></thead>
+                      <tbody>
+                        {marketQuote.quote.sellDepth.length ? marketQuote.quote.sellDepth.map((level,index) => (
+                          <tr key={"sell:" + index + ":" + level.price}>
+                            <td>{money(level.price)}</td><td>{level.quantity.toLocaleString("en-IN")}</td><td>{level.orders}</td>
+                          </tr>
+                        )) : <tr><td colSpan={3}>No sell depth returned.</td></tr>}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+              <p className={styles.boundary}>
+                Market depth is a point-in-time broker snapshot. NIVEDGE does not convert this read access into live order permission.
+              </p>
+            </>
+          ) : (
+            <p className={styles.empty}>Enter an exchange:symbol instrument to request a current broker snapshot. No background polling is enabled.</p>
+          )}
         </section>
       ) : null}
 

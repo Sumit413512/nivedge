@@ -62,24 +62,47 @@ try {
   assert.ok(quote && quote.change24hPercent > 1.6 && quote.change24hPercent < 1.8);
   assert.equal(market.normalizeKrakenTicker(market.cryptoMarketAssets[0], {error:["bad"],result:{}}, 1_800_000_000_000), null);
 
+  const depthFixture = {
+    error: [],
+    result: {
+      PAIR: {
+        bids: [["60500.0","1.25",1800000000],["60499.5","0.75",1800000001]],
+        asks: [["60501.0","0.80",1800000000],["60501.5","1.10",1800000001]]
+      }
+    }
+  };
+  const depth = market.normalizeKrakenDepth(market.cryptoMarketAssets[0], depthFixture, 1_800_000_000_000);
+  assert.equal(depth?.bids[0].price, 60500);
+  assert.equal(depth?.asks[0].volume, 0.8);
+  assert.equal(depth?.spread, 1);
+  assert.ok(depth && depth.spreadPercent > 0);
+
   async function transport(input, init) {
     const url = new URL(input);
     assert.equal(url.origin, "https://api.kraken.com");
-    assert.equal(url.pathname, "/0/public/Ticker");
     assert.equal(init.method, "GET");
     assert.equal(init.credentials, "omit");
     assert.equal(init.redirect, "error");
-    return Response.json(fixture);
+    if (url.pathname === "/0/public/Ticker") return Response.json(fixture);
+    if (url.pathname === "/0/public/Depth") {
+      assert.equal(url.searchParams.get("count"), "5");
+      return Response.json(depthFixture);
+    }
+    throw new Error("Unexpected Kraken path: " + url.pathname);
   }
   const snapshot = await market.readKrakenCryptoMarket(transport, false);
   assert.equal(snapshot.externalDataDisabled, false);
   assert.equal(snapshot.rows.length, 4);
   assert.ok(snapshot.rows.every(row => row.quote !== null));
+  const book = await market.readKrakenOrderBook(market.cryptoMarketAssets[0], transport, false);
+  assert.equal(book?.bids.length, 2);
+  assert.equal(book?.asks.length, 2);
   const isolated = await market.readKrakenCryptoMarket(transport, true);
   assert.equal(isolated.externalDataDisabled, true);
   assert.ok(isolated.rows.every(row => row.quote === null));
+  assert.equal(await market.readKrakenOrderBook(market.cryptoMarketAssets[0], transport, true), null);
 
-  console.log("Crypto market workspace tests passed: reviewed assets, Kraken public ticker normalization, fail-closed provider handling and rehearsal isolation verified.");
+  console.log("Crypto market workspace tests passed: reviewed assets, Kraken public ticker + top-5 order-book normalization, fail-closed provider handling and rehearsal isolation verified.");
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }

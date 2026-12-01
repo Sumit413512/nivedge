@@ -25,6 +25,31 @@ export interface ZerodhaConnectionStatus {
   readonly revokedAt?: string;
   readonly orderSubmission: "disabled";
 }
+export interface ZerodhaMarketQuote {
+  readonly provider: "zerodha_kite";
+  readonly account: string;
+  readonly asOf: string;
+  readonly quote: {
+    readonly instrument: string;
+    readonly exchangeTimestamp: string;
+    readonly lastPrice: number;
+    readonly lastQuantity: number;
+    readonly averagePrice: number;
+    readonly volume: number;
+    readonly buyQuantity: number;
+    readonly sellQuantity: number;
+    readonly open: number;
+    readonly high: number;
+    readonly low: number;
+    readonly close: number;
+    readonly openInterest: number | null;
+    readonly buyDepth: readonly { price: number; quantity: number; orders: number }[];
+    readonly sellDepth: readonly { price: number; quantity: number; orders: number }[];
+  };
+  readonly orderSubmission: "disabled";
+  readonly persistence: "none";
+}
+
 export interface ZerodhaPortfolio {
   readonly provider: "zerodha_kite";
   readonly account: string;
@@ -41,10 +66,11 @@ export interface ZerodhaPortfolio {
   readonly persistence: "none";
 }
 
-function edgeUrl(action: string): string {
+function edgeUrl(action: string, query?: { readonly instrument?: string }): string {
   const { url } = getSupabasePublicConfig();
   const endpoint = new URL("/functions/v1/" + functionName, url);
   endpoint.searchParams.set("action", action);
+  if (query?.instrument) endpoint.searchParams.set("instrument", query.instrument);
   return endpoint.toString();
 }
 
@@ -56,7 +82,11 @@ async function boundedJson(response: Response): Promise<unknown> {
   try { return await response.json(); } catch { return null; }
 }
 
-export async function invokeZerodhaEdge(action: "readiness" | "start" | "status" | "disconnect" | "portfolio", accessToken?: string) {
+export async function invokeZerodhaEdge(
+  action: "readiness" | "start" | "status" | "disconnect" | "portfolio" | "market-quote",
+  accessToken?: string,
+  query?: { readonly instrument?: string }
+) {
   const { publishableKey } = getSupabasePublicConfig();
   const method = action === "readiness" ? "GET" : "POST";
   const headers: Record<string, string> = {
@@ -65,7 +95,7 @@ export async function invokeZerodhaEdge(action: "readiness" | "start" | "status"
   };
   if (accessToken) headers.authorization = "Bearer " + accessToken;
   try {
-    const response = await fetch(edgeUrl(action), {
+    const response = await fetch(edgeUrl(action, query), {
       method,
       headers,
       cache: "no-store",
@@ -106,7 +136,7 @@ export async function getZerodhaReadiness(): Promise<ZerodhaReadiness> {
     return {
       provider: "zerodha_kite", runtimeReady: false, callbackUrl: null,
       missingConfiguration: ["isolated-rehearsal"], orderSubmission: "disabled",
-      dataScope: ["profile", "holdings", "positions"]
+      dataScope: ["profile", "holdings", "positions", "market_quote_depth"]
     };
   }
   const result = await invokeZerodhaEdge("readiness");
@@ -116,7 +146,7 @@ export async function getZerodhaReadiness(): Promise<ZerodhaReadiness> {
     return {
       provider: "zerodha_kite", runtimeReady: false, callbackUrl: null,
       missingConfiguration: ["broker-control-plane-unavailable"], orderSubmission: "disabled",
-      dataScope: ["profile", "holdings", "positions"]
+      dataScope: ["profile", "holdings", "positions", "market_quote_depth"]
     };
   }
   return {

@@ -226,3 +226,108 @@ export function normalizeKitePositions(payload: unknown): readonly ReadonlyPosit
   }
   return Object.freeze(result);
 }
+
+
+const reviewedKiteExchanges = new Set(["NSE", "BSE", "NFO", "BFO", "MCX", "CDS"]);
+
+export function validKiteInstrument(value: unknown): value is string {
+  if (typeof value !== "string" || value.length < 5 || value.length > 96) return false;
+  const separator = value.indexOf(":");
+  if (separator <= 0 || separator !== value.lastIndexOf(":")) return false;
+  const exchange = value.slice(0, separator).toUpperCase();
+  const symbol = value.slice(separator + 1);
+  return reviewedKiteExchanges.has(exchange) &&
+    /^[A-Za-z0-9][A-Za-z0-9._& -]{0,79}$/.test(symbol);
+}
+
+export interface ReadonlyMarketDepthLevel {
+  readonly price: number;
+  readonly quantity: number;
+  readonly orders: number;
+}
+
+export interface ReadonlyKiteMarketQuote {
+  readonly instrument: string;
+  readonly exchangeTimestamp: string;
+  readonly lastPrice: number;
+  readonly lastQuantity: number;
+  readonly averagePrice: number;
+  readonly volume: number;
+  readonly buyQuantity: number;
+  readonly sellQuantity: number;
+  readonly open: number;
+  readonly high: number;
+  readonly low: number;
+  readonly close: number;
+  readonly openInterest: number | null;
+  readonly buyDepth: readonly ReadonlyMarketDepthLevel[];
+  readonly sellDepth: readonly ReadonlyMarketDepthLevel[];
+}
+
+function normalizeDepthSide(value: unknown): readonly ReadonlyMarketDepthLevel[] | null {
+  if (!Array.isArray(value) || value.length > 20) return null;
+  const levels: ReadonlyMarketDepthLevel[] = [];
+  for (const raw of value.slice(0, 5)) {
+    const row = object(raw);
+    if (!row) return null;
+    const price = finite(row.price);
+    const quantity = finite(row.quantity);
+    const orders = finite(row.orders);
+    if (price === null || price < 0 || quantity === null || quantity < 0 ||
+        orders === null || orders < 0 || !Number.isSafeInteger(quantity) || !Number.isSafeInteger(orders)) {
+      return null;
+    }
+    levels.push(Object.freeze({ price, quantity, orders }));
+  }
+  return Object.freeze(levels);
+}
+
+export function normalizeKiteMarketQuote(
+  payload: unknown,
+  instrument: string
+): ReadonlyKiteMarketQuote | null {
+  if (!validKiteInstrument(instrument)) return null;
+  const envelope = object(payload);
+  const data = object(envelope?.data);
+  if (!envelope || envelope.status !== "success" || !data ||
+      Object.keys(data).length !== 1 || !(instrument in data)) return null;
+  const quote = object(data[instrument]);
+  const ohlc = object(quote?.ohlc);
+  const depth = object(quote?.depth);
+  if (!quote || !ohlc || !depth || typeof quote.timestamp !== "string" ||
+      quote.timestamp.length < 5 || quote.timestamp.length > 64) return null;
+
+  const values = [
+    finite(quote.last_price), finite(quote.last_quantity), finite(quote.average_price),
+    finite(quote.volume), finite(quote.buy_quantity), finite(quote.sell_quantity),
+    finite(ohlc.open), finite(ohlc.high), finite(ohlc.low), finite(ohlc.close)
+  ];
+  if (values.some(value => value === null)) return null;
+  if (!Number.isSafeInteger(values[1]!) || !Number.isSafeInteger(values[3]!) ||
+      !Number.isSafeInteger(values[4]!) || !Number.isSafeInteger(values[5]!)) return null;
+
+  const buyDepth = normalizeDepthSide(depth.buy);
+  const sellDepth = normalizeDepthSide(depth.sell);
+  if (!buyDepth || !sellDepth) return null;
+
+  const oi = quote.oi === undefined || quote.oi === null ? null : finite(quote.oi);
+  if (quote.oi !== undefined && quote.oi !== null && oi === null) return null;
+
+  return Object.freeze({
+    instrument,
+    exchangeTimestamp: quote.timestamp,
+    lastPrice: values[0]!,
+    lastQuantity: values[1]!,
+    averagePrice: values[2]!,
+    volume: values[3]!,
+    buyQuantity: values[4]!,
+    sellQuantity: values[5]!,
+    open: values[6]!,
+    high: values[7]!,
+    low: values[8]!,
+    close: values[9]!,
+    openInterest: oi,
+    buyDepth,
+    sellDepth
+  });
+}

@@ -4,7 +4,8 @@ import { TradingViewAdvancedChart } from "@/components/market/tradingview-advanc
 import {
   cryptoMarketAssets,
   readCryptoMarketSymbol,
-  readKrakenCryptoMarket
+  readKrakenCryptoMarket,
+  readKrakenOrderBook
 } from "@/modules/market-data/crypto-market";
 import { resolveTradingViewSymbol } from "@/modules/market-data/tradingview-symbol";
 import styles from "./crypto-market.module.css";
@@ -42,7 +43,11 @@ export default async function CryptoMarketsPage({
   const params = await searchParams;
   const requested = readCryptoMarketSymbol(params.symbol);
   const symbol = requested ?? "BTCUSD";
-  const snapshot = await readKrakenCryptoMarket();
+  const selectedAsset = cryptoMarketAssets.find(asset => asset.symbol === symbol) ?? cryptoMarketAssets[0];
+  const [snapshot, orderBook] = await Promise.all([
+    readKrakenCryptoMarket(),
+    readKrakenOrderBook(selectedAsset)
+  ]);
   const row = snapshot.rows.find(item => item.asset.symbol === symbol) ?? snapshot.rows[0];
   const quote = row.quote;
   const chartSymbol = resolveTradingViewSymbol({ symbol: row.asset.symbol, market: "KRAKEN" });
@@ -106,6 +111,69 @@ export default async function CryptoMarketsPage({
                 timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", second: "2-digit"
               }).format(new Date(quote.asOf)) + " IST."
             : "No price is fabricated when the public provider cannot be reached."}
+        </p>
+      </section>
+
+      <section className={styles.depthPanel} aria-labelledby="crypto-depth-title">
+        <header>
+          <div>
+            <p className={styles.eyebrow}>Venue order book</p>
+            <h2 id="crypto-depth-title">{row.asset.name} market depth</h2>
+          </div>
+          <div className={styles.spread}>
+            <span>Best bid/ask spread</span>
+            <strong>
+              {orderBook?.spread === null || orderBook?.spread === undefined
+                ? "Unavailable"
+                : usd(orderBook.spread)}
+            </strong>
+            <small>
+              {orderBook?.spreadPercent === null || orderBook?.spreadPercent === undefined
+                ? "Kraken public depth unavailable"
+                : orderBook.spreadPercent.toFixed(4) + "% of midpoint"}
+            </small>
+          </div>
+        </header>
+        <div className={styles.depthGrid}>
+          <div>
+            <h3>Bids</h3>
+            <div className={styles.depthTable}>
+              <table>
+                <thead><tr><th>Price</th><th>Volume</th></tr></thead>
+                <tbody>
+                  {orderBook?.bids.length ? orderBook.bids.map((level,index) => (
+                    <tr key={"bid:" + index + ":" + level.price}>
+                      <td>{usd(level.price)}</td><td>{compact(level.volume)} {row.asset.base}</td>
+                    </tr>
+                  )) : <tr><td colSpan={2}>No public bid depth available.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <h3>Asks</h3>
+            <div className={styles.depthTable}>
+              <table>
+                <thead><tr><th>Price</th><th>Volume</th></tr></thead>
+                <tbody>
+                  {orderBook?.asks.length ? orderBook.asks.map((level,index) => (
+                    <tr key={"ask:" + index + ":" + level.price}>
+                      <td>{usd(level.price)}</td><td>{compact(level.volume)} {row.asset.base}</td>
+                    </tr>
+                  )) : <tr><td colSpan={2}>No public ask depth available.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <p className={styles.freshness}>
+          {orderBook
+            ? "Kraken top-5 public order book snapshot refreshed at " + new Intl.DateTimeFormat("en-IN", {
+                timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", second: "2-digit"
+              }).format(new Date(orderBook.asOf)) + " IST."
+            : snapshot.externalDataDisabled
+              ? "Public order-book requests are disabled in the isolated product rehearsal."
+              : "No order-book levels are fabricated when Kraken depth is unavailable."}
         </p>
       </section>
 
