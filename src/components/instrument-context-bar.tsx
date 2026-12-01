@@ -49,7 +49,7 @@ export function InstrumentContextBar({
           return (
           <Link
             key={tool}
-            href={instrumentHref(resolvedPath, symbol, expiry, tool === "trader" ? "#paper-trade" : "", strike, optionSide)
+            href={instrumentHref(resolvedPath, symbol, expiry, tool === "trader" ? "#paper-trade" : "", strike, optionSide)}
             aria-current={current === tool ? "page" : undefined}
           >
             <span>{label}</span>
