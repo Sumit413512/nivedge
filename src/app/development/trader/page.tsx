@@ -8,7 +8,9 @@ import {
 } from "@/modules/brokers/zerodha-edge-server";
 import {
   readZerodhaUserScopedOptionsWorkspace,
-  selectZerodhaUserScopedOptionPlanReference
+  selectZerodhaUserScopedOptionDerivativePlan,
+  selectZerodhaUserScopedOptionPlanReference,
+  type ZerodhaUserScopedOptionDerivativePlan
 } from "@/modules/brokers/zerodha-options-workspace";
 import { getApprovedDevelopmentAccount } from "@/modules/identity/development-account-server";
 import {
@@ -73,6 +75,7 @@ export default async function DevelopmentTraderPage({
   const verified = await verifiedDevelopmentAccessToken(client, userId);
   let connection: ZerodhaConnectionStatus | null = null;
   let reference: OptionPaperPlanReference | undefined;
+  let derivativePlan: ZerodhaUserScopedOptionDerivativePlan | undefined;
   let message =
     "Choose a specific call or put from the development Option Chain to attach a fresh broker reference.";
   let error: string | null = null;
@@ -160,8 +163,21 @@ export default async function DevelopmentTraderPage({
 
               if (selected) {
                 reference = selected;
-                message =
-                  "A fresh user-scoped Zerodha LTP is attached as an editable paper-plan starting reference.";
+                const verifiedDerivative =
+                  selectZerodhaUserScopedOptionDerivativePlan(
+                    snapshot,
+                    read,
+                    strike,
+                    optionSide
+                  );
+                if (verifiedDerivative) {
+                  derivativePlan = verifiedDerivative;
+                  message =
+                    "Fresh Zerodha LTP plus exact Kite lot size and tick size are attached to the verified derivative paper planner.";
+                } else {
+                  message =
+                    "A fresh Zerodha LTP is attached as an editable paper-plan reference. Exact contract metadata is not available in this snapshot, so NIVEDGE is using the manual paper planner.";
+                }
               } else {
                 error =
                   "The fresh bounded Option Chain did not contain an LTP for the selected strike and side. Enter a hypothetical paper entry manually.";
@@ -203,7 +219,7 @@ export default async function DevelopmentTraderPage({
               Development-only broker handoff
             </p>
             <h1 id="zerodha-trader-preview-title">
-              Zerodha option reference → paper plan
+              Zerodha option reference → verified paper plan
             </h1>
           </div>
           <div className={styles.badges} aria-label="Handoff boundaries">
@@ -215,10 +231,11 @@ export default async function DevelopmentTraderPage({
         </div>
         <p>
           This route re-reads the selected contract from the authenticated
-          user-scoped Zerodha Option Chain and may prefill the paper entry with
-          its fresh LTP. The value remains your editable planning input. It is
-          not an executable quote, broker fill, margin promise, position or
-          order instruction.
+          user-scoped Zerodha Option Chain. When the same snapshot also carries
+          validated Kite instrument-master metadata, NIVEDGE uses the exact lot
+          size and tick size in the derivative paper planner and only uses the
+          fresh LTP as an editable starting reference. It is not an executable
+          quote, broker fill, margin promise, position or order instruction.
         </p>
         <div className={styles.links}>
           <Link href={
@@ -250,7 +267,8 @@ export default async function DevelopmentTraderPage({
           expiry ?? "",
           strike ?? "",
           optionSide ?? "",
-          reference?.observedAt ?? ""
+          reference?.observedAt ?? "",
+          derivativePlan?.contract.instrumentToken ?? ""
         ].join(":")}
         opportunities={matchingOpportunities}
         symbol={symbol}
@@ -260,6 +278,15 @@ export default async function DevelopmentTraderPage({
         optionsPath="/development/options"
         traderPath="/development/trader"
         manualPlanReference={reference}
+        brokerDerivativePlan={
+          derivativePlan
+            ? {
+                contract: derivativePlan.contract,
+                metadataRetrievedAt: derivativePlan.metadataRetrievedAt,
+                referencePrice: derivativePlan.reference.price
+              }
+            : undefined
+        }
       />
     </main>
   );
