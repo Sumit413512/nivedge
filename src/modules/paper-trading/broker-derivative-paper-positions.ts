@@ -304,7 +304,7 @@ export function closeBrokerDerivativePaperPosition(
   });
 }
 
-function readPosition(value: unknown): BrokerDerivativePaperPosition | null {
+export function parseBrokerDerivativePaperPosition(value: unknown): BrokerDerivativePaperPosition | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const raw = value as Record<string, unknown>;
   const draft = safeDraft(raw.draft);
@@ -384,7 +384,7 @@ export function readBrokerDerivativePaperPositions(): BrokerDerivativePaperPosit
   let parsed: unknown;
   try { parsed = JSON.parse(raw); } catch { return []; }
   if (!Array.isArray(parsed)) return [];
-  const valid = parsed.slice(0, positionLimit).map(readPosition)
+  const valid = parsed.slice(0, positionLimit).map(parseBrokerDerivativePaperPosition)
     .filter((item): item is BrokerDerivativePaperPosition => item !== null);
   return [...new Map(valid.map(item => [item.id, item])).values()];
 }
