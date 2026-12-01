@@ -1,17 +1,15 @@
-import "server-only";
-
 import {
   evaluateOptionChainFreshness,
   indianOptionsUnderlyings,
   requireFreshOptionChain,
   type OptionChainObservation
-} from "@/domain/options-market-data";
-import type { MarketDataFreshnessPolicy } from "@/domain/market-data";
+} from "../../domain/options-market-data";
+import type { MarketDataFreshnessPolicy } from "../../domain/market-data";
 import {
   createOptionsWorkspaceFromFreshChain,
   type OptionsWorkspaceReadModel
-} from "@/modules/options/option-chain-read-model";
-import { createDisconnectedOptionsSnapshot } from "@/modules/options/workspace-selection";
+} from "./option-chain-read-model";
+import { createDisconnectedOptionsSnapshot } from "./workspace-selection";
 
 export const developmentZerodhaOptionChainFreshnessPolicy: MarketDataFreshnessPolicy =
   Object.freeze({
