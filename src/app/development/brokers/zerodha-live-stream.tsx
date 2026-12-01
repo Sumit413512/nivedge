@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getSupabasePublicConfig } from "@/lib/config/env";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import { zerodhaMarketTickEventName } from "@/modules/brokers/zerodha-market-tick-event";
 import styles from "./zerodha-live-stream.module.css";
 
 type DepthLevel = { price: number; quantity: number; orders: number };
@@ -182,13 +183,27 @@ export function ZerodhaLiveStream({ instrument, enabled }: { instrument: string;
         const browserReceivedAt = Date.now();
         const relayReceivedAt = typeof message.asOf === "string" ? Date.parse(message.asOf) : Number.NaN;
         const exchangeReceivedAt = normalized.exchangeTimestamp ? Date.parse(normalized.exchangeTimestamp) : Number.NaN;
+        const effectiveRelayAt = Number.isFinite(relayReceivedAt) ? relayReceivedAt : browserReceivedAt;
+        const effectiveExchangeAt = Number.isFinite(exchangeReceivedAt) ? exchangeReceivedAt : null;
         setTick(normalized);
         setLastBrowserTickAt(browserReceivedAt);
-        setLastRelayTickAt(Number.isFinite(relayReceivedAt) ? relayReceivedAt : browserReceivedAt);
-        setLastExchangeTickAt(Number.isFinite(exchangeReceivedAt) ? exchangeReceivedAt : null);
+        setLastRelayTickAt(effectiveRelayAt);
+        setLastExchangeTickAt(effectiveExchangeAt);
         setClock(browserReceivedAt);
         setState("live");
         setDetail("Receiving normalized Zerodha market-data ticks.");
+        window.dispatchEvent(new CustomEvent(zerodhaMarketTickEventName, {
+          detail: {
+            instrument,
+            instrumentToken: normalized.instrumentToken,
+            lastPrice: normalized.lastPrice,
+            browserReceivedAt: new Date(browserReceivedAt).toISOString(),
+            relayReceivedAt: new Date(effectiveRelayAt).toISOString(),
+            exchangeTimestamp: effectiveExchangeAt === null ? null : new Date(effectiveExchangeAt).toISOString(),
+            orderSubmission: "disabled",
+            persistence: "none"
+          }
+        }));
       }
     };
     socket.onerror = () => {
