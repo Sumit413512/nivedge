@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SessionDrafts } from "./session-drafts";
 import { BrokerSessionDrafts } from "./broker-session-drafts";
+import { BrokerDerivativeSessionDrafts } from "./broker-derivative-session-drafts";
 
 import { InstrumentContextBar } from "@/components/instrument-context-bar";
 import { BrokerInstrumentContextBar } from "@/components/broker-instrument-context-bar";
@@ -12,7 +13,7 @@ import {
 } from "@/components/paper-trading";
 import { loadPaperTradesRoute } from "@/modules/paper-trading/route-controller";
 import { createPaperTradeRouteRuntime } from "@/modules/paper-trading/route-runtime";
-import { brokerWorkflowHref, readBrokerWorkflowInstrument } from "@/modules/brokers/workflow-context";
+import { brokerContractHref, brokerWorkflowHref, readBrokerWorkflowInstrument } from "@/modules/brokers/workflow-context";
 import { instrumentHref, readInstrumentContext } from "@/modules/options/instrument-context";
 import styles from "./paper-trades-page.module.css";
 
@@ -42,6 +43,15 @@ export default async function PaperTradesPage({ searchParams }: {
     : symbol
       ? instrumentHref(path, symbol, expiry, "", strike, optionSide)
       : path;
+  const derivativeBrokerInstrument = brokerInstrument &&
+    (brokerInstrument.exchange === "NFO" || brokerInstrument.exchange === "BFO")
+      ? brokerInstrument
+      : undefined;
+  const brokerPlannerHref = derivativeBrokerInstrument
+    ? brokerContractHref(derivativeBrokerInstrument.exchange, derivativeBrokerInstrument.symbol) ?? "/development/brokers"
+    : brokerInstrument
+      ? brokerWorkflowHref("/trader", brokerInstrument, "#paper-trade")
+      : null;
   const accountHistorySelection = symbol
     ? {
         underlying: symbol,
@@ -65,9 +75,13 @@ export default async function PaperTradesPage({ searchParams }: {
           <div className={styles.heroActions}>
             <Link
               className={styles.primaryAction}
-              href={brokerInstrument ? brokerWorkflowHref("/trader", brokerInstrument, "#paper-trade") : contextHref("/markets")}
+              href={brokerPlannerHref ?? contextHref("/markets")}
             >
-              {brokerInstrument ? "Open selected paper planner" : "Find an instrument"}
+              {derivativeBrokerInstrument
+                ? "Re-verify contract & open planner"
+                : brokerInstrument
+                  ? "Open selected paper planner"
+                  : "Find an instrument"}
             </Link>
             <Link className={styles.secondaryAction} href={contextHref("/research")}>Open Research</Link>
           </div>
@@ -103,7 +117,10 @@ export default async function PaperTradesPage({ searchParams }: {
       {!brokerInstrument ? (
         <SessionDrafts symbol={symbol} expiry={expiry} strike={strike} optionSide={optionSide} />
       ) : null}
-      <BrokerSessionDrafts instrument={brokerInstrument} />
+      {!brokerInstrument || brokerInstrument.exchange === "NSE" || brokerInstrument.exchange === "BSE" ? (
+        <BrokerSessionDrafts instrument={brokerInstrument} />
+      ) : null}
+      <BrokerDerivativeSessionDrafts instrument={brokerInstrument} />
 
       <section className={styles.history} aria-labelledby="account-history-title">
         <div className={styles.sectionHeading}>
