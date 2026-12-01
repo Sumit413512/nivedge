@@ -44,11 +44,14 @@ assert(
     adapter.includes('orderSubmission !== "disabled"') &&
     adapter.includes('persistence !== "none"') &&
     adapter.includes("snapshot.account !== expectedAccount") &&
+    adapter.includes("validateContractPairs") &&
+    adapter.includes("call.lotSize !== put.lotSize") &&
+    adapter.includes("call.tickSize !== put.tickSize") &&
     adapter.includes("completenessEvidence: null") &&
     adapter.includes("maxAgeMs: 30_000") &&
     adapter.includes("maxFutureSkewMs: 1_000") &&
     adapter.includes("createOptionsWorkspaceFromFreshSnapshot(read, true)"),
-  "Zerodha Options adapter must enforce account binding, bounded coverage, freshness, no completeness upgrade, no persistence and broker-connected projection."
+  "Zerodha Options adapter must enforce account binding, exact quote/contract-window sizing, bounded coverage, freshness, no completeness upgrade, no persistence and broker-connected projection."
 );
 
 assert(
