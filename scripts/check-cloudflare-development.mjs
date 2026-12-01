@@ -24,7 +24,8 @@ const required = [
   "sleep 5",
   "/healthz",
   "development_url",
-  'node scripts/probe-cloudflare-development.mjs "$DEVELOPMENT_URL"'
+  'node scripts/probe-cloudflare-development.mjs "$DEVELOPMENT_URL"',
+  'bash scripts/probe-market-stream-websocket.sh "$DEVELOPMENT_URL"'
 ];
 
 for (const marker of required) {
@@ -60,6 +61,7 @@ const resolveUrlIndex = workflow.indexOf("Resolve stable workers.dev development
 const subdomainApiIndex = workflow.indexOf("/workers/subdomain");
 const healthIndex = workflow.indexOf("/healthz");
 const privacyProbeIndex = workflow.indexOf("node scripts/probe-cloudflare-development.mjs");
+const websocketProbeIndex = workflow.indexOf('bash scripts/probe-market-stream-websocket.sh "$DEVELOPMENT_URL"');
 const summaryIndex = workflow.indexOf("Publish deployment summary");
 
 if (
@@ -71,7 +73,9 @@ if (
     resolveUrlIndex > routeEnableIndex &&
     subdomainApiIndex > routeEnableIndex &&
     healthIndex > resolveUrlIndex &&
-    privacyProbeIndex > healthIndex && summaryIndex > privacyProbeIndex
+    privacyProbeIndex > healthIndex &&
+    websocketProbeIndex > privacyProbeIndex &&
+    summaryIndex > websocketProbeIndex
   )
 ) {
   throw new Error(

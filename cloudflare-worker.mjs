@@ -5,8 +5,9 @@ import { secureWorkerResponse } from "./worker-response-security.mjs";
 import { checkEdgeRequestBudget } from "./worker-request-budget.mjs";
 import { checkWorkerMaintenance } from "./worker-maintenance.mjs";
 import { routeMarketStream } from "./market-stream-route.mjs";
+import { MarketStreamRoom } from "./market-stream-room.mjs";
 export * from "./.open-next/worker.js";
-export { MarketStreamRoom } from "./market-stream-room.mjs";
+export { MarketStreamRoom };
 
 export default {
   async fetch(request, env, ctx) {
