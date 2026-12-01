@@ -42,7 +42,12 @@ for (const contract of [
   "ephemeral_edge_memory",
   "nivedge-zerodha-v1",
   "wss://ws.kite.trade",
-  "parseKiteBinaryFrame"
+  "parseKiteBinaryFrame",
+  "option-chain",
+  "kiteBatchQuoteRequest",
+  "findKiteOptionChainContracts",
+  "normalizeKiteOptionChainQuotes",
+  "option_chain_snapshot"
 ]) assert(controlPlane.includes(contract), "Zerodha control plane is missing: " + contract);
 
 for (const forbidden of ["/orders", "/gtt", "place_order", "modify_order", "cancel_order", 'method: "PUT"']) {
@@ -104,6 +109,36 @@ assert(instrumentMetadataFunction.includes("verifiedIdentity(req, true)") &&
   instrumentMetadataFunction.includes('accountPersistence: "none"') &&
   instrumentMetadataFunction.includes('instrumentMasterPersistence: "ephemeral_edge_memory"'),
   "Instrument metadata must require fresh AAL2, validate the bound broker account and remain read-only/non-account-persistent.");
+const optionChainFunction = edge.slice(
+  edge.indexOf("async function optionChain(req: Request)"),
+  edge.indexOf("async function instrumentMetadata(req: Request)")
+);
+assert(optionChainFunction.includes("verifiedIdentity(req, true)") &&
+  optionChainFunction.includes("readCredential(claims, connection)") &&
+  optionChainFunction.includes('kiteRequest("/user/profile", accessToken)') &&
+  optionChainFunction.includes('kiteInstrumentMasterCsvRequest("NFO", accessToken)') &&
+  optionChainFunction.includes("kiteIndexSpotInstrument") &&
+  optionChainFunction.includes("selectKiteOptionChainWindow") &&
+  optionChainFunction.includes("kiteBatchQuoteRequest") &&
+  optionChainFunction.includes('coverage: "partial_or_unknown"') &&
+  optionChainFunction.includes('orderSubmission: "disabled"') &&
+  optionChainFunction.includes('persistence: "none"'),
+  "Option Chain snapshot must require fresh AAL2, exact broker identity, bounded NFO contracts and read-only partial coverage.");
+assert(edge.includes('if (action === "option-chain") return optionChain(req);') &&
+  edge.includes("instruments.length > 122") &&
+  edge.includes('new URL("https://api.kite.trade/quote")'),
+  "Option Chain must use explicit routing and one bounded multi-instrument full-quote request.");
+assert(page.includes("Zerodha index Option Chain") &&
+  page.includes('name="chain" value="1"') &&
+  page.includes("nearest 31 paired CE/PE strikes") &&
+  page.includes("NIVEDGE does not calculate PCR or Max Pain from this partial window") &&
+  page.includes("IV or Greeks") &&
+  page.includes("Live order submission remains disabled"),
+  "Broker workspace must expose the bounded Option Chain with explicit non-complete/non-execution boundaries.");
+assert(server.includes("parseZerodhaOptionChainSnapshot") &&
+  server.includes("validateOptionChainObservation") &&
+  server.includes('coverage: "partial_or_unknown"'),
+  "Server boundary must validate the Option Chain through the provider-neutral domain contract.");
 assert(edge.includes('new URL("https://api.kite.trade/instruments/" + encodeURIComponent(exchange))') &&
   edge.includes('if (action === "instrument-metadata") return instrumentMetadata(req);') &&
   edge.includes("kiteInstrumentMasterMaxBytes = 24 * 1024 * 1024") &&
@@ -275,6 +310,61 @@ try {
   assert.equal(core.findKiteInstrumentMetadata(instrumentCsv.replace(",65,CE,NFO-OPT,NFO", ",0,CE,NFO-OPT,NFO"), "NFO:NIFTY26DEC25000CE"), null);
   assert.equal(core.findKiteInstrumentMetadata(instrumentCsv.replace("2026-12-31,25000", "2026-99-99,25000"), "NFO:NIFTY26DEC25000CE"), null);
 
+  const chainCsv = [
+    instrumentHeader,
+    "710001,7101,NIFTY26D0324900CE,NIFTY,0,2026-12-03,24900,0.05,65,CE,NFO-OPT,NFO",
+    "710002,7102,NIFTY26D0324900PE,NIFTY,0,2026-12-03,24900,0.05,65,PE,NFO-OPT,NFO",
+    "710003,7103,NIFTY26D0325000CE,NIFTY,0,2026-12-03,25000,0.05,65,CE,NFO-OPT,NFO",
+    "710004,7104,NIFTY26D0325000PE,NIFTY,0,2026-12-03,25000,0.05,65,PE,NFO-OPT,NFO",
+    "710005,7105,NIFTY26D0325100CE,NIFTY,0,2026-12-03,25100,0.05,65,CE,NFO-OPT,NFO",
+    "710006,7106,NIFTY26D0325100PE,NIFTY,0,2026-12-03,25100,0.05,65,PE,NFO-OPT,NFO",
+    "720001,7201,NIFTY26D1025000CE,NIFTY,0,2026-12-10,25000,0.05,65,CE,NFO-OPT,NFO",
+    "720002,7202,NIFTY26D1025000PE,NIFTY,0,2026-12-10,25000,0.05,65,PE,NFO-OPT,NFO",
+    "810001,8101,BANKNIFTY26D0352000CE,BANKNIFTY,0,2026-12-03,52000,0.05,30,CE,NFO-OPT,NFO",
+    "810002,8102,BANKNIFTY26D0352000PE,BANKNIFTY,0,2026-12-03,52000,0.05,30,PE,NFO-OPT,NFO"
+  ].join("\n");
+  const contracts = core.findKiteOptionChainContracts(
+    chainCsv,
+    "NIFTY",
+    null,
+    Date.UTC(2026, 11, 1, 6, 0, 0)
+  );
+  assert.equal(contracts?.expiry, "2026-12-03");
+  assert.deepEqual(contracts?.pairs.map(pair => pair.strike), [24900, 25000, 25100]);
+  assert.equal(contracts?.pairs[1].call.instrument, "NFO:NIFTY26D0325000CE");
+  assert.equal(core.kiteIndexSpotInstrument("NIFTY"), "NSE:NIFTY 50");
+  assert.equal(core.kiteIndexSpotInstrument("SENSEX"), null);
+  const selectedPairs = core.selectKiteOptionChainWindow(contracts.pairs, 25020, 2);
+  assert.deepEqual(selectedPairs.map(pair => pair.strike), [25000, 25100]);
+
+  const indexQuote = core.normalizeKiteIndexQuote({status:"success",data:{"NSE:NIFTY 50":{
+    instrument_token:256265,timestamp:"2026-12-01 15:20:05",last_price:25020
+  }}},"NSE:NIFTY 50");
+  assert.equal(indexQuote?.lastPrice, 25020);
+  assert.equal(indexQuote?.observedAt, "2026-12-01T09:50:05.000Z");
+
+  const optionRow = (instrumentToken, lastPrice, bid, ask, oi, timestamp) => ({
+    instrument_token:instrumentToken,timestamp,last_price:lastPrice,volume:1000,oi,
+    depth:{
+      buy:[{price:bid,quantity:100,orders:2}],
+      sell:[{price:ask,quantity:120,orders:3}]
+    }
+  });
+  const optionQuotes = {status:"success",data:{
+    "NFO:NIFTY26D0325000CE":optionRow(710003,120,119.5,120.5,50000,"2026-12-01 15:20:04"),
+    "NFO:NIFTY26D0325000PE":optionRow(710004,95,94.5,95.5,54000,"2026-12-01 15:20:03"),
+    "NFO:NIFTY26D0325100CE":optionRow(710005,75,74.5,75.5,42000,"2026-12-01 15:20:02"),
+    "NFO:NIFTY26D0325100PE":optionRow(710006,150,149.5,150.5,45000,"2026-12-01 15:20:01")
+  }};
+  const chainQuotes = core.normalizeKiteOptionChainQuotes(optionQuotes, selectedPairs);
+  assert.equal(chainQuotes?.observedAt, "2026-12-01T09:50:01.000Z");
+  assert.equal(chainQuotes?.strikes[0].call.bid, 119.5);
+  assert.equal(chainQuotes?.strikes[1].put.openInterest, 45000);
+  assert.equal(core.normalizeKiteOptionChainQuotes({
+    ...optionQuotes,
+    data: {...optionQuotes.data, "NFO:EXTRA": optionRow(999999,1,1,1,1,"2026-12-01 15:20:01")}
+  }, selectedPairs), null, "Unexpected provider quote keys must fail closed.");
+
   const packet = Buffer.alloc(184);
   packet.writeUInt32BE(408065,0);
   packet.writeInt32BE(160000,4);
@@ -317,4 +407,4 @@ try {
   rmSync(temp, { recursive: true, force: true });
 }
 
-console.log("Zerodha read-only control-plane tests passed: fresh AAL2, one-time login state, official read/logout/market-quote/instrument-master endpoints, exact contract metadata parsing, bounded daily master cache, server-only authenticated WebSocket streaming, stale-feed watchdog, 5-level depth normalization, expiry, two-phase revocation, pinned Edge dependencies and no live-order surface verified.");
+console.log("Zerodha read-only control-plane tests passed: fresh AAL2, one-time login state, official read/logout/market-quote/instrument-master/option-chain endpoints, exact contract metadata and paired Option Chain parsing, bounded daily master cache, server-only authenticated WebSocket streaming, stale-feed watchdog, 5-level depth normalization, expiry, two-phase revocation, pinned Edge dependencies and no live-order surface verified.");
