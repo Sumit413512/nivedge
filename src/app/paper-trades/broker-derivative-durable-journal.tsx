@@ -33,6 +33,7 @@ import { BrokerDerivativeReviewAnalyticsPanel } from "./broker-derivative-review
 import { BrokerDerivativeRiskNormalizedReviewPanel } from "./broker-derivative-risk-normalized-review";
 import { BrokerDerivativeReviewCohortsPanel } from "./broker-derivative-review-cohorts";
 import { BrokerDerivativePlanVsExitReviewPanel } from "./broker-derivative-plan-vs-exit-review";
+import { BrokerDerivativeReviewScopeComparisonPanel } from "./broker-derivative-review-scope-comparison";
 import styles from "./session-drafts.module.css";
 
 const money = new Intl.NumberFormat("en-IN", {
@@ -451,6 +452,15 @@ export function BrokerDerivativeDurableJournal({
             Review-note text, provider tokens and broker/account secrets are excluded. Full portable backup remains unaffected by these filters.
           </p>
         </section>
+      ) : null}
+
+      {scopedEntries && filteredEntries &&
+        filteredEntries.length > 0 &&
+        filteredEntries.length < scopedEntries.length ? (
+        <BrokerDerivativeReviewScopeComparisonPanel
+          baselineEntries={scopedEntries}
+          selectedEntries={filteredEntries}
+        />
       ) : null}
 
       {filteredEntries && filteredEntries.length > 0 ? (

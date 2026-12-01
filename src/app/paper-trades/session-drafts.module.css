@@ -171,3 +171,14 @@
 .planExitFoot strong { color: #482535; font-variant-numeric: tabular-nums; }
 @media (max-width: 800px) { .planExitGrid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media (max-width: 520px) { .planExitReview { margin-inline: 1rem; } .planExitGrid { grid-template-columns: 1fr 1fr; } }
+
+.scopeComparison { margin: 1rem 1.4rem 0; overflow: hidden; border: 1px solid #dec9ba; border-radius: 1rem; background: #fffdf8; }
+.scopeComparisonTableWrap { overflow-x: auto; border-top: 1px solid #ead8d0; border-bottom: 1px solid #ead8d0; }
+.scopeComparisonTable { width: 100%; min-width: 46rem; border-collapse: collapse; color: #422535; font-size: .78rem; font-variant-numeric: tabular-nums; }
+.scopeComparisonTable th,.scopeComparisonTable td { border-bottom: 1px solid #efe0d8; padding: .7rem .85rem; text-align: right; white-space: nowrap; }
+.scopeComparisonTable thead th { background: #f8ece5; color: #6b4d5c; font-size: .66rem; letter-spacing: .04em; text-transform: uppercase; }
+.scopeComparisonTable th:first-child { text-align: left; }
+.scopeComparisonTable tbody th { color: #482535; font-weight: 800; }
+.scopeComparisonTable tbody tr:last-child th,.scopeComparisonTable tbody tr:last-child td { border-bottom: 0; }
+.scopeComparisonFoot { margin: 0; padding: .8rem 1rem; color: #624e58; font-size: .76rem; line-height: 1.55; }
+@media (max-width: 520px) { .scopeComparison { margin-inline: 1rem; } }
