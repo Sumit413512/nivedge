@@ -30,7 +30,7 @@ export const brokerDerivativePaperJournalChangedEventName =
 function validTimestamp(value: unknown): value is string {
   return typeof value === "string" &&
     value.length <= 64 &&
-    /(Z|[+-]\\d{2}:\\d{2})$/.test(value) &&
+    /(Z|[+-]\d{2}:\d{2})$/.test(value) &&
     Number.isFinite(Date.parse(value));
 }
 
@@ -79,7 +79,10 @@ export function parseBrokerDerivativePaperJournalEntry(value: unknown): BrokerDe
     return null;
   }
   const notes = raw.notes.map(validNote);
-  if (notes.some(note => note === null)) return null;
+  if (notes.some(note => note === null) ||
+      notes.some(note => Date.parse(note!.createdAt) < Date.parse(raw.archivedAt as string))) {
+    return null;
+  }
   const noteIds = new Set(notes.map(note => note!.id));
   if (noteIds.size !== notes.length) return null;
   return Object.freeze({
