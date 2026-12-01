@@ -15,7 +15,9 @@ import {
   verifiedDevelopmentAccessToken,
   type ZerodhaConnectionStatus,
   type ZerodhaInstrumentMetadata,
+  parseZerodhaOptionChainSnapshot,
   type ZerodhaMarketQuote,
+  type ZerodhaOptionChainSnapshot,
   type ZerodhaPortfolio
 } from "@/modules/brokers/zerodha-edge-server";
 import styles from "./brokers.module.css";
@@ -51,7 +53,7 @@ function money(value: number) {
 export default async function DevelopmentBrokersPage({
   searchParams
 }: {
-  searchParams: Promise<{ zerodha?: string; sync?: string; quote?: string; contract?: string; instrument?: string }>;
+  searchParams: Promise<{ zerodha?: string; sync?: string; quote?: string; contract?: string; instrument?: string; chain?: string; underlying?: string; expiry?: string }>;
 }) {
   const { client, userId } = await getApprovedDevelopmentAccount();
   const params = await searchParams;
@@ -67,6 +69,15 @@ export default async function DevelopmentBrokersPage({
   let marketQuoteError: string | null = null;
   let instrumentMetadata: ZerodhaInstrumentMetadata | null = null;
   let instrumentMetadataError: string | null = null;
+  let optionChain: ZerodhaOptionChainSnapshot | null = null;
+  let optionChainError: string | null = null;
+  const requestedUnderlying = typeof params.underlying === "string" &&
+    ["NIFTY", "BANKNIFTY", "FINNIFTY"].includes(params.underlying.trim().toUpperCase())
+    ? params.underlying.trim().toUpperCase()
+    : "NIFTY";
+  const requestedExpiry = typeof params.expiry === "string" && /^\d{4}-\d{2}-\d{2}$/.test(params.expiry)
+    ? params.expiry
+    : "";
   const requestedInstrument = typeof params.instrument === "string" && params.instrument.length <= 96
     ? params.instrument.trim().toUpperCase()
     : "NSE:INFY";
@@ -75,6 +86,38 @@ export default async function DevelopmentBrokersPage({
     const statusResult = await invokeZerodhaEdge("status", verified.accessToken);
     const statusBody = statusResult.body as ZerodhaConnectionStatus | { error?: string } | null;
     if (statusResult.ok && statusBody && "connected" in statusBody) connection = statusBody;
+
+    if (params.chain === "1" && connection?.connected) {
+      if (!verified.freshTotp) {
+        optionChainError = "Refresh authenticator verification before requesting the broker Option Chain snapshot.";
+      } else {
+        const chainResult = await invokeZerodhaEdge(
+          "option-chain",
+          verified.accessToken,
+          {
+            underlying: requestedUnderlying,
+            ...(requestedExpiry ? { expiry: requestedExpiry } : {})
+          }
+        );
+        if (chainResult.ok) {
+          optionChain = parseZerodhaOptionChainSnapshot(chainResult.body);
+          if (!optionChain) optionChainError = "The broker Option Chain response failed NIVEDGE validation.";
+        } else {
+          const error = chainResult.body as { error?: string } | null;
+          optionChainError = error?.error === "invalid_option_chain_request"
+            ? "Choose NIFTY, BANKNIFTY or FINNIFTY and use a valid YYYY-MM-DD expiry when provided."
+            : error?.error === "option_chain_contracts_unavailable"
+              ? "No paired CE/PE contracts were available for that underlying and expiry in the current Kite instrument master."
+              : error?.error === "fresh_aal2_required"
+                ? "Refresh authenticator verification before requesting the broker Option Chain snapshot."
+                : error?.error === "reauthorization_required"
+                  ? "The Zerodha session is no longer valid. Connect Zerodha again."
+                  : error?.error === "rate_limited"
+                    ? "Zerodha rate-limited the Option Chain snapshot. Refresh later rather than polling."
+                    : "The broker Option Chain snapshot could not be refreshed.";
+        }
+      }
+    }
 
     if (params.quote === "1" && connection?.connected) {
       if (!verified.freshTotp) {
