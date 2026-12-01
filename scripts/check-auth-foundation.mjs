@@ -6,6 +6,7 @@ function assert(condition, message) { if (!condition) { console.error(message); 
 const rootProxy = read("src/proxy.ts");
 const supabaseProxy = read("src/lib/supabase/proxy.ts");
 const authContext = read("src/modules/identity/auth-context.ts");
+const authenticationEvidence = read("src/modules/identity/authentication-evidence.ts");
 const capabilities = read("src/modules/identity/capabilities.ts");
 const stepUp = read("src/modules/identity/step-up-policy.ts");
 const authorization = read("src/modules/identity/authorization.ts");
@@ -19,11 +20,15 @@ assert(supabaseProxy.includes("auth.getClaims()"), "Supabase proxy must verify c
 assert(authContext.includes("auth.getClaims()"), "Server identity resolver must verify claims.");
 assert(!supabaseProxy.includes("auth.getSession()") && !authContext.includes("auth.getSession()"), "Server identity boundaries must not trust getSession().");
 assert(/private, no-store/.test(supabaseProxy), "Auth/session responses must be private and non-cacheable.");
-assert(!/SUPABASE_(SECRET|SERVICE_ROLE)/.test(supabaseProxy + authContext + stepUp + authorization + totpClient + sessionSecurity), "Auth foundation must not depend on privileged Supabase keys.");
+assert(!/SUPABASE_(SECRET|SERVICE_ROLE)/.test(supabaseProxy + authContext + authenticationEvidence + stepUp + authorization + totpClient + sessionSecurity), "Auth foundation must not depend on privileged Supabase keys.");
 for (const prefix of ["/app/", "/account/", "/settings/", "/broker/", "/paper/", "/execution/", "/expert/", "/admin/"]) assert(rootProxy.includes(prefix), `Proxy matcher is missing protected surface ${prefix}`);
 for (const capability of ["broker.connect", "execution.confirm_live", "compliance.approve_expert"]) assert(capabilities.includes(`\"${capability}\"`), `Capability contract missing ${capability}`);
 
-assert(authContext.includes("claims.amr"), "Verified identity must preserve signed AMR evidence.");
+assert(authContext.includes("parseSignedAuthenticationEvidence"), "Verified identity must use the shared signed-authentication evidence parser.");
+assert(authenticationEvidence.includes("claims.amr") && authenticationEvidence.includes("Array.isArray(claims.amr)"),
+  "Signed authentication evidence must preserve and validate AMR.");
+assert(authenticationEvidence.includes("claims.amr.length > 32") && authenticationEvidence.includes("return null"),
+  "Malformed or oversized signed AMR evidence must fail closed.");
 assert(stepUp.includes('assuranceLevel: "aal2"') && stepUp.includes('authenticationMethod: "totp"'), "High-risk step-up must retain AAL2/TOTP.");
 assert(!stepUp.includes("claims.iat"), "Step-up freshness must not trust JWT iat.");
 assert(/"execution\.confirm_live"[\s\S]*?maxAgeSeconds:\s*300/.test(stepUp), "Live execution confirmation must require TOTP within 5 minutes.");
