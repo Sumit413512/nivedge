@@ -6,6 +6,7 @@ export interface BrokerDerivativeContract {
   readonly instrument: string;
   readonly symbol: string;
   readonly instrumentToken: number;
+  readonly exchangeToken: string;
   readonly name: string | null;
   readonly expiry: string;
   readonly strike: number | null;
@@ -31,7 +32,7 @@ const storageKey = "nivedge.broker-derivative-paper-drafts.v1";
 const limit = 30;
 export const brokerDerivativeDraftBackupMaxBytes = 196000;
 const contractFields = new Set([
-  "exchange", "instrument", "symbol", "instrumentToken", "name", "expiry", "strike",
+  "exchange", "instrument", "symbol", "instrumentToken", "exchangeToken", "name", "expiry", "strike",
   "tickSize", "lotSize", "instrumentType", "segment"
 ]);
 const draftFields = new Set([
@@ -69,6 +70,7 @@ export function readBrokerDerivativeContract(value: unknown): BrokerDerivativeCo
   const symbol = typeof raw.symbol === "string" ? raw.symbol.trim().toUpperCase() : "";
   const instrument = typeof raw.instrument === "string" ? raw.instrument.trim().toUpperCase() : "";
   const workflow = readBrokerWorkflowInstrument(instrument);
+  const exchangeToken = typeof raw.exchangeToken === "string" ? raw.exchangeToken.trim() : "";
   const instrumentType = typeof raw.instrumentType === "string" ? raw.instrumentType.trim().toUpperCase() : "";
   const segment = typeof raw.segment === "string" ? raw.segment.trim().toUpperCase() : "";
   const name = raw.name === null ? null : typeof raw.name === "string" && raw.name.length <= 160 ? raw.name : undefined;
@@ -78,7 +80,7 @@ export function readBrokerDerivativeContract(value: unknown): BrokerDerivativeCo
       !workflow || workflow.exchange !== exchange || workflow.symbol !== symbol ||
       instrument !== exchange + ":" + symbol ||
       !Number.isSafeInteger(raw.instrumentToken) || Number(raw.instrumentToken) <= 0 ||
-      Number(raw.instrumentToken) > 0xffff_ffff ||
+      Number(raw.instrumentToken) > 0xffff_ffff || !/^\\d{1,20}$/.test(exchangeToken) ||
       name === undefined || !validExpiry(raw.expiry) ||
       !positiveFinite(raw.tickSize) ||
       !Number.isSafeInteger(raw.lotSize) || Number(raw.lotSize) <= 0 || Number(raw.lotSize) > 10_000_000 ||
@@ -97,6 +99,7 @@ export function readBrokerDerivativeContract(value: unknown): BrokerDerivativeCo
     instrument,
     symbol,
     instrumentToken: Number(raw.instrumentToken),
+    exchangeToken,
     name,
     expiry: raw.expiry,
     strike: instrumentType === "FUT" ? null : Number(strike),
