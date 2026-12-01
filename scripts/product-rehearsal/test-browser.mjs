@@ -441,6 +441,17 @@ try{
   await reviewer.getByLabel("6-digit authenticator code").fill(fixtureTotp(secret));
   await reviewer.getByRole("button",{name:"Verify app",exact:true}).click();
   await reviewer.getByText("Authenticator verified.",{exact:true}).waitFor();
+
+  // Re-challenge the already-AAL2 session through the same real local Supabase
+  // TOTP factor. Broker freshness must not dead-end after the 10-minute window.
+  await reviewer.goto(base+"/development/security?reauth=broker");
+  await reviewer.getByText("Broker actions require a TOTP verification from the last 10 minutes.",{exact:true}).waitFor();
+  await reviewer.getByRole("button",{name:"Refresh verification",exact:true}).click();
+  await reviewer.getByLabel("6-digit authenticator code").fill(fixtureTotp(secret));
+  await reviewer.getByRole("button",{name:"Verify app",exact:true}).click();
+  await reviewer.waitForURL(base+"/development/brokers");
+  await reviewer.getByRole("heading",{name:"Connect Zerodha without enabling order submission."}).waitFor();
+
   await reviewer.goto(base+"/development/expert/review");
   const application=reviewer.getByRole("region",{name:"Fixture mobile applicant"});
   await application.getByLabel("Reason visible to the applicant").fill("Disposable reviewer checked test registration.");

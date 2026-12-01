@@ -1,4 +1,5 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { parseSignedAuthenticationEvidence } from "./authentication-evidence";
 
 export type AssuranceLevel = "aal1" | "aal2" | "unknown";
 
@@ -21,27 +22,6 @@ function asRecord(value: unknown): Record<string, unknown> {
     : {};
 }
 
-function parseAuthenticationMethods(value: unknown): AuthenticationMethodReference[] {
-  if (!Array.isArray(value)) return [];
-
-  return value.flatMap((entry) => {
-    const record = asRecord(entry);
-    const method = record.method;
-    const timestamp = record.timestamp;
-
-    if (
-      typeof method !== "string" ||
-      typeof timestamp !== "number" ||
-      !Number.isFinite(timestamp) ||
-      timestamp < 0
-    ) {
-      return [];
-    }
-
-    return [{ method, timestamp }];
-  });
-}
-
 /**
  * Returns a cryptographically verified request identity from Supabase Auth.
  * This function never uses getSession() as an authorization source.
@@ -53,13 +33,14 @@ export async function getVerifiedIdentity(): Promise<VerifiedIdentity | null> {
   if (error || !data?.claims?.sub) return null;
 
   const claims = data.claims as Record<string, unknown>;
-  const aal = claims.aal;
+  const evidence = parseSignedAuthenticationEvidence(claims);
+  if (!evidence) return null;
 
   return {
     userId: String(claims.sub),
     email: typeof claims.email === "string" ? claims.email : undefined,
-    assuranceLevel: aal === "aal1" || aal === "aal2" ? aal : "unknown",
-    authenticationMethods: parseAuthenticationMethods(claims.amr),
+    assuranceLevel: evidence.assuranceLevel,
+    authenticationMethods: evidence.authenticationMethods,
     appMetadata: asRecord(claims.app_metadata)
   };
 }

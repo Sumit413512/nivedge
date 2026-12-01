@@ -69,7 +69,7 @@ export function getStepUpRequirement(capability: Capability): StepUpRequirement 
  * refresh can advance it without proving a new high-assurance challenge.
  */
 export function evaluateStepUp(
-  identity: VerifiedIdentity,
+  identity: Pick<VerifiedIdentity, "assuranceLevel" | "authenticationMethods">,
   capability: Capability,
   nowEpochSeconds = Math.floor(Date.now() / 1000)
 ): StepUpEvaluation {

@@ -39,9 +39,13 @@ interface AccountSecurityManagerProps {
   config: SupabasePublicConfig;
   primaryMethods: readonly PrimaryAuthMethodDescriptor[];
   signedOutPath: string;
+  reauthentication?: {
+    returnPath: string;
+    purpose: string;
+  };
 }
 
-export function AccountSecurityManager({ config, primaryMethods, signedOutPath }: AccountSecurityManagerProps) {
+export function AccountSecurityManager({ config, primaryMethods, signedOutPath, reauthentication }: AccountSecurityManagerProps) {
   const client = useMemo(() => createSupabaseBrowserClient(config), [config]);
   const [loadState, setLoadState] = useState<LoadState>("idle");
   const [assurance, setAssurance] = useState<MfaAssuranceState>(emptyAssurance);
@@ -134,8 +138,9 @@ export function AccountSecurityManager({ config, primaryMethods, signedOutPath }
       setEnrollment(null);
       setVerificationCode("");
       setStepUpFactor(null);
-      setNotice("Authenticator verified.");
+      setNotice(reauthentication ? "Authenticator verification refreshed." : "Authenticator verified.");
       await refreshSecurityState();
+      if (reauthentication) window.location.replace(reauthentication.returnPath);
     } catch (error) {
       setErrorMessage(operationMessage(error));
     } finally {
@@ -208,6 +213,11 @@ export function AccountSecurityManager({ config, primaryMethods, signedOutPath }
         <p className={styles.explainer}>
           Use an authenticator app for extra security on important account and trading actions.
         </p>
+        {reauthentication && (
+          <p className={styles.gateNote}>
+            {reauthentication.purpose} requires a recent authenticator proof. Choose a verified authenticator below and enter a fresh 6-digit code.
+          </p>
+        )}
 
         <div className={styles.factorList} aria-live="polite">
           {totpFactors.length === 0 ? (
@@ -242,14 +252,14 @@ export function AccountSecurityManager({ config, primaryMethods, signedOutPath }
                   </div>
                 ) : (
                   <div className={styles.actions}>
-                    {assurance.currentLevel !== "aal2" && (
+                    {(assurance.currentLevel !== "aal2" || reauthentication) && (
                       <button
                         className={styles.secondaryButton}
                         type="button"
                         onClick={() => { setStepUpFactor(factor.factorId); setVerificationCode(""); }}
                         disabled={busyAction !== null || enrollment !== null || stepUpFactor !== null}
                       >
-                        Verify this session
+                        {reauthentication && assurance.currentLevel === "aal2" ? "Refresh verification" : "Verify this session"}
                       </button>
                     )}
                     <button
