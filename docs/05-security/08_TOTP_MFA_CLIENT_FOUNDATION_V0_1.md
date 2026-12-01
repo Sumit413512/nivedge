@@ -1,4 +1,4 @@
-# TOTP MFA Client Foundation v0.2
+# TOTP MFA Client Foundation v0.3
 
 Date: 2026-09-04
 Updated: 2026-12-01
@@ -14,7 +14,7 @@ Provide a narrow TOTP factor-management boundary for Supabase Auth without treat
 - list verified TOTP factors and current/next assurance level;
 - elevate returning AAL1 sessions to AAL2 using a selected verified authenticator;
 - support multiple verified authenticators without assuming provider return order;
-- remove a selected verified authenticator only from an AAL2 session and only when another verified authenticator remains;
+- remove a verified authenticator only from an AAL2 session, only when another verified authenticator remains, and through a deterministic single-removal candidate so concurrent requests from the same factor snapshot converge on one factor;
 - revoke current, other or all Auth sessions through explicit confirmation.
 
 The customer UI is feature-gated by the dedicated Nivedge Auth configuration. The Supabase Auth service, not Nivedge application tables, owns factor material.
@@ -33,6 +33,8 @@ Successful browser MFA verification is not authorization evidence by itself. Hig
 ## Last-factor boundary
 Normal account settings cannot remove the final verified authenticator. Both the server action and UI fail closed when only one verified factor remains. Users must add and verify a backup authenticator before another factor can be removed.
 
+The removal policy also addresses concurrent requests. For any observed multi-factor snapshot, the server derives exactly one deterministic removal candidate from the verified factor IDs. Requests for any other factor fail and require a refreshed snapshot. Therefore two requests that race against the same factor set can target only the same provider factor rather than deleting two different authenticators.
+
 This is intentionally different from lost-device recovery. Recovery can change the account's trust root and therefore requires a separately designed identity-proofing/support policy; it is not implemented as a convenience toggle.
 
 ## MVP factor decision
@@ -45,4 +47,4 @@ TOTP is the default high-risk second factor. Phone/SMS MFA is not enabled as the
 - live execution integration.
 
 ## Verification
-The disposable browser rehearsal enrolls primary and backup authenticators, signs in from a fresh mobile session, selects the backup factor for AAL2 elevation, removes only the chosen primary factor, and verifies that removal of the remaining authenticator is disabled. Source-contract tests independently require the server-side last-factor guard.
+The disposable browser rehearsal enrolls primary and backup authenticators, signs in from a fresh mobile session, selects the backup factor for AAL2 elevation, verifies that exactly one server-approved removal candidate is actionable, removes it, and proves the remaining authenticator is protected. A dedicated pure-policy test verifies provider-order independence, single-candidate convergence for concurrent requests, stale-request rejection and serial termination with one factor. Source-contract tests independently require the server-side guards.

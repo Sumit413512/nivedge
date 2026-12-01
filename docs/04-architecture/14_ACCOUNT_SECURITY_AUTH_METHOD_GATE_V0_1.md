@@ -1,4 +1,4 @@
-# Account Security / Primary Auth Method Gate v0.3
+# Account Security / Primary Auth Method Gate v0.4
 
 Date: 2026-09-26
 Updated: 2026-12-01
@@ -12,6 +12,7 @@ Gate: 4 — Development Foundation
 - Users need MFA factor-management and scoped session-revocation capabilities.
 - Returning sessions may elevate from AAL1 to AAL2 using an explicitly selected registered authenticator.
 - Removing the last verified authenticator is not a normal settings action; a verified backup must remain.
+- Normal settings expose one deterministic server-approved removal candidate per verified factor snapshot so concurrent requests cannot select different factors from the same state.
 - When verified MFA exists, remote/global session revocation requires AAL2; local sign-out remains available at AAL1.
 - Session revocation semantics are explicit: current (`local`), other (`others`) and all (`global`).
 
@@ -24,7 +25,7 @@ Lost-authenticator recovery is also not frozen. It requires an identity-proofing
 - The feature-gated customer account-security route supports verified factor listing, transient enrollment, enrollment verification, explicit multi-factor selection for session step-up, protected factor removal and scoped session revocation.
 - Additional authenticator enrollment requires an already elevated AAL2 session when a verified factor exists.
 - Enrollment verification confirms the submitted factor belongs to the current account, is pending TOTP and results in both a verified factor and AAL2.
-- Factor removal requires AAL2, requires the selected factor to belong to the account, and fails closed when it is the only verified authenticator.
+- Factor removal requires AAL2, requires the selected factor to belong to the account, fails closed when it is the only verified authenticator, and requires the selected factor to match the deterministic removal candidate for the current factor snapshot.
 - If verified MFA exists, `others` and `global` session revocation require AAL2; `local` sign-out intentionally does not, preventing the security UI from trapping an AAL1 user in the current session.
 - Client controls mirror those server rules but are not trusted as the authorization boundary.
 - Production activation remains gated by assigned Auth configuration and release controls. No broker or live-execution activation is implied by these account controls.

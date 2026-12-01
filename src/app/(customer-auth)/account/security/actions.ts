@@ -4,11 +4,13 @@ import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isVerifiedCustomer } from "@/modules/identity/customer-auth";
 import { requireCustomerAuthAction } from "@/modules/identity/customer-auth-server";
+import { customerFactorRemovalCandidate } from "@/modules/identity/customer-factor-removal-policy";
 
 export interface CustomerSecurityFactor {
   factorId: string;
   friendlyName: string;
   status: string;
+  removalAllowed: boolean;
 }
 
 export interface CustomerSecuritySnapshot {
@@ -19,7 +21,7 @@ export interface CustomerSecuritySnapshot {
 
 type SecurityResult<T = undefined> =
   | { ok: true; value: T }
-  | { ok: false; error: "invalid" | "failed" | "verify_required" | "last_factor" };
+  | { ok: false; error: "invalid" | "failed" | "verify_required" | "last_factor" | "removal_changed" };
 
 function level(value: unknown): "aal1" | "aal2" | null {
   return value === "aal1" || value === "aal2" ? value : null;
@@ -44,16 +46,17 @@ async function securitySnapshot(client: Awaited<ReturnType<typeof customerClient
     client.auth.mfa.listFactors()
   ]);
   if (assurance.error || factors.error) throw new Error("security_state_unavailable");
+  const verifiedFactors = factors.data.totp.filter((factor) => factor.status === "verified");
+  const removalCandidate = customerFactorRemovalCandidate(verifiedFactors.map((factor) => factor.id));
   return {
     currentLevel: level(assurance.data.currentLevel),
     nextLevel: level(assurance.data.nextLevel),
-    factors: factors.data.totp
-      .filter((factor) => factor.status === "verified")
-      .map((factor) => ({
-        factorId: factor.id,
-        friendlyName: factor.friendly_name ?? "Nivedge authenticator",
-        status: factor.status
-      }))
+    factors: verifiedFactors.map((factor) => ({
+      factorId: factor.id,
+      friendlyName: factor.friendly_name ?? "Nivedge authenticator",
+      status: factor.status,
+      removalAllowed: factor.id === removalCandidate
+    }))
   };
 }
 
@@ -156,6 +159,9 @@ export async function removeCustomerTotp(idValue: string): Promise<SecurityResul
     if (current.currentLevel !== "aal2") return { ok: false, error: "verify_required" };
     if (!current.factors.some((factor) => factor.factorId === id)) return { ok: false, error: "invalid" };
     if (current.factors.length <= 1) return { ok: false, error: "last_factor" };
+    if (!current.factors.some((factor) => factor.factorId === id && factor.removalAllowed)) {
+      return { ok: false, error: "removal_changed" };
+    }
     const removed = await client.auth.mfa.unenroll({ factorId: id });
     if (removed.error) return { ok: false, error: "failed" };
     return { ok: true, value: await securitySnapshot(client) };

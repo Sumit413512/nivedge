@@ -113,7 +113,8 @@
     "test:edge-request-budget": "node --test scripts/test-worker-request-budget.mjs scripts/test-preview-private-budget.mjs",
     "test:edge-correlation": "node scripts/test-worker-correlation.mjs && node scripts/test-worker-response-security.mjs",
     "test:development-paper-portfolio": "node scripts/test-development-paper-portfolio.mjs",
-    "test:private-read-refresh": "node scripts/test-private-read-refresh.mjs"
+    "test:private-read-refresh": "node scripts/test-private-read-refresh.mjs",
+    "test:customer-factor-removal-policy": "node scripts/test-customer-factor-removal-policy.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
