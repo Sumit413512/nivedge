@@ -83,6 +83,8 @@ try {
   const derivativePlanner = readFileSync("src/app/development/brokers/broker-derivative-paper-plan.tsx", "utf8");
   const derivativeDrafts = readFileSync("src/app/paper-trades/broker-derivative-session-drafts.tsx", "utf8");
   const derivativeMonitor = readFileSync("src/app/development/brokers/broker-derivative-paper-monitor.tsx", "utf8");
+  const derivativeLifecycle = readFileSync("src/app/development/brokers/broker-derivative-paper-position-lifecycle.tsx", "utf8");
+  const derivativePositions = readFileSync("src/app/paper-trades/broker-derivative-session-positions.tsx", "utf8");
   const liveStream = readFileSync("src/app/development/brokers/zerodha-live-stream.tsx", "utf8");
 
   assert(
@@ -187,7 +189,21 @@ try {
     "Derivative paper monitoring must reuse the existing normalized Zerodha stream, bind exact provider identity and remain scenario-only."
   );
 
-  const combined = [traderPage, traderWorkspace, researchPage, researchNavigation, contextBar, brokerPlanner, brokerPaperTrades, derivativePlanner, derivativeDrafts, derivativeMonitor, liveStream].join("\n");
+  assert(
+    brokerPage.includes("BrokerDerivativePaperPositionLifecycle") &&
+      derivativeLifecycle.includes("Explicit simulated lifecycle") &&
+      derivativeLifecycle.includes("openSessionBrokerDerivativePaperPosition") &&
+      derivativeLifecycle.includes("closeSessionBrokerDerivativePaperPosition") &&
+      derivativeLifecycle.includes("no more than 25 seconds old") &&
+      derivativeLifecycle.includes("Stop/target crossings never close anything automatically") &&
+      derivativeLifecycle.includes("No Zerodha order, broker position, margin reservation or durable account record was created") &&
+      derivativePositions.includes("Simulated derivative positions") &&
+      derivativePositions.includes("not Zerodha positions, fills, orders, margin records") &&
+      derivativePositions.includes("immutable plan snapshot"),
+    "Derivative broker marks may create session-only simulated positions only through explicit fresh-evidence user actions, never broker or durable-account state."
+  );
+
+  const combined = [traderPage, traderWorkspace, researchPage, researchNavigation, contextBar, brokerPlanner, brokerPaperTrades, derivativePlanner, derivativeDrafts, derivativeMonitor, derivativeLifecycle, derivativePositions, liveStream].join("\n");
   for (const forbidden of ["submitOrder(", "place_order", "modify_order", "cancel_order", "guaranteed return", "sure-shot"]) {
     assert(!combined.toLowerCase().includes(forbidden.toLowerCase()), "Broker workflow continuity activated prohibited behavior: " + forbidden);
   }

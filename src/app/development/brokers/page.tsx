@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ZerodhaLiveStream } from "./zerodha-live-stream";
 import { BrokerDerivativePaperPlan } from "./broker-derivative-paper-plan";
 import { BrokerDerivativePaperMonitor } from "./broker-derivative-paper-monitor";
+import { BrokerDerivativePaperPositionLifecycle } from "./broker-derivative-paper-position-lifecycle";
 import { TradingViewAdvancedChart } from "@/components/market/tradingview-advanced-chart";
 import { buildBrokerMarketWorkbench } from "@/modules/brokers/market-workbench";
 import { brokerQuoteHref, summarizeBrokerPortfolio } from "@/modules/brokers/portfolio-intelligence";
@@ -427,6 +428,15 @@ export default async function DevelopmentBrokersPage({
                     referencePrice={marketQuote.quote.lastPrice}
                   />
                   <BrokerDerivativePaperMonitor
+                    contract={derivativeContract}
+                    initialQuote={{
+                      instrument: marketQuote.quote.instrument,
+                      instrumentToken: marketQuote.quote.instrumentToken,
+                      lastPrice: marketQuote.quote.lastPrice,
+                      observedAt: marketQuote.asOf
+                    }}
+                  />
+                  <BrokerDerivativePaperPositionLifecycle
                     contract={derivativeContract}
                     initialQuote={{
                       instrument: marketQuote.quote.instrument,

@@ -100,6 +100,15 @@ for (const required of [
   assert(workflow.includes(required), `Cloudflare Preview workflow missing: ${required}`);
 }
 
+assert(
+  /name:\s*Explain missing Cloudflare credentials[\s\S]{0,180}continue-on-error:\s*true/.test(workflow),
+  "Missing-credential PR comments must remain non-blocking because deployment readiness is enforced by separate hard gates."
+);
+assert(
+  /name:\s*Comment Cloudflare Preview URL[\s\S]{0,180}continue-on-error:\s*true/.test(workflow),
+  "Preview URL PR comments must remain non-blocking because build, health, security and WebSocket probes are the deployment gates."
+);
+
 assert(!workflow.includes('"enabled":false'), "Cloudflare Preview workflow must never disable the stable workers.dev route.");
 assert(!workflow.includes("/workers/workers/nivedge"), "Cloudflare Preview workflow must use the canonical Worker script subdomain API instead of mutating beta Worker subdomain state.");
 assert(!workflow.includes("client_secret"), "Cloudflare workflow must never contain application client secrets.");
