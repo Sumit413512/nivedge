@@ -55,8 +55,9 @@ export function estimateBrokerManualDraft(draft: BrokerManualDraft) {
 }
 
 function readDraft(value: unknown): BrokerManualDraft | null {
-  if (!value || typeof value !== "object" || Array.isArray(value) ||
-      Object.keys(value).some(key => !fields.has(key))) return null;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const keys = Object.keys(value);
+  if (keys.length !== fields.size || keys.some(key => !fields.has(key))) return null;
   const draft = value as BrokerManualDraft;
   const instrument = readBrokerWorkflowInstrument(draft.exchange + ":" + draft.symbol);
   if (!instrument || !brokerManualDraftSupported(instrument) ||
