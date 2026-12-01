@@ -53,6 +53,7 @@ assert(
 );
 assert(
   brokerDrafts.includes("Broker-linked draft desk") &&
+    brokerDrafts.includes("Broker-linked manual cash drafts") &&
     brokerDrafts.includes("readBrokerManualDrafts") &&
     brokerDrafts.includes("brokerManualDraftKey(draft) === instrument.instrument") &&
     brokerDrafts.includes("exportBrokerManualDrafts") &&
