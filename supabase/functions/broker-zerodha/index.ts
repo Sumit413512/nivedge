@@ -257,19 +257,18 @@ function cacheInstrumentMaster(exchange: string, csv: string, fetchedAt: number)
   return entry;
 }
 
-async function kiteInstrumentMasterRequest(
-  instrument: string,
+async function kiteInstrumentMasterCsvRequest(
+  exchange: string,
   accessToken: string
-): Promise<{ metadata: ReturnType<typeof findKiteInstrumentMetadata>; fetchedAt: number; refreshAfter: number; cache: "edge-memory-hit" | "provider-fetch" }> {
-  if (!validKiteInstrument(instrument) || !validProviderValue(accessToken) || !validProviderValue(apiKey)) {
+): Promise<{ csv: string; fetchedAt: number; refreshAfter: number; cache: "edge-memory-hit" | "provider-fetch" }> {
+  if (!["NSE", "BSE", "NFO", "BFO", "MCX", "CDS"].includes(exchange) ||
+      !validProviderValue(accessToken) || !validProviderValue(apiKey)) {
     throw new Error("invalid_instrument");
   }
-  const exchange = instrumentExchange(instrument);
   const now = Date.now();
   const cached = kiteInstrumentMasterCache.get(exchange);
   if (cached && cached.refreshAfter > now) {
-    const metadata = findKiteInstrumentMetadata(cached.csv, instrument);
-    return { metadata, fetchedAt: cached.fetchedAt, refreshAfter: cached.refreshAfter, cache: "edge-memory-hit" };
+    return { csv: cached.csv, fetchedAt: cached.fetchedAt, refreshAfter: cached.refreshAfter, cache: "edge-memory-hit" };
   }
   kiteInstrumentMasterCache.delete(exchange);
 
@@ -300,11 +299,20 @@ async function kiteInstrumentMasterRequest(
   const fetchedAt = Date.now();
   const csv = await readTextLimited(response, kiteInstrumentMasterMaxBytes);
   const entry = cacheInstrumentMaster(exchange, csv, fetchedAt);
+  return { csv: entry.csv, fetchedAt: entry.fetchedAt, refreshAfter: entry.refreshAfter, cache: "provider-fetch" };
+}
+
+async function kiteInstrumentMasterRequest(
+  instrument: string,
+  accessToken: string
+): Promise<{ metadata: ReturnType<typeof findKiteInstrumentMetadata>; fetchedAt: number; refreshAfter: number; cache: "edge-memory-hit" | "provider-fetch" }> {
+  if (!validKiteInstrument(instrument)) throw new Error("invalid_instrument");
+  const master = await kiteInstrumentMasterCsvRequest(instrumentExchange(instrument), accessToken);
   return {
-    metadata: findKiteInstrumentMetadata(csv, instrument),
-    fetchedAt: entry.fetchedAt,
-    refreshAfter: entry.refreshAfter,
-    cache: "provider-fetch"
+    metadata: findKiteInstrumentMetadata(master.csv, instrument),
+    fetchedAt: master.fetchedAt,
+    refreshAfter: master.refreshAfter,
+    cache: master.cache
   };
 }
 
