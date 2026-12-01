@@ -61,7 +61,7 @@ const sorts = new Set<BrokerDerivativeReviewSort>([
   "newest", "oldest", "best_net", "worst_net"
 ]);
 
-function parseFilter(value: unknown): BrokerDerivativeReviewFilter {
+export function parseBrokerDerivativeReviewFilter(value: unknown): BrokerDerivativeReviewFilter {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new TypeError("Derivative review filter must be an object.");
   }
@@ -144,7 +144,7 @@ export function filterBrokerDerivativeReviewEntries(
   filterInput: BrokerDerivativeReviewFilter
 ): BrokerDerivativePaperJournalEntry[] {
   const entries = requireValidatedEntries(entriesInput);
-  const filter = parseFilter(filterInput);
+  const filter = parseBrokerDerivativeReviewFilter(filterInput);
   const query = filter.query.toLowerCase();
 
   return entries.filter(entry => {
