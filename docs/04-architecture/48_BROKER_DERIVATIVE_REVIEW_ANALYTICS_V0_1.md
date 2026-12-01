@@ -14,6 +14,8 @@ For the current visible review scope the pure analytics model derives:
 - best and worst individual net scenario;
 - average simulated holding duration;
 - explicit simulated exit-reason mix: manual, stop reached, target reached;
+- long/short review counts and net scenario totals without interpreting direction as a recommendation;
+- review-note coverage: archived results carrying at least one note, total note count and coverage ratio;
 - a chronological cumulative review sequence;
 - maximum drawdown from the prior peak of that sequence.
 
@@ -33,4 +35,4 @@ No market request, WebSocket, Supabase write or broker API is called. No order, 
 
 ## Verification
 
-Executable tests cover mixed win/loss outcomes, all exit reasons, arithmetic, holding time, chronological ordering, cumulative scenario, sequence drawdown, empty state, tampered-result rejection and duplicate identity rejection.
+Executable tests cover mixed win/loss outcomes, long/short direction totals, all exit reasons, review-note coverage, arithmetic, holding time, chronological ordering, cumulative scenario, sequence drawdown, empty state, tampered-result rejection and duplicate identity rejection.
