@@ -13,6 +13,7 @@ const contextBar = read("src/components/instrument-context-bar.tsx");
 const publicOptionsPage = read("src/app/options/page.tsx");
 const publicReadModel = read("src/modules/options/option-chain-read-model.ts");
 const brokerPage = read("src/app/development/brokers/page.tsx");
+const normalizedRoute = route.replace(/\s+/g, " ");
 
 assert(
   route.includes("getApprovedDevelopmentAccount") &&
@@ -29,11 +30,11 @@ assert(
 );
 
 assert(
-  route.includes("not a platform-wide licensed") &&
-    route.includes("does not claim complete strike coverage") &&
-    route.includes("does not unlock PCR or Max Pain") &&
-    route.includes("Live orders disabled") &&
-    route.includes("No persistence"),
+  normalizedRoute.includes("not a platform-wide licensed") &&
+    normalizedRoute.includes("does not claim complete strike coverage") &&
+    normalizedRoute.includes("does not unlock PCR or Max Pain") &&
+    normalizedRoute.includes("Live orders disabled") &&
+    normalizedRoute.includes("No persistence"),
   "Development Options preview must state the private, bounded, no-persistence and no-order market-data boundary."
 );
 
