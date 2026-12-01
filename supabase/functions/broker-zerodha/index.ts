@@ -1197,6 +1197,31 @@ async function optionChain(req: Request) {
           }
         }))
       },
+      contracts: selectedPairs.map(pair => ({
+        strike: pair.strike,
+        call: {
+          instrument: pair.call.instrument,
+          symbol: pair.call.symbol,
+          expiry: pair.call.expiry,
+          strike: pair.call.strike,
+          tickSize: pair.call.tickSize,
+          lotSize: pair.call.lotSize,
+          instrumentType: pair.call.instrumentType,
+          segment: pair.call.segment,
+          exchange: pair.call.exchange
+        },
+        put: {
+          instrument: pair.put.instrument,
+          symbol: pair.put.symbol,
+          expiry: pair.put.expiry,
+          strike: pair.put.strike,
+          tickSize: pair.put.tickSize,
+          lotSize: pair.put.lotSize,
+          instrumentType: pair.put.instrumentType,
+          segment: pair.put.segment,
+          exchange: pair.put.exchange
+        }
+      })),
       coverage: "partial_or_unknown",
       selection: {
         mode: "nearest_strikes",
