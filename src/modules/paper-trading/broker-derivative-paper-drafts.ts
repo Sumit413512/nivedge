@@ -31,6 +31,7 @@ export interface BrokerDerivativeDraft extends BrokerDerivativeContract {
 const storageKey = "nivedge.broker-derivative-paper-drafts.v1";
 const limit = 30;
 export const brokerDerivativeDraftBackupMaxBytes = 196000;
+export const brokerDerivativeDraftChangedEventName = "nivedge:broker-derivative-draft-changed";
 const contractFields = new Set([
   "exchange", "instrument", "symbol", "instrumentToken", "exchangeToken", "name", "expiry", "strike",
   "tickSize", "lotSize", "instrumentType", "segment"
