@@ -72,6 +72,8 @@ assert(
     brokers.includes("Live order submission") &&
     brokerReadiness.includes("Zerodha Kite Connect") &&
     brokerReadiness.includes("Upstox") &&
+    brokerReadiness.includes("Kraken Spot") &&
+    brokerReadiness.includes("Public market data active") &&
     brokerReadiness.includes("DhanHQ Partner"),
   "Broker entry must map current official provider authorization paths while keeping connection separate from live execution."
 );

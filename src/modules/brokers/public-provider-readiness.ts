@@ -1,10 +1,11 @@
 export type PublicBrokerActivationState =
   | "credentials_required"
   | "external_approval_required"
-  | "partner_onboarding_required";
+  | "partner_onboarding_required"
+  | "market_data_public";
 
 export interface PublicBrokerReadiness {
-  readonly code: "zerodha_kite" | "upstox" | "dhanhq_partner";
+  readonly code: "zerodha_kite" | "upstox" | "dhanhq_partner" | "kraken_spot";
   readonly displayName: string;
   readonly authorization: string;
   readonly activationState: PublicBrokerActivationState;
@@ -30,6 +31,15 @@ export const publicBrokerReadiness: readonly PublicBrokerReadiness[] = [
     activationState: "external_approval_required",
     statusLabel: "Business onboarding paused",
     note: "NIVEDGE now has a validated OAuth authorization-URL builder, but Upstox currently states that new Business API onboarding for third-party fintechs is paused. NIVEDGE therefore does not expose a public connect button.",
+    reviewedAt: "2026-12-01"
+  },
+  {
+    code: "kraken_spot",
+    displayName: "Kraken Spot",
+    authorization: "Public spot-market REST data · private trading not activated",
+    activationState: "market_data_public",
+    statusLabel: "Public market data active",
+    note: "NIVEDGE uses Kraken's public ticker endpoint for venue-specific crypto spot context. No Kraken API key or secret is requested, stored or exposed. Private account trading remains disabled.",
     reviewedAt: "2026-12-01"
   },
   {
