@@ -28,6 +28,38 @@ function safeTimestamp(value) {
   const parsed = Date.parse(value);
   return Number.isFinite(parsed) ? new Date(parsed).toISOString() : null;
 }
+function decimalLexeme(value) {
+  return typeof value === "string" && /^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(value) ? value : null;
+}
+function checksumToken(value) {
+  const token = value.replace(".", "").replace(/^0+/, "");
+  return token.length ? token : "0";
+}
+function crc32Ascii(value) {
+  let crc = 0xffffffff;
+  for (let index = 0; index < value.length; index += 1) {
+    crc ^= value.charCodeAt(index);
+    for (let bit = 0; bit < 8; bit += 1) {
+      crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+    }
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+export function parseKrakenStreamMessage(rawText) {
+  if (typeof rawText !== "string" || rawText.length === 0 || rawText.length > 512 * 1024) return null;
+  // Kraken's checksum is defined over the exact decimal lexemes. JSON.parse()
+  // would erase trailing zeros, so quote only book price/qty number tokens first.
+  const losslessBookText = rawText.replace(
+    /("(?:price|qty)"\s*:\s*)(-?(?:0|[1-9]\d*)(?:\.\d+)?)(?=\s*[,}])/g,
+    '$1"$2"'
+  );
+  try {
+    return JSON.parse(losslessBookText);
+  } catch {
+    return null;
+  }
+}
 
 export function normalizeMarketStreamSymbol(value) {
   if (typeof value !== "string") return null;
@@ -108,20 +140,44 @@ function applyLevels(target, levels) {
   for (const raw of levels) {
     const level = record(raw);
     if (!level) return false;
-    const price = positive(level.price);
-    const qty = nonNegative(level.qty);
-    if (price === null || qty === null) return false;
+    const priceText = decimalLexeme(level.price);
+    const qtyText = decimalLexeme(level.qty);
+    const price = positive(priceText);
+    const qty = nonNegative(qtyText);
+    if (priceText === null || qtyText === null || price === null || qty === null) return false;
     const key = String(price);
     if (qty === 0) target.delete(key);
-    else target.set(key, Object.freeze({ price, qty }));
+    else target.set(key, Object.freeze({ price, qty, priceText, qtyText }));
   }
   return true;
 }
 
+function sortedBookLevels(map, direction, depth = 10) {
+  return [...map.values()]
+    .sort((a,b) => direction === "desc" ? b.price - a.price : a.price - b.price)
+    .slice(0, depth);
+}
+
 function truncateBook(map, direction, depth = 10) {
-  const rows = [...map.values()].sort((a,b) => direction === "desc" ? b.price - a.price : a.price - b.price);
+  const rows = sortedBookLevels(map, direction, depth);
   map.clear();
-  for (const row of rows.slice(0, depth)) map.set(String(row.price), row);
+  for (const row of rows) map.set(String(row.price), row);
+}
+
+export function krakenBookChecksum(state) {
+  if (!state || !(state.bids instanceof Map) || !(state.asks instanceof Map)) return null;
+  const asks = sortedBookLevels(state.asks, "asc", 10);
+  const bids = sortedBookLevels(state.bids, "desc", 10);
+  let input = "";
+  for (const level of asks) input += checksumToken(level.priceText) + checksumToken(level.qtyText);
+  for (const level of bids) input += checksumToken(level.priceText) + checksumToken(level.qtyText);
+  return crc32Ascii(input);
+}
+
+function invalidateBookState(state) {
+  state.ready = false;
+  state.bids.clear();
+  state.asks.clear();
 }
 
 export function applyKrakenBookStream(payload, symbol, state) {
@@ -132,7 +188,8 @@ export function applyKrakenBookStream(payload, symbol, state) {
       (message.type !== "snapshot" && message.type !== "update") ||
       !Array.isArray(message.data) || message.data.length !== 1) return null;
   const row = record(message.data[0]);
-  if (!row || row.symbol !== definition.providerSymbol || !Number.isSafeInteger(row.checksum)) return null;
+  if (!row || row.symbol !== definition.providerSymbol || !Number.isSafeInteger(row.checksum) ||
+      row.checksum < 0 || row.checksum > 0xffffffff) return null;
   const timestamp = safeTimestamp(row.timestamp);
   if (!timestamp) return null;
 
@@ -140,22 +197,52 @@ export function applyKrakenBookStream(payload, symbol, state) {
     if (!Array.isArray(row.bids) || !Array.isArray(row.asks)) return null;
     state.bids.clear();
     state.asks.clear();
-    if (!applyLevels(state.bids,row.bids) || !applyLevels(state.asks,row.asks)) return null;
+    if (!applyLevels(state.bids,row.bids) || !applyLevels(state.asks,row.asks)) {
+      invalidateBookState(state);
+      return null;
+    }
     state.ready = true;
   } else {
     if (!state.ready || (!Array.isArray(row.bids) && !Array.isArray(row.asks))) return null;
-    if (Array.isArray(row.bids) && !applyLevels(state.bids,row.bids)) return null;
-    if (Array.isArray(row.asks) && !applyLevels(state.asks,row.asks)) return null;
+    if ((Array.isArray(row.bids) && !applyLevels(state.bids,row.bids)) ||
+        (Array.isArray(row.asks) && !applyLevels(state.asks,row.asks))) {
+      invalidateBookState(state);
+      return null;
+    }
   }
 
+  // Kraken defines checksum over top 10 levels after all message updates and
+  // after truncating the local book back to the subscribed depth.
   truncateBook(state.bids,"desc",10);
   truncateBook(state.asks,"asc",10);
-  const bids=[...state.bids.values()].sort((a,b)=>b.price-a.price).slice(0,5);
-  const asks=[...state.asks.values()].sort((a,b)=>a.price-b.price).slice(0,5);
+  const actualChecksum = krakenBookChecksum(state);
+  if (actualChecksum === null || actualChecksum !== row.checksum) {
+    const mismatch = Object.freeze({
+      type: "integrity_failure",
+      provider: "kraken",
+      symbol: definition.symbol,
+      expectedChecksum: row.checksum,
+      actualChecksum,
+      timestamp
+    });
+    invalidateBookState(state);
+    return mismatch;
+  }
+
+  const bids=sortedBookLevels(state.bids,"desc",5);
+  const asks=sortedBookLevels(state.asks,"asc",5);
   const bestBid=bids[0]?.price ?? null;
   const bestAsk=asks[0]?.price ?? null;
   if (bestBid !== null && bestAsk !== null && bestBid > bestAsk) {
-    state.ready=false; state.bids.clear(); state.asks.clear(); return null;
+    invalidateBookState(state);
+    return Object.freeze({
+      type: "integrity_failure",
+      provider: "kraken",
+      symbol: definition.symbol,
+      expectedChecksum: row.checksum,
+      actualChecksum,
+      timestamp
+    });
   }
   const spread=bestBid !== null && bestAsk !== null ? bestAsk-bestBid : null;
   const midpoint=bestBid !== null && bestAsk !== null ? (bestBid+bestAsk)/2 : null;
@@ -165,12 +252,13 @@ export function applyKrakenBookStream(payload, symbol, state) {
     source: "Kraken Spot WebSocket v2",
     symbol: definition.symbol,
     providerSymbol: definition.providerSymbol,
-    bids: Object.freeze(bids.map(level=>Object.freeze({...level}))),
-    asks: Object.freeze(asks.map(level=>Object.freeze({...level}))),
+    bids: Object.freeze(bids.map(({price,qty})=>Object.freeze({price,qty}))),
+    asks: Object.freeze(asks.map(({price,qty})=>Object.freeze({price,qty}))),
     spread,
     spreadPercent: spread !== null && midpoint && midpoint > 0 ? spread/midpoint*100 : null,
+    checksum: actualChecksum,
     timestamp,
-    integrity: "provider-checksum-present"
+    integrity: "crc32-verified"
   });
 }
 
