@@ -22,9 +22,10 @@ function levelLabel(level: CustomerSecuritySnapshot["currentLevel"]): string {
   return "Status unavailable";
 }
 
-function actionError(error: "invalid" | "failed" | "verify_required"): string {
+function actionError(error: "invalid" | "failed" | "verify_required" | "last_factor"): string {
   if (error === "invalid") return "Check the information and try again.";
   if (error === "verify_required") return "Verify this session with your existing authenticator before continuing.";
+  if (error === "last_factor") return "Your only authenticator cannot be removed here. Add and verify a backup authenticator first.";
   return "The security action could not be completed. Refresh security status before retrying.";
 }
 
@@ -120,7 +121,14 @@ export function CustomerSecurityManager({ initial }: { initial: CustomerSecurity
     if (!removeFactor) return;
     run(async () => {
       const result = await removeCustomerTotp(removeFactor);
-      if (!result.ok) return setError(actionError(result.error));
+      if (!result.ok) {
+        if (result.error === "last_factor") {
+          const refreshed = await readCustomerSecurity();
+          if (refreshed.ok) setSnapshot(refreshed.value);
+          setRemoveFactor(null);
+        }
+        return setError(actionError(result.error));
+      }
       setSnapshot(result.value);
       setRemoveFactor(null);
       setNotice("Authenticator removed from this account.");
@@ -194,14 +202,18 @@ export function CustomerSecurityManager({ initial }: { initial: CustomerSecurity
             <div className={styles.factorList}>
               {snapshot.factors.map((factor) => (
                 <article key={factor.factorId}>
-                  <div><span>Verified authenticator</span><strong>{factor.friendlyName}</strong><small>{factor.status}</small></div>
+                  <div>
+                    <span>Verified authenticator</span>
+                    <strong>{factor.friendlyName}</strong>
+                    <small>{snapshot.factors.length === 1 ? "Protected as your only authenticator. Add a backup before removal." : factor.status}</small>
+                  </div>
                   {removeFactor === factor.factorId ? (
                     <div className={styles.confirmation}>
                       <p>Remove this authenticator? You may lose access to actions requiring stronger verification.</p>
                       <div><button type="button" className={styles.dangerButton} onClick={confirmRemoval} disabled={isPending}>Confirm removal</button><button type="button" className={styles.quietButton} onClick={() => setRemoveFactor(null)} disabled={isPending}>Keep it</button></div>
                     </div>
                   ) : (
-                    <button type="button" className={styles.quietButton} onClick={() => setRemoveFactor(factor.factorId)} disabled={isPending || snapshot.currentLevel !== "aal2"}>Review removal</button>
+                    <button type="button" className={styles.quietButton} onClick={() => setRemoveFactor(factor.factorId)} disabled={isPending || snapshot.currentLevel !== "aal2" || snapshot.factors.length <= 1}>Review removal</button>
                   )}
                 </article>
               ))}

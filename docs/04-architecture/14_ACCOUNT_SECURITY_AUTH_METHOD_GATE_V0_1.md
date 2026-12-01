@@ -1,6 +1,7 @@
-# Account Security / Primary Auth Method Gate v0.2
+# Account Security / Primary Auth Method Gate v0.3
 
 Date: 2026-09-26
+Updated: 2026-12-01
 Gate: 4 — Development Foundation
 
 ## Frozen now
@@ -9,17 +10,24 @@ Gate: 4 — Development Foundation
 - TOTP/AAL2 is the MVP step-up mechanism for high-risk actions.
 - Live execution confirmation requires fresh TOTP under the Nivedge step-up policy.
 - Users need MFA factor-management and scoped session-revocation capabilities.
+- Returning sessions may elevate from AAL1 to AAL2 using an explicitly selected registered authenticator.
+- Removing the last verified authenticator is not a normal settings action; a verified backup must remain.
 - Session revocation semantics are explicit: current (`local`), other (`others`) and all (`global`).
 
 ## Not frozen
-Primary sign-in method/provider configuration is intentionally unresolved. The source contract defaults to zero configured methods and does not assume password, email OTP, magic link, phone OTP, OAuth or SAML is enabled in the assigned Supabase project.
+Primary sign-in method/provider policy remains independently configurable. Customer email-code Auth exists behind the dedicated Nivedge feature gate and disposable rehearsal, but that does not authorize enabling additional providers or production environments.
+
+Lost-authenticator recovery is also not frozen. It requires an identity-proofing/support policy before implementation because it can replace the account's trust root.
 
 ## Implementation boundary
-- Account-security presentation components may be built now.
-- TOTP enrollment/challenge/verification/factor removal and session-revocation adapters are implemented.
-- A reusable account-security manager now orchestrates those adapters with explicit confirmations and transient enrollment state.
-- No public sign-in CTA/form/provider button should be shipped until provider configuration and UX are verified.
-- Protected account routes must not be added merely to showcase components if the dedicated Nivedge Supabase environment/auth configuration has not been verified. The manager therefore remains unmounted.
+- The feature-gated customer account-security route supports verified factor listing, transient enrollment, enrollment verification, explicit multi-factor selection for session step-up, protected factor removal and scoped session revocation.
+- Additional authenticator enrollment requires an already elevated AAL2 session when a verified factor exists.
+- Enrollment verification confirms the submitted factor belongs to the current account, is pending TOTP and results in both a verified factor and AAL2.
+- Factor removal requires AAL2, requires the selected factor to belong to the account, and fails closed when it is the only verified authenticator.
+- Client controls mirror those server rules but are not trusted as the authorization boundary.
+- Production activation remains gated by assigned Auth configuration and release controls. No broker or live-execution activation is implied by these account controls.
 
 ## Security notes
-TOTP enrollment secret/URI/QR material remains transient UI state only and is prohibited from application storage, logging and analytics. Client MFA success is not final authorization evidence; protected server actions re-check signed AAL/AMR plus resource capability. Session revocation never exposes access or refresh tokens.
+TOTP enrollment secrets remain transient UI state only and are prohibited from application storage, logging and analytics. Client MFA success is not final authorization evidence; protected server actions re-check signed AAL/AMR plus resource capability. Session revocation never exposes access or refresh tokens.
+
+Normal settings intentionally cannot solve lost-device recovery. Recovery must be designed separately with anti-takeover controls rather than weakening factor-removal rules.

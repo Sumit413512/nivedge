@@ -19,7 +19,7 @@ export interface CustomerSecuritySnapshot {
 
 type SecurityResult<T = undefined> =
   | { ok: true; value: T }
-  | { ok: false; error: "invalid" | "failed" | "verify_required" };
+  | { ok: false; error: "invalid" | "failed" | "verify_required" | "last_factor" };
 
 function level(value: unknown): "aal1" | "aal2" | null {
   return value === "aal1" || value === "aal2" ? value : null;
@@ -155,6 +155,7 @@ export async function removeCustomerTotp(idValue: string): Promise<SecurityResul
     const current = await securitySnapshot(client);
     if (current.currentLevel !== "aal2") return { ok: false, error: "verify_required" };
     if (!current.factors.some((factor) => factor.factorId === id)) return { ok: false, error: "invalid" };
+    if (current.factors.length <= 1) return { ok: false, error: "last_factor" };
     const removed = await client.auth.mfa.unenroll({ factorId: id });
     if (removed.error) return { ok: false, error: "failed" };
     return { ok: true, value: await securitySnapshot(client) };

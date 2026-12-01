@@ -162,6 +162,9 @@ try {
   await mobile.getByRole("status").filter({ hasText: "Authenticator removed" }).waitFor();
   await mobile.getByText("Backup authenticator", { exact: true }).waitFor();
   assert.equal(await mobile.getByText("Primary authenticator", { exact: true }).count(), 0, "Only the chosen authenticator is removed");
+  await mobile.getByText("Protected as your only authenticator. Add a backup before removal.", { exact: true }).waitFor();
+  const remainingFactor = mobile.getByText("Backup authenticator", { exact: true }).locator("../..");
+  assert.ok(await remainingFactor.getByRole("button", { name: "Review removal" }).isDisabled(), "Last authenticator removal must stay blocked");
   assert.ok(await mobile.locator("main").evaluate(main => main.scrollWidth <= main.clientWidth + 1), "Mobile account security must fit");
   await mobile.goto(base + "/account");
   const mainFits = await mobile.locator("main").evaluate((main) => main.scrollWidth <= main.clientWidth + 1);
