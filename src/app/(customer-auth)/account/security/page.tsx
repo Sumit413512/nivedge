@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isVerifiedCustomer } from "@/modules/identity/customer-auth";
 import { getCustomerAuthConfig } from "@/modules/identity/customer-auth-server";
+import { customerFactorRemovalCandidate } from "@/modules/identity/customer-factor-removal-policy";
 import { CustomerSecurityManager } from "./customer-security-manager";
 import type { CustomerSecuritySnapshot } from "./actions";
 import styles from "./security-page.module.css";
@@ -31,13 +32,20 @@ export default async function CustomerSecurityPage() {
     client.auth.mfa.getAuthenticatorAssuranceLevel(),
     client.auth.mfa.listFactors()
   ]);
+  const verifiedFactors = factors.error
+    ? []
+    : factors.data.totp.filter((factor) => factor.status === "verified");
+  const removalCandidate = customerFactorRemovalCandidate(
+    verifiedFactors.map((factor) => factor.id)
+  );
   const initial: CustomerSecuritySnapshot = assurance.error || factors.error ? emptySnapshot : {
     currentLevel: assuranceLevel(assurance.data.currentLevel),
     nextLevel: assuranceLevel(assurance.data.nextLevel),
-    factors: factors.data.totp.filter((factor) => factor.status === "verified").map((factor) => ({
+    factors: verifiedFactors.map((factor) => ({
       factorId: factor.id,
       friendlyName: factor.friendly_name ?? "Nivedge authenticator",
-      status: factor.status
+      status: factor.status,
+      removalAllowed: factor.id === removalCandidate
     }))
   };
 
