@@ -11,6 +11,7 @@ export interface InstrumentContextBarProps {
   readonly strike?: number;
   readonly optionSide?: OptionSide;
   readonly current: InstrumentContextTool;
+  readonly optionsPath?: string;
 }
 
 const tools = [
@@ -21,7 +22,14 @@ const tools = [
   ["paper-trades", "Paper Trades", "/paper-trades"]
 ] as const;
 
-export function InstrumentContextBar({ symbol, expiry, strike, optionSide, current }: InstrumentContextBarProps) {
+export function InstrumentContextBar({
+  symbol,
+  expiry,
+  strike,
+  optionSide,
+  current,
+  optionsPath = "/options"
+}: InstrumentContextBarProps) {
   const contract = [
     expiry,
     strike === undefined ? undefined : `Strike ${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 4 }).format(strike)}`,
@@ -36,16 +44,19 @@ export function InstrumentContextBar({ symbol, expiry, strike, optionSide, curre
         <small>{contract || "No option contract selected"}</small>
       </div>
       <nav className={styles.tools} aria-label={`${symbol} workflow`}>
-        {tools.map(([tool, label, path]) => (
+        {tools.map(([tool, label, path]) => {
+          const resolvedPath = tool === "options" ? optionsPath : path;
+          return (
           <Link
             key={tool}
-            href={instrumentHref(path, symbol, expiry, tool === "trader" ? "#paper-trade" : "", strike, optionSide)}
+            href={instrumentHref(resolvedPath, symbol, expiry, tool === "trader" ? "#paper-trade" : "", strike, optionSide)
             aria-current={current === tool ? "page" : undefined}
           >
             <span>{label}</span>
             <small>{current === tool ? "Current" : "Open"}</small>
           </Link>
-        ))}
+          );
+        })}
       </nav>
       <div className={styles.boundary}>
         <span>Mode</span>
