@@ -1,0 +1,85 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { spawnSync } from "node:child_process";
+
+const page = readFileSync("src/app/markets/crypto/page.tsx", "utf8");
+const command = readFileSync("src/components/global-command.tsx", "utf8");
+const brokers = readFileSync("src/modules/brokers/public-provider-readiness.ts", "utf8");
+
+assert(page.includes("Kraken Spot REST") && page.includes("TradingViewAdvancedChart") &&
+  page.includes("No price is fabricated"), "Crypto market page must expose real provider provenance and fail-closed data.");
+assert(page.includes("Crypto execution is not") && page.includes("does not place crypto orders"),
+  "Crypto workspace must keep market visibility separate from execution.");
+assert(command.includes('href: "/markets/crypto"') && brokers.includes("kraken_spot") &&
+  brokers.includes("Public market data active"), "Crypto workspace must be discoverable and represented in provider readiness.");
+
+const temp = mkdtempSync(join(tmpdir(), "nivedge-crypto-market-"));
+try {
+  const config = join(temp, "tsconfig.json");
+  writeFileSync(config, JSON.stringify({
+    extends: resolve("tsconfig.json"),
+    compilerOptions: {
+      noEmit: false, incremental: false, module: "Node16", moduleResolution: "Node16",
+      rootDir: resolve("."), outDir: temp
+    },
+    files: [resolve("src/modules/market-data/crypto-market.ts")],
+    include: [], exclude: []
+  }, null, 2));
+  const tsc = resolve("node_modules", ".bin", process.platform === "win32" ? "tsc.cmd" : "tsc");
+  const compile = spawnSync(tsc, ["-p", config], { cwd: process.cwd(), encoding: "utf8", shell: process.platform === "win32" });
+  assert.equal(compile.status, 0, compile.stdout + compile.stderr);
+  const require = createRequire(import.meta.url);
+  const market = require(join(temp, "src/modules/market-data/crypto-market.js"));
+
+  assert.equal(market.readCryptoMarketSymbol("btcusd"), "BTCUSD");
+  assert.equal(market.readCryptoMarketSymbol("dogeusd"), null);
+
+  const fixture = {
+    error: [],
+    result: {
+      PAIR: {
+        a: ["60510.5","1","1"],
+        b: ["60500.1","1","1"],
+        c: ["60505.0","0.1"],
+        v: ["100","1250.25"],
+        p: ["60000","60100"],
+        t: [100,1000],
+        l: ["59000","58800"],
+        h: ["61000","61200"],
+        o: "59500"
+      }
+    }
+  };
+  const quote = market.normalizeKrakenTicker(market.cryptoMarketAssets[0], fixture, 1_800_000_000_000);
+  assert.equal(quote?.symbol, "BTCUSD");
+  assert.equal(quote?.last, 60505);
+  assert.equal(quote?.high24h, 61200);
+  assert.equal(quote?.low24h, 58800);
+  assert.equal(quote?.volume24h, 1250.25);
+  assert.ok(quote && quote.change24hPercent > 1.6 && quote.change24hPercent < 1.8);
+  assert.equal(market.normalizeKrakenTicker(market.cryptoMarketAssets[0], {error:["bad"],result:{}}, 1_800_000_000_000), null);
+
+  async function transport(input, init) {
+    const url = new URL(input);
+    assert.equal(url.origin, "https://api.kraken.com");
+    assert.equal(url.pathname, "/0/public/Ticker");
+    assert.equal(init.method, "GET");
+    assert.equal(init.credentials, "omit");
+    assert.equal(init.redirect, "error");
+    return Response.json(fixture);
+  }
+  const snapshot = await market.readKrakenCryptoMarket(transport, false);
+  assert.equal(snapshot.externalDataDisabled, false);
+  assert.equal(snapshot.rows.length, 4);
+  assert.ok(snapshot.rows.every(row => row.quote !== null));
+  const isolated = await market.readKrakenCryptoMarket(transport, true);
+  assert.equal(isolated.externalDataDisabled, true);
+  assert.ok(isolated.rows.every(row => row.quote === null));
+
+  console.log("Crypto market workspace tests passed: reviewed assets, Kraken public ticker normalization, fail-closed provider handling and rehearsal isolation verified.");
+} finally {
+  rmSync(temp, { recursive: true, force: true });
+}

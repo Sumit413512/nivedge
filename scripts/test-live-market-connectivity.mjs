@@ -73,6 +73,11 @@ try {
   assert(resolveTradingViewSymbol({ symbol: "FINNIFTY" }) === "NSE:CNXFINANCE", "FINNIFTY mapping drifted.");
   assert(resolveTradingViewSymbol({ symbol: "INFY", market: "NSE" }) === "NSE:INFY", "NSE equity mapping drifted.");
   assert(resolveTradingViewSymbol({ symbol: "500325", market: "BSE" }) === "BSE:500325", "BSE equity mapping drifted.");
+  assert(resolveTradingViewSymbol({ symbol: "BTCUSD", market: "KRAKEN" }) === "KRAKEN:BTCUSD", "BTC Kraken mapping drifted.");
+  assert(resolveTradingViewSymbol({ symbol: "ETHUSD", market: "KRAKEN" }) === "KRAKEN:ETHUSD", "ETH Kraken mapping drifted.");
+  assert(resolveTradingViewSymbol({ symbol: "SOLUSD", market: "KRAKEN" }) === "KRAKEN:SOLUSD", "SOL Kraken mapping drifted.");
+  assert(resolveTradingViewSymbol({ symbol: "XRPUSD", market: "KRAKEN" }) === "KRAKEN:XRPUSD", "XRP Kraken mapping drifted.");
+  assert(resolveTradingViewSymbol({ symbol: "DOGEUSD", market: "KRAKEN" }) === null, "Unreviewed crypto symbols must fail closed.");
   assert(resolveTradingViewSymbol({ symbol: "NIFTY26DEC25000CE", market: "NFO" }) === null,
     "Unreviewed derivative symbols must fail closed.");
   assert(resolveTradingViewSymbol({ symbol: "<script>", market: "NSE" }) === null,

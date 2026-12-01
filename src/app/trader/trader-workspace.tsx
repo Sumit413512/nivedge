@@ -548,10 +548,10 @@ export function TraderWorkspace({
             <span>Equity swing</span>
             <small>Next</small>
           </button>
-          <button type="button" disabled>
+          <Link href="/markets/crypto">
             <span>Crypto</span>
-            <small>Next</small>
-          </button>
+            <small>Live spot</small>
+          </Link>
           <button type="button" disabled>
             <span>Forex</span>
             <small>Next</small>

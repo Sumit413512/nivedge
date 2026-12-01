@@ -183,7 +183,8 @@ assert(
 assert(
   workspace.includes('instrumentHref("/options", symbol, expiry, "", strike, optionSide)') &&
     workspace.includes("Equity swing") &&
-    workspace.includes("Crypto") &&
+    workspace.includes('href="/markets/crypto"') &&
+    workspace.includes("Live spot") &&
     workspace.includes("Forex") &&
     workspace.includes('href="/brokers"'),
   "Trader workspace must expose the staged market switcher and broker-management shortcut."

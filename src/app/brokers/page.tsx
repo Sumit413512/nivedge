@@ -9,7 +9,9 @@ export const metadata: Metadata = {
 };
 
 const capabilities = [
-  ["Real market chart", "Available", "TradingView-backed chart is available in the Trader workspace."],
+  ["Real market charts", "Available", "TradingView-backed charts are available for reviewed Indian and crypto instruments."],
+  ["Crypto public market data", "Available", "Kraken public REST ticker data powers the crypto market workspace without private credentials."],
+  ["Indian broker market data", "Connection-gated", "Zerodha quote/WebSocket market data requires an authenticated broker API session; Upstox V3 also requires an authenticated market-data session."],
   ["Broker authorization plumbing", "Deployed", "The Zerodha read-only Development control plane is deployed; provider app credentials still gate activation."],
   ["Account and holdings read", "Development-gated", "Zerodha profile, holdings and positions are available only after approved app credentials, fresh AAL2 and a real broker session."],
   ["Broker session lifecycle", "Development-gated", "Disconnect immediately blocks NIVEDGE reads, then invalidates the Zerodha API session; transient provider failures stay visible as revocation-pending."],
@@ -24,8 +26,8 @@ export default function BrokersPage() {
           <p className={styles.eyebrow}>Broker connectivity</p>
           <h1 id="brokers-title">Wire the broker. Keep execution controlled.</h1>
           <p>
-            NIVEDGE now exposes real external market charts and a provider-specific broker
-            integration map. Broker login will activate only through the provider&apos;s
+            NIVEDGE now exposes real Indian and crypto market charts, public crypto spot data,
+            and a provider-specific broker/exchange integration map. Broker login will activate only through the provider&apos;s
             official authorization flow after the required credentials or partner approval
             are available.
           </p>
@@ -33,6 +35,7 @@ export default function BrokersPage() {
             <Link className={styles.primaryAction} href="/trader?symbol=NIFTY">
               Open Market Chart <span aria-hidden="true">→</span>
             </Link>
+            <Link className={styles.secondaryAction} href="/markets/crypto">Crypto Markets</Link>
             <Link className={styles.secondaryAction} href="/paper-trades">Paper Trades</Link>
           </div>
         </div>
@@ -40,7 +43,8 @@ export default function BrokersPage() {
           <span className={styles.boundaryLabel}>Current release</span>
           <strong>Market data visible · broker execution gated</strong>
           <dl>
-            <div><dt>External chart</dt><dd>Available</dd></div>
+            <div><dt>External charts</dt><dd>India + crypto</dd></div>
+            <div><dt>Kraken public data</dt><dd>Active</dd></div>
             <div><dt>Broker credentials</dt><dd>Not provisioned here</dd></div>
             <div><dt>Order mode</dt><dd>Paper-only</dd></div>
           </dl>
