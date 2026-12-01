@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   brokerChartSupported,
+  brokerContractHref,
   brokerQuoteHref,
   brokerWorkflowHref,
   type BrokerWorkflowInstrument
@@ -18,6 +19,10 @@ export function BrokerInstrumentContextBar({
 }) {
   const quoteHref = brokerQuoteHref(instrument.exchange, instrument.symbol);
   const chartAvailable = brokerChartSupported(instrument);
+  const derivativeContract = instrument.exchange === "NFO" || instrument.exchange === "BFO";
+  const planHref = derivativeContract
+    ? brokerContractHref(instrument.exchange, instrument.symbol) ?? brokerWorkflowHref("/trader", instrument, "#paper-trade")
+    : brokerWorkflowHref("/trader", instrument, "#paper-trade");
 
   return (
     <section className={styles.bar} aria-label="Selected broker instrument context">
@@ -34,11 +39,11 @@ export function BrokerInstrumentContextBar({
           </Link>
         ) : null}
         <Link
-          href={brokerWorkflowHref("/trader", instrument, "#paper-trade")}
+          href={planHref}
           aria-current={current === "trader" ? "page" : undefined}
         >
-          <span>Chart &amp; Plan</span>
-          <small>{chartAvailable ? "Reviewed cash chart" : "Setup + plan"}</small>
+          <span>{derivativeContract ? "Contract &amp; Plan" : "Chart &amp; Plan"}</span>
+          <small>{derivativeContract ? "Verified lot/tick planner" : chartAvailable ? "Reviewed cash chart" : "Setup + plan"}</small>
         </Link>
         <Link
           href={brokerWorkflowHref("/research", instrument)}
