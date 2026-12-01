@@ -25,6 +25,11 @@ for (const scope of ["local", "others", "global"]) assert(manager.includes(`"${s
 for (const label of ["Keep this setup code private", "Review removal", "Confirm removal", "Review sign out", "Confirm sign out", "Token exposure", "Server protected", "Verify this browser for sensitive actions", "Current authenticator code", "Verify this session"]) {
   assert(manager.includes(label), `Customer security UI is missing: ${label}`);
 }
+const enrollmentVerification = actions.slice(actions.indexOf("export async function verifyCustomerTotp"), actions.indexOf("export async function verifyCustomerSessionTotp"));
+assert(enrollmentVerification.includes('factor.status === "unverified"') && enrollmentVerification.includes('factor.factor_type === "totp"'), "Enrollment verification must require an owned pending TOTP factor.");
+assert(enrollmentVerification.includes('current.factors.length > 0 && current.currentLevel !== "aal2"'), "Additional enrollment verification must enforce AAL2.");
+assert(enrollmentVerification.includes('updated.currentLevel === "aal2"') && enrollmentVerification.includes("updated.factors.some"), "Enrollment success must confirm both AAL2 and the registered factor.");
+assert(manager.includes("Authenticator to verify with") && manager.includes("!selectedFactor") && manager.includes("requiresStepUp"), "Multiple factors require selection and AAL1 enrollment controls.");
 assert(account.includes('href="/account/security"') && account.includes("Manage login &amp; devices"), "Verified account must link to its security controls.");
 
 for (const css of [pageStyles, managerStyles]) {
@@ -38,7 +43,7 @@ for (const forbidden of ["localStorage", "sessionStorage", "console.", "access_t
 }
 assert(!actions.includes("console.") && !actions.includes("localStorage") && !actions.includes("sessionStorage"), "Server security actions must not log or browser-store security material.");
 
-for (const rehearsal of ["Add authenticator", "Verify authenticator", "Other browser sessions were signed out", "Verify this session", "Current authenticator code", "Confirm removal", "Mobile account security must fit"]) {
+for (const rehearsal of ["Add authenticator", "Verify authenticator", "Other browser sessions were signed out", "Verify this session", "Current authenticator code", "Confirm removal", "Mobile account security must fit", "Backup authenticator", "Changing factors must clear the previous code", "AAL1 must block additional enrollment", "AAL1 must block factor removal", "Only the chosen authenticator is removed"]) {
   assert(browserTest.includes(rehearsal), `Customer auth browser rehearsal is missing: ${rehearsal}`);
 }
 assert(authRehearsal.includes("[auth.mfa.totp]") && authRehearsal.includes("enroll_enabled = true") && authRehearsal.includes("verify_enabled = true"), "Disposable customer Auth must explicitly enable TOTP enrollment and verification.");

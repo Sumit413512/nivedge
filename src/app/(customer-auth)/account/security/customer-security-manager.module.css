@@ -15,6 +15,9 @@
 .stepUpPanel { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 16px; align-items: end; }
 .stepUpPanel label { display: grid; gap: 8px; color: #674f59; font-size: .8rem; font-weight: 680; }
 .stepUpPanel input { width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid #ad929d; border-radius: 8px; color: #291821; background: #fff; font: inherit; font-size: 1.15rem; font-variant-numeric: tabular-nums; letter-spacing: .2em; }
+.factorChoice { grid-column: 1 / -1; min-width: 0; }
+.factorChoice select { width: 100%; min-width: 0; min-height: 48px; padding: 10px 12px; border: 1px solid #ad929d; border-radius: 8px; color: #291821; background: #fff; font: inherit; }
+.addFactor > p { margin: 0; color: #75626b; font-size: .84rem; line-height: 1.55; }
 .stepUpPanel > p { grid-column: 1 / -1; margin: 0; color: #75626b; font-size: .78rem; line-height: 1.5; }
 .sectionIntro > p:not(.eyebrow) { max-width: 42ch; margin-top: 18px; }
 .controlPanel { min-width: 0; }

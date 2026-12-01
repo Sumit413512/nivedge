@@ -86,11 +86,21 @@ export async function verifyCustomerTotp(idValue: string, codeValue: string): Pr
   if (!id || !/^\d{6}$/.test(code)) return { ok: false, error: "invalid" };
   try {
     const client = await customerClient();
+    const current = await securitySnapshot(client);
+    if (current.factors.length > 0 && current.currentLevel !== "aal2") return { ok: false, error: "verify_required" };
+    const listed = await client.auth.mfa.listFactors();
+    if (listed.error) return { ok: false, error: "failed" };
+    if (!listed.data.all.some((factor) => factor.id === id && factor.factor_type === "totp" && factor.status === "unverified")) {
+      return { ok: false, error: "invalid" };
+    }
     const challenge = await client.auth.mfa.challenge({ factorId: id });
     if (challenge.error) return { ok: false, error: "failed" };
     const verified = await client.auth.mfa.verify({ factorId: id, challengeId: challenge.data.id, code });
     if (verified.error) return { ok: false, error: "failed" };
-    return { ok: true, value: await securitySnapshot(client) };
+    const updated = await securitySnapshot(client);
+    return updated.currentLevel === "aal2" && updated.factors.some((factor) => factor.factorId === id)
+      ? { ok: true, value: updated }
+      : { ok: false, error: "failed" };
   } catch {
     return { ok: false, error: "failed" };
   }
@@ -103,10 +113,9 @@ export async function verifyCustomerSessionTotp(idValue: string, codeValue: stri
   try {
     const client = await customerClient();
     const current = await securitySnapshot(client);
+    if (!current.factors.some((factor) => factor.factorId === id)) return { ok: false, error: "invalid" };
     if (current.currentLevel === "aal2") return { ok: true, value: current };
-    if (current.nextLevel !== "aal2" || !current.factors.some((factor) => factor.factorId === id)) {
-      return { ok: false, error: "invalid" };
-    }
+    if (current.currentLevel !== "aal1" || current.nextLevel !== "aal2") return { ok: false, error: "invalid" };
     const challenge = await client.auth.mfa.challenge({ factorId: id });
     if (challenge.error) return { ok: false, error: "failed" };
     const verified = await client.auth.mfa.verify({ factorId: id, challengeId: challenge.data.id, code });

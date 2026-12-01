@@ -25,7 +25,7 @@ function levelLabel(level: CustomerSecuritySnapshot["currentLevel"]): string {
 function actionError(error: "invalid" | "failed" | "verify_required"): string {
   if (error === "invalid") return "Check the information and try again.";
   if (error === "verify_required") return "Verify this session with your existing authenticator before continuing.";
-  return "The security action could not be completed. Your previous security state is unchanged.";
+  return "The security action could not be completed. Refresh security status before retrying.";
 }
 
 export function CustomerSecurityManager({ initial }: { initial: CustomerSecuritySnapshot }) {
@@ -34,6 +34,11 @@ export function CustomerSecurityManager({ initial }: { initial: CustomerSecurity
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
   const [code, setCode] = useState("");
   const [stepUpCode, setStepUpCode] = useState("");
+  const [stepUpFactorId, setStepUpFactorId] = useState("");
+  const selectedFactor = snapshot.factors.length === 1
+    ? snapshot.factors[0]
+    : snapshot.factors.find((factor) => factor.factorId === stepUpFactorId);
+  const requiresStepUp = snapshot.factors.length > 0 && snapshot.currentLevel !== "aal2";
   const [removeFactor, setRemoveFactor] = useState<string | null>(null);
   const [sessionScope, setSessionScope] = useState<SessionScope | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -58,6 +63,8 @@ export function CustomerSecurityManager({ initial }: { initial: CustomerSecurity
       const result = await readCustomerSecurity();
       if (!result.ok) return setError(actionError(result.error));
       setSnapshot(result.value);
+      setStepUpCode("");
+      setStepUpFactorId("");
       setNotice("Security status refreshed.");
     });
   }
@@ -97,13 +104,14 @@ export function CustomerSecurityManager({ initial }: { initial: CustomerSecurity
   }
 
   function verifySession() {
-    const factor = snapshot.factors[0];
-    if (!factor) return;
+    if (!selectedFactor) return;
+    const submittedCode = stepUpCode;
+    setStepUpCode("");
     run(async () => {
-      const result = await verifyCustomerSessionTotp(factor.factorId, stepUpCode);
+      const result = await verifyCustomerSessionTotp(selectedFactor.factorId, submittedCode);
       if (!result.ok) return setError(actionError(result.error));
       setSnapshot(result.value);
-      setStepUpCode("");
+      setStepUpFactorId("");
       setNotice("This browser is now verified with your authenticator.");
     });
   }
@@ -156,11 +164,20 @@ export function CustomerSecurityManager({ initial }: { initial: CustomerSecurity
             <p>Your account has an authenticator, but this browser has only completed email verification. Enter a current code to reach the stronger assurance level.</p>
           </div>
           <div className={styles.stepUpPanel}>
+            {snapshot.factors.length > 1 ? (
+              <label className={styles.factorChoice}>
+                <span>Authenticator to verify with</span>
+                <select value={selectedFactor?.factorId ?? ""} disabled={isPending} onChange={(event) => { setStepUpFactorId(event.target.value); setStepUpCode(""); }}>
+                  <option value="" disabled>Choose your authenticator</option>
+                  {snapshot.factors.map((factor, index) => <option key={factor.factorId} value={factor.factorId}>{factor.friendlyName} ({index + 1})</option>)}
+                </select>
+              </label>
+            ) : null}
             <label>
               <span>Current authenticator code</span>
-              <input value={stepUpCode} onChange={(event) => setStepUpCode(event.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} />
+              <input value={stepUpCode} disabled={isPending || !selectedFactor} onChange={(event) => setStepUpCode(event.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} />
             </label>
-            <button type="button" className={styles.primaryButton} onClick={verifySession} disabled={isPending || stepUpCode.length !== 6}>Verify this session</button>
+            <button type="button" className={styles.primaryButton} onClick={verifySession} disabled={isPending || !selectedFactor || stepUpCode.length !== 6}>Verify this session</button>
             <p>Only the one-time code is submitted. Authenticator secrets and session tokens are not rendered or stored by this control.</p>
           </div>
         </section>
@@ -201,7 +218,8 @@ export function CustomerSecurityManager({ initial }: { initial: CustomerSecurity
           ) : (
             <div className={styles.addFactor}>
               <label><span>Authenticator label</span><input value={friendlyName} onChange={(event) => setFriendlyName(event.target.value)} maxLength={64} autoComplete="off" /></label>
-              <button type="button" className={styles.primaryButton} onClick={startEnrollment} disabled={isPending || !friendlyName.trim()}>Add authenticator</button>
+              <button type="button" className={styles.primaryButton} onClick={startEnrollment} disabled={isPending || requiresStepUp || !friendlyName.trim()}>Add authenticator</button>
+              {requiresStepUp ? <p>Verify this browser before adding another authenticator.</p> : null}
             </div>
           )}
         </div>
