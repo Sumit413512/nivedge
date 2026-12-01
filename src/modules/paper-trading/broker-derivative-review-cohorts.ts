@@ -2,8 +2,7 @@ import {
   classifyBrokerDerivativeReviewOutcome
 } from "./broker-derivative-review-analytics";
 import {
-  calculateBrokerDerivativeRiskNormalizedEntry,
-  calculateBrokerDerivativeRiskNormalizedReview
+  calculateBrokerDerivativeRiskNormalizedEntry
 } from "./broker-derivative-risk-normalized-review";
 import {
   parseBrokerDerivativePaperJournalEntry,
@@ -30,35 +29,6 @@ export interface BrokerDerivativeReviewCohort {
   readonly shortCount: number;
 }
 
-export type BrokerDerivativeReviewBreakdownDimension =
-  | "instrument_type"
-  | "direction"
-  | "exit_reason";
-
-export interface BrokerDerivativeReviewBreakdownCohort {
-  readonly dimension: BrokerDerivativeReviewBreakdownDimension;
-  readonly key: string;
-  readonly label: string;
-  readonly count: number;
-  readonly wins: number;
-  readonly losses: number;
-  readonly breakeven: number;
-  readonly winRate: number;
-  readonly totalNetScenario: number;
-  readonly averageNetScenario: number;
-  readonly averageNetR: number;
-  readonly profitFactor: number | null;
-  readonly averageRiskAtSimulatedEntry: number;
-  readonly reviewedCount: number;
-  readonly reviewCoverage: number;
-}
-
-export interface BrokerDerivativeReviewBreakdowns {
-  readonly instrumentTypes: readonly BrokerDerivativeReviewBreakdownCohort[];
-  readonly directions: readonly BrokerDerivativeReviewBreakdownCohort[];
-  readonly exitReasons: readonly BrokerDerivativeReviewBreakdownCohort[];
-}
-
 function requireValidatedEntries(
   entriesInput: readonly unknown[]
 ): BrokerDerivativePaperJournalEntry[] {
@@ -79,122 +49,6 @@ function requireValidatedEntries(
 function cohortKey(entry: BrokerDerivativePaperJournalEntry) {
   const draft = entry.position.draft;
   return [draft.name, draft.expiry, draft.instrumentType].join("\u0000");
-}
-
-function summarizeBreakdown(
-  dimension: BrokerDerivativeReviewBreakdownDimension,
-  key: string,
-  label: string,
-  entries: readonly BrokerDerivativePaperJournalEntry[]
-): BrokerDerivativeReviewBreakdownCohort {
-  if (entries.length === 0) {
-    return Object.freeze({
-      dimension,
-      key,
-      label,
-      count: 0,
-      wins: 0,
-      losses: 0,
-      breakeven: 0,
-      winRate: 0,
-      totalNetScenario: 0,
-      averageNetScenario: 0,
-      averageNetR: 0,
-      profitFactor: null,
-      averageRiskAtSimulatedEntry: 0,
-      reviewedCount: 0,
-      reviewCoverage: 0
-    });
-  }
-
-  let wins = 0;
-  let losses = 0;
-  let breakeven = 0;
-  let totalNetScenario = 0;
-  let reviewedCount = 0;
-  for (const entry of entries) {
-    const outcome = classifyBrokerDerivativeReviewOutcome(
-      entry.position.netResultAfterPlanCosts
-    );
-    if (outcome === "win") wins += 1;
-    else if (outcome === "loss") losses += 1;
-    else breakeven += 1;
-    totalNetScenario += entry.position.netResultAfterPlanCosts;
-    if (entry.notes.length > 0) reviewedCount += 1;
-  }
-
-  const risk = calculateBrokerDerivativeRiskNormalizedReview(entries);
-  if (!Number.isFinite(totalNetScenario)) {
-    throw new RangeError("Derivative review breakdown aggregate is outside supported bounds.");
-  }
-
-  return Object.freeze({
-    dimension,
-    key,
-    label,
-    count: entries.length,
-    wins,
-    losses,
-    breakeven,
-    winRate: wins / entries.length,
-    totalNetScenario,
-    averageNetScenario: totalNetScenario / entries.length,
-    averageNetR: risk.averageNetR,
-    profitFactor: risk.profitFactor,
-    averageRiskAtSimulatedEntry: risk.averageRiskAtSimulatedEntry,
-    reviewedCount,
-    reviewCoverage: reviewedCount / entries.length
-  });
-}
-
-export function calculateBrokerDerivativeReviewBreakdowns(
-  entriesInput: readonly unknown[]
-): BrokerDerivativeReviewBreakdowns {
-  const entries = requireValidatedEntries(entriesInput);
-
-  const instrumentTypes = ([
-    ["CE", "Calls"],
-    ["PE", "Puts"],
-    ["FUT", "Futures"]
-  ] as const).map(([key, label]) =>
-    summarizeBreakdown(
-      "instrument_type",
-      key,
-      label,
-      entries.filter(entry => entry.position.draft.instrumentType === key)
-    )
-  );
-
-  const directions = ([
-    ["long", "Long"],
-    ["short", "Short"]
-  ] as const).map(([key, label]) =>
-    summarizeBreakdown(
-      "direction",
-      key,
-      label,
-      entries.filter(entry => entry.position.draft.direction === key)
-    )
-  );
-
-  const exitReasons = ([
-    ["manual", "Manual"],
-    ["stop_loss", "Stop reached"],
-    ["target", "Target reached"]
-  ] as const).map(([key, label]) =>
-    summarizeBreakdown(
-      "exit_reason",
-      key,
-      label,
-      entries.filter(entry => entry.position.exitReason === key)
-    )
-  );
-
-  return Object.freeze({
-    instrumentTypes: Object.freeze(instrumentTypes),
-    directions: Object.freeze(directions),
-    exitReasons: Object.freeze(exitReasons)
-  });
 }
 
 export function calculateBrokerDerivativeReviewCohorts(
