@@ -61,19 +61,39 @@ function totp(secret) {
   return String((digest.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, "0");
 }
 
+async function enrollAuthenticator(page, label) {
+  await page.getByLabel("Authenticator label").fill(label);
+  await page.getByRole("button", { name: "Add authenticator" }).click();
+  const secret = (await page.locator("code").innerText()).trim();
+  const stepRemaining = 30_000 - (Date.now() % 30_000);
+  if (stepRemaining < 3_000) await delay(stepRemaining + 200);
+  const codeWindow = Math.floor(Date.now() / 30_000);
+  await page.getByLabel("6-digit authenticator code").fill(totp(secret));
+  await page.getByRole("button", { name: "Verify authenticator" }).click();
+  await page.getByRole("status").filter({ hasText: "Authenticator verified" }).waitFor();
+  await page.getByText(label, { exact: true }).waitFor();
+  return { secret, codeWindow };
+}
+
 async function checkAccountSecurity(page) {
   await page.getByRole("link", { name: /Manage login & devices/ }).click();
   await page.waitForURL(base + "/account/security");
   await page.getByRole("heading", { name: "Protect access to your research workspace." }).waitFor();
   assert.ok(await page.locator("main").evaluate(main => main.scrollWidth <= main.clientWidth + 1), "Desktop account security must fit");
 
+  await page.getByLabel("Authenticator label").fill("Abandoned authenticator");
   await page.getByRole("button", { name: "Add authenticator" }).click();
-  const secret = (await page.locator("code").innerText()).trim();
-  const stepRemaining = 30_000 - (Date.now() % 30_000);
-  if (stepRemaining < 2_000) await delay(stepRemaining + 200);
-  await page.getByLabel("6-digit authenticator code").fill(totp(secret));
-  await page.getByRole("button", { name: "Verify authenticator" }).click();
-  await page.getByRole("status").filter({ hasText: "Authenticator verified" }).waitFor();
+  await page.locator("code").waitFor();
+  await page.reload();
+  await page.getByRole("heading", { name: "Protect access to your research workspace." }).waitFor();
+  await page.getByLabel("Authenticator label").fill("Abandoned authenticator");
+  await page.getByRole("button", { name: "Add authenticator" }).click();
+  await page.getByRole("status").filter({ hasText: "Setup started" }).waitFor();
+  await page.getByRole("button", { name: "Cancel setup" }).click();
+  await page.getByRole("status").filter({ hasText: "Authenticator setup canceled" }).waitFor();
+
+  await enrollAuthenticator(page, "Primary authenticator");
+  const backup = await enrollAuthenticator(page, "Backup authenticator");
   await page.getByText("Authenticator verified", { exact: true }).first().waitFor();
 
   const otherBrowsers = page.getByRole("heading", { name: "Other browsers" }).locator("..");
@@ -81,11 +101,9 @@ async function checkAccountSecurity(page) {
   await otherBrowsers.getByRole("button", { name: "Confirm sign out" }).click();
   await page.getByRole("status").filter({ hasText: "Other browser sessions were signed out" }).waitFor();
 
-  await page.getByRole("button", { name: "Review removal" }).click();
-  await page.getByRole("button", { name: "Confirm removal" }).click();
-  await page.getByRole("status").filter({ hasText: "Authenticator removed" }).waitFor();
   await page.getByRole("link", { name: "Return to Account" }).click();
   await page.waitForURL(base + "/account");
+  return backup;
 }
 
 async function signOut(page) {
@@ -113,7 +131,7 @@ try {
   await desktop.getByRole("alert").filter({ hasText: "That code could not be verified" }).waitFor();
   await verifyCode(desktop, code);
   await checkAccount(desktop, email);
-  await checkAccountSecurity(desktop);
+  const backupAuthenticator = await checkAccountSecurity(desktop);
   await checkAccount(desktop, email);
   await signOut(desktop);
   await desktop.close();
@@ -126,6 +144,51 @@ try {
   await checkAccount(mobile, email);
   await mobile.goto(base + "/account/security");
   await mobile.getByRole("heading", { name: "Protect access to your research workspace." }).waitFor();
+  assert.ok(await mobile.getByRole("button", { name: "Add authenticator" }).isDisabled(), "AAL1 must block additional enrollment");
+  assert.ok(await mobile.getByRole("button", { name: "Verify this session" }).isDisabled(), "Choose a factor before verification");
+  assert.ok((await mobile.getByRole("button", { name: "Review removal" }).all()).length === 2);
+  for (const button of await mobile.getByRole("button", { name: "Review removal" }).all()) {
+    assert.ok(await button.isDisabled(), "AAL1 must block factor removal");
+  }
+  const localSession = mobile.getByRole("heading", { name: "This browser" }).locator("..");
+  const otherSessions = mobile.getByRole("heading", { name: "Other browsers" }).locator("..");
+  const allSessions = mobile.getByRole("heading", { name: "Every browser" }).locator("..");
+  assert.ok(!(await localSession.getByRole("button", { name: "Review sign out" }).isDisabled()), "Local sign-out must remain available at AAL1");
+  assert.ok(await otherSessions.getByRole("button", { name: "Review sign out" }).isDisabled(), "AAL1 with MFA must block other-session revocation");
+  assert.ok(await allSessions.getByRole("button", { name: "Review sign out" }).isDisabled(), "AAL1 with MFA must block global session revocation");
+  const choice = mobile.getByLabel("Authenticator to verify with");
+  const options = await choice.locator("option").allTextContents();
+  const primary = options.find((option) => option.startsWith("Primary authenticator"));
+  const backup = options.find((option) => option.startsWith("Backup authenticator"));
+  assert.ok(primary && backup, "Both registered authenticators must be selectable");
+  await choice.selectOption({ label: primary });
+  await mobile.getByLabel("Current authenticator code").fill("123456");
+  await choice.selectOption({ label: backup });
+  assert.equal(await mobile.getByLabel("Current authenticator code").inputValue(), "", "Changing factors must clear the previous code");
+  const nextWindow = (backupAuthenticator.codeWindow + 1) * 30_000 + 200;
+  if (Date.now() < nextWindow) await delay(nextWindow - Date.now());
+  const remaining = 30_000 - (Date.now() % 30_000);
+  if (remaining < 3_000) await delay(remaining + 200);
+  await mobile.getByLabel("Current authenticator code").fill(totp(backupAuthenticator.secret));
+  await mobile.getByRole("button", { name: "Verify this session" }).click();
+  await mobile.getByRole("status").filter({ hasText: "This browser is now verified" }).waitFor();
+  await mobile.getByText("Authenticator verified", { exact: true }).first().waitFor();
+  assert.ok(!(await otherSessions.getByRole("button", { name: "Review sign out" }).isDisabled()), "AAL2 must unlock other-session revocation");
+  assert.ok(!(await allSessions.getByRole("button", { name: "Review sign out" }).isDisabled()), "AAL2 must unlock global session revocation");
+  const removalButtons = await mobile.getByRole("button", { name: "Review removal" }).all();
+  const enabledRemovalButtons = [];
+  for (const button of removalButtons) if (!(await button.isDisabled())) enabledRemovalButtons.push(button);
+  assert.equal(enabledRemovalButtons.length, 1, "Exactly one authenticator removal candidate must be exposed");
+  const initialRemovalCard = enabledRemovalButtons[0].locator("xpath=ancestor::article[1]");
+  const removedName = (await initialRemovalCard.locator("strong").innerText()).trim();
+  await enabledRemovalButtons[0].click();
+  const removalCard = mobile.locator("article").filter({ hasText: removedName }).first();
+  await removalCard.getByRole("button", { name: "Confirm removal" }).click();
+  await mobile.getByRole("status").filter({ hasText: "Authenticator removed" }).waitFor();
+  assert.equal(await mobile.getByText(removedName, { exact: true }).count(), 0, "The serialized removal candidate must be the factor removed");
+  assert.equal(await mobile.getByRole("button", { name: "Review removal" }).count(), 1, "Exactly one authenticator must remain after removal");
+  await mobile.getByText("Protected as your only authenticator. Add a backup before removal.", { exact: true }).waitFor();
+  assert.ok(await mobile.getByRole("button", { name: "Review removal" }).isDisabled(), "Last authenticator removal must stay blocked");
   assert.ok(await mobile.locator("main").evaluate(main => main.scrollWidth <= main.clientWidth + 1), "Mobile account security must fit");
   await mobile.goto(base + "/account");
   const mainFits = await mobile.locator("main").evaluate((main) => main.scrollWidth <= main.clientWidth + 1);
