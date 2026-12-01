@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { ZerodhaLiveStream } from "./zerodha-live-stream";
+import { BrokerDerivativePaperPlan } from "./broker-derivative-paper-plan";
 import { TradingViewAdvancedChart } from "@/components/market/tradingview-advanced-chart";
 import { buildBrokerMarketWorkbench } from "@/modules/brokers/market-workbench";
 import { brokerQuoteHref, summarizeBrokerPortfolio } from "@/modules/brokers/portfolio-intelligence";
 import { brokerContractHref, brokerWorkflowHref, readBrokerWorkflowInstrument } from "@/modules/brokers/workflow-context";
+import { readBrokerDerivativeContract } from "@/modules/paper-trading/broker-derivative-paper-drafts";
 import { getApprovedDevelopmentAccount } from "@/modules/identity/development-account-server";
 import {
   getZerodhaReadiness,
@@ -171,6 +173,9 @@ export default async function DevelopmentBrokersPage({
   }
   const portfolioIntelligence = portfolio ? summarizeBrokerPortfolio(portfolio) : null;
   const marketWorkbench = marketQuote ? buildBrokerMarketWorkbench(marketQuote.quote.instrument) : null;
+  const derivativeContract = instrumentMetadata
+    ? readBrokerDerivativeContract(instrumentMetadata.metadata)
+    : null;
   const contractHref = marketWorkbench
     ? brokerContractHref(marketWorkbench.instrument.exchange, marketWorkbench.instrument.symbol)
     : null;
@@ -412,6 +417,13 @@ export default async function DevelopmentBrokersPage({
                 </section>
               ) : instrumentMetadataError ? (
                 <p id="zerodha-contract-specification" role="alert" className={styles.notice}>{instrumentMetadataError}</p>
+              ) : null}
+              {derivativeContract && instrumentMetadata && marketQuote ? (
+                <BrokerDerivativePaperPlan
+                  contract={derivativeContract}
+                  metadataRetrievedAt={instrumentMetadata.retrievedAt}
+                  referencePrice={marketQuote.quote.lastPrice}
+                />
               ) : null}
               <div className={styles.depthGrid}>
                 <div>
