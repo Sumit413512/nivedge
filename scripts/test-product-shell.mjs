@@ -39,6 +39,7 @@ assert(
     command.includes('event.key === "Escape"') &&
     command.includes('role="dialog"') &&
     command.includes('aria-modal="true"') &&
+    command.includes("autoFocus") &&
     command.includes('triggerRef.current?.focus()'),
   "Global command must support keyboard opening, dismissal, dialog semantics and focus restoration."
 );
