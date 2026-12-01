@@ -38,11 +38,13 @@ export function InstrumentContextBar({ symbol, expiry, strike, optionSide, curre
       </div>
       <nav className={styles.tools} aria-label={`${symbol} workflow`}>
         {tools.map(([tool, label, path]) => {
-          const targetPath = tool === "options" ? optionsPath : path;
+          const href = tool === "options" && optionsPath !== "/options"
+            ? instrumentHref(optionsPath, symbol, expiry, "", strike, optionSide)
+            : instrumentHref(path, symbol, expiry, tool === "trader" ? "#paper-trade" : "", strike, optionSide);
           return (
           <Link
             key={tool}
-            href={instrumentHref(targetPath, symbol, expiry, tool === "trader" ? "#paper-trade" : "", strike, optionSide)}
+            href={href}
             aria-current={current === tool ? "page" : undefined}
           >
             <span>{label}</span>
