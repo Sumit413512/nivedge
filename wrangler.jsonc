@@ -29,5 +29,21 @@
   "vars": {
     "NIVEDGE_EDGE_ABUSE_ENABLED": "false",
     "NIVEDGE_MAINTENANCE_MODE": "false"
-  }
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "MARKET_STREAM_ROOMS",
+        "class_name": "MarketStreamRoom"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "market-stream-v1",
+      "new_sqlite_classes": [
+        "MarketStreamRoom"
+      ]
+    }
+  ]
 }

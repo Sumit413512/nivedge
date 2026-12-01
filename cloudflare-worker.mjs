@@ -4,7 +4,9 @@ import { correlateWorkerRequest } from "./worker-correlation.mjs";
 import { secureWorkerResponse } from "./worker-response-security.mjs";
 import { checkEdgeRequestBudget } from "./worker-request-budget.mjs";
 import { checkWorkerMaintenance } from "./worker-maintenance.mjs";
+import { routeMarketStream } from "./market-stream-route.mjs";
 export * from "./.open-next/worker.js";
+export { MarketStreamRoom } from "./market-stream-room.mjs";
 
 export default {
   async fetch(request, env, ctx) {
@@ -23,6 +25,15 @@ export default {
       return secureWorkerResponse(
         correlated.request,
         denied,
+        correlated.correlationId
+      );
+    }
+
+    const marketStream = await routeMarketStream(correlated.request, env);
+    if (marketStream) {
+      return secureWorkerResponse(
+        correlated.request,
+        marketStream,
         correlated.correlationId
       );
     }

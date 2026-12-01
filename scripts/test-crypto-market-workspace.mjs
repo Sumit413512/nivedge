@@ -6,11 +6,15 @@ import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 
 const page = readFileSync("src/app/markets/crypto/page.tsx", "utf8");
+const liveStream = readFileSync("src/components/market/live-crypto-stream.tsx", "utf8");
+const marketAdapter = readFileSync("src/modules/market-data/crypto-market.ts", "utf8");
 const command = readFileSync("src/components/global-command.tsx", "utf8");
 const brokers = readFileSync("src/modules/brokers/public-provider-readiness.ts", "utf8");
 
-assert(page.includes("Kraken Spot REST") && page.includes("TradingViewAdvancedChart") &&
-  page.includes("No price is fabricated"), "Crypto market page must expose real provider provenance and fail-closed data.");
+assert(page.includes("LiveCryptoStream") && page.includes("TradingViewAdvancedChart") &&
+  page.includes("No price is fabricated") && marketAdapter.includes("Kraken Spot REST") &&
+  liveStream.includes("Kraken Spot WebSocket v2"),
+  "Crypto market page must expose REST + WebSocket provider provenance and fail-closed data.");
 assert(page.includes("Crypto execution is not") && page.includes("does not place crypto orders"),
   "Crypto workspace must keep market visibility separate from execution.");
 assert(command.includes('href: "/markets/crypto"') && brokers.includes("kraken_spot") &&
@@ -23,7 +27,7 @@ try {
     extends: resolve("tsconfig.json"),
     compilerOptions: {
       noEmit: false, incremental: false, module: "Node16", moduleResolution: "Node16",
-      rootDir: resolve("."), outDir: temp
+      rootDir: resolve("."), outDir: temp, types: ["node"], typeRoots: [resolve("node_modules/@types")]
     },
     files: [resolve("src/modules/market-data/crypto-market.ts")],
     include: [], exclude: []
