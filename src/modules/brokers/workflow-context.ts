@@ -61,7 +61,6 @@ export function brokerContractHref(
   const instrument = readBrokerWorkflowInstrument(exchange + ":" + symbol);
   if (!instrument) return null;
   const query = new URLSearchParams({
-    sync: "1",
     quote: "1",
     contract: "1",
     instrument: instrument.instrument
