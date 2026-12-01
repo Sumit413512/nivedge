@@ -80,6 +80,7 @@ jobs:
       - run: npm run test:broker-derivative-review-report
       - run: npm run test:broker-derivative-review-cohorts
       - run: npm run test:broker-derivative-plan-vs-exit-review
+      - run: npm run test:broker-derivative-review-scope-comparison
       - run: npm run test:broker-market-workbench
       - run: npm run test:product-shell
       - run: npm run test:india-language
