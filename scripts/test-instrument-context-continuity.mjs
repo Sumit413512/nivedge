@@ -27,8 +27,14 @@ const navigation = read("src/modules/marketplace/research-navigation.ts");
 for (const label of ["Selected instrument", "Markets", "Option Chain", "Chart & Plan", "Research", "Paper Trades", "Paper first", "no order sent"]) {
   assert(contextBar.includes(label), `Instrument context rail is missing ${label}.`);
 }
-assert(contextBar.includes("instrumentHref(path, symbol, expiry") && contextBar.includes("strike") && contextBar.includes("optionSide"),
-  "Every tool link must retain the exact supported contract context.");
+assert(
+  contextBar.includes('optionsPath = "/options"') &&
+    contextBar.includes("const resolvedPath = tool === \"options\" ? optionsPath : path") &&
+    contextBar.includes("instrumentHref(resolvedPath, symbol, expiry") &&
+    contextBar.includes("strike") &&
+    contextBar.includes("optionSide"),
+  "Every tool link must retain the exact supported contract context while preserving the public Options default."
+);
 assert(contextBar.includes('aria-current={current === tool ? "page"') && contextBar.includes('aria-label={`${symbol} workflow`}'),
   "Context rail must identify the current tool and expose named navigation.");
 
