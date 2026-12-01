@@ -48,7 +48,7 @@ interface TraderWorkspaceProps {
   readonly brokerDerivativePlan?: {
     readonly contract: BrokerDerivativeContract;
     readonly metadataRetrievedAt: string;
-    readonly referencePrice: number;
+    readonly reference: OptionPaperPlanReference;
   };
 }
 
@@ -1203,11 +1203,12 @@ export function TraderWorkspace({
             key={[
               brokerDerivativePlan.contract.instrumentToken,
               brokerDerivativePlan.metadataRetrievedAt,
-              brokerDerivativePlan.referencePrice
+              brokerDerivativePlan.reference.observedAt
             ].join(":")}
             contract={brokerDerivativePlan.contract}
             metadataRetrievedAt={brokerDerivativePlan.metadataRetrievedAt}
-            referencePrice={brokerDerivativePlan.referencePrice}
+            referencePrice={brokerDerivativePlan.reference.price}
+            reference={brokerDerivativePlan.reference}
           />
         ) : symbol ? (
           <ManualPaperPlan
