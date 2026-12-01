@@ -13,6 +13,7 @@ const derivativePlanner = read("src/app/development/brokers/broker-derivative-pa
 const derivativeDrafts = read("src/app/paper-trades/broker-derivative-session-drafts.tsx");
 const derivativePositions = read("src/app/paper-trades/broker-derivative-session-positions.tsx");
 const derivativeJournal = read("src/app/paper-trades/broker-derivative-durable-journal.tsx");
+const derivativeAnalytics = read("src/app/paper-trades/broker-derivative-review-analytics.tsx");
 const brokerContextBar = read("src/components/broker-instrument-context-bar.tsx");
 const draftStyles = read("src/app/paper-trades/session-drafts.module.css");
 const states = read("src/components/paper-trading/paper-trade-route-state.tsx");
@@ -90,6 +91,19 @@ assert(
 );
 
 assert(
+  derivativeAnalytics.includes("Paper review analytics") &&
+    derivativeAnalytics.includes("Simulated result pattern") &&
+    derivativeAnalytics.includes("NOT BROKER P&amp;L") &&
+    derivativeAnalytics.includes("not an account equity curve") &&
+    derivativeAnalytics.includes("Sequence drawdown") &&
+    derivativeAnalytics.includes("Exit reason mix") &&
+    derivativeAnalytics.includes("Direction review") &&
+    derivativeAnalytics.includes("Review-note coverage") &&
+    derivativeAnalytics.includes("reviewNoteCoverage"),
+  "Derivative review analytics must remain explicitly simulated, bounded to review history and separate from broker/account performance claims."
+);
+
+assert(
   derivativeJournal.includes("Broker-linked paper review journal") &&
     derivativeJournal.includes("createBrokerDerivativePaperJournalBackup") &&
     derivativeJournal.includes("importBrokerDerivativePaperJournalBackup") &&
@@ -134,7 +148,7 @@ for (const css of [pageStyles, draftStyles]) {
 }
 assert(pageStyles.includes("prefers-reduced-motion"), "Paper workspace must respect reduced-motion preferences.");
 
-const combined = [page, drafts, planner, brokerPlanner, brokerDrafts, derivativePlanner, derivativeDrafts, derivativePositions, derivativeJournal, brokerContextBar, states, detail].join("\n");
+const combined = [page, drafts, planner, brokerPlanner, brokerDrafts, derivativePlanner, derivativeDrafts, derivativePositions, derivativeJournal, derivativeAnalytics, brokerContextBar, states, detail].join("\n");
 for (const forbidden of ["live profit", "guaranteed", "risk-free", "sample P&L", "submitOrder(", "supabase."]) {
   assert(!combined.toLowerCase().includes(forbidden.toLowerCase()), `Paper workspace contains unsupported behavior or claim: ${forbidden}`);
 }

@@ -17,6 +17,7 @@ import {
   createBrokerDerivativePaperJournalBackup,
   importBrokerDerivativePaperJournalBackup
 } from "@/modules/paper-trading/broker-derivative-paper-journal-backup";
+import { BrokerDerivativeReviewAnalyticsPanel } from "./broker-derivative-review-analytics";
 import styles from "./session-drafts.module.css";
 
 const money = new Intl.NumberFormat("en-IN", {
@@ -196,6 +197,10 @@ export function BrokerDerivativeDurableJournal({
       </div>
 
       {notice ? <p className={styles.status} role="status">{notice}</p> : null}
+
+      {visible && visible.length > 0 ? (
+        <BrokerDerivativeReviewAnalyticsPanel entries={visible} />
+      ) : null}
 
       {visible?.length === 0 ? (
         <div className={styles.empty}>
