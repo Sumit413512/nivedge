@@ -1,0 +1,96 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { spawnSync } from "node:child_process";
+
+const edge = readFileSync("supabase/functions/broker-zerodha/index.ts", "utf8");
+const coreSource = readFileSync("supabase/functions/broker-zerodha/core.ts", "utf8");
+const controlPlane = edge + "\n" + coreSource;
+const deno = readFileSync("supabase/functions/broker-zerodha/deno.json", "utf8");
+const page = readFileSync("src/app/development/brokers/page.tsx", "utf8");
+const connect = readFileSync("src/app/development/brokers/zerodha/connect/route.ts", "utf8");
+const server = readFileSync("src/modules/brokers/zerodha-edge-server.ts", "utf8");
+
+for (const contract of [
+  "https://api.kite.trade/session/token",
+  '"/user/profile"',
+  '"/portfolio/holdings"',
+  '"/portfolio/positions"',
+  "runtime_issue_broker_state",
+  "nivedge_broker_runtime",
+  "broker-read-evidence-aes-gcm-v1",
+  "NIVEDGE_ZERODHA_API_KEY",
+  "NIVEDGE_ZERODHA_API_SECRET",
+  "NIVEDGE_BROKER_KEY_V1_HEX",
+  "orderSubmission: \"disabled\""
+]) assert(controlPlane.includes(contract), "Zerodha control plane is missing: " + contract);
+
+for (const forbidden of ["/orders", "/gtt", "place_order", "modify_order", "cancel_order", 'method: "PUT"']) {
+  assert(!controlPlane.toLowerCase().includes(forbidden.toLowerCase()), "Read-only control plane contains forbidden order capability: " + forbidden);
+}
+assert(!edge.includes("service_role"), "Edge Function must not depend on a service-role credential.");
+assert(deno.includes("npm:@supabase/supabase-js@2.117.1") && deno.includes("npm:postgres@3.4.3"),
+  "Edge Function dependencies must be explicitly pinned.");
+assert(page.includes("Live order submission stays disabled") && page.includes("portfolio response") &&
+  page.includes("never pasted into NIVEDGE or chat"), "Development broker workspace must state read-only and secret boundaries.");
+assert(connect.includes("isDevelopmentMutationOrigin") && connect.includes('login.origin === "https://kite.zerodha.com"') &&
+  connect.includes("method") === false, "Connect route must enforce same-origin mutation and exact broker redirect host.");
+assert(server.includes("getSession() is used only to transport") && server.includes("client.auth.getUser()") &&
+  server.includes("client.auth.getClaims()"), "Raw session token transport must follow verified user/claims checks.");
+
+const temp = mkdtempSync(join(tmpdir(), "nivedge-zerodha-core-"));
+try {
+  const config = join(temp, "tsconfig.json");
+  writeFileSync(config, JSON.stringify({
+    extends: resolve("tsconfig.json"),
+    compilerOptions: { noEmit: false, incremental: false, module: "Node16", moduleResolution: "Node16", rootDir: resolve("."), outDir: temp },
+    files: [resolve("supabase/functions/broker-zerodha/core.ts")],
+    include: [], exclude: []
+  }, null, 2));
+  const tsc = resolve("node_modules", ".bin", process.platform === "win32" ? "tsc.cmd" : "tsc");
+  const compile = spawnSync(tsc, ["-p", config], { cwd: process.cwd(), encoding: "utf8", shell: process.platform === "win32" });
+  assert.equal(compile.status, 0, compile.stdout + compile.stderr);
+  const require = createRequire(import.meta.url);
+  const core = require(join(temp, "supabase/functions/broker-zerodha/core.js"));
+
+  const state = "a".repeat(64);
+  const login = new URL(core.buildKiteLoginUrl("kite_key_123", state));
+  assert.equal(login.origin, "https://kite.zerodha.com");
+  assert.equal(login.pathname, "/connect/login");
+  assert.equal(login.searchParams.get("v"), "3");
+  assert.equal(login.searchParams.get("api_key"), "kite_key_123");
+  assert.equal(new URLSearchParams(login.searchParams.get("redirect_params")).get("nivedge_state"), state);
+  assert.ok(!login.toString().includes("secret"));
+
+  const checksum = await core.kiteChecksum("kite_key_123", "request_123", "secret-value-123");
+  assert.match(checksum, /^[0-9a-f]{64}$/);
+
+  const sample = Date.UTC(2026, 11, 1, 8, 0, 0);
+  assert.equal(new Date(core.nextKiteAccessExpiryMs(sample)).toISOString(), "2026-12-02T00:30:00.000Z");
+
+  const user = "11111111-1111-4111-8111-111111111111";
+  const session = "22222222-2222-4222-8222-222222222222";
+  const now = 1_800_000_000;
+  const claims = { sub:user, session_id:session, aal:"aal2", exp:now+3600, is_anonymous:false,
+    app_metadata:{nivedge_development:true}, amr:[{method:"password",timestamp:now-100},{method:"totp",timestamp:now-10}] };
+  assert.ok(core.verifyDevelopmentClaims(user, claims, now, true));
+  assert.equal(core.verifyDevelopmentClaims(user, {...claims,aal:"aal1"}, now, true), null);
+  assert.equal(core.verifyDevelopmentClaims(user, {...claims,amr:[{method:"totp",timestamp:now-601}]}, now, true), null);
+  assert.equal(core.verifyDevelopmentClaims(user, {...claims,amr:[{method:"totp",timestamp:now-20},{method:"password",timestamp:now-10}]}, now, true), null);
+
+  const holdings = core.normalizeKiteHoldings({status:"success",data:[{
+    tradingsymbol:"INFY",exchange:"NSE",product:"CNC",quantity:2,average_price:100,last_price:110,pnl:20,day_change_percentage:1.2
+  }]});
+  assert.equal(holdings?.[0].symbol, "INFY");
+  const positions = core.normalizeKitePositions({status:"success",data:{net:[{
+    tradingsymbol:"NIFTY26DEC25000CE",exchange:"NFO",product:"NRML",quantity:1,average_price:100,last_price:120,pnl:20,m2m:20,unrealised:20,realised:0
+  }],day:[]}});
+  assert.equal(positions?.[0].exchange, "NFO");
+  assert.equal(core.maskBrokerAccount("AB1234"), "AB••••34");
+} finally {
+  rmSync(temp, { recursive: true, force: true });
+}
+
+console.log("Zerodha read-only control-plane tests passed: fresh AAL2, one-time login state, official read endpoints, expiry, normalization, pinned Edge dependencies and no live-order surface verified.");
