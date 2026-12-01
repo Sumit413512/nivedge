@@ -71,6 +71,10 @@ export function readBrokerDerivativeContract(value: unknown): BrokerDerivativeCo
   const instrument = typeof raw.instrument === "string" ? raw.instrument.trim().toUpperCase() : "";
   const workflow = readBrokerWorkflowInstrument(instrument);
   const exchangeToken = typeof raw.exchangeToken === "string" ? raw.exchangeToken.trim() : "";
+  const instrumentToken = typeof raw.instrumentToken === "number" ? raw.instrumentToken : Number.NaN;
+  const expiry = typeof raw.expiry === "string" ? raw.expiry : "";
+  const tickSize = typeof raw.tickSize === "number" ? raw.tickSize : Number.NaN;
+  const lotSize = typeof raw.lotSize === "number" ? raw.lotSize : Number.NaN;
   const instrumentType = typeof raw.instrumentType === "string" ? raw.instrumentType.trim().toUpperCase() : "";
   const segment = typeof raw.segment === "string" ? raw.segment.trim().toUpperCase() : "";
   const name = raw.name === null ? null : typeof raw.name === "string" && raw.name.length <= 160 ? raw.name : undefined;
@@ -79,11 +83,11 @@ export function readBrokerDerivativeContract(value: unknown): BrokerDerivativeCo
   if ((exchange !== "NFO" && exchange !== "BFO") ||
       !workflow || workflow.exchange !== exchange || workflow.symbol !== symbol ||
       instrument !== exchange + ":" + symbol ||
-      !Number.isSafeInteger(raw.instrumentToken) || Number(raw.instrumentToken) <= 0 ||
-      Number(raw.instrumentToken) > 0xffff_ffff || !/^\\d{1,20}$/.test(exchangeToken) ||
-      name === undefined || !validExpiry(raw.expiry) ||
-      !positiveFinite(raw.tickSize) ||
-      !Number.isSafeInteger(raw.lotSize) || Number(raw.lotSize) <= 0 || Number(raw.lotSize) > 10_000_000 ||
+      !Number.isSafeInteger(instrumentToken) || instrumentToken <= 0 ||
+      instrumentToken > 0xffff_ffff || !/^\d{1,20}$/.test(exchangeToken) ||
+      name === undefined || !validExpiry(expiry) ||
+      !positiveFinite(tickSize) ||
+      !Number.isSafeInteger(lotSize) || lotSize <= 0 || lotSize > 10_000_000 ||
       !["CE", "PE", "FUT"].includes(instrumentType) ||
       !new RegExp("^" + exchange + "-[A-Z0-9_-]{1,16}$").test(segment)) {
     return null;
@@ -98,13 +102,13 @@ export function readBrokerDerivativeContract(value: unknown): BrokerDerivativeCo
     exchange,
     instrument,
     symbol,
-    instrumentToken: Number(raw.instrumentToken),
+    instrumentToken,
     exchangeToken,
     name,
-    expiry: raw.expiry,
+    expiry,
     strike: instrumentType === "FUT" ? null : Number(strike),
-    tickSize: raw.tickSize,
-    lotSize: Number(raw.lotSize),
+    tickSize,
+    lotSize,
     instrumentType: instrumentType as BrokerDerivativeContract["instrumentType"],
     segment
   });
