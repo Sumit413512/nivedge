@@ -189,7 +189,8 @@ assert(
 );
 
 assert(
-  workspace.includes('instrumentHref("/options", symbol, expiry, "", strike, optionSide)') &&
+  workspace.includes('optionsPath = "/options"') &&
+    workspace.includes('instrumentHref(optionsPath, symbol, expiry, "", strike, optionSide)') &&
     workspace.includes("Equity swing") &&
     workspace.includes('href="/markets/crypto"') &&
     workspace.includes("Live spot") &&
