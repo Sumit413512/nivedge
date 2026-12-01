@@ -17,6 +17,8 @@ interface OptionsWorkspaceProps {
   readonly requestedExpiry?: string;
   readonly requestedStrike?: number;
   readonly requestedOptionSide?: OptionSide;
+  readonly optionsPath?: string;
+  readonly brokersPath?: string;
 }
 
 function formatMetric(value: number | null, suffix = ""): string {
@@ -56,7 +58,15 @@ function ContractPlanLink({ underlying, expiry, strike, side, value }: {
   );
 }
 
-export function OptionsWorkspace({ model, underlying, requestedExpiry, requestedStrike, requestedOptionSide }: OptionsWorkspaceProps) {
+export function OptionsWorkspace({
+  model,
+  underlying,
+  requestedExpiry,
+  requestedStrike,
+  requestedOptionSide,
+  optionsPath = "/options",
+  brokersPath = "/brokers"
+}: OptionsWorkspaceProps) {
 
   const activeModel = selectOptionsWorkspaceUnderlying(model, underlying);
   const snapshot = activeModel.snapshot;
@@ -78,7 +88,7 @@ export function OptionsWorkspace({ model, underlying, requestedExpiry, requested
 
         <div className={styles.topActions}>
           <Link href={instrumentHref("/trader", underlying, requestedExpiry ?? undefined, "", requestedStrike, requestedOptionSide)}>Trade</Link>
-          <Link href="/brokers">Brokers</Link>
+          <Link href={brokersPath}>Brokers</Link>
           <span>
             {activeModel.marketDataConnected && !expiryMismatch ? "Market data connected" : "Market data unavailable"}
           </span>
@@ -91,13 +101,14 @@ export function OptionsWorkspace({ model, underlying, requestedExpiry, requested
         strike={requestedStrike}
         optionSide={requestedOptionSide}
         current="options"
+        optionsPath={optionsPath}
       />
 
       <section className={styles.controls} aria-label="Option Chain controls">
         <div className={styles.underlyingTabs}>
           {model.supportedUnderlyings.map((item) => (
             <Link key={item} className={underlying === item ? styles.activeUnderlying : undefined}
-              href={instrumentHref("/options", item)} aria-current={underlying === item ? "true" : undefined}>
+              href={instrumentHref(optionsPath, item)} aria-current={underlying === item ? "true" : undefined}>
               {item}
             </Link>
           ))}
@@ -122,7 +133,7 @@ export function OptionsWorkspace({ model, underlying, requestedExpiry, requested
         <div className={styles.contractControl}>
           <span>Broker</span>
           <strong>{model.brokerConnected ? "Connected" : "Not connected"}</strong>
-          <Link href="/brokers">Manage</Link>
+          <Link href={brokersPath}>Manage</Link>
         </div>
       </section>
 
@@ -259,7 +270,7 @@ export function OptionsWorkspace({ model, underlying, requestedExpiry, requested
             Zerodha, Upstox and Dhan are the first broker connections planned.
             A live order will still need your review and confirmation.
           </p>
-          <Link href="/brokers">Connect Broker</Link>
+          <Link href={brokersPath}>Connect Broker</Link>
         </article>
       </section>
     </div>
