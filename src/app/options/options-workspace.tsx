@@ -106,12 +106,17 @@ export function OptionsWorkspace({
 
       <section className={styles.controls} aria-label="Option Chain controls">
         <div className={styles.underlyingTabs}>
-          {model.supportedUnderlyings.map((item) => (
+          {model.supportedUnderlyings.map((item) => {
+            const underlyingHref = optionsPath === "/options"
+              ? instrumentHref("/options", item)
+              : instrumentHref(optionsPath, item);
+            return (
             <Link key={item} className={underlying === item ? styles.activeUnderlying : undefined}
-              href={instrumentHref(optionsPath, item)} aria-current={underlying === item ? "true" : undefined}>
+              href={underlyingHref} aria-current={underlying === item ? "true" : undefined}>
               {item}
             </Link>
-          ))}
+            );
+          })}
         </div>
 
         <div className={styles.contractControl}>
