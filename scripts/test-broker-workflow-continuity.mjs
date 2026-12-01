@@ -127,6 +127,7 @@ try {
   assert(
     brokerPlanner.includes("Manual broker-linked cash planner") &&
       brokerPlanner.includes("does not claim a published setup exists") &&
+      brokerPlanner.includes("if (!supported) return null") &&
       brokerPlanner.includes("saveBrokerManualDraft") &&
       brokerPlanner.includes('brokerWorkflowHref("/paper-trades", instrument)') &&
       brokerPaperTrades.includes("Broker-linked draft desk") &&
