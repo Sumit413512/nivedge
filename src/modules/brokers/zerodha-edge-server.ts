@@ -25,6 +25,34 @@ export interface ZerodhaConnectionStatus {
   readonly revokedAt?: string;
   readonly orderSubmission: "disabled";
 }
+export interface ZerodhaInstrumentMetadata {
+  readonly provider: "zerodha_kite";
+  readonly account: string;
+  readonly asOf: string;
+  readonly source: "Zerodha Kite instruments v3";
+  readonly providerGeneratedDaily: true;
+  readonly retrievedAt: string;
+  readonly refreshAfter: string;
+  readonly masterCache: "edge-memory-hit" | "provider-fetch";
+  readonly metadata: {
+    readonly instrument: string;
+    readonly instrumentToken: number;
+    readonly exchangeToken: string;
+    readonly symbol: string;
+    readonly name: string | null;
+    readonly expiry: string | null;
+    readonly strike: number | null;
+    readonly tickSize: number;
+    readonly lotSize: number;
+    readonly instrumentType: string;
+    readonly segment: string;
+    readonly exchange: string;
+  };
+  readonly orderSubmission: "disabled";
+  readonly accountPersistence: "none";
+  readonly instrumentMasterPersistence: "ephemeral_edge_memory";
+}
+
 export interface ZerodhaMarketQuote {
   readonly provider: "zerodha_kite";
   readonly account: string;
@@ -84,7 +112,7 @@ async function boundedJson(response: Response): Promise<unknown> {
 }
 
 export async function invokeZerodhaEdge(
-  action: "readiness" | "start" | "status" | "disconnect" | "portfolio" | "market-quote",
+  action: "readiness" | "start" | "status" | "disconnect" | "portfolio" | "market-quote" | "instrument-metadata",
   accessToken?: string,
   query?: { readonly instrument?: string }
 ) {
@@ -137,7 +165,7 @@ export async function getZerodhaReadiness(): Promise<ZerodhaReadiness> {
     return {
       provider: "zerodha_kite", runtimeReady: false, callbackUrl: null,
       missingConfiguration: ["isolated-rehearsal"], orderSubmission: "disabled",
-      dataScope: ["profile", "holdings", "positions", "market_quote_depth", "market_stream"]
+      dataScope: ["profile", "holdings", "positions", "market_quote_depth", "market_stream", "instrument_metadata"]
     };
   }
   const result = await invokeZerodhaEdge("readiness");
@@ -147,7 +175,7 @@ export async function getZerodhaReadiness(): Promise<ZerodhaReadiness> {
     return {
       provider: "zerodha_kite", runtimeReady: false, callbackUrl: null,
       missingConfiguration: ["broker-control-plane-unavailable"], orderSubmission: "disabled",
-      dataScope: ["profile", "holdings", "positions", "market_quote_depth", "market_stream"]
+      dataScope: ["profile", "holdings", "positions", "market_quote_depth", "market_stream", "instrument_metadata"]
     };
   }
   return {
