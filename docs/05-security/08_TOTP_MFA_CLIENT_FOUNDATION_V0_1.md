@@ -1,43 +1,55 @@
-# TOTP MFA Client Foundation v0.1
+# TOTP MFA Client Foundation v0.4
 
 Date: 2026-09-04
+Updated: 2026-12-01
 Gate: 4 — Development Foundation
-Status: SERVICE BOUNDARY IMPLEMENTED; UI / ENROLLMENT NOT ACTIVATED
+Status: SERVER + FEATURE-GATED CUSTOMER UI FOUNDATION IMPLEMENTED; RECOVERY NOT ACTIVATED
 
 ## Purpose
-Provide a narrow browser-side adapter for Supabase TOTP enrollment, challenge and verification without making client success an authorization decision.
+Provide a narrow TOTP factor-management boundary for Supabase Auth without treating client verification as final authorization evidence.
 
 ## Implemented operations
-- begin TOTP enrollment;
-- create a challenge for a factor;
-- verify a six-digit TOTP code;
-- list verified TOTP factors;
-- read current/next authenticator assurance level.
+- begin and cancel transient TOTP enrollment, cleaning abandoned unverified TOTP factors before a new setup begins;
+- challenge and verify a six-digit TOTP code;
+- list verified TOTP factors and current/next assurance level;
+- elevate returning AAL1 sessions to AAL2 using a selected verified authenticator;
+- support multiple verified authenticators without assuming provider return order;
+- remove a verified authenticator only from an AAL2 session, only when another verified authenticator remains, and through a deterministic single-removal candidate so concurrent requests from the same factor snapshot converge on one factor;
+- revoke current, other or all Auth sessions through explicit confirmation.
 
-The adapter uses the browser-safe Supabase publishable configuration only. It has no service-role or secret-key dependency.
+The customer UI is feature-gated by the dedicated Nivedge Auth configuration. The Supabase Auth service, not Nivedge application tables, owns factor material.
 
 ## Secret-handling boundary
-Enrollment returns QR material, `otpauth` URI and shared secret because the user must place that secret in an authenticator app. These values are ephemeral authentication secrets and must:
+Enrollment returns shared-secret material because the user must place it in an authenticator app. These values are ephemeral authentication secrets and must:
 - stay in transient UI memory;
 - never be logged;
 - never enter analytics or error telemetry;
-- never be persisted to Nivedge application tables/localStorage;
-- never be embedded into URLs controlled by Nivedge beyond the Supabase-provided enrollment representation.
+- never be persisted to Nivedge application tables, localStorage or sessionStorage;
+- never be embedded into Nivedge-controlled URLs.
 
-The Supabase Auth service, not Nivedge application tables, owns factor material.
+## Abandoned enrollment cleanup
+A browser can close or reload after Supabase creates an unverified TOTP factor but before verification. Those pending factors are not authentication credentials yet, but leaving them indefinitely can cause friendly-name conflicts or consume the provider's enrolled-factor allowance. Before Nivedge begins a new enrollment, the user-scoped server client lists factors and removes only factors whose provider type is TOTP and whose status is unverified.
+
+The cleanup runs only after the existing AAL2 gate for accounts that already have a verified factor. Verified factors are never selected by this cleanup path. If listing or cleanup fails, the new enrollment fails closed instead of creating additional pending state.
 
 ## Authorization boundary
-Successful client `mfa.verify()` is not authorization evidence by itself. Every high-risk server workflow re-resolves verified JWT claims using `getClaims()`, checks resource capability, then enforces the Nivedge AAL2/AMR freshness policy.
+Successful browser MFA verification is not authorization evidence by itself. High-risk server workflows re-resolve verified JWT claims using `getClaims()`, check resource capability, then enforce the Nivedge AAL2/AMR freshness policy.
+
+## Last-factor boundary
+Normal account settings cannot remove the final verified authenticator. Both the server action and UI fail closed when only one verified factor remains. Users must add and verify a backup authenticator before another factor can be removed.
+
+The removal policy also addresses concurrent requests. For any observed multi-factor snapshot, the server derives exactly one deterministic removal candidate from the verified factor IDs. Requests for any other factor fail and require a refreshed snapshot. Therefore two requests that race against the same factor set can target only the same provider factor rather than deleting two different authenticators.
+
+This is intentionally different from lost-device recovery. Recovery can change the account's trust root and therefore requires a separately designed identity-proofing/support policy; it is not implemented as a convenience toggle.
 
 ## MVP factor decision
-TOTP is the default high-risk second factor. Phone/SMS MFA is not enabled as the default sensitive-action factor. Primary login/sign-up provider selection remains a separate UX/security decision.
+TOTP is the default high-risk second factor. Phone/SMS MFA is not enabled as the default sensitive-action factor because of SIM-swap risk. Primary login/sign-up provider policy remains separately controlled.
 
 ## Deliberately deferred
-- factor enrollment/challenge screens;
-- factor unenrollment and recovery UX;
-- recovery/support policy for lost authenticators;
+- lost-authenticator recovery/support policy and identity proofing;
 - compulsory-versus-opt-in MFA policy by user class;
 - RLS-level AAL2 restrictions on future high-risk mutation tables;
 - live execution integration.
 
-Factor removal is specifically deferred because removing the last usable factor is a recovery/security workflow, not a simple settings toggle.
+## Verification
+The disposable browser rehearsal first abandons an enrollment by reloading the page, proves the same label can start again after server cleanup, cancels that setup, then enrolls primary and backup authenticators, signs in from a fresh mobile session, selects the backup factor for AAL2 elevation, verifies that exactly one server-approved removal candidate is actionable, removes it, and proves the remaining authenticator is protected. A dedicated pure-policy test verifies provider-order independence, single-candidate convergence for concurrent requests, stale-request rejection and serial termination with one factor. Source-contract tests independently require the server-side guards.

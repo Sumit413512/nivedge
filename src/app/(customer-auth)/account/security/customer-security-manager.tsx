@@ -7,6 +7,7 @@ import {
   readCustomerSecurity,
   removeCustomerTotp,
   revokeCustomerSessions,
+  verifyCustomerSessionTotp,
   verifyCustomerTotp,
   type CustomerSecuritySnapshot
 } from "./actions";
@@ -21,10 +22,12 @@ function levelLabel(level: CustomerSecuritySnapshot["currentLevel"]): string {
   return "Status unavailable";
 }
 
-function actionError(error: "invalid" | "failed" | "verify_required"): string {
+function actionError(error: "invalid" | "failed" | "verify_required" | "last_factor" | "removal_changed"): string {
   if (error === "invalid") return "Check the information and try again.";
   if (error === "verify_required") return "Verify this session with your existing authenticator before continuing.";
-  return "The security action could not be completed. Your previous security state is unchanged.";
+  if (error === "last_factor") return "Your only authenticator cannot be removed here. Add and verify a backup authenticator first.";
+  if (error === "removal_changed") return "Authenticator security changed. Refresh status before choosing another removal.";
+  return "The security action could not be completed. Refresh security status before retrying.";
 }
 
 export function CustomerSecurityManager({ initial }: { initial: CustomerSecuritySnapshot }) {
@@ -32,6 +35,13 @@ export function CustomerSecurityManager({ initial }: { initial: CustomerSecurity
   const [friendlyName, setFriendlyName] = useState("Nivedge authenticator");
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
   const [code, setCode] = useState("");
+  const [stepUpCode, setStepUpCode] = useState("");
+  const [stepUpFactorId, setStepUpFactorId] = useState("");
+  const selectedFactor = snapshot.factors.length === 1
+    ? snapshot.factors[0]
+    : snapshot.factors.find((factor) => factor.factorId === stepUpFactorId);
+  const requiresStepUp = snapshot.factors.length > 0 && snapshot.currentLevel !== "aal2";
+  const remoteSessionRevocationLocked = requiresStepUp;
   const [removeFactor, setRemoveFactor] = useState<string | null>(null);
   const [sessionScope, setSessionScope] = useState<SessionScope | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -56,6 +66,8 @@ export function CustomerSecurityManager({ initial }: { initial: CustomerSecurity
       const result = await readCustomerSecurity();
       if (!result.ok) return setError(actionError(result.error));
       setSnapshot(result.value);
+      setStepUpCode("");
+      setStepUpFactorId("");
       setNotice("Security status refreshed.");
     });
   }
@@ -94,11 +106,31 @@ export function CustomerSecurityManager({ initial }: { initial: CustomerSecurity
     });
   }
 
+  function verifySession() {
+    if (!selectedFactor) return;
+    const submittedCode = stepUpCode;
+    setStepUpCode("");
+    run(async () => {
+      const result = await verifyCustomerSessionTotp(selectedFactor.factorId, submittedCode);
+      if (!result.ok) return setError(actionError(result.error));
+      setSnapshot(result.value);
+      setStepUpFactorId("");
+      setNotice("This browser is now verified with your authenticator.");
+    });
+  }
+
   function confirmRemoval() {
     if (!removeFactor) return;
     run(async () => {
       const result = await removeCustomerTotp(removeFactor);
-      if (!result.ok) return setError(actionError(result.error));
+      if (!result.ok) {
+        if (result.error === "last_factor" || result.error === "removal_changed") {
+          const refreshed = await readCustomerSecurity();
+          if (refreshed.ok) setSnapshot(refreshed.value);
+          setRemoveFactor(null);
+        }
+        return setError(actionError(result.error));
+      }
       setSnapshot(result.value);
       setRemoveFactor(null);
       setNotice("Authenticator removed from this account.");
@@ -134,6 +166,33 @@ export function CustomerSecurityManager({ initial }: { initial: CustomerSecurity
         </div>
       </section>
 
+      {snapshot.currentLevel === "aal1" && snapshot.nextLevel === "aal2" && snapshot.factors.length > 0 ? (
+        <section className={styles.stepUpSection} aria-labelledby="session-verification-title">
+          <div className={styles.sectionIntro}>
+            <p className={styles.eyebrow}>Session verification</p>
+            <h2 id="session-verification-title">Verify this browser for sensitive actions.</h2>
+            <p>Your account has an authenticator, but this browser has only completed email verification. Enter a current code to reach the stronger assurance level.</p>
+          </div>
+          <div className={styles.stepUpPanel}>
+            {snapshot.factors.length > 1 ? (
+              <label className={styles.factorChoice}>
+                <span>Authenticator to verify with</span>
+                <select value={selectedFactor?.factorId ?? ""} disabled={isPending} onChange={(event) => { setStepUpFactorId(event.target.value); setStepUpCode(""); }}>
+                  <option value="" disabled>Choose your authenticator</option>
+                  {snapshot.factors.map((factor, index) => <option key={factor.factorId} value={factor.factorId}>{factor.friendlyName} ({index + 1})</option>)}
+                </select>
+              </label>
+            ) : null}
+            <label>
+              <span>Current authenticator code</span>
+              <input value={stepUpCode} disabled={isPending || !selectedFactor} onChange={(event) => setStepUpCode(event.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} />
+            </label>
+            <button type="button" className={styles.primaryButton} onClick={verifySession} disabled={isPending || !selectedFactor || stepUpCode.length !== 6}>Verify this session</button>
+            <p>Only the one-time code is submitted. Authenticator secrets and session tokens are not rendered or stored by this control.</p>
+          </div>
+        </section>
+      ) : null}
+
       <section className={styles.controlSection} aria-labelledby="authenticator-title">
         <div className={styles.sectionIntro}>
           <p className={styles.eyebrow}>Authenticator app</p>
@@ -145,14 +204,22 @@ export function CustomerSecurityManager({ initial }: { initial: CustomerSecurity
             <div className={styles.factorList}>
               {snapshot.factors.map((factor) => (
                 <article key={factor.factorId}>
-                  <div><span>Verified authenticator</span><strong>{factor.friendlyName}</strong><small>{factor.status}</small></div>
+                  <div>
+                    <span>Verified authenticator</span>
+                    <strong>{factor.friendlyName}</strong>
+                    <small>{snapshot.factors.length === 1
+                      ? "Protected as your only authenticator. Add a backup before removal."
+                      : factor.removalAllowed
+                        ? "Eligible for this removal step."
+                        : "Protected while another authenticator is the current removal candidate."}</small>
+                  </div>
                   {removeFactor === factor.factorId ? (
                     <div className={styles.confirmation}>
                       <p>Remove this authenticator? You may lose access to actions requiring stronger verification.</p>
                       <div><button type="button" className={styles.dangerButton} onClick={confirmRemoval} disabled={isPending}>Confirm removal</button><button type="button" className={styles.quietButton} onClick={() => setRemoveFactor(null)} disabled={isPending}>Keep it</button></div>
                     </div>
                   ) : (
-                    <button type="button" className={styles.quietButton} onClick={() => setRemoveFactor(factor.factorId)} disabled={isPending || snapshot.currentLevel !== "aal2"}>Review removal</button>
+                    <button type="button" className={styles.quietButton} onClick={() => setRemoveFactor(factor.factorId)} disabled={isPending || snapshot.currentLevel !== "aal2" || !factor.removalAllowed}>Review removal</button>
                   )}
                 </article>
               ))}
@@ -169,7 +236,8 @@ export function CustomerSecurityManager({ initial }: { initial: CustomerSecurity
           ) : (
             <div className={styles.addFactor}>
               <label><span>Authenticator label</span><input value={friendlyName} onChange={(event) => setFriendlyName(event.target.value)} maxLength={64} autoComplete="off" /></label>
-              <button type="button" className={styles.primaryButton} onClick={startEnrollment} disabled={isPending || !friendlyName.trim()}>Add authenticator</button>
+              <button type="button" className={styles.primaryButton} onClick={startEnrollment} disabled={isPending || requiresStepUp || !friendlyName.trim()}>Add authenticator</button>
+              {requiresStepUp ? <p>Verify this browser before adding another authenticator.</p> : null}
             </div>
           )}
         </div>
@@ -180,6 +248,7 @@ export function CustomerSecurityManager({ initial }: { initial: CustomerSecurity
           <p className={styles.eyebrow}>Signed-in browsers</p>
           <h2 id="sessions-title">Control active sessions.</h2>
           <p>Every sign-out scope requires a separate confirmation. Other-session revocation keeps this browser signed in.</p>
+          {remoteSessionRevocationLocked ? <p>Verify this browser before signing out other sessions. Signing out only this browser remains available.</p> : null}
         </div>
         <div className={styles.sessionGrid}>
           {([
@@ -192,7 +261,7 @@ export function CustomerSecurityManager({ initial }: { initial: CustomerSecurity
               <h3>{title}</h3><p>{description}</p>
               {sessionScope === scope ? (
                 <div className={styles.confirmation}><p>Confirm {title.toLowerCase()} sign out?</p><div><button type="button" className={scope === "others" ? styles.primaryButton : styles.dangerButton} onClick={confirmRevocation} disabled={isPending}>Confirm sign out</button><button type="button" className={styles.quietButton} onClick={() => setSessionScope(null)} disabled={isPending}>Cancel</button></div></div>
-              ) : <button type="button" className={styles.quietButton} onClick={() => setSessionScope(scope)} disabled={isPending}>Review sign out</button>}
+              ) : <button type="button" className={styles.quietButton} onClick={() => setSessionScope(scope)} disabled={isPending || (scope !== "local" && remoteSessionRevocationLocked)}>Review sign out</button>}
             </article>
           ))}
         </div>
