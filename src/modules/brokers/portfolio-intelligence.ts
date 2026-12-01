@@ -1,3 +1,5 @@
+export { brokerQuoteHref } from "./workflow-context";
+
 export interface BrokerPortfolioRow {
   readonly symbol: string;
   readonly exchange: string;
@@ -44,8 +46,6 @@ export interface BrokerPortfolioIntelligence {
   readonly largestExposureSharePercentage: number;
   readonly exchangeExposure: readonly BrokerExchangeExposure[];
 }
-
-const reviewedQuoteExchanges = new Set(["NSE", "BSE", "NFO", "BFO", "MCX", "CDS"]);
 
 function finite(value: number): boolean {
   return Number.isFinite(value);
@@ -176,21 +176,4 @@ export function summarizeBrokerPortfolio(input: BrokerPortfolioInput): BrokerPor
       : 0,
     exchangeExposure: Object.freeze(exchangeExposure)
   });
-}
-
-export function brokerQuoteHref(exchange: string, symbol: string): string | null {
-  const normalizedExchange = exchange.trim().toUpperCase();
-  const normalizedSymbol = symbol.trim().toUpperCase();
-  if (!reviewedQuoteExchanges.has(normalizedExchange) ||
-      !/^[A-Za-z0-9][A-Za-z0-9._& -]{0,79}$/.test(normalizedSymbol)) {
-    return null;
-  }
-
-  const instrument = normalizedExchange + ":" + normalizedSymbol;
-  const params = new URLSearchParams({
-    sync: "1",
-    quote: "1",
-    instrument
-  });
-  return "/development/brokers?" + params.toString() + "#zerodha-market-depth";
 }
