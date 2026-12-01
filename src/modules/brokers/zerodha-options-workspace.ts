@@ -14,16 +14,28 @@ import {
 } from "../options/option-paper-plan-reference";
 import type { OptionSide } from "../options/instrument-context";
 import {
+  readBrokerDerivativeContract,
+  type BrokerDerivativeContract
+} from "../paper-trading/broker-derivative-paper-drafts";
+import {
   readFreshOptionChainSnapshot,
   type OptionChainReadRequest,
   type OptionChainSnapshotReadResult
 } from "../options/provider";
+
+export interface ZerodhaUserScopedOptionContractPair {
+  readonly strike: number;
+  readonly call: BrokerDerivativeContract;
+  readonly put: BrokerDerivativeContract;
+}
 
 export interface ZerodhaUserScopedOptionChainSnapshot {
   readonly provider: "zerodha_kite";
   readonly account: string;
   readonly coverage: "partial_or_unknown";
   readonly chain: OptionChainObservation;
+  readonly contracts?: readonly ZerodhaUserScopedOptionContractPair[];
+  readonly instrumentMasterRetrievedAt?: string;
   readonly orderSubmission: "disabled";
   readonly persistence: "none";
 }
@@ -161,6 +173,62 @@ export function selectZerodhaUserScopedOptionPlanReference(
     observedAt: snapshot.asOf,
     ageMs: read.ageMs,
     policyReference: read.policyReference
+  });
+}
+
+export interface ZerodhaUserScopedOptionDerivativePlan {
+  readonly contract: BrokerDerivativeContract;
+  readonly metadataRetrievedAt: string;
+  readonly reference: OptionPaperPlanReference;
+}
+
+/**
+ * Upgrades a fresh paper-plan reference to verified derivative contract
+ * planning only when the same broker snapshot carries an exact validated Kite
+ * instrument-master contract for the selected strike and side.
+ *
+ * Missing/invalid contract metadata returns null so callers can retain the
+ * generic manual paper planner. This does not create an order or a fill.
+ */
+export function selectZerodhaUserScopedOptionDerivativePlan(
+  snapshot: ZerodhaUserScopedOptionChainSnapshot,
+  read: Extract<ZerodhaUserScopedOptionsWorkspaceResult, { readonly status: "fresh" }>,
+  strike: number,
+  optionSide: OptionSide
+): ZerodhaUserScopedOptionDerivativePlan | null {
+  const reference = selectZerodhaUserScopedOptionPlanReference(
+    read,
+    strike,
+    optionSide
+  );
+  if (
+    !reference ||
+    !Array.isArray(snapshot.contracts) ||
+    typeof snapshot.instrumentMasterRetrievedAt !== "string" ||
+    !Number.isFinite(Date.parse(snapshot.instrumentMasterRetrievedAt))
+  ) {
+    return null;
+  }
+
+  const pair = snapshot.contracts.find(item => item.strike === strike);
+  if (!pair) return null;
+  const rawContract = optionSide === "call" ? pair.call : pair.put;
+  const contract = readBrokerDerivativeContract(rawContract);
+  if (
+    !contract ||
+    contract.exchange !== "NFO" ||
+    contract.segment !== "NFO-OPT" ||
+    contract.expiry !== reference.expiry ||
+    contract.strike !== reference.strike ||
+    contract.instrumentType !== (optionSide === "call" ? "CE" : "PE")
+  ) {
+    return null;
+  }
+
+  return Object.freeze({
+    contract,
+    metadataRetrievedAt: snapshot.instrumentMasterRetrievedAt,
+    reference
   });
 }
 
