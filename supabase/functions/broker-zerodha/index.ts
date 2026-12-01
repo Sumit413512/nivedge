@@ -12,9 +12,11 @@ import {
   maskBrokerAccount,
   nextKiteAccessExpiryMs,
   normalizeKiteHoldings,
+  normalizeKiteMarketQuote,
   normalizeKitePositions,
   sha256Hex,
   validAccountId,
+  validKiteInstrument,
   validProviderValue,
   validState,
   verifyDevelopmentClaims,
@@ -211,6 +213,39 @@ async function kiteRequest(path: "/user/profile" | "/portfolio/holdings" | "/por
     throw new Error("provider_unavailable");
   }
   return readJsonLimited(response);
+}
+
+
+async function kiteQuoteRequest(instrument: string, accessToken: string): Promise<unknown> {
+  if (!validKiteInstrument(instrument) || !validProviderValue(accessToken) || !validProviderValue(apiKey)) {
+    throw new Error("invalid_instrument");
+  }
+  const endpoint = new URL("https://api.kite.trade/quote");
+  endpoint.searchParams.append("i", instrument);
+  let response: Response;
+  try {
+    response = await fetch(endpoint, {
+      method: "GET",
+      headers: {
+        "X-Kite-Version": "3",
+        "Authorization": "token " + apiKey + ":" + accessToken,
+        "Accept": "application/json"
+      },
+      redirect: "error",
+      cache: "no-store",
+      credentials: "omit",
+      signal: AbortSignal.timeout(8_000)
+    });
+  } catch {
+    throw new Error("provider_unavailable");
+  }
+  if (!response.ok || response.redirected) {
+    void response.body?.cancel().catch(() => undefined);
+    if (response.status === 401 || response.status === 403) throw new Error("reauthorization_required");
+    if (response.status === 429) throw new Error("rate_limited");
+    throw new Error("provider_unavailable");
+  }
+  return readJsonLimited(response, 512 * 1024);
 }
 
 function profileAccount(payload: unknown): string | null {
@@ -607,7 +642,7 @@ async function readiness() {
     callbackUrl,
     missingConfiguration: missing,
     orderSubmission: "disabled",
-    dataScope: ["profile", "holdings", "positions"],
+    dataScope: ["profile", "holdings", "positions", "market_quote_depth"],
     reviewedFlow: "zerodha-kite-connect-v3"
   });
 }
@@ -823,6 +858,54 @@ async function portfolio(req: Request) {
   }
 }
 
+
+async function marketQuote(req: Request) {
+  if (!runtimeReady) return json({ error: "provider_configuration_required" }, 503);
+  const claims = await verifiedIdentity(req, true);
+  if (!claims) return json({ error: "fresh_aal2_required" }, 403);
+  const instrument = new URL(req.url).searchParams.get("instrument");
+  if (!validKiteInstrument(instrument)) return json({ error: "invalid_instrument" }, 400);
+
+  const snapshot = await connectionSnapshot(claims.sub);
+  if (snapshot.pending) return json({ error: "provider_revocation_pending" }, 409);
+  const connection = await currentConnection(claims.sub);
+  if (!connection) return json({ error: snapshot.active ? "reauthorization_required" : "not_connected" }, 409);
+  const envelope = await readCredential(claims, connection);
+  if (!envelope) return json({ error: "credential_unavailable" }, 409);
+  const accessToken = await openAccessToken(envelope);
+  if (!accessToken) {
+    await finalizeLocalCredential(claims, connection.connectionId);
+    return json({ error: "reauthorization_required" }, 401);
+  }
+
+  try {
+    const profile = await kiteRequest("/user/profile", accessToken);
+    if (profileAccount(profile) !== connection.providerAccountId) {
+      await finalizeLocalCredential(claims, connection.connectionId);
+      return json({ error: "broker_account_mismatch" }, 409);
+    }
+    const providerPayload = await kiteQuoteRequest(instrument, accessToken);
+    const quote = normalizeKiteMarketQuote(providerPayload, instrument);
+    if (!quote) return json({ error: "provider_response_invalid" }, 502);
+    return json({
+      provider,
+      account: maskBrokerAccount(connection.providerAccountId),
+      asOf: new Date().toISOString(),
+      quote,
+      orderSubmission: "disabled",
+      persistence: "none"
+    });
+  } catch (error) {
+    const code = error instanceof Error ? error.message : "provider_unavailable";
+    if (code === "reauthorization_required") {
+      await finalizeLocalCredential(claims, connection.connectionId);
+      return json({ error: code }, 401);
+    }
+    const statusCode = code === "invalid_instrument" ? 400 : code === "rate_limited" ? 429 : 502;
+    return json({ error: code }, statusCode);
+  }
+}
+
 async function callback(req: Request) {
   if (!runtimeReady) return redirectBack("configuration-required");
   const url = new URL(req.url);
@@ -863,6 +946,7 @@ Deno.serve(async req => {
     if (action === "status") return status(req);
     if (action === "disconnect") return disconnect(req);
     if (action === "portfolio") return portfolio(req);
+    if (action === "market-quote") return marketQuote(req);
     return json({ error: "not_found" }, 404);
   } catch {
     return json({ error: "broker_control_plane_unavailable" }, 503);

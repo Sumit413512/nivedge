@@ -30,7 +30,9 @@ for (const contract of [
   "orderSubmission: \"disabled\"",
   'method: "DELETE"',
   "provider_revocation_pending",
-  "stageLocalDisconnect"
+  "stageLocalDisconnect",
+  "market-quote",
+  "kiteQuoteRequest"
 ]) assert(controlPlane.includes(contract), "Zerodha control plane is missing: " + contract);
 
 for (const forbidden of ["/orders", "/gtt", "place_order", "modify_order", "cancel_order", 'method: "PUT"']) {
@@ -54,6 +56,15 @@ assert(disconnectFunction.includes("stageLocalDisconnect") && disconnectFunction
   "Disconnect must cut local read access before credential handling and provider logout.");
 assert(edge.includes('state: "revocation_pending"') && edge.includes("finalizeLocalCredential"),
   "Transient provider logout must preserve a retryable encrypted revocation state.");
+assert(edge.includes('new URL("https://api.kite.trade/quote")') &&
+  edge.includes('if (action === "market-quote") return marketQuote(req);'),
+  "Broker market-depth reads must use the reviewed Kite quote endpoint and explicit action routing.");
+const marketQuoteFunction = edge.slice(edge.indexOf("async function marketQuote(req: Request)"), edge.indexOf("async function callback(req: Request)"));
+assert(marketQuoteFunction.includes("verifiedIdentity(req, true)") &&
+  marketQuoteFunction.includes("readCredential(claims, connection)") &&
+  marketQuoteFunction.includes("normalizeKiteMarketQuote") &&
+  marketQuoteFunction.includes('orderSubmission: "disabled"'),
+  "Broker quote/depth must require fresh AAL2, the bound encrypted credential and read-only response semantics.");
 assert(server.includes("getSession() is used only to transport") && server.includes("client.auth.getUser()") &&
   server.includes("client.auth.getClaims()"), "Raw session token transport must follow verified user/claims checks.");
 assert(server.includes('evaluateStepUp(evidence, "broker.connect")') && server.includes("freshTotp"),
@@ -120,8 +131,31 @@ try {
   }],day:[]}});
   assert.equal(positions?.[0].exchange, "NFO");
   assert.equal(core.maskBrokerAccount("AB1234"), "AB••••34");
+  assert.equal(core.validKiteInstrument("NSE:INFY"), true);
+  assert.equal(core.validKiteInstrument("NSE:NIFTY 50"), true);
+  assert.equal(core.validKiteInstrument("NSE:<script>"), false);
+  assert.equal(core.validKiteInstrument("UNSAFE:INFY"), false);
+
+  const quotePayload = {status:"success",data:{"NSE:INFY":{
+    instrument_token:408065,timestamp:"2026-12-01 15:20:00",last_price:1600,last_quantity:5,
+    average_price:1595,volume:100000,buy_quantity:25000,sell_quantity:21000,oi:0,
+    ohlc:{open:1580,high:1610,low:1570,close:1590},
+    depth:{
+      buy:[
+        {price:1599.9,quantity:100,orders:3},{price:1599.8,quantity:200,orders:4}
+      ],
+      sell:[
+        {price:1600.1,quantity:120,orders:2},{price:1600.2,quantity:220,orders:5}
+      ]
+    }
+  }}};
+  const quote = core.normalizeKiteMarketQuote(quotePayload,"NSE:INFY");
+  assert.equal(quote?.lastPrice,1600);
+  assert.equal(quote?.buyDepth[0].price,1599.9);
+  assert.equal(quote?.sellDepth[0].orders,2);
+  assert.equal(core.normalizeKiteMarketQuote(quotePayload,"NSE:TCS"),null);
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }
 
-console.log("Zerodha read-only control-plane tests passed: fresh AAL2, one-time login state, official read/logout endpoints, expiry, two-phase revocation, normalization, pinned Edge dependencies and no live-order surface verified.");
+console.log("Zerodha read-only control-plane tests passed: fresh AAL2, one-time login state, official read/logout/market-quote endpoints, 5-level depth normalization, expiry, two-phase revocation, pinned Edge dependencies and no live-order surface verified.");

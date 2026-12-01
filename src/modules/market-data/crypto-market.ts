@@ -153,3 +153,106 @@ export async function readKrakenCryptoMarket(
     externalDataDisabled: false
   });
 }
+
+
+export interface CryptoDepthLevel {
+  readonly price: number;
+  readonly volume: number;
+  readonly timestampSeconds: number;
+}
+
+export interface CryptoOrderBook {
+  readonly symbol: CryptoMarketSymbol;
+  readonly bids: readonly CryptoDepthLevel[];
+  readonly asks: readonly CryptoDepthLevel[];
+  readonly spread: number | null;
+  readonly spreadPercent: number | null;
+  readonly asOf: string;
+  readonly source: "Kraken Spot REST";
+}
+
+function normalizeKrakenDepthSide(value: unknown): readonly CryptoDepthLevel[] | null {
+  if (!Array.isArray(value) || value.length > 10) return null;
+  const result: CryptoDepthLevel[] = [];
+  for (const raw of value.slice(0, 5)) {
+    if (!Array.isArray(raw) || raw.length < 3) return null;
+    const price = finiteNumber(raw[0]);
+    const volume = finiteNumber(raw[1]);
+    const timestampSeconds = finiteNumber(raw[2]);
+    if (price === null || price <= 0 || volume === null || timestampSeconds === null) return null;
+    result.push(Object.freeze({ price, volume, timestampSeconds }));
+  }
+  return Object.freeze(result);
+}
+
+export function normalizeKrakenDepth(
+  asset: CryptoMarketAsset,
+  payload: unknown,
+  asOfMs = Date.now()
+): CryptoOrderBook | null {
+  const envelope = record(payload);
+  if (!envelope || !Array.isArray(envelope.error) || envelope.error.length !== 0 ||
+      !Number.isSafeInteger(asOfMs) || asOfMs < 0) return null;
+  const result = record(envelope.result);
+  if (!result) return null;
+  const books = Object.values(result);
+  if (books.length !== 1) return null;
+  const book = record(books[0]);
+  if (!book) return null;
+  const bids = normalizeKrakenDepthSide(book.bids);
+  const asks = normalizeKrakenDepthSide(book.asks);
+  if (!bids || !asks) return null;
+  const bestBid = bids[0]?.price ?? null;
+  const bestAsk = asks[0]?.price ?? null;
+  const spread = bestBid !== null && bestAsk !== null && bestAsk >= bestBid ? bestAsk - bestBid : null;
+  const midpoint = bestBid !== null && bestAsk !== null ? (bestBid + bestAsk) / 2 : null;
+  const spreadPercent = spread !== null && midpoint && midpoint > 0 ? (spread / midpoint) * 100 : null;
+  return Object.freeze({
+    symbol: asset.symbol,
+    bids,
+    asks,
+    spread,
+    spreadPercent,
+    asOf: new Date(asOfMs).toISOString(),
+    source: "Kraken Spot REST" as const
+  });
+}
+
+export async function readKrakenOrderBook(
+  asset: CryptoMarketAsset,
+  transport: MarketFetch = fetch,
+  externalDataDisabled = process.env.NEXT_PUBLIC_APP_ENV === "nivedge-product-rehearsal"
+): Promise<CryptoOrderBook | null> {
+  if (externalDataDisabled) return null;
+  const endpoint = new URL("https://api.kraken.com/0/public/Depth");
+  endpoint.searchParams.set("pair", asset.krakenPair);
+  endpoint.searchParams.set("count", "5");
+  let response: Response;
+  try {
+    response = await transport(endpoint, {
+      method: "GET",
+      headers: { accept: "application/json" },
+      redirect: "error",
+      cache: "no-store",
+      credentials: "omit",
+      signal: AbortSignal.timeout(4_500)
+    });
+  } catch {
+    return null;
+  }
+  if (!response.ok || response.redirected ||
+      !/^application\/json(?:;|$)/i.test(response.headers.get("content-type") ?? "")) {
+    void response.body?.cancel().catch(() => undefined);
+    return null;
+  }
+  const declared = Number(response.headers.get("content-length") ?? "0");
+  if (Number.isFinite(declared) && declared > 256 * 1024) {
+    void response.body?.cancel().catch(() => undefined);
+    return null;
+  }
+  try {
+    return normalizeKrakenDepth(asset, await response.json(), Date.now());
+  } catch {
+    return null;
+  }
+}
