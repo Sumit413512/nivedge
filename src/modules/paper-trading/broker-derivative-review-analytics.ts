@@ -58,7 +58,7 @@ function requireValidatedEntries(
   return entries;
 }
 
-function outcome(value: number): BrokerDerivativeReviewOutcome {
+export function classifyBrokerDerivativeReviewOutcome(value: number): BrokerDerivativeReviewOutcome {
   if (value > resultTolerance) return "win";
   if (value < -resultTolerance) return "loss";
   return "breakeven";
@@ -117,7 +117,7 @@ export function calculateBrokerDerivativeReviewAnalytics(
     if (!Number.isFinite(holdMs) || holdMs < 0) {
       throw new RangeError("Derivative review holding period is invalid.");
     }
-    const classified = outcome(result);
+    const classified = classifyBrokerDerivativeReviewOutcome(result);
     if (classified === "win") wins += 1;
     else if (classified === "loss") losses += 1;
     else breakeven += 1;
