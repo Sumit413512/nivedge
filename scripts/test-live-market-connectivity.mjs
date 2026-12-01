@@ -19,6 +19,8 @@ for (const required of [
   'widget.setAttribute("symbol", symbol)',
   'widget.setAttribute("interval", "15")',
   "customElements.whenDefined",
+  'process.env.NEXT_PUBLIC_APP_ENV === "nivedge-product-rehearsal"',
+  "External market widgets are disabled in the isolated local rehearsal.",
   "External market chart · TradingView"
 ]) {
   assert(component.includes(required), `TradingView chart integration is missing: ${required}`);
