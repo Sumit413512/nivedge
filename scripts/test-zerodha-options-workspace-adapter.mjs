@@ -82,11 +82,49 @@ try {
     ]
   };
 
+  const contractPair = (strike, index) => ({
+    strike,
+    call: {
+      exchange: "NFO",
+      instrument: `NFO:NIFTY26DEC${strike}CE`,
+      symbol: `NIFTY26DEC${strike}CE`,
+      instrumentToken: 10_000 + index * 2,
+      exchangeToken: String(20_000 + index * 2),
+      name: "NIFTY",
+      expiry: "2026-12-31",
+      strike,
+      tickSize: 0.05,
+      lotSize: 25,
+      instrumentType: "CE",
+      segment: "NFO-OPT"
+    },
+    put: {
+      exchange: "NFO",
+      instrument: `NFO:NIFTY26DEC${strike}PE`,
+      symbol: `NIFTY26DEC${strike}PE`,
+      instrumentToken: 10_001 + index * 2,
+      exchangeToken: String(20_001 + index * 2),
+      name: "NIFTY",
+      expiry: "2026-12-31",
+      strike,
+      tickSize: 0.05,
+      lotSize: 25,
+      instrumentType: "PE",
+      segment: "NFO-OPT"
+    }
+  });
+
   const snapshot = {
     provider: "zerodha_kite",
     account: "ZX1234",
     coverage: "partial_or_unknown",
     chain,
+    contracts: [
+      contractPair(26200, 0),
+      contractPair(26250, 1),
+      contractPair(26300, 2)
+    ],
+    instrumentMasterRetrievedAt: "2026-12-01T03:05:00.000Z",
     orderSubmission: "disabled",
     persistence: "none"
   };
@@ -137,6 +175,67 @@ try {
       "put"
     );
   assert.equal(putReference?.price, 91);
+  const verifiedCallPlan =
+    adapter.selectZerodhaUserScopedOptionDerivativePlan(
+      snapshot,
+      fresh,
+      26250,
+      "call"
+    );
+  assert.equal(verifiedCallPlan?.contract.instrumentType, "CE");
+  assert.equal(verifiedCallPlan?.contract.instrumentToken, 10_002);
+  assert.equal(verifiedCallPlan?.contract.lotSize, 25);
+  assert.equal(verifiedCallPlan?.contract.tickSize, 0.05);
+  assert.equal(
+    verifiedCallPlan?.metadataRetrievedAt,
+    "2026-12-01T03:05:00.000Z"
+  );
+  assert.equal(verifiedCallPlan?.reference.price, 88);
+
+  const verifiedPutPlan =
+    adapter.selectZerodhaUserScopedOptionDerivativePlan(
+      snapshot,
+      fresh,
+      26250,
+      "put"
+    );
+  assert.equal(verifiedPutPlan?.contract.instrumentType, "PE");
+  assert.equal(verifiedPutPlan?.contract.instrumentToken, 10_003);
+  assert.equal(verifiedPutPlan?.reference.price, 91);
+
+  assert.equal(
+    adapter.selectZerodhaUserScopedOptionDerivativePlan(
+      { ...snapshot, contracts: undefined },
+      fresh,
+      26250,
+      "call"
+    ),
+    null,
+    "Older staged snapshots without contract metadata must fall back to the manual paper planner."
+  );
+  assert.equal(
+    adapter.selectZerodhaUserScopedOptionDerivativePlan(
+      {
+        ...snapshot,
+        contracts: snapshot.contracts.map(pair =>
+          pair.strike === 26250
+            ? {
+                ...pair,
+                call: {
+                  ...pair.call,
+                  strike: 26300
+                }
+              }
+            : pair
+        )
+      },
+      fresh,
+      26250,
+      "call"
+    ),
+    null,
+    "Contract metadata that disagrees with the fresh selected strike must fail closed."
+  );
   assert.equal(
     adapter.selectZerodhaUserScopedOptionPlanReference(
       fresh,
@@ -264,7 +363,7 @@ try {
   );
 
   console.log(
-    "Zerodha Options workspace adapter tests passed: account binding, provider-neutral freshness, exact option-plan reference selection, missing-LTP fail-closed behavior, nearest/exact expiry matching, partial-coverage metric suppression, stale/future rejection and no-order/no-persistence envelope enforcement verified."
+    "Zerodha Options workspace adapter tests passed: account binding, provider-neutral freshness, exact LTP reference selection, verified lot/tick derivative-plan upgrade, staged metadata fallback, contract-mismatch fail-closed behavior, missing-LTP rejection, nearest/exact expiry matching, partial-coverage metric suppression, stale/future rejection and no-order/no-persistence envelope enforcement verified."
   );
 } finally {
   rmSync(temp, { recursive: true, force: true });
