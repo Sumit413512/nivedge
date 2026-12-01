@@ -25,6 +25,7 @@ assert(
     route.includes("readZerodhaUserScopedOptionsWorkspace") &&
     route.includes("freshTotp") &&
     route.includes('optionsPath="/development/options"') &&
+    route.includes('traderPath="/development/trader"') &&
     route.includes('brokerPath="/development/brokers"'),
   "Development Options preview must stay behind approved development auth, fresh TOTP, verified broker status and the validated Zerodha snapshot adapter."
 );
@@ -52,13 +53,17 @@ assert(
 
 assert(
   optionsWorkspace.includes('optionsPath = "/options"') &&
+    optionsWorkspace.includes('traderPath = "/trader"') &&
     optionsWorkspace.includes('brokerPath = "/brokers"') &&
     optionsWorkspace.includes("instrumentHref(optionsPath, item)") &&
+    optionsWorkspace.includes("instrumentHref(traderPath, underlying") &&
     optionsWorkspace.includes("optionsPath={optionsPath}") &&
+    optionsWorkspace.includes("traderPath={traderPath}") &&
     contextBar.includes('optionsPath = "/options"') &&
-    contextBar.includes('tool === "options" && optionsPath !== "/options"') &&
-    contextBar.includes("instrumentHref(optionsPath, symbol") &&
-    contextBar.includes("instrumentHref(path, symbol"),
+    contextBar.includes('traderPath = "/trader"') &&
+    contextBar.includes('tool === "options" ? optionsPath') &&
+    contextBar.includes('tool === "trader" ? traderPath') &&
+    contextBar.includes("instrumentHref("),
   "Reusable Options navigation must default to public routes while allowing the development-only preview to keep Option Chain navigation inside development."
 );
 
