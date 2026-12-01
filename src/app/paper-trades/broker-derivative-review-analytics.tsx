@@ -31,17 +31,22 @@ function duration(ms: number) {
   return (hours / 24).toFixed(1) + " days";
 }
 
-function sparklinePoints(values: readonly number[]) {
-  if (values.length === 0) return "";
-  if (values.length === 1) return "0,50 100,50";
+function sparklineGeometry(values: readonly number[]) {
+  if (values.length === 0) return { points: "", zeroY: 50 };
   const min = Math.min(0, ...values);
   const max = Math.max(0, ...values);
   const span = Math.max(1, max - min);
-  return values.map((value, index) => {
+  const yFor = (value: number) => 92 - ((value - min) / span) * 84;
+  const zeroY = yFor(0);
+  if (values.length === 1) {
+    const y = yFor(values[0]).toFixed(2);
+    return { points: "0," + y + " 100," + y, zeroY };
+  }
+  const points = values.map((value, index) => {
     const x = (index / (values.length - 1)) * 100;
-    const y = 92 - ((value - min) / span) * 84;
-    return x.toFixed(2) + "," + y.toFixed(2);
+    return x.toFixed(2) + "," + yFor(value).toFixed(2);
   }).join(" ");
+  return { points, zeroY };
 }
 
 export function BrokerDerivativeReviewAnalyticsPanel({
@@ -55,7 +60,7 @@ export function BrokerDerivativeReviewAnalyticsPanel({
   );
   if (analytics.total === 0) return null;
 
-  const line = sparklinePoints(
+  const chart = sparklineGeometry(
     analytics.sequence.map(point => point.cumulativeNetScenario)
   );
   const manualShare = analytics.exitReasons.manual / analytics.total;
@@ -101,8 +106,8 @@ export function BrokerDerivativeReviewAnalyticsPanel({
             role="img"
             aria-label={"Cumulative simulated review sequence ending at " + signedMoney(analytics.totalNetScenario)}
           >
-            <line x1="0" y1="50" x2="100" y2="50" vectorEffect="non-scaling-stroke" />
-            <polyline points={line} fill="none" vectorEffect="non-scaling-stroke" />
+            <line x1="0" y1={chart.zeroY} x2="100" y2={chart.zeroY} vectorEffect="non-scaling-stroke" />
+            <polyline points={chart.points} fill="none" vectorEffect="non-scaling-stroke" />
           </svg>
         </div>
 
