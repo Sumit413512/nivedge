@@ -2,7 +2,9 @@
 
 import { useMemo } from "react";
 import {
-  calculateBrokerDerivativeReviewCohorts
+  calculateBrokerDerivativeReviewBreakdowns,
+  calculateBrokerDerivativeReviewCohorts,
+  type BrokerDerivativeReviewBreakdownCohort
 } from "@/modules/paper-trading/broker-derivative-review-cohorts";
 import type {
   BrokerDerivativePaperJournalEntry
@@ -31,6 +33,42 @@ function rValue(value: number) {
   return (value > 0 ? "+" : "") + number.format(value) + "R";
 }
 
+function breakdownRows(
+  title: string,
+  rows: readonly BrokerDerivativeReviewBreakdownCohort[]
+) {
+  return (
+    <section className={styles.cohortBreakdownGroup} aria-label={title}>
+      <div className={styles.analyticsSubhead}>
+        <strong>{title}</strong>
+        <span>Current filtered simulations</span>
+      </div>
+      <div className={styles.cohortBreakdownGrid}>
+        {rows.map(row => (
+          <article key={row.dimension + "|" + row.key}>
+            <div className={styles.cohortBreakdownHead}>
+              <strong>{row.label}</strong>
+              <span>n={row.count}</span>
+            </div>
+            {row.count === 0 ? (
+              <p className={styles.cohortBreakdownEmpty}>No matching simulated results.</p>
+            ) : (
+              <dl>
+                <div><dt>Win rate</dt><dd>{percent.format(row.winRate)}</dd></div>
+                <div><dt>Avg net</dt><dd>{signedMoney(row.averageNetScenario)}</dd></div>
+                <div><dt>Avg net R</dt><dd>{rValue(row.averageNetR)}</dd></div>
+                <div><dt>Profit factor</dt><dd>{row.profitFactor === null ? "n/a" : number.format(row.profitFactor)}</dd></div>
+                <div><dt>Avg risk</dt><dd>{money.format(row.averageRiskAtSimulatedEntry)}</dd></div>
+                <div><dt>Reviewed</dt><dd>{percent.format(row.reviewCoverage)}</dd></div>
+              </dl>
+            )}
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function BrokerDerivativeReviewCohortsPanel({
   entries
 }: {
@@ -38,6 +76,10 @@ export function BrokerDerivativeReviewCohortsPanel({
 }) {
   const cohorts = useMemo(
     () => calculateBrokerDerivativeReviewCohorts(entries),
+    [entries]
+  );
+  const breakdowns = useMemo(
+    () => calculateBrokerDerivativeReviewBreakdowns(entries),
     [entries]
   );
 
@@ -54,8 +96,8 @@ export function BrokerDerivativeReviewCohortsPanel({
       </div>
 
       <p className={styles.analyticsBoundary}>
-        Cohorts group validated paper results across strikes. Counts are shown explicitly;
-        this is descriptive review—not a performance ranking, broker statement or recommendation.
+        Cohorts group validated paper results across strikes and compare contract type, direction and exit method.
+        Counts are shown explicitly; this is descriptive review—not a performance ranking, broker statement, prediction or recommendation.
       </p>
 
       <div className={styles.cohortTableWrap}>
@@ -92,8 +134,15 @@ export function BrokerDerivativeReviewCohortsPanel({
         </table>
       </div>
 
+      <div className={styles.cohortBreakdowns}>
+        {breakdownRows("Contract type comparison", breakdowns.instrumentTypes)}
+        {breakdownRows("Direction comparison", breakdowns.directions)}
+        {breakdownRows("Exit-method comparison", breakdowns.exitReasons)}
+      </div>
+
       <p className={styles.cohortFoot}>
-        Ordered by sample count first. R metrics use the same validated simulated-entry risk model as the review panel.
+        Ordered by sample count first. All cohort and comparison metrics use the same validated simulated-entry risk model.
+        Empty cohorts stay visible so absence of evidence is not confused with zero-risk or zero-performance evidence.
       </p>
     </section>
   );
