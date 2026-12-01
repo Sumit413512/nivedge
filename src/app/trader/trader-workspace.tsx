@@ -1541,7 +1541,7 @@ export function TraderWorkspace({
           <div>
             <strong>No paper positions yet.</strong>
             <p>
-              Paper plans created above stay on this page only and are not open positions. A position will appear only after the paper trading engine records a simulated fill.
+              Plans created above are planning records, not open positions. Manual browser-tab drafts and page-session setup plans remain separate from positions. A position will appear only after the paper trading engine records a simulated fill.
             </p>
           </div>
         </section>
