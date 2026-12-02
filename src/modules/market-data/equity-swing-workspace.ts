@@ -2,11 +2,11 @@ import {
   brokerWorkflowHref,
   readBrokerWorkflowInstrument,
   type BrokerWorkflowInstrument
-} from "@/modules/brokers/workflow-context";
+} from "../brokers/workflow-context";
 import {
   resolveTradingViewSymbol,
   type TradingViewInstrument
-} from "@/modules/market-data/tradingview-symbol";
+} from "./tradingview-symbol";
 export type EquityExchange = "NSE" | "BSE";
 export type EquitySwingTimeframe = "daily" | "weekly";
 
