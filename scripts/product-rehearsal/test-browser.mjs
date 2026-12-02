@@ -120,6 +120,23 @@ try{
   await page.reload();
   await page.getByRole("button", { name: "Remove from watchlist" }).waitFor();
   if (screenshots) await page.screenshot({path: `${screenshots}/after-markets.png`});
+
+  await page.goto(base + "/watchlist");
+  await page.getByRole("heading", { level: 1, name: "Watch the markets you care about. Define the level that matters." }).waitFor();
+  const savedMarkets = page.getByRole("region", { name: "Saved markets" });
+  await savedMarkets.getByText("BANKNIFTY", { exact: true }).waitFor();
+  await page.getByRole("combobox", { name: "Instrument" }).selectOption("BANKNIFTY");
+  await page.getByRole("spinbutton", { name: "Target price / index level" }).fill("50000");
+  await page.getByRole("button", { name: "Save alert" }).click();
+  await page.getByRole("status").filter({ hasText: "Alert saved in this browser." }).waitFor();
+  const bankAlert = page.getByRole("table", { name: "Saved price alerts" }).getByRole("row").filter({ hasText: "BANKNIFTY" });
+  await bankAlert.getByText("Price unavailable", { exact: true }).waitFor();
+  await page.reload();
+  await page.getByRole("table", { name: "Saved price alerts" }).getByRole("row").filter({ hasText: "BANKNIFTY" }).waitFor();
+  await fit(page);
+  if (screenshots) await page.screenshot({path: `${screenshots}/after-watchlist-alert.png`});
+
+  await page.goto(base + "/markets?symbol=BANKNIFTY");
   await page.getByRole("button", { name: "Remove from watchlist" }).click();
   await page.getByRole("button", { name: "Add to watchlist" }).waitFor();
   await page.getByRole("link", { name: "Open Option Chain" }).click();
