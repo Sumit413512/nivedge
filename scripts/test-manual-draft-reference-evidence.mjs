@@ -99,6 +99,68 @@ try {
   );
 
   assert.deepEqual(
+    api.calculateManualDraftReferenceComparison(draft, saved),
+    {
+      entryDifference: 0,
+      entryDifferenceTicks: 0,
+      plannedLots: 1,
+      relation: "equal"
+    }
+  );
+  assert.deepEqual(
+    api.calculateManualDraftReferenceComparison(
+      { ...draft, entry: 90 },
+      saved
+    ),
+    {
+      entryDifference: 2,
+      entryDifferenceTicks: 40,
+      plannedLots: 1,
+      relation: "above"
+    }
+  );
+  assert.deepEqual(
+    api.calculateManualDraftReferenceComparison(
+      { ...draft, entry: 87 },
+      saved
+    ),
+    {
+      entryDifference: -1,
+      entryDifferenceTicks: -20,
+      plannedLots: 1,
+      relation: "below"
+    }
+  );
+  assert.deepEqual(
+    api.calculateManualDraftReferenceComparison(
+      { ...draft, quantity: 50 },
+      saved
+    ),
+    {
+      entryDifference: 0,
+      entryDifferenceTicks: 0,
+      plannedLots: 2,
+      relation: "equal"
+    }
+  );
+  assert.equal(
+    api.calculateManualDraftReferenceComparison(
+      { ...draft, quantity: 10 },
+      saved
+    ),
+    null,
+    "Reference comparison must fail closed when the draft no longer respects the verified lot size."
+  );
+  assert.equal(
+    api.calculateManualDraftReferenceComparison(
+      { ...draft, entry: 88.03 },
+      saved
+    ),
+    null,
+    "Reference comparison must fail closed when the draft no longer respects the verified tick size."
+  );
+
+  assert.deepEqual(
     api.readManualDraftReferenceEvidence({
       ...draft,
       note: "Edited journal note"
@@ -208,7 +270,7 @@ try {
   );
 
   console.log(
-    "Manual draft broker-reference evidence tests passed: exact contract binding, lot/tick compatibility, note independence, mismatch rejection, corruption/read failure fail-closed behavior, write-failure preservation, cleanup and backup-schema separation verified."
+    "Manual draft broker-reference evidence tests passed: exact contract binding, lot/tick compatibility, descriptive entry-reference comparison, note independence, mismatch rejection, corruption/read failure fail-closed behavior, write-failure preservation, cleanup and backup-schema separation verified."
   );
 } finally {
   rmSync(temp, { recursive: true, force: true });

@@ -335,7 +335,19 @@ assert(
     drafts.includes('"/development/options"') &&
     drafts.includes("this saved value is never treated as current") &&
     draftStyles.includes(".referenceEvidence") &&
+    drafts.includes("calculateManualDraftReferenceComparison") &&
+    drafts.includes("Plan vs saved reference") &&
+    drafts.includes("DESCRIPTIVE ONLY") &&
+    drafts.includes("Entry relationship") &&
+    drafts.includes("Entry delta") &&
+    drafts.includes("Tick distance") &&
+    drafts.includes("Planned lots") &&
+    drafts.includes("not slippage, execution") &&
+    drafts.includes("a recommendation or a") &&
+    draftReferenceEvidence.includes("calculateManualDraftReferenceComparison") &&
+    draftReferenceEvidence.includes('relation: "above" | "below" | "equal"') &&
     draftStyles.includes(".referenceEvidenceFacts") &&
+    draftStyles.includes(".referenceComparison") &&
     draftStyles.includes(".referenceEvidenceActions"),
   "Broker-validated option reference evidence must survive into Paper Trades only as a separate session sidecar, remain visibly non-executional, and stay outside portable draft backups."
 );

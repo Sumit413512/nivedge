@@ -15,6 +15,13 @@ export interface ManualDraftReferenceEvidence {
   readonly attachedAt: string;
 }
 
+export interface ManualDraftReferenceComparison {
+  readonly entryDifference: number;
+  readonly entryDifferenceTicks: number;
+  readonly plannedLots: number;
+  readonly relation: "above" | "below" | "equal";
+}
+
 const storageKey = "nivedge.manual-paper-draft-reference-evidence.v1";
 const limit = 30;
 const rawLimit = 96_000;
@@ -134,6 +141,41 @@ function readAll(): ManualDraftReferenceEvidence[] {
     return [];
   }
   return valid;
+}
+
+export function calculateManualDraftReferenceComparison(
+  draft: ManualDraft,
+  evidence: ManualDraftReferenceEvidence
+): ManualDraftReferenceComparison | null {
+  if (!evidenceMatchesDraft(evidence, draft)) return null;
+
+  const reference = evidence.reference;
+  const entryDifference = draft.entry - reference.price;
+  const rawTicks = entryDifference / reference.tickSize;
+  const entryDifferenceTicks = Math.round(rawTicks);
+  const plannedLots = draft.quantity / reference.lotSize;
+
+  if (
+    !Number.isFinite(entryDifference) ||
+    !Number.isFinite(rawTicks) ||
+    Math.abs(rawTicks - entryDifferenceTicks) > 1e-8 ||
+    !Number.isSafeInteger(plannedLots) ||
+    plannedLots < 1
+  ) {
+    return null;
+  }
+
+  return Object.freeze({
+    entryDifference,
+    entryDifferenceTicks,
+    plannedLots,
+    relation:
+      entryDifferenceTicks > 0
+        ? "above"
+        : entryDifferenceTicks < 0
+          ? "below"
+          : "equal"
+  });
 }
 
 export function readManualDraftReferenceEvidence(
