@@ -4,6 +4,7 @@ import { readOptionsWorkspace } from "@/modules/options/option-chain-read-model"
 import { readExpiry, readOptionSide, readUnderlying } from "@/modules/options/instrument-context";
 import { MarketDiscovery } from "./market-discovery";
 import { TradingViewAdvancedChart } from "@/components/market/tradingview-advanced-chart";
+import { MarketModeNav } from "@/components/market/market-mode-nav";
 import { resolveTradingViewSymbol } from "@/modules/market-data/tradingview-symbol";
 
 export const metadata: Metadata = { title: "Markets" };
@@ -22,11 +23,7 @@ export default async function MarketsPage({ searchParams }: { searchParams: Prom
         <div><p className="kicker">India · Index derivatives</p><h1>Markets</h1></div>
         <div className="market-desk-heading-copy">
           <p>Find an index, inspect the option chain, view its external market chart, and prepare a paper trade.</p>
-          <nav className="market-mode-nav" aria-label="Market type">
-            <Link href="/markets" aria-current="page">Indian markets</Link>
-            <Link href="/markets/crypto">Crypto</Link>
-            <Link href="/markets/fx">FX reference</Link>
-          </nav>
+          <MarketModeNav current="india" className="market-mode-nav" />
         </div>
       </header>
       <MarketDiscovery model={model} symbol={symbol} expiry={expiry} strike={strike} optionSide={optionSide} />
