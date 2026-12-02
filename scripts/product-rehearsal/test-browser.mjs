@@ -257,6 +257,18 @@ try{
   await fit(page);
   if (screenshots) await page.screenshot({path: `${screenshots}/after-forex.png`});
 
+  await page.goto(base + "/markets/equities?exchange=NSE&symbol=INFY&timeframe=weekly");
+  await page.getByRole("heading", { level: 1, name: "Equity swing workspace" }).waitFor();
+  await page.getByText("External market widgets are disabled in the isolated local rehearsal.", { exact: true }).waitFor();
+  await page.getByText("Public quote", { exact: true }).waitFor();
+  await page.getByText("Broker-scoped only", { exact: true }).waitFor();
+  assert.equal(
+    await page.getByRole("link", { name: "Research" }).getAttribute("href"),
+    "/research?broker=NSE%3AINFY"
+  );
+  await fit(page);
+  if (screenshots) await page.screenshot({path: `${screenshots}/after-equities.png`});
+
   const publicMobile = await browser.newPage({ viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true });
   await publicMobile.goto(base);
   await publicMobile.getByRole("heading", { name: "Focused tools, shared context." }).waitFor();
@@ -287,6 +299,13 @@ try{
   await publicMobile.getByText("₹22.00", { exact: true }).waitFor();
   await fit(publicMobile);
   if (screenshots) await publicMobile.screenshot({path: `${screenshots}/after-mobile-forex.png`});
+
+  await publicMobile.goto(base + "/markets/equities?exchange=NSE&symbol=INFY&timeframe=weekly");
+  await publicMobile.getByRole("heading", { level: 1, name: "Equity swing workspace" }).waitFor();
+  await publicMobile.getByText("External market widgets are disabled in the isolated local rehearsal.", { exact: true }).waitFor();
+  await publicMobile.getByText("Broker-scoped only", { exact: true }).waitFor();
+  await fit(publicMobile);
+  if (screenshots) await publicMobile.screenshot({path: `${screenshots}/after-mobile-equities.png`});
 
   await publicMobile.goto(base + "/paper-trades");
   await publicMobile.getByText("No drafts in this tab.", { exact: true }).waitFor();
