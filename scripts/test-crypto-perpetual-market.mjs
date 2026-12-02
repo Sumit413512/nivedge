@@ -115,6 +115,7 @@ try {
   assert.equal(normalized[0].openInterest, 6000);
   assert.equal(normalized[0].fundingRate, 0.08);
   assert.equal(normalized[0].fundingRatePrediction, 0.06);
+  assert.equal(normalized[0].change24h, 1.75);
   assert.equal(normalized[0].asOf, "2026-12-02T08:00:00.000Z");
   assert.equal(normalized[1].symbol, "ETHUSD");
   assert.equal(normalized[1].postOnly, true);
