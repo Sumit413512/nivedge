@@ -256,11 +256,11 @@ export function WatchlistWorkspace({
       </section>
 
       <section className={styles.workspaceGrid}>
-        <div className={styles.watchPanel}>
+        <section className={styles.watchPanel} aria-labelledby="saved-markets-title">
           <div className={styles.sectionHeading}>
             <div>
               <p className={styles.eyebrow}>Watchlist</p>
-              <h2>Saved markets</h2>
+              <h2 id="saved-markets-title">Saved markets</h2>
             </div>
           </div>
           {watched.length ? (
@@ -286,7 +286,7 @@ export function WatchlistWorkspace({
               <p>Add instruments above. Saved items remain in this browser after you close the tab.</p>
             </div>
           )}
-        </div>
+        </section>
 
         <aside className={styles.alertBuilder} aria-labelledby="alert-builder-title">
           <p className={styles.eyebrow}>Price level</p>
