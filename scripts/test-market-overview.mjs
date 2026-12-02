@@ -20,7 +20,7 @@ for (const [label, href] of [
   ["Overview", "/markets/overview"],
   ["Indian markets", "/markets"],
   ["Crypto", "/markets/crypto"],
-  ["FX reference", "/markets/fx"]
+  ["Forex", "/markets/fx"]
 ]) {
   assert(nav.includes(`label: "${label}"`) && nav.includes(`href: "${href}"`), `Shared market navigation is missing ${label}.`);
 }
