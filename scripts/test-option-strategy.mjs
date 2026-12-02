@@ -128,10 +128,13 @@ try {
     "Max profit",
     "Max loss",
     "Break-even",
+    "Expiry payoff curve",
     "Strategy analysis is not basket execution."
   ]) {
     assert.ok(lab.includes(required), `Strategy Lab is missing: ${required}`);
   }
+  assert.ok(lab.includes("calculateOptionStrategyPayoff(parsedLegs, underlyingPrice)"),
+    "Payoff visualization must reuse the shared strategy engine instead of duplicating payoff math.");
   assert.ok(options.includes('instrumentHref("/strategies"') && options.includes("Open Strategy Lab"),
     "Option Chain must hand selected context into the Strategy Lab.");
   assert.ok(command.includes('href: "/strategies"') && command.includes("Strategy Lab"),
