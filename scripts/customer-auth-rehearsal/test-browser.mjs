@@ -35,8 +35,9 @@ async function checkAccount(page, email) {
   await page.getByRole("heading", { name: "Your account" }).waitFor();
   await page.getByText(email, { exact: true }).waitFor();
   await page.getByRole("heading", { name: "Know what is active before you act." }).waitFor();
-  await page.getByText("Paper-only", { exact: true }).waitFor();
-  await page.getByText("Not connected", { exact: true }).waitFor();
+  await page.getByText("Public + gated", { exact: true }).waitFor();
+  await page.getByText("Provider-gated", { exact: true }).waitFor();
+  await page.getByText("Paper-first", { exact: true }).waitFor();
   await page.getByRole("link", { name: /Open Markets/ }).waitFor();
   await page.getByRole("link", { name: /Paper Trades & journal/ }).waitFor();
   assert.ok(await page.locator("main").evaluate(main => main.scrollWidth <= main.clientWidth + 1), "Account command centre must fit its viewport");
