@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { TradingViewAdvancedChart } from "@/components/market/tradingview-advanced-chart";
 import { LiveCryptoStream } from "@/components/market/live-crypto-stream";
+import { MarketModeNav } from "@/components/market/market-mode-nav";
 import {
   cryptoMarketAssets,
   readCryptoMarketSymbol,
@@ -64,12 +65,7 @@ export default async function CryptoMarketsPage({
             Prices can differ across venues, so NIVEDGE always shows the source instead of presenting one venue as the whole market.
           </p>
         </div>
-        <nav className={styles.modeNav} aria-label="Market type">
-          <Link href="/markets">Indian markets</Link>
-          <Link href="/markets/crypto" aria-current="page">Crypto</Link>
-          <Link href="/markets/fx">FX reference</Link>
-          <Link href="/brokers">Broker connections</Link>
-        </nav>
+        <MarketModeNav current="crypto" className={styles.modeNav} />
       </header>
 
       <section className={styles.assetStrip} aria-label="Crypto instruments">

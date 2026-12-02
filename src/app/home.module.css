@@ -67,6 +67,7 @@
 .coverageHead { color: #a9909c; background: #26131f; font-size: .68rem !important; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
 .coverageTable em { justify-self: start; padding: 5px 7px; border-radius: 999px; font-style: normal; font-size: .68rem; font-weight: 750; }
 .coverageTable em[data-state="active"] { color: #cdf1df; background: #1f5a42; }
+.coverageTable em[data-state="partial"] { color: #f4e2ba; background: #68501f; }
 .coverageTable em[data-state="gated"] { color: #f1d5b7; background: #6b4328; }
 .coverageTable > p { margin: 0; padding: 13px 18px; color: #a98d9a; font-size: .69rem; }
 .capabilitySection { padding-block: clamp(90px, 11vw, 160px); }

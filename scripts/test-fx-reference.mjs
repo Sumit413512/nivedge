@@ -10,7 +10,7 @@ try {
   const out = join(dir, "out"), config = join(dir, "tsconfig.json");
   writeFileSync(config, JSON.stringify({
     extends: resolve("tsconfig.json"),
-    compilerOptions: { noEmit: false, incremental: false, module: "Node16", moduleResolution: "Node16", rootDir: process.cwd(), outDir: out, typeRoots: [resolve("node_modules/@types")] },
+    compilerOptions: { noEmit: false, incremental: false, module: "Node16", moduleResolution: "Node16", rootDir: process.cwd(), outDir: out, types: ["node"], typeRoots: [resolve("node_modules/@types")] },
     files: [resolve("src/modules/market-data/fx-reference.ts")], include: [], exclude: []
   }));
   const compile = spawnSync(resolve("node_modules/.bin", process.platform === "win32" ? "tsc.cmd" : "tsc"), ["-p", config], { encoding: "utf8", shell: process.platform === "win32" });

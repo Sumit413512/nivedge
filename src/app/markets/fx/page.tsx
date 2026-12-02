@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { MarketModeNav } from "@/components/market/market-mode-nav";
 import { fxCurrencies, readFxReferences } from "@/modules/market-data/fx-reference";
 import styles from "./fx.module.css";
 
@@ -20,7 +21,7 @@ export default async function FxMarketsPage() {
       <header className={styles.hero}>
         <div><p className={styles.kicker}>Global markets · Macro research</p><h1>Currency reference desk</h1>
           <p>Compare daily European Central Bank reference rates, including the Indian rupee. These are published reference observations, not live bid or ask prices.</p></div>
-        <nav aria-label="Market type" className={styles.nav}><Link href="/markets">Indian markets</Link><Link href="/markets/crypto">Crypto</Link><Link href="/markets/fx" aria-current="page">FX reference</Link><Link href="/brokers">Broker connections</Link></nav>
+        <MarketModeNav current="fx" className={styles.nav} />
       </header>
       <section className={styles.panel} aria-labelledby="fx-snapshot-title">
         <p className={styles.kicker}>ECB via Frankfurter</p>

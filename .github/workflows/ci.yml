@@ -63,6 +63,8 @@ jobs:
       - run: npm run test:trader-workspace
       - run: npm run test:live-market-connectivity
       - run: npm run test:crypto-market-workspace
+      - run: npm run test:fx-reference
+      - run: npm run test:market-overview
       - run: npm run test:market-stream-gateway
       - run: npm run test:broker-authorization-url
       - run: npm run test:zerodha-readonly-control-plane
