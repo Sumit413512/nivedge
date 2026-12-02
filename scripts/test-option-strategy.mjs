@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -109,6 +109,40 @@ try {
     ]),
     /quantity must be a positive safe integer/
   );
+
+  const page = readFileSync("src/app/strategies/page.tsx", "utf8");
+  const lab = readFileSync("src/app/strategies/strategy-lab.tsx", "utf8");
+  const options = readFileSync("src/app/options/options-workspace.tsx", "utf8");
+  const command = readFileSync("src/components/global-command.tsx", "utf8");
+  const pkg = readFileSync("package.json", "utf8");
+  const ci = readFileSync(".github/workflows/ci.yml", "utf8");
+
+  assert.ok(page.includes("StrategyLab") && page.includes("readUnderlying") && page.includes("readExpiry"),
+    "Strategy route must validate and carry supported option context.");
+  for (const required of [
+    "MANUAL INPUTS · PAPER ANALYSIS ONLY",
+    "Build the structure before you risk the capital.",
+    "Bull Call Spread",
+    "Long Straddle",
+    "Iron Condor",
+    "Max profit",
+    "Max loss",
+    "Break-even",
+    "Strategy analysis is not basket execution."
+  ]) {
+    assert.ok(lab.includes(required), `Strategy Lab is missing: ${required}`);
+  }
+  assert.ok(options.includes('instrumentHref("/strategies"') && options.includes("Open Strategy Lab"),
+    "Option Chain must hand selected context into the Strategy Lab.");
+  assert.ok(command.includes('href: "/strategies"') && command.includes("Strategy Lab"),
+    "Global command must expose the Strategy Lab.");
+  for (const forbidden of ["submitOrder(", "placeOrder(", "createClient(", "supabase.", "service_role", "Math.random(", "fetch("]) {
+    assert.ok(!lab.includes(forbidden), `Strategy Lab must not activate external execution/data behavior: ${forbidden}`);
+  }
+  assert.ok(pkg.includes('"test:option-strategy": "node scripts/test-option-strategy.mjs"') && pkg.includes("npm run test:option-strategy"),
+    "Option strategy regression must be part of npm verify.");
+  assert.ok(ci.includes("npm run test:option-strategy"),
+    "CI must execute the option strategy regression explicitly.");
 
   console.log(
     "Option strategy tests passed: debit/credit, bounded and unbounded payoff, break-evens, vertical spread, straddle, condor and invalid-leg rejection verified."
