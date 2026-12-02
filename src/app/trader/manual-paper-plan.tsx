@@ -11,10 +11,6 @@ import {
   type OptionPaperPlanReference
 } from "@/modules/options/option-paper-plan-reference";
 import { draftKey, estimateManualDraft, readManualDrafts, saveManualDraft, type ManualDraft } from "@/modules/paper-trading/manual-drafts";
-import {
-  removeManualDraftReferenceEvidence,
-  saveManualDraftReferenceEvidence
-} from "@/modules/paper-trading/manual-draft-reference-evidence";
 import styles from "./manual-paper-plan.module.css";
 
 type Estimates = { risk: number; reward: number | null; costs: number; breakEven: number; notional: number };
@@ -97,12 +93,20 @@ function ErrorText({ name, errors }: { name: FieldName; errors: FieldErrors }) {
   return errors[name] ? <span id={`${name}-error`} className={styles.fieldError}>{errors[name]}</span> : null;
 }
 
-export function ManualPaperPlan({ symbol, expiry, strike, optionSide, reference }: {
+export function ManualPaperPlan({
+  symbol,
+  expiry,
+  strike,
+  optionSide,
+  reference,
+  verifiedDerivativeLifecycleHref
+}: {
   symbol: IndianOptionsUnderlying;
   expiry?: string;
   strike?: number;
   optionSide?: OptionSide;
   reference?: OptionPaperPlanReference;
+  verifiedDerivativeLifecycleHref?: string;
 }) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [issue, setIssue] = useState("");
@@ -120,6 +124,17 @@ export function ManualPaperPlan({ symbol, expiry, strike, optionSide, reference 
       optionSide
     })
       ? reference
+      : undefined;
+  const verifiedLifecycleHref =
+    matchingReference &&
+    typeof verifiedDerivativeLifecycleHref === "string" &&
+    verifiedDerivativeLifecycleHref.startsWith(
+      "/development/brokers?quote=1&contract=1&instrument="
+    ) &&
+    verifiedDerivativeLifecycleHref.endsWith(
+      "#zerodha-contract-specification"
+    )
+      ? verifiedDerivativeLifecycleHref
       : undefined;
 
   useEffect(() => {
@@ -152,36 +167,8 @@ export function ManualPaperPlan({ symbol, expiry, strike, optionSide, reference 
       setResult({ ...estimate, breakEven, notional }); setErrors({}); setIssue("");
       const submitter = (event.nativeEvent as SubmitEvent).submitter;
       if (submitter?.getAttribute("value") === "save") {
-        try {
-          saveManualDraft(draft);
-          setInitial(draft);
-
-          let evidenceNotice = "";
-          try {
-            if (matchingReference) {
-              saveManualDraftReferenceEvidence(
-                draft,
-                matchingReference
-              );
-            } else {
-              removeManualDraftReferenceEvidence(contractKey);
-            }
-          } catch {
-            evidenceNotice =
-              " Broker reference evidence could not be retained in this tab; the paper draft itself is still saved.";
-          }
-
-          setNotice(
-            "Draft saved to this tab. It remains a paper plan, not a fill." +
-              evidenceNotice
-          );
-        } catch (error) {
-          setNotice(
-            error instanceof RangeError
-              ? "Remove a draft in Paper Trades before saving another."
-              : "The draft could not be saved in this tab."
-          );
-        }
+        try { saveManualDraft(draft); setInitial(draft); setNotice("Draft saved to this tab. It remains a paper plan, not a fill."); }
+        catch (error) { setNotice(error instanceof RangeError ? "Remove a draft in Paper Trades before saving another." : "The draft could not be saved in this tab."); }
       }
     } catch {
       setResult(null); setIssue("This paper estimate could not be calculated. Review the inputs and try again.");
@@ -230,6 +217,17 @@ export function ManualPaperPlan({ symbol, expiry, strike, optionSide, reference 
             This only prefills the entry field. You may edit it; it is not a fill,
             executable quote, broker order, or verified execution record.
           </p>
+          {verifiedLifecycleHref ? (
+            <div className={styles.referenceAction}>
+              <Link href={verifiedLifecycleHref}>
+                Open verified derivative paper lifecycle
+              </Link>
+              <small>
+                Re-checks the exact Kite contract and fresh quote before any
+                simulated paper position can be opened. Live orders stay disabled.
+              </small>
+            </div>
+          ) : null}
         </aside>
       ) : (
         <p className={styles.disclosureSecondary}>
