@@ -1,11 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { publicMarketBoundary } from "@/modules/market-data/public-market-boundary";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "Nivedge", template: "%s · Nivedge" },
-  description: "Evidence-first market research and paper-trading terminal. India tools are active while additional global markets remain staged behind verified data and provider access.",
+  description: publicMarketBoundary.metadataDescription,
   icons: { icon: "/nivedge-mark.png" },
   robots: { index: false, follow: false }
 };
