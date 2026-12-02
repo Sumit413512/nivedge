@@ -63,14 +63,22 @@ function timestamp(value: string | null): string {
   }).format(parsed);
 }
 
-function loadBrowserState(): BrowserMarketMonitoringState {
+function readStoredBrowserState(): BrowserMarketMonitoringState {
   try {
-    const currentRaw = localStorage.getItem(marketMonitoringStorageKey);
-    let state = currentRaw
-      ? decodeBrowserMarketMonitoringState(JSON.parse(currentRaw))
+    const raw = localStorage.getItem(marketMonitoringStorageKey);
+    return raw
+      ? decodeBrowserMarketMonitoringState(JSON.parse(raw))
       : emptyBrowserMarketMonitoringState();
+  } catch {
+    return emptyBrowserMarketMonitoringState();
+  }
+}
 
-    if (!state.instruments.length) {
+function loadBrowserState(): BrowserMarketMonitoringState {
+  let state = readStoredBrowserState();
+
+  if (!state.instruments.length) {
+    try {
       const legacyRaw = sessionStorage.getItem(legacyMarketWatchlistStorageKey);
       const migrated = legacyRaw
         ? decodeLegacyIndexWatchlist(JSON.parse(legacyRaw))
@@ -84,11 +92,12 @@ function loadBrowserState(): BrowserMarketMonitoringState {
           serializeBrowserMarketMonitoringState(state)
         );
       }
+    } catch {
+      // Legacy/session storage is best-effort. Current browser state stays usable.
     }
-    return state;
-  } catch {
-    return emptyBrowserMarketMonitoringState();
   }
+
+  return state;
 }
 
 export function WatchlistWorkspace({
