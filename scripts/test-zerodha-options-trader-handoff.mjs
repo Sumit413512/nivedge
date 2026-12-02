@@ -15,6 +15,7 @@ const manualPlanner = read("src/app/trader/manual-paper-plan.tsx");
 const manualDrafts = read("src/modules/paper-trading/manual-drafts.ts");
 const referenceContract = read("src/modules/options/option-paper-plan-reference.ts");
 const adapter = read("src/modules/brokers/zerodha-options-workspace.ts");
+const brokerWorkspace = read("src/app/development/brokers/page.tsx");
 
 assert(
   developmentTrader.includes("getApprovedDevelopmentAccount") &&
@@ -46,8 +47,11 @@ assert(
     developmentTrader.includes("order instruction") &&
     developmentTrader.includes('optionsPath="/development/options"') &&
     developmentTrader.includes('traderPath="/development/trader"') &&
-    developmentTrader.includes("manualPlanReference={reference}"),
-  "Development Trader must label the broker price as a paper-planning reference and keep navigation inside the development workflow."
+    developmentTrader.includes("manualPlanReference={reference}") &&
+    developmentTrader.includes("readBrokerWorkflowInstrument(selected.instrument)") &&
+    developmentTrader.includes("brokerContractHref(") &&
+    developmentTrader.includes("verifiedDerivativeLifecycleHref={verifiedDerivativeLifecycleHref}"),
+  "Development Trader must label the broker price as a paper-planning reference, normalize the exact NFO instrument into the existing verified derivative lifecycle, and keep navigation inside the development workflow."
 );
 
 assert(
@@ -69,7 +73,9 @@ assert(
   traderWorkspace.includes('optionsPath = "/options"') &&
     traderWorkspace.includes('traderPath = "/trader"') &&
     traderWorkspace.includes("manualPlanReference") &&
+    traderWorkspace.includes("verifiedDerivativeLifecycleHref") &&
     traderWorkspace.includes("reference={manualPlanReference}") &&
+    traderWorkspace.includes("verifiedDerivativeLifecycleHref={verifiedDerivativeLifecycleHref}") &&
     traderWorkspace.includes("instrumentHref(optionsPath, symbol"),
   "Reusable Trader workspace must keep public defaults while accepting an optional validated manual-plan reference."
 );
@@ -85,10 +91,16 @@ assert(
     manualPlanner.includes("matchingReference?.tickSize") &&
     manualPlanner.includes("Editable starting reference") &&
     manualPlanner.includes("This only prefills the entry field") &&
+    manualPlanner.includes("verifiedDerivativeLifecycleHref.startsWith") &&
+    manualPlanner.includes('"/development/brokers?quote=1&contract=1&instrument="') &&
+    manualPlanner.includes('"#zerodha-contract-specification"') &&
+    manualPlanner.includes("Open verified derivative paper lifecycle") &&
+    manualPlanner.includes("Re-checks the exact Kite contract and fresh quote") &&
+    manualPlanner.includes("Live orders stay disabled") &&
     manualPlanner.includes("not a fill") &&
     manualPlanner.includes("executable quote") &&
     manualPlanner.includes("verified execution record"),
-  "Manual paper planner must use only an exact matching reference as an editable entry prefill and enforce verified lot/tick paper constraints with explicit non-execution provenance."
+  "Manual paper planner must use only an exact matching reference as an editable entry prefill, enforce verified lot/tick paper constraints, and expose only a validated internal handoff to the existing derivative paper lifecycle."
 );
 
 assert(
@@ -137,9 +149,21 @@ for (const forbiddenField of [
 }
 
 assert(
+  brokerWorkspace.includes('params.contract === "1" && params.quote === "1"') &&
+    brokerWorkspace.includes('invokeZerodhaEdge(\n          "instrument-metadata"') &&
+    brokerWorkspace.includes("<BrokerDerivativePaperPlan") &&
+    brokerWorkspace.includes("<BrokerDerivativePaperMonitor") &&
+    brokerWorkspace.includes("<BrokerDerivativePaperPositionLifecycle") &&
+    brokerWorkspace.includes('id="zerodha-contract-specification"') &&
+    brokerWorkspace.includes("Live order submission stays disabled"),
+  "The verified lifecycle handoff destination must re-read exact contract metadata and market evidence before exposing the existing simulated derivative plan/mark/position lifecycle."
+);
+
+assert(
   !publicTrader.includes("invokeZerodhaEdge") &&
     !publicTrader.includes("readZerodhaUserScopedOptionsWorkspace") &&
-    !publicTrader.includes("selectZerodhaUserScopedOptionPlanReference"),
+    !publicTrader.includes("selectZerodhaUserScopedOptionPlanReference") &&
+    !publicTrader.includes("verifiedDerivativeLifecycleHref"),
   "Public /trader must remain independent of private user-scoped Zerodha data."
 );
 
@@ -166,5 +190,5 @@ for (const source of [
 }
 
 console.log(
-  "Zerodha Options-to-Trader handoff contract tests passed: server-refreshed exact contract reference, public-route isolation, development navigation, editable non-fill prefill, verified lot/tick paper constraints, transient provenance and no-order/no-polling boundaries verified."
+  "Zerodha Options-to-Trader handoff contract tests passed: server-refreshed exact contract reference, public-route isolation, development navigation, editable non-fill prefill, verified lot/tick paper constraints, validated derivative-lifecycle handoff, transient provenance and no-order/no-polling boundaries verified."
 );
