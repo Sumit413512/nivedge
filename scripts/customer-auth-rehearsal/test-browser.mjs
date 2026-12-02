@@ -111,6 +111,25 @@ async function checkAccountPreferences(page) {
   assert.equal(await page.getByLabel("Default quantity").inputValue(), "25");
   assert.ok(await page.locator("main").evaluate(main => main.scrollWidth <= main.clientWidth + 1), "Desktop account preferences must fit");
 
+  await page.getByRole("link", { name: /Paper planner/ }).click();
+  await page.waitForURL(base + "/trader?symbol=NIFTY&quantity=25#paper-trade");
+  const preferencePlanner = page.getByRole("region", { name: "NIFTY paper risk calculator" });
+  assert.equal(
+    await preferencePlanner.getByRole("spinbutton", { name: "Quantity", exact: true }).inputValue(),
+    "25",
+    "Saved quantity preference must only prefill the explicit paper-planning launch."
+  );
+
+  await page.goto(base + "/account/preferences");
+  await page.getByRole("link", { name: /Watchlist alert/ }).click();
+  await page.waitForURL(base + "/watchlist?direction=below");
+  assert.equal(
+    await page.getByLabel("Condition").inputValue(),
+    "below",
+    "Saved alert direction must prefill the explicit Watchlist launch."
+  );
+
+  await page.goto(base + "/account/preferences");
   await page.getByRole("link", { name: "Account overview" }).click();
   await page.waitForURL(base + "/account");
   const preferenceState = page.locator("article").filter({ hasText: "Preferences" }).first();
