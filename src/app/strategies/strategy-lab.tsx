@@ -219,7 +219,7 @@ export function StrategyLab({
             {indianOptionsUnderlyings.map((item) => (
               <Link
                 key={item}
-                href={instrumentHref("/strategies", item, expiry)}
+                href={instrumentHref("/strategies", item)}
                 aria-current={item === underlying ? "page" : undefined}
               >
                 {item}
