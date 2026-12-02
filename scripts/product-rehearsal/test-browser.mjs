@@ -262,8 +262,9 @@ try{
   await page.getByText("External market widgets are disabled in the isolated local rehearsal.", { exact: true }).waitFor();
   await page.getByText("Public quote", { exact: true }).waitFor();
   await page.getByText("Broker-scoped only", { exact: true }).waitFor();
+  const equityWorkflow = page.getByRole("region", { name: "Chart first. Thesis second. Paper plan before execution." });
   assert.equal(
-    await page.getByRole("link", { name: "Research" }).getAttribute("href"),
+    await equityWorkflow.getByRole("link", { name: "Research" }).getAttribute("href"),
     "/research?broker=NSE%3AINFY"
   );
   await fit(page);
