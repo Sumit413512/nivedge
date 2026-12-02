@@ -17,7 +17,7 @@ export default async function AccountPage({
 
   const client = await createSupabaseServerClient({ httpOnly: true });
   const { data, error } = await client.auth.getUser();
-  if (error || !isVerifiedCustomer(data.user)) redirect("/sign-in");
+  if (error || !data.user || !isVerifiedCustomer(data.user)) redirect("/sign-in");
 
   const params = await searchParams;
   const preferencesSaved = hasCustomerPreferencesMetadata(data.user.user_metadata);
