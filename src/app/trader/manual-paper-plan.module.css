@@ -15,6 +15,9 @@
 .reference span { color: #71435a; font-size: .78rem; font-weight: 850; letter-spacing: .06em; text-transform: uppercase; }
 .reference strong { color: #35182a; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
 .reference p { margin: .45rem 0 0; color: #66505b; font-size: .84rem; line-height: 1.55; }
+.referenceAction { margin-top: .75rem; border-top: 1px solid #ead9ce; padding-top: .7rem; display: grid; gap: .3rem; }
+.referenceAction a { width: fit-content; color: #6f2d4b; font-size: .86rem; font-weight: 850; text-decoration: underline; text-underline-offset: .16rem; }
+.referenceAction small { color: #765f69; font-size: .76rem; line-height: 1.45; }
 .notice,.issue { margin: 1rem 1.5rem 0; border-radius: .75rem; padding: .75rem .9rem; }
 .notice { border: 1px solid #b8795e; background: #fff7e8; }
 .issue { border: 1px solid #a53838; background: #fff1ed; color: #7b2029; }
