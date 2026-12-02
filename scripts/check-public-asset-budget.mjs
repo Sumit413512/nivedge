@@ -8,11 +8,11 @@ import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 
 export const publicAssetBudget = Object.freeze({
-  maxTotalJavaScriptGzipBytes: 5_000_000,
-  maxLargestJavaScriptGzipBytes: 1_000_000,
-  maxTotalCssGzipBytes: 1_000_000,
-  maxLargestCssGzipBytes: 400_000,
-  maxTotalStaticRawBytes: 25_000_000
+  maxTotalJavaScriptGzipBytes: 550_000,
+  maxLargestJavaScriptGzipBytes: 100_000,
+  maxTotalCssGzipBytes: 80_000,
+  maxLargestCssGzipBytes: 30_000,
+  maxTotalStaticRawBytes: 2_250_000
 });
 
 function emptyMetrics() {
