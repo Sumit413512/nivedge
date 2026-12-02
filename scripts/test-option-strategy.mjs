@@ -112,6 +112,7 @@ try {
 
   const page = readFileSync("src/app/strategies/page.tsx", "utf8");
   const lab = readFileSync("src/app/strategies/strategy-lab.tsx", "utf8");
+  const labStyles = readFileSync("src/app/strategies/strategy-lab.module.css", "utf8");
   const options = readFileSync("src/app/options/options-workspace.tsx", "utf8");
   const command = readFileSync("src/components/global-command.tsx", "utf8");
   const pkg = readFileSync("package.json", "utf8");
@@ -140,6 +141,13 @@ try {
       lab.includes('instrumentHref("/strategies", item, expiry)') &&
       !lab.includes('instrumentHref("/strategies", item, expiry, "", centerStrike)'),
     "Underlying switching must use the supported catalogue and must not leak a strike across underlyings."
+  );
+  assert.ok(
+    labStyles.includes("@media(prefers-color-scheme:dark)") &&
+      labStyles.includes("@media(max-width:760px)") &&
+      labStyles.includes(":focus-visible") &&
+      labStyles.includes("prefers-reduced-motion"),
+    "Strategy Lab must preserve dark mode, responsive layout, keyboard focus and reduced-motion support."
   );
   assert.ok(options.includes('instrumentHref("/strategies"') && options.includes("Open Strategy Lab"),
     "Option Chain must hand selected context into the Strategy Lab.");
