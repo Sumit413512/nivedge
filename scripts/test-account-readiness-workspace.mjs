@@ -30,7 +30,7 @@ for (const sharedState of [
 }
 for (const currentBoundary of [
   "Public + gated",
-  "Crypto spot + FX reference active; Indian derivatives feed gated",
+  "Crypto spot + perpetual + FX reference active; Indian derivatives feed gated",
   "Provider-gated",
   "Paper-first",
   "No live broker order submission"

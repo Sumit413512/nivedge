@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { publicMarketBoundary } from "@/modules/market-data/public-market-boundary";
 
 export function SiteFooter() {
   return (
@@ -20,9 +21,7 @@ export function SiteFooter() {
           <Link href="/learn/privacy">Learning Pages Privacy</Link>
           <Link href="/brokers">Broker Availability</Link>
         </div>
-        <p className="footer-note">
-          You can plan paper trades now. Saved Paper Trades history and live broker features remain gated until secure storage, supported provider connections and release checks are ready. Additional global markets also require licensed data and provider access.
-        </p>
+        <p className="footer-note">{publicMarketBoundary.footerSummary}</p>
       </div>
     </footer>
   );

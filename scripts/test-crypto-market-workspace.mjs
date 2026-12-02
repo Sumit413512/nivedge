@@ -8,6 +8,9 @@ import { spawnSync } from "node:child_process";
 const page = readFileSync("src/app/markets/crypto/page.tsx", "utf8");
 const liveStream = readFileSync("src/components/market/live-crypto-stream.tsx", "utf8");
 const marketAdapter = readFileSync("src/modules/market-data/crypto-market.ts", "utf8");
+const perpetualAdapter = readFileSync("src/modules/market-data/crypto-perpetual.ts", "utf8");
+const productBrowser = readFileSync("scripts/product-rehearsal/test-browser.mjs", "utf8");
+const futuresContract = readFileSync("docs/04-architecture/60_KRAKEN_FUTURES_PUBLIC_DATA_V0_1.md", "utf8");
 const command = readFileSync("src/components/global-command.tsx", "utf8");
 const brokers = readFileSync("src/modules/brokers/public-provider-readiness.ts", "utf8");
 
@@ -15,10 +18,36 @@ assert(page.includes("LiveCryptoStream") && page.includes("TradingViewAdvancedCh
   page.includes("No price is fabricated") && marketAdapter.includes("Kraken Spot REST") &&
   liveStream.includes("Kraken Spot WebSocket v2"),
   "Crypto market page must expose REST + WebSocket provider provenance and fail-closed data.");
-assert(page.includes("Crypto execution is not") && page.includes("does not place crypto orders"),
-  "Crypto workspace must keep market visibility separate from execution.");
-assert(command.includes('href: "/markets/crypto"') && brokers.includes("kraken_spot") &&
-  brokers.includes("Public market data active"), "Crypto workspace must be discoverable and represented in provider readiness.");
+assert(
+  page.includes("Crypto execution is not") &&
+    page.includes("does not place crypto orders") &&
+    page.includes('params.view === "perpetual"') &&
+    page.includes("Funding rate · absolute") &&
+    page.includes("Next funding estimate · absolute") &&
+    page.includes("Futures mapping not yet activated") &&
+    perpetualAdapter.includes("Kraken Futures REST"),
+  "Crypto workspace must separate spot/perpetual context, preserve provider funding semantics and keep execution disabled."
+);
+assert(
+  !perpetualAdapter.includes("change24hPercent") &&
+    !page.includes("pct(perpetual?.change24h") &&
+    futuresContract.includes("GET https://futures.kraken.com/derivatives/api/v3/tickers"),
+  "Perpetual integration must preserve provider-defined change24h semantics and the reviewed Futures endpoint."
+);
+assert(
+  productBrowser.includes('/markets/crypto?symbol=BTCUSD&view=perpetual') &&
+    productBrowser.includes("after-crypto-perpetual.png") &&
+    productBrowser.includes("after-mobile-crypto-perpetual.png"),
+  "Product browser rehearsal must retain desktop and mobile perpetual coverage."
+);
+assert(
+  command.includes('href: "/markets/crypto"') &&
+    brokers.includes("kraken_spot") &&
+    brokers.includes("kraken_futures") &&
+    brokers.includes("Public market data active") &&
+    brokers.includes("Public derivatives data active"),
+  "Crypto spot and futures public-data surfaces must be discoverable and represented in provider readiness."
+);
 
 const temp = mkdtempSync(join(tmpdir(), "nivedge-crypto-market-"));
 try {

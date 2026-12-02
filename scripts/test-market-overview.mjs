@@ -32,15 +32,18 @@ for (const [name, source, current] of [
   ["FX", fx, 'current="fx"']
 ]) {
   assert(source.includes("MarketModeNav") && source.includes(current), `${name} market page must use the shared market navigation component.`);
-  assert(!source.includes('<nav className='), `${name} market page must not retain a second duplicated market navigation block.`);
+  assert(!source.includes('aria-label="Market type"'), `${name} market page must not retain an inline duplicate Market type navigation block.`);
 }
 
 for (const required of [
   "readOptionsWorkspace()",
   "readKrakenCryptoMarket()",
+  "readKrakenPerpetualMarket()",
   "readFxReferences()",
   "One desk for what is live, referenced, and still gated.",
   "Kraken Spot REST",
+  "Kraken Futures REST",
+  "Public derivatives context only; leverage and private trading disabled",
   "ECB via Frankfurter",
   "No public chain provider",
   "It does not create fallback prices"
@@ -54,7 +57,7 @@ for (const forbidden of ["submitOrder(", "placeOrder(", "service_role", "Math.ra
 assert(
   home.includes('href="/markets/overview"') &&
     home.includes("publicMarketBoundary.summary") &&
-    publicBoundary.includes("Live crypto spot + daily ECB FX references are active"),
+    publicBoundary.includes("Live crypto spot + public perpetual context + daily ECB FX references are active"),
   "Homepage must link to the unified overview and consume the shared current public-data boundary."
 );
 assert(command.includes('href: "/markets/overview"') && command.includes('href: "/markets/fx"'), "Global command must expose the new market overview and FX reference desk.");

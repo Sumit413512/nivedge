@@ -213,6 +213,18 @@ try{
   await fit(page);
   if (screenshots) await page.screenshot({path: `${screenshots}/after-experts.png`});
 
+  await page.goto(base + "/markets/crypto?symbol=BTCUSD&view=perpetual");
+  await page.getByRole("heading", { level: 1, name: "Crypto market desk" }).waitFor();
+  const cryptoSegment = page.getByRole("navigation", { name: "Crypto market segment" });
+  assert.equal(await cryptoSegment.getByRole("link", { name: /Perpetual/ }).getAttribute("aria-current"), "page");
+  await page.getByRole("heading", { name: "BTCUSD", exact: true }).waitFor();
+  await page.getByText("Funding rate · absolute", { exact: true }).waitFor();
+  await page.getByText("Next funding estimate · absolute", { exact: true }).waitFor();
+  await page.getByText("Disabled in isolated rehearsal", { exact: true }).waitFor();
+  await page.getByText("Futures mapping not yet activated", { exact: true }).waitFor();
+  await fit(page);
+  if (screenshots) await page.screenshot({path: `${screenshots}/after-crypto-perpetual.png`});
+
   const publicMobile = await browser.newPage({ viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true });
   await publicMobile.goto(base);
   await publicMobile.getByRole("heading", { name: "Focused tools, shared context." }).waitFor();
@@ -222,6 +234,15 @@ try{
   await publicMobile.getByRole("heading", { name: "Markets", exact: true }).waitFor();
   await fit(publicMobile);
   if (screenshots) await publicMobile.screenshot({path: `${screenshots}/after-mobile-markets.png`});
+  await publicMobile.goto(base + "/markets/crypto?symbol=BTCUSD&view=perpetual");
+  await publicMobile.getByRole("heading", { level: 1, name: "Crypto market desk" }).waitFor();
+  assert.equal(
+    await publicMobile.getByRole("navigation", { name: "Crypto market segment" }).getByRole("link", { name: /Perpetual/ }).getAttribute("aria-current"),
+    "page"
+  );
+  await publicMobile.getByText("Funding rate · absolute", { exact: true }).waitFor();
+  await fit(publicMobile);
+  if (screenshots) await publicMobile.screenshot({path: `${screenshots}/after-mobile-crypto-perpetual.png`});
   await publicMobile.goto(base + "/paper-trades");
   await publicMobile.getByText("No drafts in this tab.", { exact: true }).waitFor();
   await publicMobile.getByLabel("Restore draft backup").setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: draftBackup });
