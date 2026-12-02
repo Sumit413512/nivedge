@@ -256,12 +256,14 @@ export default async function CryptoMarketsPage({
               <div className={styles.price}>
                 <span>Mark price</span>
                 <strong>{usd(perpetual?.markPrice)}</strong>
-                <small
-                  data-positive={
-                    perpetual ? perpetual.change24hPercent >= 0 : undefined
-                  }
-                >
-                  {pct(perpetual?.change24hPercent)} 24h
+                <small>
+                  {perpetual
+                    ? perpetual.suspended
+                      ? "Suspended"
+                      : perpetual.postOnly
+                        ? "Post-only"
+                        : "Trading"
+                    : "Unavailable"}
                 </small>
               </div>
             </div>
