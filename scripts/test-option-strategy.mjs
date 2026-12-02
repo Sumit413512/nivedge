@@ -135,6 +135,12 @@ try {
   }
   assert.ok(lab.includes("calculateOptionStrategyPayoff(parsedLegs, underlyingPrice)"),
     "Payoff visualization must reuse the shared strategy engine instead of duplicating payoff math.");
+  assert.ok(
+    lab.includes("indianOptionsUnderlyings.map") &&
+      lab.includes('instrumentHref("/strategies", item, expiry)') &&
+      !lab.includes('instrumentHref("/strategies", item, expiry, "", centerStrike)'),
+    "Underlying switching must use the supported catalogue and must not leak a strike across underlyings."
+  );
   assert.ok(options.includes('instrumentHref("/strategies"') && options.includes("Open Strategy Lab"),
     "Option Chain must hand selected context into the Strategy Lab.");
   assert.ok(command.includes('href: "/strategies"') && command.includes("Strategy Lab"),
