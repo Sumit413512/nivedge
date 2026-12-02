@@ -120,8 +120,8 @@ command is usable, and its timing includes browser automation overhead.
 | Document transfer | 8,127 B | 20,000 B |
 | JavaScript transfer | 176,553 B | 225,000 B |
 | CSS transfer | 29,644 B | 40,000 B |
-| First contentful paint | 168 ms | 1,000 ms |
-| Navigation to Find dialog | 353 ms | 1,800 ms |
+| First contentful paint | 208 ms | 1,000 ms |
+| Navigation to Find dialog | 407 ms | 1,800 ms |
 
 On Trader, the smoke verifies that Paper Trade comes first in the action bar,
 spans the mobile action row, has a minimum 44 px touch target and scrolls and
