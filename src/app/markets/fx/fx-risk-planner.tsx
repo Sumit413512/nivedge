@@ -182,7 +182,12 @@ export function FxRiskPlanner({
             </div>
           </dl>
 
-          {inrPerQuote !== null ? (
+          {pair.quote === "INR" ? (
+            <p className={styles.inrNote}>
+              Quote currency is already INR; no FX conversion is applied to the
+              risk and reward amounts above.
+            </p>
+          ) : inrPerQuote !== null ? (
             <p className={styles.inrNote}>
               Reference conversion only: stop risk ≈{" "}
               <strong>{money(result.stopRiskQuote * inrPerQuote, "INR")}</strong>{" "}
