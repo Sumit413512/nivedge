@@ -19,7 +19,7 @@ export const publicMarketBoundary = Object.freeze({
   metadataDescription:
     "Evidence-first market research and paper-trading terminal with active public crypto spot, crypto perpetual context and daily ECB FX references; Indian derivatives and live broker execution remain provider-gated.",
   footerSummary:
-    "Public crypto spot, crypto perpetual context and daily ECB FX references are active where available. Indian licensed derivatives feeds and live broker execution remain provider-gated; unavailable values stay unavailable.",
+    "You can plan paper trades now. Saved Paper Trades history remains gated until durable customer storage and release checks are ready. Public crypto spot, crypto perpetual context and daily ECB FX references are active where available; Indian licensed derivatives feeds and live broker execution remain provider-gated, and unavailable values stay unavailable.",
   marketData: Object.freeze({
     status: "Public data active · Indian feed gated",
     detail:
