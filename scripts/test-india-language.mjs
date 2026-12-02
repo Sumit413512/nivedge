@@ -8,6 +8,7 @@ const publicFiles = [
   "src/app/page.tsx",
   "src/components/site-header.tsx",
   "src/components/site-footer.tsx",
+  "src/modules/market-data/public-market-boundary.ts",
   "src/app/trader/trader-workspace.tsx",
   "src/app/options/options-workspace.tsx",
   "src/app/paper-trades/page.tsx",
@@ -130,11 +131,13 @@ assert(
 );
 
 const footer = sources["src/components/site-footer.tsx"];
+const publicBoundary = sources["src/modules/market-data/public-market-boundary.ts"];
 assert(
   !footer.includes("Paper trading is available now.") &&
-    footer.includes("You can plan paper trades now.") &&
-    footer.includes("Saved Paper Trades history"),
-  "Footer must distinguish currently available paper planning from unavailable durable Paper Trades history."
+    footer.includes("publicMarketBoundary.footerSummary") &&
+    publicBoundary.includes("You can plan paper trades now.") &&
+    publicBoundary.includes("Saved Paper Trades history"),
+  "Footer must consume the shared boundary that distinguishes current paper planning from unavailable durable Paper Trades history."
 );
 
 for (const phrase of [
