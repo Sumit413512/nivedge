@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { MarketModeNav } from "@/components/market/market-mode-nav";
 import { readKrakenCryptoMarket } from "@/modules/market-data/crypto-market";
+import { readKrakenPerpetualMarket } from "@/modules/market-data/crypto-perpetual";
 import { readFxReferences } from "@/modules/market-data/fx-reference";
 import { readOptionsWorkspace } from "@/modules/options/option-chain-read-model";
 import styles from "./market-overview.module.css";
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Market Overview",
   description:
-    "One NIVEDGE market-status desk for Indian derivatives, public crypto spot data and daily ECB currency references."
+    "One NIVEDGE market-status desk for Indian derivatives, public crypto spot and perpetual context, and daily ECB currency references."
 };
 
 function money(value: number | null | undefined): string {
@@ -30,6 +31,16 @@ function number(value: number | null | undefined): string {
     return "Unavailable";
   }
   return new Intl.NumberFormat("en-IN", { maximumFractionDigits: 6 }).format(value);
+}
+
+function compact(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) {
+    return "Unavailable";
+  }
+  return new Intl.NumberFormat("en-US", {
+    notation: "compact",
+    maximumFractionDigits: 2
+  }).format(value);
 }
 
 function signedPercent(value: number | null | undefined): string {
@@ -60,9 +71,10 @@ function formatIst(value: string | null): string {
 }
 
 export default async function MarketOverviewPage() {
-  const [india, crypto, fx] = await Promise.all([
+  const [india, crypto, perpetual, fx] = await Promise.all([
     readOptionsWorkspace(),
     readKrakenCryptoMarket(),
+    readKrakenPerpetualMarket(),
     readFxReferences()
   ]);
 
@@ -70,6 +82,9 @@ export default async function MarketOverviewPage() {
   const bitcoin = crypto.rows.find((row) => row.asset.symbol === "BTCUSD");
   const ethereum = crypto.rows.find((row) => row.asset.symbol === "ETHUSD");
   const latestCrypto = latestIso(crypto.rows.map((row) => row.quote?.asOf));
+  const perpetualAvailable = perpetual.rows.filter((row) => row.quote !== null);
+  const bitcoinPerpetual = perpetual.rows.find((row) => row.asset.symbol === "BTCUSD");
+  const latestPerpetual = latestIso(perpetual.rows.map((row) => row.quote?.asOf));
 
   const inr = fx.rows.find((row) => row.currency === "INR");
   const usd = fx.rows.find((row) => row.currency === "USD");
@@ -84,6 +99,11 @@ export default async function MarketOverviewPage() {
     : cryptoAvailable.length
       ? `${cryptoAvailable.length} of ${crypto.rows.length} public spot quotes available`
       : "Kraken public data unavailable";
+  const perpetualState = perpetual.externalDataDisabled
+    ? "Disabled in isolated rehearsal"
+    : perpetualAvailable.length
+      ? `${perpetualAvailable.length} of ${perpetual.rows.length} public perpetual tickers available`
+      : "Kraken Futures public data unavailable";
   const fxState =
     fx.status === "available"
       ? "Daily ECB reference set available"
@@ -100,9 +120,9 @@ export default async function MarketOverviewPage() {
           <p className={styles.eyebrow}>Nivedge Markets · unified status</p>
           <h1>One desk for what is live, referenced, and still gated.</h1>
           <p>
-            Read public crypto spot context, daily currency references and the current Indian
-            derivatives boundary without mixing venue data, delayed references or broker-gated
-            information into one misleading price feed.
+            Read public crypto spot and perpetual context, daily currency references and the
+            current Indian derivatives boundary without mixing venue data, derivatives state,
+            delayed references or broker-gated information into one misleading price feed.
           </p>
         </div>
         <MarketModeNav current="overview" className={styles.modeNav} />
@@ -132,20 +152,21 @@ export default async function MarketOverviewPage() {
 
         <article>
           <div className={styles.cardTopline}>
-            <span>Global · Crypto spot</span>
-            <strong data-state={cryptoAvailable.length ? "live" : "gated"}>
-              {cryptoAvailable.length ? "Live public" : "Unavailable"}
+            <span>Global · Crypto spot + perpetual</span>
+            <strong data-state={cryptoAvailable.length || perpetualAvailable.length ? "live" : "gated"}>
+              {cryptoAvailable.length || perpetualAvailable.length ? "Public data" : "Unavailable"}
             </strong>
           </div>
-          <h2>Kraken spot context</h2>
+          <h2>Kraken spot + perpetual context</h2>
           <p>
-            Venue-specific public ticker data is read through the existing Kraken adapter. No
-            private Kraken credential is required and no crypto order route is enabled.
+            Spot and perpetual data are read from separate reviewed Kraken public surfaces.
+            Venue-specific derivatives context stays distinct from spot prices, and no private
+            crypto trading credential or order route is enabled.
           </p>
           <dl>
-            <div><dt>BTC</dt><dd>{money(bitcoin?.quote?.last)} · {signedPercent(bitcoin?.quote?.change24hPercent)}</dd></div>
-            <div><dt>ETH</dt><dd>{money(ethereum?.quote?.last)} · {signedPercent(ethereum?.quote?.change24hPercent)}</dd></div>
-            <div><dt>Freshness</dt><dd>{formatIst(latestCrypto)}</dd></div>
+            <div><dt>BTC spot</dt><dd>{money(bitcoin?.quote?.last)} · {signedPercent(bitcoin?.quote?.change24hPercent)}</dd></div>
+            <div><dt>BTC perpetual</dt><dd>{money(bitcoinPerpetual?.quote?.markPrice)}</dd></div>
+            <div><dt>Perp open interest</dt><dd>{compact(bitcoinPerpetual?.quote?.openInterest)}</dd></div>
           </dl>
           <Link href="/markets/crypto">Open Crypto →</Link>
         </article>
@@ -207,6 +228,13 @@ export default async function MarketOverviewPage() {
                 <td>Kraken Spot REST</td>
                 <td>{formatIst(latestCrypto)}</td>
                 <td>Public market data only; private trading disabled</td>
+              </tr>
+              <tr>
+                <th scope="row">Crypto perpetual</th>
+                <td>{perpetualState}</td>
+                <td>Kraken Futures REST</td>
+                <td>{formatIst(latestPerpetual)}</td>
+                <td>Public derivatives context only; leverage and private trading disabled</td>
               </tr>
               <tr>
                 <th scope="row">FX reference</th>
