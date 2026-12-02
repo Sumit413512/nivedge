@@ -7,8 +7,6 @@ import {
   resolveTradingViewSymbol,
   type TradingViewInstrument
 } from "@/modules/market-data/tradingview-symbol";
-import type { TradingViewChartInterval } from "@/components/market/tradingview-advanced-chart";
-
 export type EquityExchange = "NSE" | "BSE";
 export type EquitySwingTimeframe = "daily" | "weekly";
 
@@ -16,7 +14,7 @@ export interface EquitySwingWorkspace {
   readonly instrument: BrokerWorkflowInstrument & { readonly exchange: EquityExchange };
   readonly tradingViewSymbol: string;
   readonly timeframe: EquitySwingTimeframe;
-  readonly chartInterval: TradingViewChartInterval;
+  readonly chartInterval: "D" | "W";
   readonly traderHref: string;
   readonly researchHref: string;
   readonly paperTradesHref: string;
@@ -64,7 +62,7 @@ export function buildEquitySwingWorkspace(
   if (!tradingViewSymbol) return null;
 
   const timeframe = readEquitySwingTimeframe(timeframeValue);
-  const chartInterval: TradingViewChartInterval =
+  const chartInterval: "D" | "W" =
     timeframe === "weekly" ? "W" : "D";
 
   const cashInstrument = instrument as BrokerWorkflowInstrument & {
