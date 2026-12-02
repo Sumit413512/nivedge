@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { readBrokerWorkflowInstrument } from "@/modules/brokers/workflow-context";
 import { readExpiry, readOptionSide, readUnderlying } from "@/modules/options/instrument-context";
+import { readPlanningDefaultQuantity } from "@/modules/planning/preference-query-defaults";
 import { TraderWorkspace } from "./trader-workspace";
 import { readTraderWorkspaceOpportunities } from "@/modules/trader/workspace-read-model";
 
@@ -19,6 +20,7 @@ export default async function TraderPage({ searchParams }: { searchParams: Promi
   const strikeValue = typeof params.strike === "string" && /^[0-9]{1,12}(?:\.[0-9]{1,4})?$/.test(params.strike) ? Number(params.strike) : 0;
   const strike = expiry && strikeValue > 0 ? strikeValue : undefined;
   const optionSide = strike ? readOptionSide(params.option) : undefined;
+  const planningDefaultQuantity = readPlanningDefaultQuantity(params.quantity);
   const matching = brokerInstrument
     ? opportunities.filter(item => item.symbol.toUpperCase() === brokerInstrument.symbol && item.market.toUpperCase() === brokerInstrument.exchange)
     : symbol
@@ -30,7 +32,7 @@ export default async function TraderPage({ searchParams }: { searchParams: Promi
 
   return (
     <main id="main-content">
-      <TraderWorkspace key={JSON.stringify([brokerInstrument?.instrument, symbol, expiry, strike, optionSide, published])} opportunities={matching} brokerInstrument={brokerInstrument} symbol={symbol} expiry={expiry} strike={strike} optionSide={optionSide} initialIdea={published} />
+      <TraderWorkspace key={JSON.stringify([brokerInstrument?.instrument, symbol, expiry, strike, optionSide, published, planningDefaultQuantity])} opportunities={matching} brokerInstrument={brokerInstrument} symbol={symbol} expiry={expiry} strike={strike} optionSide={optionSide} initialIdea={published} planningDefaultQuantity={planningDefaultQuantity} />
     </main>
   );
 }
