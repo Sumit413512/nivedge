@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 
 const destinations = [
-  { label: "Markets", detail: "Discover supported Indian instruments", href: "/markets", group: "Terminal" },
+  { label: "Markets", detail: "Discover supported instruments", href: "/markets", group: "Terminal" },
   { label: "Market Overview", detail: "Compare live, reference and gated market sources", href: "/markets/overview", group: "Terminal" },
   { label: "Crypto", detail: "View Kraken spot context and TradingView charts", href: "/markets/crypto", group: "Terminal" },
   { label: "FX Reference", detail: "View daily ECB currency reference rates", href: "/markets/fx", group: "Terminal" },
