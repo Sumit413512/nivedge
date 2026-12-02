@@ -21,6 +21,47 @@
   font-size: .82rem;
 }
 
+.statusStack {
+  width: min(100%, 520px);
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.statusStack strong {
+  color: #512034;
+  font-size: .9rem;
+}
+
+.statusStack span {
+  max-width: 52ch;
+  line-height: 1.5;
+}
+
+.statusAction {
+  min-height: 42px;
+  margin-top: 4px;
+  padding: 8px 13px;
+  border: 1px solid #6d2546;
+  border-radius: 8px;
+  background: #6d2546;
+  color: #fff8f2;
+  font: inherit;
+  font-size: .76rem;
+  font-weight: 760;
+  cursor: pointer;
+}
+
+.statusAction:hover {
+  background: #55203a;
+}
+
+.statusAction:focus-visible {
+  outline: 3px solid #a44870;
+  outline-offset: 3px;
+}
+
 .caption {
   min-height: 30px;
   display: flex;
