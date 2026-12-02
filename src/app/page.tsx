@@ -32,9 +32,9 @@ export default function HomePage() {
               <Link href="/research" className={styles.actionSecondary}>Explore research</Link>
             </div>
             <dl className={styles.heroFacts} aria-label="Product status">
-              <div><dt>Current region</dt><dd>India</dd></div>
+              <div><dt>Market coverage</dt><dd>India + global public data</dd></div>
               <div><dt>Execution</dt><dd>Paper-first</dd></div>
-              <div><dt>Expansion</dt><dd>Provider-gated</dd></div>
+              <div><dt>Broker access</dt><dd>Provider-gated</dd></div>
             </dl>
           </div>
           <div className={styles.productVisual}>
@@ -43,8 +43,8 @@ export default function HomePage() {
           </div>
         </div>
         <div className={styles.statusRail}>
-          <p><span className={styles.statusDot} aria-hidden="true" /> Live market feed unavailable on this public surface</p>
-          <Link href="/brokers">Check provider availability</Link>
+          <p><span className={styles.statusDot} aria-hidden="true" /> Live crypto spot + daily ECB FX references are active; Indian broker quotes remain connection-gated.</p>
+          <Link href="/markets/overview">Open market overview</Link>
         </div>
       </section>
 
@@ -76,7 +76,7 @@ export default function HomePage() {
           <div role="row" className={styles.coverageHead}><span role="columnheader">Region</span><span role="columnheader">Research</span><span role="columnheader">Paper plan</span><span role="columnheader">Status</span></div>
           <div role="row"><strong role="cell">India</strong><span role="cell">Supported records</span><span role="cell">Available where supported</span><em role="cell" data-state="active">Active</em></div>
           <div role="row"><strong role="cell">United States</strong><span role="cell">Provider required</span><span role="cell">Not active</span><em role="cell" data-state="gated">Data-gated</em></div>
-          <div role="row"><strong role="cell">Global</strong><span role="cell">Provider required</span><span role="cell">Not active</span><em role="cell" data-state="gated">Staged</em></div>
+          <div role="row"><strong role="cell">Global public data</strong><span role="cell">Crypto spot + FX reference</span><span role="cell">Research context only</span><em role="cell" data-state="partial">Partial</em></div>
           <p>Availability describes the current product boundary, not a promise of future coverage.</p>
         </div>
       </section>
