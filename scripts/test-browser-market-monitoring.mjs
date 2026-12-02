@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -102,6 +102,80 @@ try {
   const removed = monitoring.withoutPriceAlert(withAlert, "nifty-above");
   assert.equal(removed.alerts.length, 0);
   assert.deepEqual(removed.instruments, ["NIFTY"], "Removing an alert must not silently remove the watchlist item.");
+
+  const page = readFileSync("src/app/watchlist/page.tsx", "utf8");
+  const workspace = readFileSync("src/app/watchlist/watchlist-workspace.tsx", "utf8");
+  const styles = readFileSync("src/app/watchlist/watchlist-workspace.module.css", "utf8");
+  const markets = readFileSync("src/app/markets/market-discovery.tsx", "utf8");
+  const command = readFileSync("src/components/global-command.tsx", "utf8");
+  const browser = readFileSync("scripts/product-rehearsal/test-browser.mjs", "utf8");
+  const pkg = readFileSync("package.json", "utf8");
+  const ci = readFileSync(".github/workflows/ci.yml", "utf8");
+
+  for (const required of [
+    "readOptionsWorkspace()",
+    "readKrakenCryptoMarket()",
+    "readKrakenPerpetualMarket()",
+    "WatchlistWorkspace"
+  ]) {
+    assert.ok(page.includes(required), `Watchlist route is missing: ${required}`);
+  }
+
+  for (const required of [
+    "BROWSER-SAVED · FOREGROUND EVALUATION",
+    "does not claim background monitoring or notification delivery yet",
+    "Refresh market snapshots",
+    "Create an alert",
+    "Triggered on latest snapshot",
+    "Price unavailable",
+    "Saved price alerts"
+  ]) {
+    assert.ok(workspace.includes(required), `Watchlist workspace is missing: ${required}`);
+  }
+
+  for (const forbidden of [
+    "setInterval(",
+    "Notification.requestPermission",
+    "serviceWorker",
+    "submitOrder(",
+    "placeOrder(",
+    "createClient(",
+    "supabase.",
+    "Math.random(",
+    "fetch("
+  ]) {
+    assert.ok(!workspace.includes(forbidden), `Watchlist workspace must not imply background/provider/execution behavior: ${forbidden}`);
+  }
+
+  assert.ok(
+    markets.includes("localStorage.setItem") &&
+      markets.includes("marketMonitoringStorageKey") &&
+      markets.includes("decodeLegacyIndexWatchlist") &&
+      !markets.includes("sessionStorage.setItem"),
+    "Markets watchlist must persist through the shared browser state while retaining one-way legacy migration."
+  );
+  assert.ok(
+    command.includes('href: "/watchlist"') &&
+      browser.includes('page.goto(base + "/watchlist")') &&
+      browser.includes("after-watchlist-alert.png"),
+    "Watchlist workspace must be discoverable and exercised by the product browser rehearsal."
+  );
+  assert.ok(
+    styles.includes("@media(max-width:700px)") &&
+      styles.includes("@media(prefers-color-scheme:dark)") &&
+      styles.includes(":focus-visible") &&
+      styles.includes("prefers-reduced-motion"),
+    "Watchlist workspace must preserve responsive, dark-mode, keyboard-focus and reduced-motion behavior."
+  );
+  assert.ok(
+    pkg.includes('"test:browser-market-monitoring": "node scripts/test-browser-market-monitoring.mjs"') &&
+      pkg.includes("npm run test:browser-market-monitoring"),
+    "Browser market monitoring regression must be part of npm verify."
+  );
+  assert.ok(
+    ci.includes("npm run test:browser-market-monitoring"),
+    "CI must execute the browser market monitoring regression explicitly."
+  );
 
   console.log(
     "Browser market monitoring tests passed: schema sanitization, legacy index migration, watchlist persistence helpers and price-alert evaluation verified."
