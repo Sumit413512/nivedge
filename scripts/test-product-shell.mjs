@@ -17,6 +17,8 @@ const options = `${optionsPage}\n${optionsWorkspace}\n${optionsReadModel}\n${opt
 const brokers = readFileSync("src/app/brokers/page.tsx", "utf8");
 const brokerReadiness = readFileSync("src/modules/brokers/public-provider-readiness.ts", "utf8");
 const security = readFileSync("src/app/security/page.tsx", "utf8");
+const layout = readFileSync("src/app/layout.tsx", "utf8");
+const footer = readFileSync("src/components/site-footer.tsx", "utf8");
 const publicBoundary = readFileSync("src/modules/market-data/public-market-boundary.ts", "utf8");
 const roadmap = readFileSync(
   "docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md",
@@ -24,7 +26,7 @@ const roadmap = readFileSync(
 );
 
 assert(
-  home.includes("Built for Indian traders · global architecture staged") &&
+  home.includes("Built for Indian traders · global public data expanding") &&
     home.includes("Research globally.") &&
     home.includes("Open Markets") &&
     home.includes("PaperPlanPreview") &&
@@ -76,6 +78,8 @@ assert(
     brokerReadiness.includes("Upstox") &&
     brokerReadiness.includes("Kraken Spot") &&
     brokerReadiness.includes("Public market data active") &&
+    brokerReadiness.includes("Kraken Futures") &&
+    brokerReadiness.includes("Public derivatives data active") &&
     brokerReadiness.includes("DhanHQ Partner"),
   "Broker entry must map current official provider authorization paths while keeping connection separate from live execution."
 );
@@ -90,8 +94,10 @@ assert(
     security.includes('href="/markets/overview"') &&
     security.includes('href="/research"') &&
     security.includes('href="/paper-trades"') &&
-    publicBoundary.includes("Kraken public crypto spot data") &&
+    publicBoundary.includes("Kraken public crypto spot and perpetual derivatives context") &&
     publicBoundary.includes("daily ECB currency references") &&
+    layout.includes("publicMarketBoundary.metadataDescription") &&
+    footer.includes("publicMarketBoundary.footerSummary") &&
     publicBoundary.includes("licensed public Indian derivatives feed is not active") &&
     publicBoundary.includes("Live broker order submission is disabled") &&
     !security.includes("Live feed not enabled") &&
