@@ -30,7 +30,7 @@ import { TradingViewAdvancedChart } from "@/components/market/tradingview-advanc
 import { resolveTradingViewSymbol } from "@/modules/market-data/tradingview-symbol";
 import styles from "./trader-workspace.module.css";
 
-type WorkspaceFilter = "all" | "evidence" | "expert" | "paper" | "watchlist";
+type WorkspaceFilter = "all" | "evidence" | "expert" | "paper" | "saved";
 
 interface TraderWorkspaceProps {
   readonly brokerInstrument?: BrokerWorkflowInstrument;
@@ -262,7 +262,7 @@ export function TraderWorkspace({
     useState<string | null>(
       initialIdea ?? opportunities[0]?.versionId ?? null
     );
-  const [watchlist, setWatchlist] =
+  const [savedIdeaIds, setSavedIdeaIds] =
     useState<ReadonlySet<string>>(() => new Set());
   const [paperQuantity, setPaperQuantity] = useState("");
   const [paperEntry, setPaperEntry] = useState("");
@@ -308,12 +308,12 @@ export function TraderWorkspace({
           opportunity.expert.registrationStatus === "active") ||
         (filter === "paper" &&
           opportunity.executionMode === "paper") ||
-        (filter === "watchlist" &&
-          watchlist.has(opportunity.versionId));
+        (filter === "saved" &&
+          savedIdeaIds.has(opportunity.versionId));
 
       return matchesQuery && matchesFilter;
     });
-  }, [filter, opportunities, query, watchlist]);
+  }, [filter, opportunities, query, savedIdeaIds]);
 
   const selected =
     opportunities.find(
@@ -391,8 +391,8 @@ export function TraderWorkspace({
     setPaperStatus(null);
   }
 
-  function toggleWatchlist(versionId: string) {
-    setWatchlist((current) => {
+  function toggleSavedIdea(versionId: string) {
+    setSavedIdeaIds((current) => {
       const next = new Set(current);
       if (next.has(versionId)) {
         next.delete(versionId);
@@ -627,11 +627,11 @@ export function TraderWorkspace({
           <button
             type="button"
             onClick={() => {
-              setFilter("watchlist");
+              setFilter("saved");
               scrollTo(opportunitiesRef);
             }}
           >
-            Watchlist
+            Saved Ideas
           </button>
           <button
             type="button"
@@ -661,9 +661,9 @@ export function TraderWorkspace({
         </div>
 
         <div className={styles.watchlistStatus}>
-          <span>Watchlist</span>
-          <strong>{watchlist.size}</strong>
-          <small>session only</small>
+          <span>Saved Ideas</span>
+          <strong>{savedIdeaIds.size}</strong>
+          <small>page session only</small>
         </div>
       </section>
 
@@ -746,7 +746,7 @@ export function TraderWorkspace({
                 ["evidence", "Details available"],
                 ["expert", "Expert details"],
                 ["paper", "Paper mode"],
-                ["watchlist", "Watchlist"]
+                ["saved", "Saved Ideas"]
               ] as const
             ).map(([value, label]) => (
               <button
@@ -771,7 +771,7 @@ export function TraderWorkspace({
                 const isSelected =
                   selected?.versionId ===
                   opportunity.versionId;
-                const isWatched = watchlist.has(
+                const isSavedIdea = savedIdeaIds.has(
                   opportunity.versionId
                 );
 
@@ -832,14 +832,14 @@ export function TraderWorkspace({
 
                       <span
                         className={
-                          isWatched
+                          isSavedIdea
                             ? styles.watchDotActive
                             : styles.watchDot
                         }
                         aria-label={
-                          isWatched
-                            ? "Saved to session watchlist"
-                            : "Not in session watchlist"
+                          isSavedIdea
+                            ? "Saved idea for this page session"
+                            : "Idea is not saved"
                         }
                       />
                     </button>
@@ -1027,12 +1027,12 @@ export function TraderWorkspace({
                 <button
                   type="button"
                   onClick={() =>
-                    toggleWatchlist(selected.versionId)
+                    toggleSavedIdea(selected.versionId)
                   }
                 >
-                  {watchlist.has(selected.versionId)
-                    ? "Remove from watchlist"
-                    : "Add to watchlist"}
+                  {savedIdeaIds.has(selected.versionId)
+                    ? "Remove saved idea"
+                    : "Save idea"}
                 </button>
                 <button
                   className={styles.paperAction}

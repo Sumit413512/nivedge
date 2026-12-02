@@ -8,6 +8,10 @@ const workspace = readFileSync(
   "src/app/trader/trader-workspace.tsx",
   "utf8"
 );
+const productBrowser = readFileSync(
+  "scripts/product-rehearsal/test-browser.mjs",
+  "utf8"
+);
 const page = readFileSync(
   "src/app/trader/page.tsx",
   "utf8"
@@ -182,10 +186,18 @@ assert(
 );
 
 assert(
-  workspace.includes("session-only") ||
-    workspace.includes("session only") ||
-    workspace.includes("page-session"),
-  "Non-persistent watchlist/paper state must be labelled as session-local."
+  workspace.includes("page session only") &&
+    workspace.includes("Saved Ideas") &&
+    workspace.includes("savedIdeaIds") &&
+    workspace.includes("toggleSavedIdea") &&
+    !workspace.includes(">Watchlist<") &&
+    !workspace.includes('"watchlist", "Watchlist"'),
+  "Session-local research selections must be labelled Saved Ideas so they cannot be confused with the persistent market watchlist."
+);
+assert(
+  productBrowser.includes('getByText("Saved Ideas", { exact: true })') &&
+    productBrowser.includes('getByText("Watchlist", { exact: true }).count()'),
+  "Product browser rehearsal must verify Saved Ideas and reject the old Trader Watchlist label."
 );
 
 assert(
