@@ -32,7 +32,7 @@ const maxResponseBytes = 750_000;
 
 const server = spawn(
   process.execPath,
-  [nextBin, "start", "-p", String(port)],
+  [nextBin, "start", "--hostname", "127.0.0.1", "--port", String(port)],
   {
     env: {
       ...process.env,

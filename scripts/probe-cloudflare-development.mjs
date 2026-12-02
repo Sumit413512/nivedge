@@ -51,9 +51,12 @@ export async function probeDevelopment(origin, transport = fetch) {
       assert.match(response.headers.get("content-type") ?? "", /^text\/html(?:;|$)/i, path + ": expected HTML");
       if (path === "/") {
         const html = await response.text();
-        assert.ok(html.includes('id="paper-example-title"') && html.includes("Live market feed unavailable") &&
-          html.includes("/nivedge-mark.png") && html.includes("Open Markets"),
-          "Stable homepage must render the paper plan, feed status and Nivedge mark");
+        assert.ok(html.includes('id="paper-example-title"'), "Stable homepage must render the paper plan");
+        assert.ok(html.includes('aria-label="Market coverage status"') &&
+          html.includes("Indian broker quotes remain connection-gated"),
+          "Stable homepage must render market availability and the Indian quote boundary");
+        assert.ok(html.includes("/nivedge-mark.png") && html.includes("Open Markets"),
+          "Stable homepage must render the Nivedge mark and Markets entry");
       }
       if(path==="/paper-trades")noStore(response,path,true);
       checks++;
@@ -86,7 +89,12 @@ export async function testProbeDevelopment() {
     if (url.pathname === "/healthz") return Response.json({status: "ok", service: "nivedge-web"},
       {headers: {...headers, "x-nivedge-correlation-id":correlation, "cache-control": "no-store"}});
     if (publicPaths.includes(url.pathname)) return new Response(url.pathname === "/"
-      ? '<html><h2 id="paper-example-title">Plan risk preview</h2>Live market feed unavailable <a href="/markets">Open Markets</a> <img src="/nivedge-mark.png"></html>'
+      ? [
+        '<html><h2 id="paper-example-title">Plan risk preview</h2>',
+        '<p>Daily ECB FX references are active; Indian broker quotes remain connection-gated.</p>',
+        '<div role="table" aria-label="Market coverage status"></div>',
+        '<a href="/markets">Open Markets</a><img src="/nivedge-mark.png"></html>'
+      ].join("")
       : "<html></html>",
       {headers: {...headers, "x-nivedge-correlation-id":correlation, "content-type": "text/html", ...(url.pathname==="/paper-trades"?{"cache-control":"private, no-store",vary:"Cookie"}:{})}});
     const post = init.method === "POST";
@@ -98,6 +106,12 @@ export async function testProbeDevelopment() {
   assert.equal(requests, 14);
   await assert.rejects(probeDevelopment("https://example.com", fixture), /dedicated stable/);
   assert.equal(requests, 14);
+  await assert.rejects(probeDevelopment(stableOrigin, async (url, init) => {
+    const response = fixture(url, init);
+    if (url.pathname !== "/") return response;
+    const html = (await response.text()).replace("Indian broker quotes remain connection-gated", "");
+    return new Response(html, { headers: response.headers });
+  }), /market availability and the Indian quote boundary/);
   for (const [name, override] of [
     ["missing security header", () => Response.json({status: "ok", service: "nivedge-web"})],
     ["wrong health body", () => Response.json({status: "ok", service: "wrong"}, {headers: {...headers, "cache-control": "no-store"}})],
@@ -110,7 +124,7 @@ export async function testProbeDevelopment() {
   ]) {
     await assert.rejects(probeDevelopment(stableOrigin, override), undefined, name);
   }
-  console.log("Stable development probe fixture tests passed (13 success checks and six rejection scenarios).");
+  console.log("Stable development probe fixture tests passed (14 success checks and seven rejection scenarios).");
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

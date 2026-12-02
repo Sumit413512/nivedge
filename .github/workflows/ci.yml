@@ -189,4 +189,12 @@ jobs:
         run: npm run smoke:maintenance
       - name: Development production-runtime performance smoke
         run: npm run smoke:performance
+      - name: Install Chromium for the browser performance smoke
+        run: |
+          tools="$RUNNER_TEMP/nivedge-browser-performance"
+          npm install --prefix "$tools" --no-save --no-package-lock --ignore-scripts playwright@1.65.0
+          "$tools/node_modules/.bin/playwright" install --with-deps chromium --only-shell
+          echo "NIVEDGE_REHEARSAL_BROWSER_TOOLS=$tools" >> "$GITHUB_ENV"
+      - name: Production browser performance and mobile Trader smoke
+        run: npm run smoke:browser-performance
 

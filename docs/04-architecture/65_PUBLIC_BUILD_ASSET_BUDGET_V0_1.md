@@ -100,3 +100,31 @@ CI requires:
 8. isolated product browser rehearsal.
 
 The browser rehearsal workflow now watches both `package.json` and `package-lock.json`, so package-script/runtime changes cannot bypass the product-browser release gate.
+
+## Route-level browser checks
+
+The [browser performance smoke](../../scripts/smoke-browser-performance.mjs) runs
+after the production build and server performance smoke. It visits 11 public
+routes in independent Chromium contexts with a 360 × 800 touch viewport. The
+server is warmed first. The browser cache, service workers, external requests
+and server-side market-provider reads are disabled for the measurement.
+
+The script records the transferred document, JavaScript and CSS bytes through
+the load event. JavaScript embedded in the HTML counts toward the document
+transfer. It also records first contentful paint and navigation-to-dialog time
+when the automation taps Find after page load. That tap checks that the shared
+command is usable, and its timing includes browser automation overhead.
+
+| Per-route metric | Highest local baseline | CI ceiling |
+| --- | ---: | ---: |
+| Document transfer | 8,127 B | 20,000 B |
+| JavaScript transfer | 176,553 B | 225,000 B |
+| CSS transfer | 29,644 B | 40,000 B |
+| First contentful paint | 208 ms | 1,000 ms |
+| Navigation to Find dialog | 407 ms | 1,800 ms |
+
+On Trader, the smoke verifies that Paper Trade comes first in the action bar,
+spans the mobile action row, has a minimum 44 px touch target and scrolls and
+focuses the paper planner when tapped. The timings serve as local browser
+regression evidence. Hydration duration, field Core Web Vitals and real-device
+performance require separate measurements.

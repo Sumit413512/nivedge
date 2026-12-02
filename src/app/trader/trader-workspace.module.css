@@ -1718,6 +1718,10 @@
     line-height: 1.25;
   }
 
+  .paperAction {
+    grid-column: 1 / -1;
+  }
+
   .filters {
     flex-wrap: wrap;
     overflow: visible;
