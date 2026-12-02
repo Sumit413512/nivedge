@@ -14,7 +14,7 @@ export interface CryptoPerpetualQuote {
   readonly ask: number | null;
   readonly openInterest: number;
   readonly volume24h: number;
-  readonly change24hPercent: number;
+  readonly change24h: number;
   readonly fundingRate: number | null;
   readonly fundingRatePrediction: number | null;
   readonly suspended: boolean;
@@ -104,7 +104,7 @@ function normalizePerpetualTicker(
     : positiveNumber(ticker.ask);
   const openInterest = nonNegativeNumber(ticker.openInterest);
   const volume24h = nonNegativeNumber(ticker.vol24h);
-  const change24hPercent = signedNumber(ticker.change24h);
+  const change24h = signedNumber(ticker.change24h);
   const fundingRate =
     ticker.fundingRate === undefined || ticker.fundingRate === null
       ? null
@@ -124,7 +124,7 @@ function normalizePerpetualTicker(
     indexPrice === null ||
     openInterest === null ||
     volume24h === null ||
-    change24hPercent === null ||
+    change24h === null ||
     suspended === null ||
     postOnly === null ||
     (ticker.bid !== undefined && ticker.bid !== null && bid === null) ||
@@ -149,7 +149,7 @@ function normalizePerpetualTicker(
     ask,
     openInterest,
     volume24h,
-    change24hPercent,
+    change24h,
     fundingRate,
     fundingRatePrediction,
     suspended,
