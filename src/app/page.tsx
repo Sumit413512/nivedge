@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PaperPlanPreview } from "@/components/paper-plan-preview";
+import { publicMarketBoundary } from "@/modules/market-data/public-market-boundary";
 import styles from "./home.module.css";
 
 const workflow = [
@@ -43,7 +44,7 @@ export default function HomePage() {
           </div>
         </div>
         <div className={styles.statusRail}>
-          <p><span className={styles.statusDot} aria-hidden="true" /> Live crypto spot + daily ECB FX references are active; Indian broker quotes remain connection-gated.</p>
+          <p><span className={styles.statusDot} aria-hidden="true" /> {publicMarketBoundary.summary}</p>
           <Link href="/markets/overview">Open market overview</Link>
         </div>
       </section>
