@@ -1,4 +1,5 @@
 export interface ExternalMarketDataEnvironment {
+  readonly [key: string]: string | undefined;
   readonly NEXT_PUBLIC_APP_ENV?: string;
   readonly NIVEDGE_EXTERNAL_MARKET_DATA_DISABLED?: string;
 }
