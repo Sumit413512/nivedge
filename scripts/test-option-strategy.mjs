@@ -138,9 +138,10 @@ try {
     "Payoff visualization must reuse the shared strategy engine instead of duplicating payoff math.");
   assert.ok(
     lab.includes("indianOptionsUnderlyings.map") &&
-      lab.includes('instrumentHref("/strategies", item, expiry)') &&
+      lab.includes('instrumentHref("/strategies", item)') &&
+      !lab.includes('instrumentHref("/strategies", item, expiry)') &&
       !lab.includes('instrumentHref("/strategies", item, expiry, "", centerStrike)'),
-    "Underlying switching must use the supported catalogue and must not leak a strike across underlyings."
+    "Underlying switching must use the supported catalogue and reset expiry/strike context across underlyings."
   );
   assert.ok(
     labStyles.includes("@media(prefers-color-scheme:dark)") &&
