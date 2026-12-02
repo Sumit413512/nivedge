@@ -24,6 +24,7 @@ async function verifiedCustomerClient() {
 }
 
 export async function saveCustomerPreferences(form: FormData): Promise<never> {
+  const { client, user } = await verifiedCustomerClient();
   const parsed = parseCustomerPreferenceInput({
     tradingStyle: form.get("tradingStyle"),
     preferredSegments: form.getAll("preferredSegment"),
@@ -40,7 +41,6 @@ export async function saveCustomerPreferences(form: FormData): Promise<never> {
     redirect("/account/preferences?error=invalid");
   }
 
-  const { client, user } = await verifiedCustomerClient();
   const metadata = metadataRoot(user.user_metadata);
   metadata[customerPreferencesMetadataKey] = parsed.value;
 
