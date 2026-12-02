@@ -6,6 +6,7 @@ import type { IndianOptionsUnderlying } from "@/domain/options-market-data";
 import { instrumentHref } from "@/modules/options/instrument-context";
 import {
   analyzeOptionStrategy,
+  calculateOptionStrategyPayoff,
   type OptionStrategyAction,
   type OptionStrategyLeg,
   type OptionStrategySide
@@ -122,6 +123,42 @@ export function StrategyLab({
       return null;
     }
   }, [parsedLegs]);
+
+  const payoffChart = useMemo(() => {
+    if (!parsedLegs || !analysis) return null;
+    const strikes = parsedLegs.map((leg) => leg.strike);
+    const lowStrike = Math.min(...strikes);
+    const highStrike = Math.max(...strikes);
+    const range = Math.max(highStrike - lowStrike, highStrike * 0.12, 50);
+    const xMin = Math.max(0, lowStrike - range);
+    const xMax = highStrike + range;
+    const samples = Array.from({ length: 49 }, (_, index) => {
+      const underlyingPrice = xMin + ((xMax - xMin) * index) / 48;
+      return {
+        underlyingPrice,
+        pnl: calculateOptionStrategyPayoff(parsedLegs, underlyingPrice)
+      };
+    });
+    const yMin = Math.min(0, ...samples.map((point) => point.pnl));
+    const yMax = Math.max(0, ...samples.map((point) => point.pnl));
+    const ySpan = Math.max(yMax - yMin, 1);
+    const points = samples
+      .map((point) => {
+        const x = ((point.underlyingPrice - xMin) / (xMax - xMin)) * 600;
+        const y = 210 - ((point.pnl - yMin) / ySpan) * 190;
+        return `${x.toFixed(2)},${y.toFixed(2)}`;
+      })
+      .join(" ");
+    const zeroY = 210 - ((0 - yMin) / ySpan) * 190;
+    return {
+      points,
+      zeroY,
+      xMin,
+      xMax,
+      yMin,
+      yMax
+    };
+  }, [analysis, parsedLegs]);
 
   const optionsHref = instrumentHref(
     "/options",
@@ -367,6 +404,39 @@ export function StrategyLab({
               not included.
             </p>
           </div>
+
+          {payoffChart ? (
+            <figure className={styles.chart}>
+              <figcaption>
+                <strong>Expiry payoff curve</strong>
+                <span>Manual legs only · not a price forecast</span>
+              </figcaption>
+              <svg
+                viewBox="0 0 600 220"
+                role="img"
+                aria-label="Expiry profit and loss curve calculated from the manually entered option legs"
+                preserveAspectRatio="none"
+              >
+                <line
+                  className={styles.zeroLine}
+                  x1="0"
+                  x2="600"
+                  y1={payoffChart.zeroY}
+                  y2={payoffChart.zeroY}
+                />
+                <polyline
+                  className={styles.payoffLine}
+                  points={payoffChart.points}
+                  fill="none"
+                />
+              </svg>
+              <div className={styles.chartAxis}>
+                <span>{Math.round(payoffChart.xMin)}</span>
+                <span>P&amp;L {money(payoffChart.yMin)} to {money(payoffChart.yMax)}</span>
+                <span>{Math.round(payoffChart.xMax)}</span>
+              </div>
+            </figure>
+          ) : null}
 
           {analysis ? (
             <div className={styles.payoffTable}>
