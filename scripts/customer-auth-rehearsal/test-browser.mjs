@@ -76,6 +76,62 @@ async function enrollAuthenticator(page, label) {
   return { secret, codeWindow };
 }
 
+async function checkAccountPreferences(page) {
+  await page.getByRole("link", { name: /Manage preferences/ }).click();
+  await page.waitForURL(base + "/account/preferences");
+  await page.getByRole("heading", { name: "Set defaults without giving them execution authority." }).waitFor();
+  await page.getByText("Using defaults", { exact: true }).waitFor();
+
+  await page.getByLabel("Trading style").selectOption("swing");
+  await page.getByLabel("Default quantity").fill("25");
+  await page.getByLabel("Risk per paper trade (%)").fill("1.25");
+  await page.getByLabel("Default alert direction").selectOption("below");
+  await page.getByLabel("Cash equities").check();
+  await page.getByLabel("Crypto spot").check();
+  await page.getByLabel("Timezone").selectOption("UTC");
+  await page.getByLabel("Theme preference").selectOption("dark");
+  await page.getByLabel("Price-alert notification intent").check();
+  await page.getByRole("button", { name: "Save preferences" }).click();
+
+  await page.waitForURL(base + "/account/preferences?saved=1");
+  await page.getByRole("status").filter({ hasText: "Preferences saved to your signed-in account." }).waitFor();
+  await page.getByText("Saved", { exact: true }).waitFor();
+  assert.equal(await page.getByLabel("Trading style").inputValue(), "swing");
+  assert.equal(await page.getByLabel("Default quantity").inputValue(), "25");
+  assert.equal(await page.getByLabel("Risk per paper trade (%)").inputValue(), "1.25");
+  assert.equal(await page.getByLabel("Default alert direction").inputValue(), "below");
+  assert.equal(await page.getByLabel("Timezone").inputValue(), "UTC");
+  assert.equal(await page.getByLabel("Theme preference").inputValue(), "dark");
+  assert.ok(await page.getByLabel("Cash equities").isChecked());
+  assert.ok(await page.getByLabel("Crypto spot").isChecked());
+  assert.ok(await page.getByLabel("Price-alert notification intent").isChecked());
+
+  await page.reload();
+  assert.equal(await page.getByLabel("Trading style").inputValue(), "swing");
+  assert.equal(await page.getByLabel("Default quantity").inputValue(), "25");
+  assert.ok(await page.locator("main").evaluate(main => main.scrollWidth <= main.clientWidth + 1), "Desktop account preferences must fit");
+
+  await page.getByRole("link", { name: "Account overview" }).click();
+  await page.waitForURL(base + "/account");
+  const preferenceState = page.locator("article").filter({ hasText: "Preferences" }).first();
+  await preferenceState.getByText("Saved", { exact: true }).waitFor();
+
+  await page.getByRole("link", { name: /Manage preferences/ }).click();
+  await page.getByRole("button", { name: "Reset preferences" }).click();
+  await page.waitForURL(base + "/account/preferences?reset=1");
+  await page.getByRole("status").filter({ hasText: "Preferences reset to NIVEDGE defaults." }).waitFor();
+  await page.getByText("Using defaults", { exact: true }).waitFor();
+  assert.equal(await page.getByLabel("Trading style").inputValue(), "mixed");
+  assert.equal(await page.getByLabel("Default quantity").inputValue(), "1");
+  assert.equal(await page.getByLabel("Timezone").inputValue(), "Asia/Kolkata");
+  assert.equal(await page.getByLabel("Theme preference").inputValue(), "system");
+
+  await page.getByRole("link", { name: "Account overview" }).click();
+  await page.waitForURL(base + "/account");
+  const resetState = page.locator("article").filter({ hasText: "Preferences" }).first();
+  await resetState.getByText("Defaults", { exact: true }).waitFor();
+}
+
 async function checkAccountSecurity(page) {
   await page.getByRole("link", { name: /Manage login & devices/ }).click();
   await page.waitForURL(base + "/account/security");
@@ -115,6 +171,8 @@ async function signOut(page) {
   await page.waitForURL(base + "/sign-in");
   await page.goto(base + "/account/security");
   await page.waitForURL(base + "/sign-in");
+  await page.goto(base + "/account/preferences");
+  await page.waitForURL(base + "/sign-in");
 }
 
 const browser = await chromium.launch();
@@ -138,6 +196,7 @@ try {
   assert.notEqual(recoveryCode, wrongCode, "Recovery must use a freshly delivered provider code");
   await verifyCode(desktop, recoveryCode);
   await checkAccount(desktop, email);
+  await checkAccountPreferences(desktop);
   const backupAuthenticator = await checkAccountSecurity(desktop);
   await checkAccount(desktop, email);
   await signOut(desktop);
@@ -149,6 +208,9 @@ try {
   assert.ok(await mobile.locator("main").evaluate(main => main.scrollWidth <= main.clientWidth + 1), "Mobile sign-in must fit before code entry");
   await verifyCode(mobile, await requestCode(mobile, email));
   await checkAccount(mobile, email);
+  await mobile.goto(base + "/account/preferences");
+  await mobile.getByRole("heading", { name: "Set defaults without giving them execution authority." }).waitFor();
+  assert.ok(await mobile.locator("main").evaluate(main => main.scrollWidth <= main.clientWidth + 1), "Mobile account preferences must fit");
   await mobile.goto(base + "/account/security");
   await mobile.getByRole("heading", { name: "Protect access to your research workspace." }).waitFor();
   assert.ok(await mobile.getByRole("button", { name: "Add authenticator" }).isDisabled(), "AAL1 must block additional enrollment");
