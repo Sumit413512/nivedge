@@ -91,9 +91,14 @@ export function MarketDiscovery({ model, symbol, expiry, strike, optionSide }: {
     const watched = !isSaved;
     try {
       const raw = localStorage.getItem(marketMonitoringStorageKey);
-      const current = raw
-        ? decodeBrowserMarketMonitoringState(JSON.parse(raw))
-        : emptyBrowserMarketMonitoringState();
+      let current = emptyBrowserMarketMonitoringState();
+      if (raw) {
+        try {
+          current = decodeBrowserMarketMonitoringState(JSON.parse(raw));
+        } catch {
+          current = emptyBrowserMarketMonitoringState();
+        }
+      }
       const nextState = withWatchInstrument(current, symbol, watched);
       localStorage.setItem(
         marketMonitoringStorageKey,
