@@ -6,9 +6,17 @@ import type { OptionsUnderlying, OptionsWorkspaceReadModel } from "@/modules/opt
 import { selectOptionsWorkspaceUnderlying } from "@/modules/options/workspace-selection";
 import { instrumentHref, readUnderlying, type OptionSide } from "@/modules/options/instrument-context";
 import { InstrumentContextBar } from "@/components/instrument-context-bar";
+import {
+  decodeBrowserMarketMonitoringState,
+  decodeLegacyIndexWatchlist,
+  emptyBrowserMarketMonitoringState,
+  legacyMarketWatchlistStorageKey,
+  marketMonitoringStorageKey,
+  serializeBrowserMarketMonitoringState,
+  withWatchInstrument
+} from "@/modules/watchlists/browser-market-monitoring";
 
 const names: Record<OptionsUnderlying, string> = { NIFTY: "Nifty 50", BANKNIFTY: "Nifty Bank", FINNIFTY: "Nifty Financial Services" };
-const storageKey = "nivedge.market-watchlist.v1";
 
 export function MarketDiscovery({ model, symbol, expiry, strike, optionSide }: { model: OptionsWorkspaceReadModel; symbol: OptionsUnderlying; expiry?: string; strike?: number; optionSide?: OptionSide }) {
   const [query, setQuery] = useState("");
@@ -20,15 +28,57 @@ export function MarketDiscovery({ model, symbol, expiry, strike, optionSide }: {
   const firstResult = useRef<HTMLAnchorElement>(null);
 
   useEffect(() => {
-    try {
-      const value: unknown = JSON.parse(sessionStorage.getItem(storageKey) ?? "[]");
-      if (Array.isArray(value)) {
-        const instruments = value.map(item => typeof item === "string" ? readUnderlying(item) : undefined)
+    function indicesFromState(raw: string | null): OptionsUnderlying[] {
+      if (!raw) return [];
+      try {
+        return decodeBrowserMarketMonitoringState(JSON.parse(raw)).instruments
+          .map(item => readUnderlying(item))
           .filter((item): item is OptionsUnderlying => item !== undefined);
-        setSaved([...new Set(instruments)]);
+      } catch {
+        return [];
       }
-    } catch { setStorageError(true); }
+    }
+
+    try {
+      const existingRaw = localStorage.getItem(marketMonitoringStorageKey);
+      let existing = existingRaw
+        ? decodeBrowserMarketMonitoringState(JSON.parse(existingRaw))
+        : emptyBrowserMarketMonitoringState();
+
+      if (!existing.instruments.length) {
+        const legacyRaw = sessionStorage.getItem(legacyMarketWatchlistStorageKey);
+        const legacy = legacyRaw
+          ? decodeLegacyIndexWatchlist(JSON.parse(legacyRaw))
+          : [];
+        for (const instrument of legacy) {
+          existing = withWatchInstrument(existing, instrument, true);
+        }
+        if (legacy.length) {
+          localStorage.setItem(
+            marketMonitoringStorageKey,
+            serializeBrowserMarketMonitoringState(existing)
+          );
+        }
+      }
+
+      setSaved(
+        existing.instruments
+          .map(item => readUnderlying(item))
+          .filter((item): item is OptionsUnderlying => item !== undefined)
+      );
+      setStorageError(false);
+    } catch {
+      setStorageError(true);
+    }
+
+    function onStorage(event: StorageEvent) {
+      if (event.key !== marketMonitoringStorageKey) return;
+      setSaved(indicesFromState(event.newValue));
+    }
+
+    window.addEventListener("storage", onStorage);
     setReady(true);
+    return () => window.removeEventListener("storage", onStorage);
   }, []);
 
   const {snapshot, marketDataConnected} = selectOptionsWorkspaceUnderlying(model, symbol);
@@ -38,10 +88,31 @@ export function MarketDiscovery({ model, symbol, expiry, strike, optionSide }: {
   const isSaved = saved.includes(symbol);
 
   function toggleSaved() {
-    const next = isSaved ? saved.filter(item => item !== symbol) : [...saved, symbol];
-    setSaved(next);
-    try { sessionStorage.setItem(storageKey, JSON.stringify(next)); setStorageError(false); }
-    catch { setStorageError(true); }
+    const watched = !isSaved;
+    try {
+      const raw = localStorage.getItem(marketMonitoringStorageKey);
+      const current = raw
+        ? decodeBrowserMarketMonitoringState(JSON.parse(raw))
+        : emptyBrowserMarketMonitoringState();
+      const nextState = withWatchInstrument(current, symbol, watched);
+      localStorage.setItem(
+        marketMonitoringStorageKey,
+        serializeBrowserMarketMonitoringState(nextState)
+      );
+      setSaved(
+        nextState.instruments
+          .map(item => readUnderlying(item))
+          .filter((item): item is OptionsUnderlying => item !== undefined)
+      );
+      setStorageError(false);
+    } catch {
+      setSaved(current =>
+        watched
+          ? [...new Set([...current, symbol])]
+          : current.filter(item => item !== symbol)
+      );
+      setStorageError(true);
+    }
   }
 
   return (
@@ -103,7 +174,7 @@ export function MarketDiscovery({ model, symbol, expiry, strike, optionSide }: {
           ))}
         </ul>
         {options.length === 0 && <p role="status">{watchOnly && !normalized ? "Your watchlist is empty." : "No matching instruments."}</p>}
-        <p className="terminal-note">{storageError ? "Watchlist storage unavailable. Changes apply to this page." : "Watchlist is saved for this browser tab session."}</p>
+        <p className="terminal-note">{storageError ? "Watchlist storage unavailable. Changes apply to this page." : "Watchlist is saved in this browser and shared across NIVEDGE tabs."}</p>
       </section>
     </div>
     </>
