@@ -12,6 +12,7 @@ const crypto = read("src/app/markets/crypto/page.tsx");
 const fx = read("src/app/markets/fx/page.tsx");
 const home = read("src/app/page.tsx");
 const command = read("src/components/global-command.tsx");
+const ci = read(".github/workflows/ci.yml");
 const pkg = read("package.json");
 
 for (const [label, href] of [
@@ -51,6 +52,7 @@ for (const forbidden of ["submitOrder(", "placeOrder(", "service_role", "Math.ra
 
 assert(home.includes('href="/markets/overview"') && home.includes("Live crypto spot + daily ECB FX references are active"), "Homepage must link to the unified overview and reflect current public data availability.");
 assert(command.includes('href: "/markets/overview"') && command.includes('href: "/markets/fx"'), "Global command must expose the new market overview and FX reference desk.");
+assert(ci.includes("npm run test:fx-reference") && ci.includes("npm run test:market-overview"), "CI must execute the FX and market overview regressions explicitly.");
 assert(pkg.includes('"test:market-overview": "node scripts/test-market-overview.mjs"') && pkg.includes("npm run test:market-overview"), "Market overview regression test must be part of npm verify.");
 
 console.log("Market overview tests passed: shared navigation, live/reference/gated source separation, homepage status accuracy and no-execution boundaries verified.");
