@@ -62,6 +62,7 @@ jobs:
       - run: npm run test:provider-reconciliation-persistence-adapter
       - run: npm run test:trader-workspace
       - run: npm run test:live-market-connectivity
+      - run: npm run test:external-chart-loading
       - run: npm run test:equity-swing-workspace
       - run: npm run test:crypto-market-workspace
       - run: npm run test:crypto-perpetual-market
