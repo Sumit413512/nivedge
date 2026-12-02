@@ -131,7 +131,7 @@ try {
 
   assert.ok(
     component.indexOf("if (decision !== \"load\")") <
-      component.indexOf("ensureTradingViewModule()"),
+      component.indexOf("const loader = ensureTradingViewModule();"),
     "External TradingView module creation must stay behind the reviewed load decision."
   );
 
