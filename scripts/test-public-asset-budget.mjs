@@ -12,7 +12,8 @@ import { test } from "node:test";
 import {
   assertPublicAssetBudget,
   formatPublicAssetBudgetEvidence,
-  measurePublicAssetTree
+  measurePublicAssetTree,
+  publicAssetBudget
 } from "./check-public-asset-budget.mjs";
 
 function fixture(run) {
@@ -23,6 +24,18 @@ function fixture(run) {
     rmSync(root, { recursive: true, force: true });
   }
 }
+
+assert.deepEqual(
+  publicAssetBudget,
+  {
+    maxTotalJavaScriptGzipBytes: 550_000,
+    maxLargestJavaScriptGzipBytes: 100_000,
+    maxTotalCssGzipBytes: 80_000,
+    maxLargestCssGzipBytes: 30_000,
+    maxTotalStaticRawBytes: 2_250_000
+  },
+  "Production public-asset budgets must change only through an explicit regression update."
+);
 
 const generous = {
   maxTotalJavaScriptGzipBytes: 50_000,
