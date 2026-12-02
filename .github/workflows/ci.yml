@@ -69,6 +69,7 @@ jobs:
       - run: npm run test:forex-pair-workspace
       - run: npm run test:market-overview
       - run: npm run test:browser-market-monitoring
+      - run: npm run test:performance-budget
       - run: npm run test:market-stream-gateway
       - run: npm run test:broker-authorization-url
       - run: npm run test:zerodha-readonly-control-plane

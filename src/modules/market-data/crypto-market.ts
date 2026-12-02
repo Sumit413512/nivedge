@@ -1,3 +1,5 @@
+import { isExternalMarketDataDisabled } from "./external-data-policy";
+
 export const cryptoMarketAssets = [
   { symbol: "BTCUSD", name: "Bitcoin", base: "BTC", quote: "USD", krakenPair: "XBTUSD", tradingViewSymbol: "KRAKEN:BTCUSD" },
   { symbol: "ETHUSD", name: "Ethereum", base: "ETH", quote: "USD", krakenPair: "ETHUSD", tradingViewSymbol: "KRAKEN:ETHUSD" },
@@ -139,7 +141,7 @@ async function readOneAsset(
 
 export async function readKrakenCryptoMarket(
   transport: MarketFetch = fetch,
-  externalDataDisabled = process.env.NEXT_PUBLIC_APP_ENV === "nivedge-product-rehearsal"
+  externalDataDisabled = isExternalMarketDataDisabled()
 ): Promise<CryptoMarketSnapshot> {
   if (externalDataDisabled) {
     return Object.freeze({
@@ -221,7 +223,7 @@ export function normalizeKrakenDepth(
 export async function readKrakenOrderBook(
   asset: CryptoMarketAsset,
   transport: MarketFetch = fetch,
-  externalDataDisabled = process.env.NEXT_PUBLIC_APP_ENV === "nivedge-product-rehearsal"
+  externalDataDisabled = isExternalMarketDataDisabled()
 ): Promise<CryptoOrderBook | null> {
   if (externalDataDisabled) return null;
   const endpoint = new URL("https://api.kraken.com/0/public/Depth");

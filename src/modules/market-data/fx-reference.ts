@@ -1,3 +1,5 @@
+import { isExternalMarketDataDisabled } from "./external-data-policy";
+
 export const fxCurrencies = ["INR", "USD", "GBP", "JPY", "CHF", "AUD", "CAD", "SGD"] as const;
 export type FxCurrency = (typeof fxCurrencies)[number];
 export interface FxReference {
@@ -42,7 +44,7 @@ export function parseFxReferences(payload: unknown, nowMs: number): FxSnapshot {
 export async function readFxReferences(
   fetcher: typeof fetch = fetch,
   now: () => number = Date.now,
-  disabled = process.env.NEXT_PUBLIC_APP_ENV === "nivedge-product-rehearsal"
+  disabled = isExternalMarketDataDisabled()
 ): Promise<FxSnapshot> {
   if (disabled) return { status: "disabled", rows: [] };
   try {

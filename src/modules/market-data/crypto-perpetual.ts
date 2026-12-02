@@ -3,6 +3,7 @@ import {
   type CryptoMarketAsset,
   type CryptoMarketSymbol
 } from "./crypto-market";
+import { isExternalMarketDataDisabled } from "./external-data-policy";
 
 export interface CryptoPerpetualQuote {
   readonly symbol: CryptoMarketSymbol;
@@ -193,8 +194,7 @@ export function normalizeKrakenPerpetualTickers(
 
 export async function readKrakenPerpetualMarket(
   transport: MarketFetch = fetch,
-  externalDataDisabled =
-    process.env.NEXT_PUBLIC_APP_ENV === "nivedge-product-rehearsal"
+  externalDataDisabled = isExternalMarketDataDisabled()
 ): Promise<CryptoPerpetualSnapshot> {
   if (externalDataDisabled) {
     return Object.freeze({
