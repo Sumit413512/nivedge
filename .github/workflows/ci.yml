@@ -110,6 +110,7 @@ jobs:
       - run: npm run test:account-readiness-workspace
       - run: npm run test:customer-account-security
       - run: npm run test:customer-preferences
+      - run: npm run test:preference-planning-defaults
       - run: npm run test:customer-factor-removal-policy
       - run: node scripts/test-options-market-data.mjs
       - run: node scripts/test-options-complete-chain-metrics.mjs
