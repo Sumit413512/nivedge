@@ -55,9 +55,12 @@ export default async function FxMarketsPage({
   const snapshot = await readFxReferences();
   const reference = deriveFxPairReference(snapshot, pairCode);
   const inr = snapshot.rows.find((row) => row.currency === "INR");
-  const inrPerQuote = reference
-    ? deriveInrPerCurrency(snapshot, pair.quote, reference.date)
-    : null;
+  const inrPerQuote =
+    pair.quote === "INR"
+      ? 1
+      : reference
+        ? deriveInrPerCurrency(snapshot, pair.quote, reference.date)
+        : null;
 
   const statusText =
     snapshot.status === "disabled"
