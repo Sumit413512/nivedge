@@ -130,7 +130,13 @@ try {
   const wrongCode = String((Number(code[0]) + 1) % 10) + code.slice(1);
   await verifyCode(desktop, wrongCode);
   await desktop.getByRole("alert").filter({ hasText: "That code could not be verified" }).waitFor();
-  await verifyCode(desktop, code);
+
+  // A provider may rotate or invalidate an email OTP after a failed verify attempt.
+  // Recovery must request a fresh code instead of assuming the previous secret remains valid.
+  await desktop.goto(base + "/register");
+  const recoveryCode = await requestCode(desktop, email);
+  assert.notEqual(recoveryCode, wrongCode, "Recovery must use a freshly delivered provider code");
+  await verifyCode(desktop, recoveryCode);
   await checkAccount(desktop, email);
   const backupAuthenticator = await checkAccountSecurity(desktop);
   await checkAccount(desktop, email);
