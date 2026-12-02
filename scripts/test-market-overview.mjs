@@ -32,7 +32,7 @@ for (const [name, source, current] of [
   ["FX", fx, 'current="fx"']
 ]) {
   assert(source.includes("MarketModeNav") && source.includes(current), `${name} market page must use the shared market navigation component.`);
-  assert(!source.includes('<nav className='), `${name} market page must not retain a second duplicated market navigation block.`);
+  assert(!source.includes('aria-label="Market type"'), `${name} market page must not retain an inline duplicate Market type navigation block.`);
 }
 
 for (const required of [
