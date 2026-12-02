@@ -10,6 +10,10 @@ import {
   readZerodhaUserScopedOptionsWorkspace,
   selectZerodhaUserScopedOptionPlanReference
 } from "@/modules/brokers/zerodha-options-workspace";
+import {
+  brokerContractHref,
+  readBrokerWorkflowInstrument
+} from "@/modules/brokers/workflow-context";
 import { getApprovedDevelopmentAccount } from "@/modules/identity/development-account-server";
 import {
   readExpiry,
@@ -73,6 +77,7 @@ export default async function DevelopmentTraderPage({
   const verified = await verifiedDevelopmentAccessToken(client, userId);
   let connection: ZerodhaConnectionStatus | null = null;
   let reference: OptionPaperPlanReference | undefined;
+  let verifiedDerivativeLifecycleHref: string | undefined;
   let message =
     "Choose a specific call or put from the development Option Chain to attach a fresh broker reference.";
   let error: string | null = null;
@@ -159,9 +164,23 @@ export default async function DevelopmentTraderPage({
                 );
 
               if (selected) {
-                reference = selected;
-                message =
-                  "A fresh user-scoped Zerodha LTP is attached as an editable paper-plan starting reference.";
+                const workflowInstrument =
+                  readBrokerWorkflowInstrument(selected.instrument);
+                const lifecycleHref = workflowInstrument
+                  ? brokerContractHref(
+                      workflowInstrument.exchange,
+                      workflowInstrument.symbol
+                    )
+                  : null;
+                if (!workflowInstrument || !lifecycleHref) {
+                  error =
+                    "The verified option contract could not be normalized for the derivative paper lifecycle.";
+                } else {
+                  reference = selected;
+                  verifiedDerivativeLifecycleHref = lifecycleHref;
+                  message =
+                    "A fresh user-scoped Zerodha LTP is attached as an editable paper-plan starting reference.";
+                }
               } else {
                 error =
                   "The fresh bounded Option Chain did not contain an LTP for the selected strike and side. Enter a hypothetical paper entry manually.";
@@ -260,6 +279,7 @@ export default async function DevelopmentTraderPage({
         optionsPath="/development/options"
         traderPath="/development/trader"
         manualPlanReference={reference}
+        verifiedDerivativeLifecycleHref={verifiedDerivativeLifecycleHref}
       />
     </main>
   );
