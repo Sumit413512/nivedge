@@ -209,7 +209,8 @@ function readSubmittedSegments(
 
 export function hasCustomerPreferencesMetadata(metadata: unknown): boolean {
   const root = record(metadata);
-  return Boolean(record(root?.[customerPreferencesMetadataKey]));
+  const stored = record(root?.[customerPreferencesMetadataKey]);
+  return stored?.version === 1;
 }
 
 export function readCustomerPreferences(
