@@ -244,6 +244,19 @@ try{
   await fit(page);
   if (screenshots) await page.screenshot({path: `${screenshots}/after-crypto-perpetual.png`});
 
+  await page.goto(base + "/markets/fx?pair=USDINR");
+  await page.getByRole("heading", { level: 1, name: "Forex pair workspace" }).waitFor();
+  assert.equal(
+    await page.getByRole("navigation", { name: "Forex pair" }).getByRole("link", { name: /USD\/INR/ }).getAttribute("aria-current"),
+    "page"
+  );
+  await page.getByText("External reference data is disabled in the isolated rehearsal.", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Calculate paper risk" }).click();
+  await page.getByText("₹22.00", { exact: true }).waitFor();
+  await page.getByText("Quote currency is already INR; no FX conversion is applied", { exact: false }).waitFor();
+  await fit(page);
+  if (screenshots) await page.screenshot({path: `${screenshots}/after-forex.png`});
+
   const publicMobile = await browser.newPage({ viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true });
   await publicMobile.goto(base);
   await publicMobile.getByRole("heading", { name: "Focused tools, shared context." }).waitFor();
@@ -262,6 +275,19 @@ try{
   await publicMobile.getByText("Funding rate · absolute", { exact: true }).waitFor();
   await fit(publicMobile);
   if (screenshots) await publicMobile.screenshot({path: `${screenshots}/after-mobile-crypto-perpetual.png`});
+
+  await publicMobile.goto(base + "/markets/fx?pair=USDINR");
+  await publicMobile.getByRole("heading", { level: 1, name: "Forex pair workspace" }).waitFor();
+  assert.equal(
+    await publicMobile.getByRole("navigation", { name: "Forex pair" }).getByRole("link", { name: /USD\/INR/ }).getAttribute("aria-current"),
+    "page"
+  );
+  await publicMobile.getByText("External reference data is disabled in the isolated rehearsal.", { exact: true }).waitFor();
+  await publicMobile.getByRole("button", { name: "Calculate paper risk" }).click();
+  await publicMobile.getByText("₹22.00", { exact: true }).waitFor();
+  await fit(publicMobile);
+  if (screenshots) await publicMobile.screenshot({path: `${screenshots}/after-mobile-forex.png`});
+
   await publicMobile.goto(base + "/paper-trades");
   await publicMobile.getByText("No drafts in this tab.", { exact: true }).waitFor();
   await publicMobile.getByLabel("Restore draft backup").setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: draftBackup });

@@ -7,7 +7,7 @@ const destinations = [
   { label: "Markets", detail: "Discover supported instruments", href: "/markets", group: "Terminal" },
   { label: "Market Overview", detail: "Compare live, reference and gated market sources", href: "/markets/overview", group: "Terminal" },
   { label: "Crypto", detail: "View Kraken spot context and TradingView charts", href: "/markets/crypto", group: "Terminal" },
-  { label: "FX Reference", detail: "View daily ECB currency reference rates", href: "/markets/fx", group: "Terminal" },
+  { label: "Forex", detail: "Open pair references, pip conventions and paper risk", href: "/markets/fx", group: "Terminal" },
   { label: "Options", detail: "Inspect supported option chains", href: "/options", group: "Terminal" },
   { label: "Strategy Lab", detail: "Build manual multi-leg option payoff structures", href: "/strategies", group: "Terminal" },
   { label: "Watchlist & Alerts", detail: "Save browser watchlists and check price levels", href: "/watchlist", group: "Terminal" },

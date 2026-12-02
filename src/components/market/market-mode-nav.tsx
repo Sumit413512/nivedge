@@ -10,7 +10,7 @@ const marketModes: readonly {
   { id: "overview", href: "/markets/overview", label: "Overview" },
   { id: "india", href: "/markets", label: "Indian markets" },
   { id: "crypto", href: "/markets/crypto", label: "Crypto" },
-  { id: "fx", href: "/markets/fx", label: "FX reference" }
+  { id: "fx", href: "/markets/fx", label: "Forex" }
 ];
 
 export function MarketModeNav({
