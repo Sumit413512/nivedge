@@ -147,6 +147,8 @@ try{
   if (screenshots) await page.screenshot({path: `${screenshots}/after-options.png`});
   await page.getByRole("link", { name: "Open Paper Trade" }).click();
   await page.waitForURL(base + "/trader?symbol=BANKNIFTY#paper-trade");
+  await page.getByText("Saved Ideas", { exact: true }).first().waitFor();
+  assert.equal(await page.getByText("Watchlist", { exact: true }).count(), 0, "Trader must not reuse the market Watchlist label for session-local research ideas.");
   const calculator = page.getByRole("region", { name: "BANKNIFTY paper risk calculator" });
   for (const [name, value] of [["Quantity", "2"], ["Entry (₹)", "100"], ["Stop loss (₹)", "90"], ["Target (₹)", "130"], ["Total fees (₹)", "5"]]) {
     await calculator.getByRole("spinbutton", { name, exact: true }).fill(value);
