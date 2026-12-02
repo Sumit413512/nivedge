@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 const capabilities = [
   ["Real market charts", "Available", "TradingView-backed charts are available for reviewed Indian and crypto instruments."],
   ["Currency reference rates", "Available", "Daily ECB reference rates via Frankfurter for macro research; not executable quotes or live FX prices."],
-  ["Crypto public market data", "Available", "Kraken public REST ticker and top-5 order-book data power the crypto market workspace without private credentials."],
+  ["Crypto public market data", "Available", "Kraken public spot ticker/order-book data and public perpetual derivatives context power the crypto workspace without private trading credentials."],
   ["Indian broker market data", "Connection-gated", "Zerodha full-quote snapshots expose LTP, OHLC and 5-level depth after authenticated broker connection. The Development control plane also supports a bounded user-scoped NIFTY/BANKNIFTY/FINNIFTY Option Chain snapshot; it is not a platform-wide licensed feed. Streaming remains a separate WebSocket phase. Upstox V3 also requires an authenticated market-data session."],
   ["Broker authorization plumbing", "Deployed", "The Zerodha read-only Development control plane is deployed; provider app credentials still gate activation."],
   ["Account and holdings read", "Development-gated", "Zerodha profile, holdings and positions are available only after approved app credentials, fresh AAL2 and a real broker session."],
@@ -27,7 +27,7 @@ export default function BrokersPage() {
           <p className={styles.eyebrow}>Broker connectivity</p>
           <h1 id="brokers-title">Wire the broker. Keep execution controlled.</h1>
           <p>
-            NIVEDGE now exposes real Indian and crypto market charts, public crypto spot data,
+            NIVEDGE now exposes real Indian and crypto market charts, public crypto spot and perpetual derivatives context,
             and a provider-specific broker/exchange integration map. Broker login will activate only through the provider&apos;s
             official authorization flow after the required credentials or partner approval
             are available.
@@ -46,7 +46,7 @@ export default function BrokersPage() {
           <strong>Market data visible · broker execution gated</strong>
           <dl>
             <div><dt>External charts</dt><dd>India + crypto</dd></div>
-            <div><dt>Kraken public data</dt><dd>Active</dd></div>
+            <div><dt>Kraken public data</dt><dd>Spot + perpetual active</dd></div>
             <div><dt>Broker credentials</dt><dd>Not provisioned here</dd></div>
             <div><dt>Order mode</dt><dd>Paper-only</dd></div>
           </dl>
@@ -58,7 +58,7 @@ export default function BrokersPage() {
         <div className={styles.sectionHeading}>
           <div><p className={styles.eyebrow}>Official API paths</p><h2 id="providers-title">Broker integrations, provider by provider.</h2></div>
           <p>
-            These states reflect the integration requirements reviewed on 1 December 2026.
+            These states reflect provider requirements and public-data contracts reviewed on 1–2 December 2026.
             NIVEDGE does not fabricate a connection when the provider still requires an app
             credential, partner onboarding or external approval.
           </p>
