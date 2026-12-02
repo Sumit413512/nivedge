@@ -25,7 +25,7 @@ export default function HomePage() {
       <section className={styles.hero} aria-labelledby="page-title">
         <div className={styles.heroInner}>
           <div className={styles.heroCopy}>
-            <p className={styles.eyebrow}>Built for Indian traders · global architecture staged</p>
+            <p className={styles.eyebrow}>Built for Indian traders · global public data expanding</p>
             <h1 id="page-title">Research globally.<br /><em>Plan with proof.</em></h1>
             <p className={styles.lede}>Plan the trade. Nivedge connects market discovery, evidence and paper risk in one deliberate workflow—without presenting unavailable data as fact.</p>
             <div className={styles.actions}>
