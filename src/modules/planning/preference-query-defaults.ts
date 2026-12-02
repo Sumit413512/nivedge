@@ -1,7 +1,7 @@
 export type PlanningAlertDirection = "above" | "below";
 
 export function readPlanningDefaultQuantity(value: unknown): number | undefined {
-  if (typeof value !== "string" || !/^\d{1,7}$/.test(value.trim())) {
+  if (typeof value !== "string" || !/^\d{1,7}$/.test(value)) {
     return undefined;
   }
   const parsed = Number(value);
