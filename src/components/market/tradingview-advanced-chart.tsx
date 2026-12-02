@@ -53,6 +53,7 @@ export function TradingViewAdvancedChart({
   const host = useRef<HTMLDivElement>(null);
   const [nearViewport, setNearViewport] = useState(false);
   const [saveData, setSaveData] = useState(false);
+  const [clientPolicyReady, setClientPolicyReady] = useState(false);
   const [userRequested, setUserRequested] = useState(false);
   const [state, setState] = useState<
     "deferred" | "loading" | "ready" | "failed"
@@ -63,16 +64,23 @@ export function TradingViewAdvancedChart({
       decideExternalChartLoad({
         isolatedRehearsal,
         saveData,
-        nearViewport,
+        nearViewport: clientPolicyReady && nearViewport,
         userRequested
       }),
-    [isolatedRehearsal, nearViewport, saveData, userRequested]
+    [
+      clientPolicyReady,
+      isolatedRehearsal,
+      nearViewport,
+      saveData,
+      userRequested
+    ]
   );
 
   useEffect(() => {
     if (isolatedRehearsal) return;
 
     setSaveData(browserSaveDataEnabled());
+    setClientPolicyReady(true);
 
     const node = host.current;
     if (!node) return;
