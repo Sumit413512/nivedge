@@ -21,12 +21,16 @@ function ensureTradingViewModule(): HTMLScriptElement {
   return script;
 }
 
+export type TradingViewChartInterval = "15" | "60" | "D" | "W";
+
 export function TradingViewAdvancedChart({
   symbol,
-  label
+  label,
+  interval = "15"
 }: {
   readonly symbol: string;
   readonly label: string;
+  readonly interval?: TradingViewChartInterval;
 }) {
   const isolatedRehearsal =
     process.env.NEXT_PUBLIC_APP_ENV === "nivedge-product-rehearsal";
@@ -44,7 +48,7 @@ export function TradingViewAdvancedChart({
 
     const widget = document.createElement(widgetTag);
     widget.setAttribute("symbol", symbol);
-    widget.setAttribute("interval", "15");
+    widget.setAttribute("interval", interval);
     widget.style.display = "block";
     widget.style.width = "100%";
     widget.style.height = "100%";
@@ -72,7 +76,7 @@ export function TradingViewAdvancedChart({
       loader.removeEventListener("error", onError);
       node.replaceChildren();
     };
-  }, [isolatedRehearsal, symbol]);
+  }, [interval, isolatedRehearsal, symbol]);
 
   return (
     <div className={styles.shell}>
