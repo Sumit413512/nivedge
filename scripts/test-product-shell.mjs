@@ -17,6 +17,7 @@ const options = `${optionsPage}\n${optionsWorkspace}\n${optionsReadModel}\n${opt
 const brokers = readFileSync("src/app/brokers/page.tsx", "utf8");
 const brokerReadiness = readFileSync("src/modules/brokers/public-provider-readiness.ts", "utf8");
 const security = readFileSync("src/app/security/page.tsx", "utf8");
+const publicBoundary = readFileSync("src/modules/market-data/public-market-boundary.ts", "utf8");
 const roadmap = readFileSync(
   "docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md",
   "utf8"
@@ -80,16 +81,22 @@ assert(
 );
 
 assert(
-  security.includes("Live feed not enabled") &&
-    security.includes("No production broker session or broker credential is active") &&
-    security.includes("Live broker order submission is disabled") &&
-    security.includes("Paper-only") &&
+  security.includes("publicMarketBoundary.marketData.status") &&
+    security.includes("publicMarketBoundary.brokerAccess.status") &&
+    security.includes("publicMarketBoundary.execution.status") &&
+    security.includes("publicMarketBoundary.operatingSummary") &&
     security.includes("Paper outcomes are not live broker records") &&
     security.includes("NIVEDGE does not ask you to type your broker password") &&
-    security.includes('href="/markets"') &&
+    security.includes('href="/markets/overview"') &&
     security.includes('href="/research"') &&
-    security.includes('href="/paper-trades"'),
-  "Trust page must disclose current data, broker and paper-execution boundaries and reconnect users to the safe workflow."
+    security.includes('href="/paper-trades"') &&
+    publicBoundary.includes("Kraken public crypto spot data") &&
+    publicBoundary.includes("daily ECB currency references") &&
+    publicBoundary.includes("licensed public Indian derivatives feed is not active") &&
+    publicBoundary.includes("Live broker order submission is disabled") &&
+    !security.includes("Live feed not enabled") &&
+    !security.includes("Live production market feeds, broker connections and real"),
+  "Trust page must consume the shared current capability boundary without retaining stale all-feeds-disabled claims."
 );
 
 for (const forbidden of [
