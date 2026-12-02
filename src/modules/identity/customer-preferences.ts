@@ -179,7 +179,7 @@ function readStoredRiskBasisPoints(value: unknown): number | null {
     : null;
 }
 
-function readSegments(value: unknown): readonly CustomerSegment[] | null {
+function readStoredSegments(value: unknown): readonly CustomerSegment[] | null {
   if (!Array.isArray(value) || value.length < 1 || value.length > 12) {
     return null;
   }
@@ -190,6 +190,18 @@ function readSegments(value: unknown): readonly CustomerSegment[] | null {
         .filter((item): item is CustomerSegment => item !== null)
     )
   ];
+  return segments.length >= 1 && segments.length <= customerSegments.length
+    ? Object.freeze(segments)
+    : null;
+}
+
+function readSubmittedSegments(
+  value: readonly unknown[]
+): readonly CustomerSegment[] | null {
+  if (value.length < 1 || value.length > customerSegments.length) return null;
+  const parsed = value.map((item) => stringChoice(item, segmentSet));
+  if (parsed.some((item) => item === null)) return null;
+  const segments = [...new Set(parsed as CustomerSegment[])];
   return segments.length >= 1 && segments.length <= customerSegments.length
     ? Object.freeze(segments)
     : null;
@@ -211,7 +223,7 @@ export function readCustomerPreferences(
     stringChoice(stored.tradingStyle, styleSet) ??
     defaultCustomerPreferences.tradingStyle;
   const preferredSegments =
-    readSegments(stored.preferredSegments) ??
+    readStoredSegments(stored.preferredSegments) ??
     defaultCustomerPreferences.preferredSegments;
   const timeZone =
     stringChoice(stored.timeZone, timeZoneSet) ??
@@ -250,7 +262,7 @@ export function parseCustomerPreferenceInput(
   const tradingStyle = stringChoice(input.tradingStyle, styleSet);
   if (!tradingStyle) return { ok: false, field: "tradingStyle" };
 
-  const preferredSegments = readSegments(input.preferredSegments);
+  const preferredSegments = readSubmittedSegments(input.preferredSegments);
   if (!preferredSegments) {
     return { ok: false, field: "preferredSegments" };
   }
