@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
-import type { IndianOptionsUnderlying } from "@/domain/options-market-data";
+import { indianOptionsUnderlyings, type IndianOptionsUnderlying } from "@/domain/options-market-data";
 import { instrumentHref } from "@/modules/options/instrument-context";
 import {
   analyzeOptionStrategy,
@@ -215,6 +215,17 @@ export function StrategyLab({
           <span>Underlying</span>
           <strong>{underlying}</strong>
           <small>{expiry ? `Expiry ${expiry}` : "Expiry not selected"}</small>
+          <nav className={styles.underlyingSwitch} aria-label="Strategy underlying">
+            {indianOptionsUnderlyings.map((item) => (
+              <Link
+                key={item}
+                href={instrumentHref("/strategies", item, expiry)}
+                aria-current={item === underlying ? "page" : undefined}
+              >
+                {item}
+              </Link>
+            ))}
+          </nav>
           <Link href={optionsHref}>Return to Option Chain →</Link>
         </div>
       </header>
