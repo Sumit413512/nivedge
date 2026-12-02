@@ -6,12 +6,29 @@ import { setTimeout as sleep } from "node:timers/promises";
 const port = 3102;
 const baseUrl = `http://127.0.0.1:${port}`;
 const nextBin = "node_modules/next/dist/bin/next";
-const routes = ["/healthz", "/", "/markets", "/options", "/research", "/trader"];
+
+const routes = [
+  "/healthz",
+  "/",
+  "/markets",
+  "/markets/overview",
+  "/markets/equities",
+  "/markets/crypto",
+  "/markets/fx",
+  "/watchlist",
+  "/options",
+  "/research",
+  "/trader",
+  "/brokers"
+];
+
 const rounds = 4;
 const concurrency = 4;
-const requestTimeoutMs = 10_000;
-const overallP95BudgetMs = 4_000;
-const perRequestBudgetMs = 8_000;
+const requestTimeoutMs = 4_000;
+const overallP95BudgetMs = 750;
+const perRouteP95BudgetMs = 1_000;
+const perRequestBudgetMs = 2_500;
+const maxResponseBytes = 750_000;
 
 const server = spawn(
   process.execPath,
@@ -19,7 +36,8 @@ const server = spawn(
   {
     env: {
       ...process.env,
-      NODE_ENV: "production"
+      NODE_ENV: "production",
+      NIVEDGE_EXTERNAL_MARKET_DATA_DISABLED: "true"
     },
     stdio: ["ignore", "pipe", "pipe"]
   }
@@ -63,6 +81,7 @@ async function timedRead(path) {
   const startedAt = performance.now();
   const response = await fetch(`${baseUrl}${path}`, {
     cache: "no-store",
+    redirect: "error",
     signal: AbortSignal.timeout(requestTimeoutMs)
   });
   const body = await response.arrayBuffer();
@@ -78,13 +97,18 @@ async function timedRead(path) {
     `${path} returned an empty response body.`
   );
   assert.ok(
+    body.byteLength <= maxResponseBytes,
+    `${path} exceeded the ${maxResponseBytes} byte SSR response budget: ${body.byteLength} bytes.`
+  );
+  assert.ok(
     elapsedMs <= perRequestBudgetMs,
-    `${path} exceeded the ${perRequestBudgetMs} ms per-request development budget: ${elapsedMs.toFixed(1)} ms.`
+    `${path} exceeded the ${perRequestBudgetMs} ms per-request local-production budget: ${elapsedMs.toFixed(1)} ms.`
   );
 
   return {
     path,
-    elapsedMs
+    elapsedMs,
+    responseBytes: body.byteLength
   };
 }
 
@@ -126,7 +150,8 @@ async function runWithConcurrency(items, limit, worker) {
 try {
   await waitForServer();
 
-  // Exclude first-render compilation/cache effects from measured samples.
+  // Warm each route once so the measured set reflects steady local production
+  // rendering rather than first-touch cache/module initialization.
   for (const path of routes) {
     await timedRead(path);
   }
@@ -141,6 +166,7 @@ try {
     concurrency,
     timedRead
   );
+
   const durations = samples.map((sample) => sample.elapsedMs);
   const p50 = percentile(durations, 0.5);
   const p95 = percentile(durations, 0.95);
@@ -148,21 +174,29 @@ try {
 
   assert.ok(
     p95 <= overallP95BudgetMs,
-    `Production-runtime development p95 exceeded ${overallP95BudgetMs} ms: ${p95.toFixed(1)} ms.`
+    `Local-production p95 exceeded ${overallP95BudgetMs} ms: ${p95.toFixed(1)} ms.`
   );
 
   const routeMetrics = Object.fromEntries(
     routes.map((path) => {
-      const values = samples
-        .filter((sample) => sample.path === path)
-        .map((sample) => sample.elapsedMs);
+      const routeSamples = samples.filter((sample) => sample.path === path);
+      const routeDurations = routeSamples.map((sample) => sample.elapsedMs);
+      const routeP95 = percentile(routeDurations, 0.95);
+      assert.ok(
+        routeP95 <= perRouteP95BudgetMs,
+        `${path} p95 exceeded ${perRouteP95BudgetMs} ms: ${routeP95.toFixed(1)} ms.`
+      );
+
       return [
         path,
         {
-          samples: values.length,
-          p50Ms: Number(percentile(values, 0.5).toFixed(1)),
-          p95Ms: Number(percentile(values, 0.95).toFixed(1)),
-          maxMs: Number(Math.max(...values).toFixed(1))
+          samples: routeDurations.length,
+          p50Ms: Number(percentile(routeDurations, 0.5).toFixed(1)),
+          p95Ms: Number(routeP95.toFixed(1)),
+          maxMs: Number(Math.max(...routeDurations).toFixed(1)),
+          maxResponseBytes: Math.max(
+            ...routeSamples.map((sample) => sample.responseBytes)
+          )
         }
       ];
     })
@@ -171,13 +205,16 @@ try {
   console.log(
     JSON.stringify(
       {
-        kind: "nivedge-development-performance-smoke",
+        kind: "nivedge-local-production-performance-smoke-v2",
         runtime: "next-production-local",
+        externalMarketData: "disabled-for-deterministic-rendering-budget",
         measuredRequests: samples.length,
         concurrency,
         budgets: {
           overallP95Ms: overallP95BudgetMs,
-          perRequestMaxMs: perRequestBudgetMs
+          perRouteP95Ms: perRouteP95BudgetMs,
+          perRequestMaxMs: perRequestBudgetMs,
+          maxResponseBytes
         },
         observed: {
           p50Ms: Number(p50.toFixed(1)),
@@ -186,7 +223,7 @@ try {
         },
         routes: routeMetrics,
         scope:
-          "CI regression evidence only; not production capacity, geographic latency, licensed-feed, broker or SLA acceptance."
+          "CI regression evidence for local NIVEDGE rendering and SSR response size only; public-provider latency, browser Core Web Vitals, geographic latency, licensed feeds, broker latency, capacity and SLA acceptance require separate evidence."
       },
       null,
       2
