@@ -79,6 +79,7 @@ try {
     "src/app/(customer-auth)/account/preferences/page.tsx",
     "utf8"
   );
+  const normalizedPreferencesPage = preferencesPage.replace(/\s+/g, " ");
   const preferenceStyles = readFileSync(
     "src/app/(customer-auth)/account/preferences/preferences.module.css",
     "utf8"
@@ -107,7 +108,6 @@ try {
     "Prefill a planning workflow.",
     "/trader?symbol=NIFTY&quantity=",
     "/watchlist?direction=",
-    "do not create an alert, paper draft, position, or broker order",
     "Risk preference ("
   ]) {
     assert.ok(
@@ -117,7 +117,16 @@ try {
   }
 
   assert.ok(
-    preferencesPage.includes("capital sizing needs account value and stop-distance context"),
+    normalizedPreferencesPage.includes(
+      "They do not create an alert, paper draft, position, or broker order."
+    ),
+    "Preference launches must be explicitly non-creating and non-executing."
+  );
+
+  assert.ok(
+    normalizedPreferencesPage.includes(
+      "capital sizing needs account value and stop-distance context"
+    ),
     "Risk preference must not be auto-applied without a reviewed capital-sizing workflow."
   );
 
