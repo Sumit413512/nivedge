@@ -43,6 +43,7 @@ interface TraderWorkspaceProps {
   readonly optionsPath?: "/options" | "/development/options";
   readonly traderPath?: "/trader" | "/development/trader";
   readonly manualPlanReference?: OptionPaperPlanReference;
+  readonly verifiedDerivativeLifecycleHref?: string;
 }
 
 interface SessionPaperDraft {
@@ -251,7 +252,8 @@ export function TraderWorkspace({
   initialIdea,
   optionsPath = "/options",
   traderPath = "/trader",
-  manualPlanReference
+  manualPlanReference,
+  verifiedDerivativeLifecycleHref
 }: TraderWorkspaceProps) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] =
@@ -1204,6 +1206,7 @@ export function TraderWorkspace({
             strike={strike}
             optionSide={optionSide}
             reference={manualPlanReference}
+            verifiedDerivativeLifecycleHref={verifiedDerivativeLifecycleHref}
           />
         )}
         {brokerInstrument && !selected ? (
