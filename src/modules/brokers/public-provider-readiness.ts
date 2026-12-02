@@ -5,7 +5,7 @@ export type PublicBrokerActivationState =
   | "market_data_public";
 
 export interface PublicBrokerReadiness {
-  readonly code: "zerodha_kite" | "upstox" | "dhanhq_partner" | "kraken_spot";
+  readonly code: "zerodha_kite" | "upstox" | "dhanhq_partner" | "kraken_spot" | "kraken_futures";
   readonly displayName: string;
   readonly authorization: string;
   readonly activationState: PublicBrokerActivationState;
@@ -41,6 +41,15 @@ export const publicBrokerReadiness: readonly PublicBrokerReadiness[] = [
     statusLabel: "Public market data active",
     note: "NIVEDGE uses Kraken's public ticker endpoint for venue-specific crypto spot context. No Kraken API key or secret is requested, stored or exposed. Private account trading remains disabled.",
     reviewedAt: "2026-12-01"
+  },
+  {
+    code: "kraken_futures",
+    displayName: "Kraken Futures",
+    authorization: "Public derivatives REST data · private futures trading not activated",
+    activationState: "market_data_public",
+    statusLabel: "Public derivatives data active",
+    note: "NIVEDGE reads Kraken Futures public perpetual ticker context for venue-specific mark/index price, open interest and provider funding values. No derivatives API key or secret is requested, stored or exposed. Leveraged/private futures trading remains disabled.",
+    reviewedAt: "2026-12-02"
   },
   {
     code: "dhanhq_partner",
