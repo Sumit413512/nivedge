@@ -180,8 +180,15 @@ try {
   await mobile.getByRole("button", { name: "Verify this session" }).click();
   await mobile.getByRole("status").filter({ hasText: "This browser is now verified" }).waitFor();
   await mobile.getByText("Authenticator verified", { exact: true }).first().waitFor();
-  assert.ok(!(await otherSessions.getByRole("button", { name: "Review sign out" }).isDisabled()), "AAL2 must unlock other-session revocation");
-  assert.ok(!(await allSessions.getByRole("button", { name: "Review sign out" }).isDisabled()), "AAL2 must unlock global session revocation");
+  const otherSessionReview = otherSessions.getByRole("button", { name: "Review sign out" });
+  const allSessionReview = allSessions.getByRole("button", { name: "Review sign out" });
+  await mobile.waitForFunction(
+    () => [...document.querySelectorAll("button")].filter((button) => button.textContent?.includes("Review sign out") && !button.disabled).length >= 3,
+    undefined,
+    { timeout: 10_000 }
+  );
+  assert.ok(!(await otherSessionReview.isDisabled()), "AAL2 must unlock other-session revocation");
+  assert.ok(!(await allSessionReview.isDisabled()), "AAL2 must unlock global session revocation");
   const removalButtons = await mobile.getByRole("button", { name: "Review removal" }).all();
   const enabledRemovalButtons = [];
   for (const button of removalButtons) if (!(await button.isDisabled())) enabledRemovalButtons.push(button);

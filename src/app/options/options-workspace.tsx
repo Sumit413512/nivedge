@@ -80,6 +80,7 @@ export function OptionsWorkspace({
   const expiryMismatch = Boolean(requestedExpiry && snapshot.expiry !== requestedExpiry);
   const activeSnapshot = expiryMismatch ? createDisconnectedOptionsSnapshot(underlying) : snapshot;
   const paperHref = instrumentHref(traderPath, underlying, requestedExpiry ?? snapshot.expiry ?? undefined, "#paper-trade", requestedStrike, requestedOptionSide);
+  const strategyHref = instrumentHref("/strategies", underlying, requestedExpiry ?? snapshot.expiry ?? undefined, "", requestedStrike, requestedOptionSide);
 
   return (
     <div className={styles.workspace}>
@@ -270,9 +271,16 @@ export function OptionsWorkspace({
 
       <section className={styles.actionGrid} aria-label="Options next actions">
         <article>
-          <p className={styles.eyebrow}>Paper Strategy</p>
-          <h2>Build the plan before the order.</h2>
-          <p>Carry this index and expiry into the paper planner.</p>
+          <p className={styles.eyebrow}>Multi-leg Strategy</p>
+          <h2>Build the payoff before the basket.</h2>
+          <p>Carry this index, expiry and selected strike into the paper-only Strategy Lab.</p>
+          <Link href={strategyHref}>Open Strategy Lab</Link>
+        </article>
+
+        <article>
+          <p className={styles.eyebrow}>Paper Trade</p>
+          <h2>Build the single-leg plan before the order.</h2>
+          <p>Carry this contract into the existing paper planner.</p>
           <Link href={paperHref}>Open Paper Trade</Link>
         </article>
 
