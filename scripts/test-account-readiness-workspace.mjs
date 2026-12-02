@@ -10,12 +10,32 @@ const brokerReadiness = read("src/modules/brokers/public-provider-readiness.ts")
 const brokerAuthorization = read("src/modules/brokers/provider-authorization-url.ts");
 const brokerStyles = read("src/app/brokers/brokers-page.module.css");
 const security = read("src/app/security/page.tsx");
+const publicBoundary = read("src/modules/market-data/public-market-boundary.ts");
 
 for (const contract of ["getCustomerAuthConfig()", "createSupabaseServerClient({ httpOnly: true })", "client.auth.getUser()", "isVerifiedCustomer(data.user)", 'redirect("/sign-in")', "signOutCustomer"]) {
   assert(account.includes(contract), `Account authentication contract is missing: ${contract}`);
 }
-for (const status of ["Verified email", "Account scoped", "Market data", "Not active", "Not connected", "Paper-only"]) {
+for (const status of ["Verified email", "Account scoped", "Market data", "Broker", "Execution"]) {
   assert(account.includes(status), `Account readiness is missing: ${status}`);
+}
+for (const sharedState of [
+  "publicMarketBoundary.marketData.accountStatus",
+  "publicMarketBoundary.marketData.accountDetail",
+  "publicMarketBoundary.brokerAccess.accountStatus",
+  "publicMarketBoundary.brokerAccess.accountDetail",
+  "publicMarketBoundary.execution.accountStatus",
+  "publicMarketBoundary.execution.accountDetail"
+]) {
+  assert(account.includes(sharedState), `Account readiness is not consuming shared state: ${sharedState}`);
+}
+for (const currentBoundary of [
+  "Public + gated",
+  "Crypto spot + FX reference active; Indian derivatives feed gated",
+  "Provider-gated",
+  "Paper-first",
+  "No live broker order submission"
+]) {
+  assert(publicBoundary.includes(currentBoundary), `Shared public boundary is missing: ${currentBoundary}`);
 }
 for (const destination of ['href="/markets"', 'href="/research"', 'href="/paper-trades"', 'href="/brokers"', 'href="/security"', 'href="/learn"']) {
   assert(account.includes(destination), `Account command centre is missing ${destination}.`);
@@ -32,8 +52,18 @@ for (const boundary of ["Broker credentials", "Not provisioned here", "Live orde
 assert(brokerAuthorization.includes("https://api.upstox.com/v2/login/authorization/dialog") &&
   brokerAuthorization.includes("https://kite.zerodha.com/connect/login"),
   "Broker authorization plumbing must stay pinned to reviewed official login hosts.");
-for (const boundary of ["Live feed not enabled", "Not connected", "Paper-only", "Source-limited", "private and no-store"]) {
+for (const boundary of [
+  "publicMarketBoundary.marketData.status",
+  "publicMarketBoundary.brokerAccess.status",
+  "publicMarketBoundary.execution.status",
+  "publicMarketBoundary.operatingSummary",
+  "Source-limited",
+  "private and no-store"
+]) {
   assert(security.includes(boundary), `Trust page is missing: ${boundary}`);
+}
+for (const stale of ["Live feed not enabled", "No licensed live feed", "<strong>Not connected</strong>", "<strong>Paper-only</strong>"]) {
+  assert(!account.includes(stale) && !security.includes(stale), `Readiness surfaces retain stale capability language: ${stale}`);
 }
 for (const css of [accountStyles, brokerStyles]) {
   assert(css.includes("@media (max-width:"), "Readiness workspace must include responsive layouts.");
