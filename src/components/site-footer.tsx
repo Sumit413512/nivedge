@@ -18,6 +18,7 @@ export function SiteFooter() {
           <Link href="/methodology">How It Works</Link>
           <Link href="/security">Account Safety</Link>
           <Link href="/learn">Trading Guides</Link>
+          <Link href="/watchlist">Watchlist &amp; Alerts</Link>
           <Link href="/learn/privacy">Learning Pages Privacy</Link>
           <Link href="/brokers">Broker Availability</Link>
         </div>
