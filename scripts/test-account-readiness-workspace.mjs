@@ -11,11 +11,12 @@ const brokerAuthorization = read("src/modules/brokers/provider-authorization-url
 const brokerStyles = read("src/app/brokers/brokers-page.module.css");
 const security = read("src/app/security/page.tsx");
 const publicBoundary = read("src/modules/market-data/public-market-boundary.ts");
+const preferences = read("src/modules/identity/customer-preferences.ts");
 
 for (const contract of ["getCustomerAuthConfig()", "createSupabaseServerClient({ httpOnly: true })", "client.auth.getUser()", "isVerifiedCustomer(data.user)", 'redirect("/sign-in")', "signOutCustomer"]) {
   assert(account.includes(contract), `Account authentication contract is missing: ${contract}`);
 }
-for (const status of ["Verified email", "Account scoped", "Market data", "Broker", "Execution"]) {
+for (const status of ["Verified email", "Account scoped", "Market data", "Broker", "Execution", "Preferences"]) {
   assert(account.includes(status), `Account readiness is missing: ${status}`);
 }
 for (const sharedState of [
@@ -37,9 +38,15 @@ for (const currentBoundary of [
 ]) {
   assert(publicBoundary.includes(currentBoundary), `Shared public boundary is missing: ${currentBoundary}`);
 }
-for (const destination of ['href="/markets"', 'href="/research"', 'href="/paper-trades"', 'href="/brokers"', 'href="/security"', 'href="/learn"']) {
+for (const destination of ['href="/markets"', 'href="/research"', 'href="/paper-trades"', 'href="/brokers"', 'href="/security"', 'href="/learn"', 'href="/account/preferences"']) {
   assert(account.includes(destination), `Account command centre is missing ${destination}.`);
 }
+assert(
+  account.includes("hasCustomerPreferencesMetadata") &&
+    account.includes("Account-scoped planning defaults") &&
+    preferences.includes('customerPreferencesMetadataKey = "nivedge_preferences"'),
+  "Account readiness must expose the validated account preference state."
+);
 for (const provider of ["Zerodha Kite Connect", "Upstox", "DhanHQ Partner"]) {
   assert(brokerReadiness.includes(provider), `Broker readiness is missing ${provider}.`);
 }

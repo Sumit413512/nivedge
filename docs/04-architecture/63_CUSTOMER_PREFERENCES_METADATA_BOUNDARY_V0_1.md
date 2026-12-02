@@ -1,0 +1,102 @@
+# Customer Preferences Metadata Boundary v0.1
+
+Date: 2026-12-02
+Status: Reviewed implementation boundary
+Scope: Signed-in customer UI and paper-planning preferences
+Authorization value: None
+
+## Storage decision
+
+NIVEDGE stores the first customer preference contract under:
+
+`user.user_metadata.nivedge_preferences`
+
+The write path is the signed-in customer's normal Supabase Auth session:
+
+`supabase.auth.updateUser({ data: ... })`
+
+The server action first retrieves and verifies the authenticated customer, preserves unrelated user metadata, and replaces only the versioned `nivedge_preferences` value.
+
+No service-role key, Auth admin API, database migration, public profile table, broker credential or execution endpoint is required for this release.
+
+## Why user metadata is acceptable here
+
+Supabase user metadata is editable by the authenticated user. Therefore NIVEDGE treats it as **untrusted preference input**, never authorization state.
+
+Allowed uses:
+- trading-style personalization;
+- preferred market segments;
+- timezone preference;
+- paper-planning default quantity;
+- paper-planning risk preference;
+- default foreground alert direction;
+- notification intent;
+- theme intent.
+
+Forbidden uses:
+- identity verification;
+- MFA or session assurance;
+- broker authorization;
+- provider entitlement;
+- live-order permission;
+- execution sizing;
+- compliance state;
+- role or tenant authorization;
+- security decisions.
+
+Any future server-side operation that affects money, broker state or protected data must ignore this metadata for authorization.
+
+## Version 1 contract
+
+`nivedge_preferences.version = 1`
+
+Fields:
+- `tradingStyle`: intraday | swing | positional | mixed
+- `preferredSegments`: one or more reviewed NIVEDGE market segments
+- `timeZone`: bounded reviewed timezone catalogue
+- `defaultQuantity`: integer 1–1,000,000
+- `riskPerTradeBps`: integer 10–500 (0.10%–5.00%)
+- `defaultAlertDirection`: above | below
+- `priceAlertNotificationIntent`: boolean
+- `productUpdateIntent`: boolean
+- `theme`: system | light | dark
+
+Malformed stored fields fall back to safe product defaults. Submitted form values are validated strictly and rejected when an unrecognized enum/segment or out-of-range numeric value is supplied.
+
+## Notification boundary
+
+The two notification fields record user intent only.
+
+They do not:
+- start background market monitoring;
+- request browser notification permission;
+- send email, SMS, push or WhatsApp messages;
+- create a scheduled job;
+- subscribe the user to marketing automatically.
+
+The existing Watchlist & Alerts workspace remains foreground-evaluated until a separately reviewed notification transport and scheduler are built.
+
+## Theme and timezone boundary
+
+Theme and timezone are stored as preferences in this release.
+
+The global visual system does not yet consume the saved theme override, and public market pages do not yet re-render all timestamps from the saved timezone. The Account UI states this explicitly rather than claiming an active site-wide override.
+
+## Reset behavior
+
+Reset writes `nivedge_preferences: null` while preserving unrelated user metadata.
+
+The reader treats a null/missing preference object as the documented NIVEDGE defaults.
+
+Security enrollment, broker state and all other user metadata remain untouched.
+
+## Verification
+
+Release acceptance requires:
+- pure preference parser/codec tests;
+- rejection of invalid/tampered form values;
+- static proof that preference actions contain no admin/service-role/execution path;
+- signed-in browser save → reload → Account Saved state → reset → Defaults lifecycle;
+- post-sign-out protection of `/account/preferences`;
+- desktop and mobile viewport fit;
+- full CI, Cloudflare Preview and customer-auth rehearsal gates.

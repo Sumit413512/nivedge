@@ -5,6 +5,7 @@ import { isVerifiedCustomer } from "@/modules/identity/customer-auth";
 import { getCustomerAuthConfig } from "@/modules/identity/customer-auth-server";
 import { signOutCustomer } from "../actions";
 import { publicMarketBoundary } from "@/modules/market-data/public-market-boundary";
+import { hasCustomerPreferencesMetadata } from "@/modules/identity/customer-preferences";
 import styles from "../account.module.css";
 
 export const metadata = { title: "Your account" };
@@ -16,9 +17,10 @@ export default async function AccountPage({
 
   const client = await createSupabaseServerClient({ httpOnly: true });
   const { data, error } = await client.auth.getUser();
-  if (error || !isVerifiedCustomer(data.user)) redirect("/sign-in");
+  if (error || !data.user || !isVerifiedCustomer(data.user)) redirect("/sign-in");
 
   const params = await searchParams;
+  const preferencesSaved = hasCustomerPreferencesMetadata(data.user.user_metadata);
   return (
     <main id="main-content" className={styles.accountPage}>
       <section className={styles.accountHero} aria-labelledby="account-title">
@@ -69,6 +71,13 @@ export default async function AccountPage({
             <span>Execution</span>
             <strong className={styles.paper}>{publicMarketBoundary.execution.accountStatus}</strong>
             <p>{publicMarketBoundary.execution.accountDetail}</p>
+          </article>
+          <article>
+            <span>Preferences</span>
+            <strong className={preferencesSaved ? styles.ready : styles.paper}>
+              {preferencesSaved ? "Saved" : "Defaults"}
+            </strong>
+            <p>{preferencesSaved ? "Account-scoped planning defaults" : "Review your planning defaults"}</p>
           </article>
         </div>
       </section>
@@ -122,6 +131,15 @@ export default async function AccountPage({
             <Link href="/account/security">Manage login &amp; devices <span aria-hidden="true">→</span></Link>
             <Link href="/security">Review trust boundaries</Link>
           </div>
+        </article>
+        <article className={styles.preferencesCard}>
+          <p className={styles.accountEyebrow}>Preferences</p>
+          <h2>Set planning defaults without enabling execution.</h2>
+          <p>
+            Save trading style, market focus, timezone, quantity/risk defaults and
+            notification intent to your signed-in account.
+          </p>
+          <Link href="/account/preferences">Manage preferences <span aria-hidden="true">→</span></Link>
         </article>
         <article className={styles.guideCard}>
           <p className={styles.accountEyebrow}>Education</p>
