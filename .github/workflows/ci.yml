@@ -65,6 +65,7 @@ jobs:
       - run: npm run test:crypto-market-workspace
       - run: npm run test:crypto-perpetual-market
       - run: npm run test:fx-reference
+      - run: npm run test:forex-pair-workspace
       - run: npm run test:market-overview
       - run: npm run test:browser-market-monitoring
       - run: npm run test:market-stream-gateway
