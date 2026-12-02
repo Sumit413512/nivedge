@@ -4,6 +4,7 @@ import { readOptionsWorkspace } from "@/modules/options/option-chain-read-model"
 import { readKrakenCryptoMarket } from "@/modules/market-data/crypto-market";
 import { readKrakenPerpetualMarket } from "@/modules/market-data/crypto-perpetual";
 import { readWatchInstrumentKey } from "@/modules/watchlists/browser-market-monitoring";
+import { readPlanningAlertDirection } from "@/modules/planning/preference-query-defaults";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,14 @@ export const metadata: Metadata = {
     "Save a browser-persistent market watchlist and evaluate price-level alerts against current NIVEDGE market snapshots without claiming background monitoring."
 };
 
-export default async function WatchlistPage() {
+export default async function WatchlistPage({
+  searchParams
+}: {
+  readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
+  const initialAlertDirection =
+    readPlanningAlertDirection(params.direction) ?? "above";
   const [options, spot, perpetual] = await Promise.all([
     readOptionsWorkspace(),
     readKrakenCryptoMarket(),
@@ -65,7 +73,10 @@ export default async function WatchlistPage() {
 
   return (
     <main id="main-content">
-      <WatchlistWorkspace snapshots={snapshots} />
+      <WatchlistWorkspace
+        snapshots={snapshots}
+        initialAlertDirection={initialAlertDirection}
+      />
     </main>
   );
 }
