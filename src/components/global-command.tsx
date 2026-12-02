@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState } from "react";
 const destinations = [
   { label: "Markets", detail: "Discover supported instruments", href: "/markets", group: "Terminal" },
   { label: "Market Overview", detail: "Compare live, reference and gated market sources", href: "/markets/overview", group: "Terminal" },
+  { label: "Equities", detail: "Open NSE/BSE daily and weekly swing charts", href: "/markets/equities", group: "Terminal" },
   { label: "Crypto", detail: "View Kraken spot context and TradingView charts", href: "/markets/crypto", group: "Terminal" },
   { label: "Forex", detail: "Open pair references, pip conventions and paper risk", href: "/markets/fx", group: "Terminal" },
   { label: "Options", detail: "Inspect supported option chains", href: "/options", group: "Terminal" },
