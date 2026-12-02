@@ -616,6 +616,13 @@ export function TraderWorkspace({
 
         <div className={styles.quickActions}>
           <button
+            className={styles.paperAction}
+            type="button"
+            onClick={() => scrollTo(paperRef)}
+          >
+            Paper Trade
+          </button>
+          <button
             type="button"
             onClick={() => {
               setFilter("all");
@@ -638,13 +645,6 @@ export function TraderWorkspace({
             onClick={() => scrollTo(evidenceRef)}
           >
             Setup details
-          </button>
-          <button
-            className={styles.paperAction}
-            type="button"
-            onClick={() => scrollTo(paperRef)}
-          >
-            Paper Trade
           </button>
           <button
             type="button"
