@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { publicMarketBoundary } from "@/modules/market-data/public-market-boundary";
 
 export const metadata: Metadata = {
   title: "Trust & Account Safety",
@@ -10,21 +11,18 @@ export const metadata: Metadata = {
 const boundaries = [
   {
     label: "Market data",
-    status: "Live feed not enabled",
-    detail:
-      "Licensed production market data is not active. When current prices are unavailable, NIVEDGE keeps them unavailable instead of inventing values."
+    status: publicMarketBoundary.marketData.status,
+    detail: publicMarketBoundary.marketData.detail
   },
   {
     label: "Broker access",
-    status: "Not connected",
-    detail:
-      "No production broker session or broker credential is active in the current release. Future approved connections must use the broker's own authorization flow."
+    status: publicMarketBoundary.brokerAccess.status,
+    detail: publicMarketBoundary.brokerAccess.detail
   },
   {
     label: "Execution",
-    status: "Paper-only",
-    detail:
-      "Live broker order submission is disabled. Paper plans, simulated fills and paper outcomes are hypothetical and remain separate from real orders."
+    status: publicMarketBoundary.execution.status,
+    detail: publicMarketBoundary.execution.detail
   },
   {
     label: "Evidence",
@@ -55,12 +53,8 @@ export default function SecurityPage() {
         className="definition-callout"
         aria-label="Current operating boundary"
       >
-        <span>Development · paper-first</span>
-        <p>
-          Live production market feeds, broker connections and real
-          orders are disabled. This is a product boundary, not a
-          real-time provider-health claim.
-        </p>
+        <span>Current capability boundary</span>
+        <p>{publicMarketBoundary.operatingSummary}</p>
       </section>
 
       <section
@@ -124,7 +118,7 @@ export default function SecurityPage() {
             investment performance or promises of returns.
           </p>
           <p>
-            <Link href="/markets">Review Markets</Link>
+            <Link href="/markets/overview">Review Market Overview</Link>
             {" · "}
             <Link href="/research">Review Research</Link>
             {" · "}

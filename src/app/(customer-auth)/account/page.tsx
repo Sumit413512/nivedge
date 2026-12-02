@@ -4,6 +4,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isVerifiedCustomer } from "@/modules/identity/customer-auth";
 import { getCustomerAuthConfig } from "@/modules/identity/customer-auth-server";
 import { signOutCustomer } from "../actions";
+import { publicMarketBoundary } from "@/modules/market-data/public-market-boundary";
 import styles from "../account.module.css";
 
 export const metadata = { title: "Your account" };
@@ -56,18 +57,18 @@ export default async function AccountPage({
           </article>
           <article>
             <span>Market data</span>
-            <strong>Not active</strong>
-            <p>No licensed live feed</p>
+            <strong className={styles.ready}>{publicMarketBoundary.marketData.accountStatus}</strong>
+            <p>{publicMarketBoundary.marketData.accountDetail}</p>
           </article>
           <article>
             <span>Broker</span>
-            <strong>Not connected</strong>
-            <p>No broker session</p>
+            <strong>{publicMarketBoundary.brokerAccess.accountStatus}</strong>
+            <p>{publicMarketBoundary.brokerAccess.accountDetail}</p>
           </article>
           <article>
             <span>Execution</span>
-            <strong className={styles.paper}>Paper-only</strong>
-            <p>No live order submission</p>
+            <strong className={styles.paper}>{publicMarketBoundary.execution.accountStatus}</strong>
+            <p>{publicMarketBoundary.execution.accountDetail}</p>
           </article>
         </div>
       </section>
@@ -102,10 +103,11 @@ export default async function AccountPage({
       <section className={styles.controlGrid} aria-label="Account controls">
         <article className={styles.brokerCard}>
           <p className={styles.accountEyebrow}>Broker readiness</p>
-          <h2>Connections are staged, not active.</h2>
+          <h2>Production connections are provider-gated.</h2>
+          <p>{publicMarketBoundary.brokerAccess.detail}</p>
           <p>
-            Zerodha, Upstox and Dhan are readiness targets. NIVEDGE does not ask for a
-            broker password or expose a live connect control in this release.
+            NIVEDGE does not ask for a broker password on this account page or expose a
+            live order control from customer account readiness.
           </p>
           <Link href="/brokers">Review broker availability <span aria-hidden="true">→</span></Link>
         </article>
