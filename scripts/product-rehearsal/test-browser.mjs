@@ -260,6 +260,7 @@ try{
   await page.goto(base + "/markets/equities?exchange=NSE&symbol=INFY&timeframe=weekly");
   await page.getByRole("heading", { level: 1, name: "Equity swing workspace" }).waitFor();
   await page.getByText("External market widgets are disabled in the isolated local rehearsal.", { exact: true }).waitFor();
+  assert.equal(await page.getByRole("button", { name: "Load external chart" }).count(), 0, "Isolated rehearsal must not expose a user override for external widgets.");
   await page.getByText("Public quote", { exact: true }).waitFor();
   await page.getByText("Broker-scoped only", { exact: true }).waitFor();
   const equityWorkflow = page.getByRole("region", { name: "Chart first. Thesis second. Paper plan before execution." });
