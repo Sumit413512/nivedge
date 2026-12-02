@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export type MarketMode = "overview" | "india" | "crypto" | "fx";
+export type MarketMode = "overview" | "india" | "equities" | "crypto" | "fx";
 
 const marketModes: readonly {
   readonly id: MarketMode;
@@ -9,6 +9,7 @@ const marketModes: readonly {
 }[] = [
   { id: "overview", href: "/markets/overview", label: "Overview" },
   { id: "india", href: "/markets", label: "Indian markets" },
+  { id: "equities", href: "/markets/equities", label: "Equities" },
   { id: "crypto", href: "/markets/crypto", label: "Crypto" },
   { id: "fx", href: "/markets/fx", label: "Forex" }
 ];

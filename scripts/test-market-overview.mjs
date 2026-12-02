@@ -8,6 +8,7 @@ const assert = (condition, message) => {
 const nav = read("src/components/market/market-mode-nav.tsx");
 const overview = read("src/app/markets/overview/page.tsx");
 const india = read("src/app/markets/page.tsx");
+const equities = read("src/app/markets/equities/page.tsx");
 const crypto = read("src/app/markets/crypto/page.tsx");
 const fx = read("src/app/markets/fx/page.tsx");
 const home = read("src/app/page.tsx");
@@ -19,6 +20,7 @@ const pkg = read("package.json");
 for (const [label, href] of [
   ["Overview", "/markets/overview"],
   ["Indian markets", "/markets"],
+  ["Equities", "/markets/equities"],
   ["Crypto", "/markets/crypto"],
   ["Forex", "/markets/fx"]
 ]) {
@@ -28,6 +30,7 @@ assert(nav.includes('aria-current={mode.id === current ? "page" : undefined}'), 
 
 for (const [name, source, current] of [
   ["India", india, 'current="india"'],
+  ["Equities", equities, 'current="equities"'],
   ["Crypto", crypto, 'current="crypto"'],
   ["FX", fx, 'current="fx"']
 ]) {
