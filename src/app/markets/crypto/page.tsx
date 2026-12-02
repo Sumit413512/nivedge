@@ -67,6 +67,7 @@ export default async function CryptoMarketsPage({
         <nav className={styles.modeNav} aria-label="Market type">
           <Link href="/markets">Indian markets</Link>
           <Link href="/markets/crypto" aria-current="page">Crypto</Link>
+          <Link href="/markets/fx">FX reference</Link>
           <Link href="/brokers">Broker connections</Link>
         </nav>
       </header>

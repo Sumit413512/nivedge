@@ -25,6 +25,7 @@ export default async function MarketsPage({ searchParams }: { searchParams: Prom
           <nav className="market-mode-nav" aria-label="Market type">
             <Link href="/markets" aria-current="page">Indian markets</Link>
             <Link href="/markets/crypto">Crypto</Link>
+            <Link href="/markets/fx">FX reference</Link>
           </nav>
         </div>
       </header>
