@@ -10,6 +10,7 @@ export const metadata: Metadata = {
 
 const capabilities = [
   ["Real market charts", "Available", "TradingView-backed charts are available for reviewed Indian and crypto instruments."],
+  ["Currency reference rates", "Available", "Daily ECB reference rates via Frankfurter for macro research; not executable quotes or live FX prices."],
   ["Crypto public market data", "Available", "Kraken public REST ticker and top-5 order-book data power the crypto market workspace without private credentials."],
   ["Indian broker market data", "Connection-gated", "Zerodha full-quote snapshots expose LTP, OHLC and 5-level depth after authenticated broker connection. The Development control plane also supports a bounded user-scoped NIFTY/BANKNIFTY/FINNIFTY Option Chain snapshot; it is not a platform-wide licensed feed. Streaming remains a separate WebSocket phase. Upstox V3 also requires an authenticated market-data session."],
   ["Broker authorization plumbing", "Deployed", "The Zerodha read-only Development control plane is deployed; provider app credentials still gate activation."],
@@ -36,6 +37,7 @@ export default function BrokersPage() {
               Open Market Chart <span aria-hidden="true">→</span>
             </Link>
             <Link className={styles.secondaryAction} href="/markets/crypto">Crypto Markets</Link>
+            <Link className={styles.secondaryAction} href="/markets/fx">FX reference</Link>
             <Link className={styles.secondaryAction} href="/paper-trades">Paper Trades</Link>
           </div>
         </div>
@@ -69,6 +71,7 @@ export default function BrokersPage() {
                 <span className={styles.stage}>{broker.authorization}</span>
                 <h3>{broker.displayName}</h3>
                 <p>{broker.note}</p>
+                {broker.code === "upstox" ? <a href="https://upstox.com/developer/api-documentation/api-usage-policy/" target="_blank" rel="noopener noreferrer">Official API usage policy</a> : null}
               </div>
               <div className={styles.providerStatus}>
                 <strong>{broker.statusLabel}</strong>
