@@ -3,7 +3,7 @@ import { WatchlistWorkspace, type MarketMonitoringSnapshot } from "./watchlist-w
 import { readOptionsWorkspace } from "@/modules/options/option-chain-read-model";
 import { readKrakenCryptoMarket } from "@/modules/market-data/crypto-market";
 import { readKrakenPerpetualMarket } from "@/modules/market-data/crypto-perpetual";
-import type { WatchInstrumentKey } from "@/modules/watchlists/browser-market-monitoring";
+import { readWatchInstrumentKey } from "@/modules/watchlists/browser-market-monitoring";
 
 export const dynamic = "force-dynamic";
 
@@ -38,8 +38,10 @@ export default async function WatchlistPage() {
   }
 
   for (const row of spot.rows) {
+    const key = readWatchInstrumentKey("crypto:spot:" + row.asset.symbol);
+    if (!key) continue;
     snapshots.push({
-      key: ("crypto:spot:" + row.asset.symbol) as WatchInstrumentKey,
+      key,
       currentPrice: row.quote?.last ?? null,
       source: row.quote?.source ?? null,
       asOf: row.quote?.asOf ?? null,
@@ -49,8 +51,10 @@ export default async function WatchlistPage() {
   }
 
   for (const row of perpetual.rows) {
+    const key = readWatchInstrumentKey("crypto:perpetual:" + row.asset.symbol);
+    if (!key) continue;
     snapshots.push({
-      key: ("crypto:perpetual:" + row.asset.symbol) as WatchInstrumentKey,
+      key,
       currentPrice: row.quote?.markPrice ?? null,
       source: row.quote?.source ?? null,
       asOf: row.quote?.asOf ?? null,
