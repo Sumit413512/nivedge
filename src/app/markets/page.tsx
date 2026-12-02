@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { readOptionsWorkspace } from "@/modules/options/option-chain-read-model";
 import { readExpiry, readOptionSide, readUnderlying } from "@/modules/options/instrument-context";
 import { MarketDiscovery } from "./market-discovery";
