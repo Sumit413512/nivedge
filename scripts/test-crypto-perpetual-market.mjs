@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -146,6 +146,18 @@ try {
   assert.equal(snapshot.rows.find((row) => row.asset.symbol === "BTCUSD")?.quote?.venueSymbol, "PF_XBTUSD");
   assert.equal(snapshot.rows.find((row) => row.asset.symbol === "ETHUSD")?.quote?.source, "Kraken Futures REST");
   assert.equal(snapshot.rows.find((row) => row.asset.symbol === "SOLUSD")?.quote, null);
+
+  const pkg = readFileSync("package.json", "utf8");
+  const ci = readFileSync(".github/workflows/ci.yml", "utf8");
+  assert.ok(
+    pkg.includes('"test:crypto-perpetual-market": "node scripts/test-crypto-perpetual-market.mjs"') &&
+      pkg.includes("npm run test:crypto-perpetual-market"),
+    "Crypto perpetual regression must stay in npm verify."
+  );
+  assert.ok(
+    ci.includes("npm run test:crypto-perpetual-market"),
+    "CI must execute the crypto perpetual regression explicitly."
+  );
 
   const isolated = await market.readKrakenPerpetualMarket(transport, true);
   assert.equal(isolated.externalDataDisabled, true);
