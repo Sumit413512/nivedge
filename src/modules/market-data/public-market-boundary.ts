@@ -15,13 +15,17 @@ export interface PublicCapabilityBoundary {
  */
 export const publicMarketBoundary = Object.freeze({
   summary:
-    "Live crypto spot + daily ECB FX references are active; Indian broker quotes remain connection-gated.",
+    "Live crypto spot + public perpetual context + daily ECB FX references are active; Indian broker quotes remain connection-gated.",
+  metadataDescription:
+    "Evidence-first market research and paper-trading terminal with active public crypto spot, crypto perpetual context and daily ECB FX references; Indian derivatives and live broker execution remain provider-gated.",
+  footerSummary:
+    "Public crypto spot, crypto perpetual context and daily ECB FX references are active where available. Indian licensed derivatives feeds and live broker execution remain provider-gated; unavailable values stay unavailable.",
   marketData: Object.freeze({
     status: "Public data active · Indian feed gated",
     detail:
-      "Kraken public crypto spot data and daily ECB currency references are enabled. A licensed public Indian derivatives feed is not active, so unavailable Indian prices remain unavailable instead of being invented.",
+      "Kraken public crypto spot and perpetual derivatives context plus daily ECB currency references are enabled. A licensed public Indian derivatives feed is not active, so unavailable Indian prices remain unavailable instead of being invented.",
     accountStatus: "Public + gated",
-    accountDetail: "Crypto spot + FX reference active; Indian derivatives feed gated"
+    accountDetail: "Crypto spot + perpetual + FX reference active; Indian derivatives feed gated"
   } satisfies PublicCapabilityBoundary),
   brokerAccess: Object.freeze({
     status: "Provider-gated",
@@ -38,5 +42,5 @@ export const publicMarketBoundary = Object.freeze({
     accountDetail: "No live broker order submission"
   } satisfies PublicCapabilityBoundary),
   operatingSummary:
-    "Public crypto spot and daily ECB FX reference capabilities are active. Licensed public Indian derivatives data and live broker order submission remain gated. This describes product capability, not real-time provider health."
+    "Public crypto spot, perpetual derivatives context and daily ECB FX reference capabilities are active. Licensed public Indian derivatives data and live broker order submission remain gated. This describes product capability, not real-time provider health."
 } as const);
