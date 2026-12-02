@@ -174,7 +174,10 @@ export function MarketDiscovery({ model, symbol, expiry, strike, optionSide }: {
           ))}
         </ul>
         {options.length === 0 && <p role="status">{watchOnly && !normalized ? "Your watchlist is empty." : "No matching instruments."}</p>}
-        <p className="terminal-note">{storageError ? "Watchlist storage unavailable. Changes apply to this page." : "Watchlist is saved in this browser and shared across NIVEDGE tabs."}</p>
+        <p className="terminal-note">
+          {storageError ? "Watchlist storage unavailable. Changes apply to this page." : "Watchlist is saved in this browser and shared across NIVEDGE tabs."}
+          {" "}<Link href="/watchlist">Open Watchlist &amp; Alerts</Link>
+        </p>
       </section>
     </div>
     </>
