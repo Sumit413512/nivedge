@@ -99,6 +99,29 @@ try {
     /Invalid price alert/
   );
 
+  assert.equal(monitoring.readPriceAlertTarget(1_000_000_000_000), 1_000_000_000_000);
+  assert.equal(monitoring.readPriceAlertTarget(1_000_000_000_001), null);
+  const full = {
+    ...withAlert,
+    alerts: Array.from({ length: monitoring.maxBrowserPriceAlerts }, (_, index) => ({
+      ...alert, id: "alert-" + index
+    }))
+  };
+  assert.throws(() => monitoring.withPriceAlert(full, alert), /Price alert limit reached/);
+  const unwatched = monitoring.withWatchInstrument(full, alert.instrumentKey, false);
+  const paused = monitoring.withPriceAlert(unwatched, { ...full.alerts[0], enabled: false });
+  assert.equal(paused.alerts[0].enabled, false);
+  assert.deepEqual(paused.alerts.map(({ id }) => id), full.alerts.map(({ id }) => id));
+  assert.deepEqual(paused.instruments, [], "Pausing an alert must respect an explicitly removed watch item.");
+
+  const draft = readFileSync("supabase/drafts/029_durable_watchlists_and_price_alerts.sql", "utf8");
+  const [instrumentEnum] = draft.match(/create type public\.market_monitor_instrument as enum \([\s\S]*?\);/i);
+  assert.deepEqual(
+    [...instrumentEnum.matchAll(/'([^']+)'/g)].map((match) => match[1]),
+    monitoring.watchInstrumentCatalog.map(({ key }) => key),
+    "The durable draft must use the same instrument keys as existing browser alerts."
+  );
+
   const removed = monitoring.withoutPriceAlert(withAlert, "nifty-above");
   assert.equal(removed.alerts.length, 0);
   assert.deepEqual(removed.instruments, ["NIFTY"], "Removing an alert must not silently remove the watchlist item.");
@@ -126,7 +149,7 @@ try {
     "does not claim background monitoring or notification delivery yet",
     "Refresh market snapshots",
     "Create an alert",
-    "Triggered on latest snapshot",
+    "Level met in snapshot",
     "Price unavailable",
     "Saved price alerts"
   ]) {
