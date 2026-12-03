@@ -140,9 +140,15 @@ try{
   await fit(page);
   if (screenshots) await page.screenshot({path: `${screenshots}/after-watchlist-alert.png`});
 
+  await page.evaluate(() => sessionStorage.setItem("nivedge.market-watchlist.v1", '["BANKNIFTY"]'));
   await page.goto(base + "/markets?symbol=BANKNIFTY");
   await page.getByRole("button", { name: "Remove from watchlist" }).click();
+  await page.reload();
   await page.getByRole("button", { name: "Add to watchlist" }).waitFor();
+  await page.goto(base + "/watchlist");
+  await page.getByRole("table", { name: "Saved price alerts" }).getByText("BANKNIFTY", { exact: true }).waitFor();
+  await page.getByText("Your watchlist is empty.", { exact: true }).waitFor();
+  await page.goto(base + "/markets?symbol=BANKNIFTY");
   await page.getByRole("link", { name: "Open Option Chain" }).click();
   await page.waitForURL(base + "/options?symbol=BANKNIFTY");
   await page.getByRole("heading", { name: "Indian Option Chain" }).waitFor();

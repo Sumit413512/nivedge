@@ -45,7 +45,7 @@ export function MarketDiscovery({ model, symbol, expiry, strike, optionSide }: {
         ? decodeBrowserMarketMonitoringState(JSON.parse(existingRaw))
         : emptyBrowserMarketMonitoringState();
 
-      if (!existing.instruments.length) {
+      if (existingRaw === null) {
         const legacyRaw = sessionStorage.getItem(legacyMarketWatchlistStorageKey);
         const legacy = legacyRaw
           ? decodeLegacyIndexWatchlist(JSON.parse(legacyRaw))

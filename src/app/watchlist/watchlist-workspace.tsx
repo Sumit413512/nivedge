@@ -65,38 +65,26 @@ function timestamp(value: string | null): string {
   }).format(parsed);
 }
 
-function readStoredBrowserState(): BrowserMarketMonitoringState {
+function loadBrowserState(): BrowserMarketMonitoringState {
+  let state = emptyBrowserMarketMonitoringState();
+
   try {
     const raw = localStorage.getItem(marketMonitoringStorageKey);
-    return raw
-      ? decodeBrowserMarketMonitoringState(JSON.parse(raw))
-      : emptyBrowserMarketMonitoringState();
-  } catch {
-    return emptyBrowserMarketMonitoringState();
-  }
-}
+    if (raw !== null) return decodeBrowserMarketMonitoringState(JSON.parse(raw));
 
-function loadBrowserState(): BrowserMarketMonitoringState {
-  let state = readStoredBrowserState();
-
-  if (!state.instruments.length) {
-    try {
-      const legacyRaw = sessionStorage.getItem(legacyMarketWatchlistStorageKey);
-      const migrated = legacyRaw
-        ? decodeLegacyIndexWatchlist(JSON.parse(legacyRaw))
-        : [];
-      for (const instrument of migrated) {
-        state = withWatchInstrument(state, instrument, true);
-      }
-      if (migrated.length) {
-        localStorage.setItem(
-          marketMonitoringStorageKey,
-          serializeBrowserMarketMonitoringState(state)
-        );
-      }
-    } catch {
-      // Legacy/session storage is best-effort. Current browser state stays usable.
+    const legacyRaw = sessionStorage.getItem(legacyMarketWatchlistStorageKey);
+    const migrated = legacyRaw ? decodeLegacyIndexWatchlist(JSON.parse(legacyRaw)) : [];
+    for (const instrument of migrated) {
+      state = withWatchInstrument(state, instrument, true);
     }
+    if (migrated.length) {
+      localStorage.setItem(
+        marketMonitoringStorageKey,
+        serializeBrowserMarketMonitoringState(state)
+      );
+    }
+  } catch {
+    // The current tab remains usable when browser storage is unavailable.
   }
 
   return state;
