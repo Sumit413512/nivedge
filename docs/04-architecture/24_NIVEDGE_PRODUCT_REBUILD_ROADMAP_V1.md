@@ -329,6 +329,27 @@ Backend:
 - delivery audit;
 - rate limits.
 
+### Durable price alert storage candidate
+
+The rollback-only [database draft](../../supabase/drafts/029_durable_watchlists_and_price_alerts.sql)
+models account-owned watch items and price alert definitions independently. Removing an
+instrument from a watchlist leaves its alerts intact. Deleting the Auth user removes both sets
+of records. The instrument keys match the existing browser catalogue.
+
+Each account can use 100 alert slots. The unique account/slot constraint enforces that cap
+on concurrent saves. A future client supplies a stable UUID per new definition and retries
+with the same UUID. A retry must preserve changes such as pausing an alert. A slot collision
+requires choosing another free slot, while a duplicate UUID returns the saved definition.
+Targets use exact decimal storage with up to 18 decimal places and the existing maximum
+of one trillion. Future import must report unsupported precision or capacity to the user.
+
+The [disposable SQL rehearsal](../../supabase/tests/durable_market_monitoring_rehearsal.sql)
+checks owner isolation, grants, retry behavior, input limits, and account deletion. It rolls
+back both schema and data. Browser storage remains the current user-facing persistence.
+Account sync requires schema promotion and a verified import and account lifecycle.
+Background evaluation and delivery require separately reviewed ingestion, deduplication
+and notification transport.
+
 ## Stage 9 — Crypto workspace
 
 Goal: adapt the core shell without forcing Indian-market assumptions onto crypto.

@@ -10,6 +10,8 @@ import {
   evaluatePriceAlert,
   legacyMarketWatchlistStorageKey,
   marketMonitoringStorageKey,
+  maxBrowserPriceAlerts,
+  readPriceAlertTarget,
   readWatchInstrumentKey,
   serializeBrowserMarketMonitoringState,
   watchInstrumentCatalog,
@@ -63,38 +65,26 @@ function timestamp(value: string | null): string {
   }).format(parsed);
 }
 
-function readStoredBrowserState(): BrowserMarketMonitoringState {
+function loadBrowserState(): BrowserMarketMonitoringState {
+  let state = emptyBrowserMarketMonitoringState();
+
   try {
     const raw = localStorage.getItem(marketMonitoringStorageKey);
-    return raw
-      ? decodeBrowserMarketMonitoringState(JSON.parse(raw))
-      : emptyBrowserMarketMonitoringState();
-  } catch {
-    return emptyBrowserMarketMonitoringState();
-  }
-}
+    if (raw !== null) return decodeBrowserMarketMonitoringState(JSON.parse(raw));
 
-function loadBrowserState(): BrowserMarketMonitoringState {
-  let state = readStoredBrowserState();
-
-  if (!state.instruments.length) {
-    try {
-      const legacyRaw = sessionStorage.getItem(legacyMarketWatchlistStorageKey);
-      const migrated = legacyRaw
-        ? decodeLegacyIndexWatchlist(JSON.parse(legacyRaw))
-        : [];
-      for (const instrument of migrated) {
-        state = withWatchInstrument(state, instrument, true);
-      }
-      if (migrated.length) {
-        localStorage.setItem(
-          marketMonitoringStorageKey,
-          serializeBrowserMarketMonitoringState(state)
-        );
-      }
-    } catch {
-      // Legacy/session storage is best-effort. Current browser state stays usable.
+    const legacyRaw = sessionStorage.getItem(legacyMarketWatchlistStorageKey);
+    const migrated = legacyRaw ? decodeLegacyIndexWatchlist(JSON.parse(legacyRaw)) : [];
+    for (const instrument of migrated) {
+      state = withWatchInstrument(state, instrument, true);
     }
+    if (migrated.length) {
+      localStorage.setItem(
+        marketMonitoringStorageKey,
+        serializeBrowserMarketMonitoringState(state)
+      );
+    }
+  } catch {
+    // The current tab remains usable when browser storage is unavailable.
   }
 
   return state;
@@ -164,13 +154,13 @@ export function WatchlistWorkspace({
 
   function createAlert() {
     const normalizedKey = readWatchInstrumentKey(selectedKey);
-    const targetValue = Number(target);
-    if (
-      !normalizedKey ||
-      !Number.isFinite(targetValue) ||
-      targetValue <= 0
-    ) {
-      setFormStatus("Enter a positive target price.");
+    const targetValue = readPriceAlertTarget(Number(target));
+    if (!normalizedKey || targetValue === null) {
+      setFormStatus("Enter a target above zero and no greater than 1 trillion.");
+      return;
+    }
+    if (state.alerts.length >= maxBrowserPriceAlerts) {
+      setFormStatus(`Remove an alert before adding another. This browser can save ${maxBrowserPriceAlerts} alerts.`);
       return;
     }
 
@@ -220,10 +210,9 @@ export function WatchlistWorkspace({
       <section className={styles.boundary} aria-label="Monitoring boundary">
         <strong>BROWSER-SAVED · FOREGROUND EVALUATION</strong>
         <p>
-          Watchlists and alert definitions are saved locally on this browser, not synced
-          to your NIVEDGE account. An alert marked triggered means the latest server-provided
-          snapshot on this page crossed the level; it is not evidence that NIVEDGE monitored
-          the market continuously between visits.
+          This browser stores your watchlist and alert definitions. “Level met” means the
+          latest snapshot satisfies the selected condition. Checks run when you open the
+          workspace or refresh market snapshots.
         </p>
       </section>
 
@@ -340,7 +329,7 @@ export function WatchlistWorkspace({
               placeholder="Enter target"
             />
           </label>
-          <button type="button" onClick={createAlert}>Save alert</button>
+          <button type="button" disabled={!ready} onClick={createAlert}>Save alert</button>
           {formStatus ? <p role="status">{formStatus}</p> : null}
         </aside>
       </section>
@@ -379,7 +368,7 @@ export function WatchlistWorkspace({
                   <span role="cell">{displayPrice(alert.instrumentKey, snapshot?.currentPrice ?? null)}</span>
                   <span role="cell" data-alert-state={evaluation.status}>
                     {evaluation.status === "triggered"
-                      ? "Triggered on latest snapshot"
+                      ? "Level met in snapshot"
                       : evaluation.status === "waiting"
                         ? "Waiting"
                         : evaluation.status === "disabled"

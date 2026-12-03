@@ -126,7 +126,11 @@ try{
   const savedMarkets = page.getByRole("region", { name: "Saved markets" });
   await savedMarkets.getByText("BANKNIFTY", { exact: true }).waitFor();
   await page.getByRole("combobox", { name: "Instrument" }).selectOption("BANKNIFTY");
-  await page.getByRole("spinbutton", { name: "Target price / index level" }).fill("50000");
+  const alertTarget = page.getByRole("spinbutton", { name: "Target price / index level" });
+  await alertTarget.fill("1000000000001");
+  await page.getByRole("button", { name: "Save alert" }).click();
+  await page.getByRole("status").filter({ hasText: "Enter a target above zero and no greater than 1 trillion." }).waitFor();
+  await alertTarget.fill("50000");
   await page.getByRole("button", { name: "Save alert" }).click();
   await page.getByRole("status").filter({ hasText: "Alert saved in this browser." }).waitFor();
   const bankAlert = page.getByRole("table", { name: "Saved price alerts" }).getByRole("row").filter({ hasText: "BANKNIFTY" });
@@ -136,9 +140,15 @@ try{
   await fit(page);
   if (screenshots) await page.screenshot({path: `${screenshots}/after-watchlist-alert.png`});
 
+  await page.evaluate(() => sessionStorage.setItem("nivedge.market-watchlist.v1", '["BANKNIFTY"]'));
   await page.goto(base + "/markets?symbol=BANKNIFTY");
   await page.getByRole("button", { name: "Remove from watchlist" }).click();
+  await page.reload();
   await page.getByRole("button", { name: "Add to watchlist" }).waitFor();
+  await page.goto(base + "/watchlist");
+  await page.getByRole("table", { name: "Saved price alerts" }).getByText("BANKNIFTY", { exact: true }).waitFor();
+  await page.getByText("Your watchlist is empty.", { exact: true }).waitFor();
+  await page.goto(base + "/markets?symbol=BANKNIFTY");
   await page.getByRole("link", { name: "Open Option Chain" }).click();
   await page.waitForURL(base + "/options?symbol=BANKNIFTY");
   await page.getByRole("heading", { name: "Indian Option Chain" }).waitFor();

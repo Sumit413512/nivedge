@@ -61,7 +61,7 @@ const watchKeys = new Set<WatchInstrumentKey>(
 );
 
 const MAX_INSTRUMENTS = watchInstrumentCatalog.length;
-const MAX_ALERTS = 100;
+export const maxBrowserPriceAlerts = 100;
 const MAX_TARGET = 1_000_000_000_000;
 const MAX_ID_LENGTH = 80;
 
@@ -96,7 +96,7 @@ function readCreatedAt(value: unknown): string | null {
   return new Date(parsed).toISOString();
 }
 
-function readTarget(value: unknown): number | null {
+export function readPriceAlertTarget(value: unknown): number | null {
   if (typeof value !== "number" || !Number.isFinite(value) || value <= 0 || value > MAX_TARGET) {
     return null;
   }
@@ -113,7 +113,7 @@ function readPriceAlert(value: unknown): BrowserPriceAlert | null {
     item.direction === "above" || item.direction === "below"
       ? item.direction
       : null;
-  const target = readTarget(item.target);
+  const target = readPriceAlertTarget(item.target);
   const enabled = typeof item.enabled === "boolean" ? item.enabled : null;
   const createdAt = readCreatedAt(item.createdAt);
 
@@ -165,12 +165,12 @@ export function decodeBrowserMarketMonitoringState(
   const rawAlerts = Array.isArray(root.alerts) ? root.alerts : [];
   const alertIds = new Set<string>();
   const alerts: BrowserPriceAlert[] = [];
-  for (const rawAlert of rawAlerts.slice(0, MAX_ALERTS * 2)) {
+  for (const rawAlert of rawAlerts.slice(0, maxBrowserPriceAlerts * 2)) {
     const alert = readPriceAlert(rawAlert);
     if (!alert || alertIds.has(alert.id)) continue;
     alertIds.add(alert.id);
     alerts.push(alert);
-    if (alerts.length >= MAX_ALERTS) break;
+    if (alerts.length >= maxBrowserPriceAlerts) break;
   }
 
   return Object.freeze({
@@ -226,15 +226,19 @@ export function withPriceAlert(
   const normalized = readPriceAlert(alert);
   if (!normalized) throw new TypeError("Invalid price alert.");
 
+  const existing = current.alerts.some((item) => item.id === normalized.id);
+  if (!existing && current.alerts.length >= maxBrowserPriceAlerts) {
+    throw new RangeError("Price alert limit reached.");
+  }
+
   return Object.freeze({
     ...current,
-    instruments: current.instruments.includes(normalized.instrumentKey)
+    instruments: existing || current.instruments.includes(normalized.instrumentKey)
       ? current.instruments
       : Object.freeze([...current.instruments, normalized.instrumentKey]),
-    alerts: Object.freeze([
-      ...current.alerts.filter((item) => item.id !== normalized.id),
-      normalized
-    ].slice(-MAX_ALERTS))
+    alerts: Object.freeze(existing
+      ? current.alerts.map((item) => item.id === normalized.id ? normalized : item)
+      : [...current.alerts, normalized])
   });
 }
 

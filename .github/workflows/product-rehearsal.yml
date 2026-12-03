@@ -8,6 +8,7 @@ on:
       - 'src/app/api/development/**'
       - 'src/app/research/**'
       - 'src/app/trader/**'
+      - 'src/app/watchlist/**'
       - 'src/app/opportunities/**'
       - 'src/app/experts/**'
       - 'src/modules/**'
@@ -16,6 +17,7 @@ on:
       - 'src/components/**'
       - 'supabase/migrations/**'
       - 'supabase/drafts/**'
+      - 'supabase/tests/durable_market_monitoring_rehearsal.sql'
       - 'package.json'
       - 'package-lock.json'
   push:
@@ -27,6 +29,7 @@ on:
       - 'src/app/api/development/**'
       - 'src/app/research/**'
       - 'src/app/trader/**'
+      - 'src/app/watchlist/**'
       - 'src/app/opportunities/**'
       - 'src/app/experts/**'
       - 'src/modules/**'
@@ -35,6 +38,7 @@ on:
       - 'src/components/**'
       - 'supabase/migrations/**'
       - 'supabase/drafts/**'
+      - 'supabase/tests/durable_market_monitoring_rehearsal.sql'
       - 'package.json'
       - 'package-lock.json'
   workflow_dispatch:
@@ -127,6 +131,7 @@ jobs:
           node scripts/product-rehearsal/test-capture-runtime.mjs
           node scripts/product-rehearsal/test-restricted-broker-runtime.mjs
           node scripts/product-rehearsal/test-broker-expiry-maintenance.mjs
+          node scripts/product-rehearsal/test-durable-market-monitoring.mjs
           node scripts/product-rehearsal/test-broker-service.mjs
           node scripts/test-fixture-execution-rehearsal.mjs
           export NIVEDGE_TERMINAL_SCREENSHOTS="$PRODUCT_REHEARSAL_DIR/terminal-screenshots"
