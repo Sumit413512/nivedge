@@ -51,7 +51,8 @@ if (existsSync(migrationsDir)) {
       for (const item of paper.migrations) assert.equal(hash(read(join(migrationsDir, item.file))), item.sha256_lf, "Reviewed development paper migration drift");
       assert.equal(paper.m001_types_archive, "supabase/types/m001.database.types.ts");
       assert.equal(hash(read(paper.m001_types_archive)), promotion.types_sha256_lf, "Archived M001 types drift");
-      assert.equal(hash(read("src/lib/supabase/database.types.ts")), bridge?.types_sha256_lf ?? publication?.types_sha256_lf ?? expert?.types_sha256_lf ?? paper.types_sha256_lf, "Current database types drift");
+      const monitoring = existsSync("supabase/development-market-monitoring-promotion.json") ? JSON.parse(read("supabase/development-market-monitoring-promotion.json")) : null;
+      assert.equal(hash(read("src/lib/supabase/database.types.ts")), monitoring?.types_sha256_lf ?? bridge?.types_sha256_lf ?? publication?.types_sha256_lf ?? expert?.types_sha256_lf ?? paper.types_sha256_lf, "Current database types drift");
       assert.equal(paper.database_assertions_passed, 48);
     }
     if (expert) {
@@ -124,7 +125,21 @@ if (existsSync(migrationsDir)) {
       assert.equal(hash(sql),maintenance.migration_sha256_lf);
       assert.equal(sql.slice(sql.indexOf("begin;")),draft.slice(draft.indexOf("begin;")).replace(/rollback;\s*$/,"commit;\n"));
     }
-    const approved = [...receipts.map((r) => `${r.version}_${r.name}.sql`), promotion.migration, ...(paper ? paperFiles : []), ...(expert ? [expert.migration] : []), ...(publication ? [publication.migration] : []), ...(bridge ? [bridge.migration] : []), ...(broker ? [broker.migration] : []), ...(runtime ? [runtime.migration,runtime.amr_freshness.migration] : []), ...(maintenance ? [maintenance.migration] : [])];
+    const monitoring = existsSync("supabase/development-market-monitoring-promotion.json") ? JSON.parse(read("supabase/development-market-monitoring-promotion.json")) : null;
+    if (monitoring) {
+      assert.ok(bridge, "Market monitoring requires the reviewed customer identity foundation");
+      assert.equal(monitoring.project_ref,promotion.project_ref);
+      assert.equal(monitoring.production_approved,false);
+      assert.equal(monitoring.background_evaluation_enabled,false);
+      assert.equal(monitoring.notification_delivery_enabled,false);
+      assert.equal(monitoring.database_assertions,22);
+      assert.equal(monitoring.migration,"20261203194456_durable_market_monitoring.sql");
+      const sql=read(join(migrationsDir,monitoring.migration)),draft=read(monitoring.draft);
+      assert.equal(hash(sql),monitoring.migration_sha256_lf);
+      assert.equal(hash(read("src/lib/supabase/database.types.ts")),monitoring.types_sha256_lf);
+      assert.equal(sql.slice(sql.indexOf("begin;")),draft.slice(draft.indexOf("begin;")).replace(/rollback;\s*$/,"commit;\n"));
+    }
+    const approved = [...receipts.map((r) => `${r.version}_${r.name}.sql`), promotion.migration, ...(paper ? paperFiles : []), ...(expert ? [expert.migration] : []), ...(publication ? [publication.migration] : []), ...(bridge ? [bridge.migration] : []), ...(broker ? [broker.migration] : []), ...(runtime ? [runtime.migration,runtime.amr_freshness.migration] : []), ...(maintenance ? [maintenance.migration] : []), ...(monitoring ? [monitoring.migration] : [])];
     assert.deepEqual(executableSql.sort(), approved.sort(), "Unreviewed or missing migration");
     for (const receipt of receipts) {
       const sql = read(join(migrationsDir, `${receipt.version}_${receipt.name}.sql`));

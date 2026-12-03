@@ -23,6 +23,10 @@ const maintenanceManifest="supabase/development-broker-maintenance-promotion.jso
 const maintenanceDraft="supabase/drafts/013_broker_expiry_maintenance.sql";
 const maintenanceMigration="supabase/migrations/20261125133701_development_broker_expiry_maintenance.sql";
 files.push(maintenanceManifest,maintenanceDraft);
+const monitoringManifest="supabase/development-market-monitoring-promotion.json";
+const monitoringDraft="supabase/drafts/029_durable_watchlists_and_price_alerts.sql";
+const monitoringMigration="supabase/migrations/20261203194456_durable_market_monitoring.sql";
+files.push(monitoringManifest,monitoringDraft);
 const originals = new Map(files.map((p) => [p, readFileSync(p, "utf8")]));
 function reset() {
   for (const [path, text] of originals) {
@@ -47,6 +51,11 @@ try {
     [maintenanceManifest, originals.get(maintenanceManifest).replace('"runtime_grants": false','"runtime_grants": true')],
     [maintenanceMigration, originals.get(maintenanceMigration)+"select 1;\n"],
     [maintenanceDraft, originals.get(maintenanceDraft)+"select 1;\n"],
+    [monitoringManifest, originals.get(monitoringManifest).replace('"production_approved": false','"production_approved": true')],
+    [monitoringManifest, originals.get(monitoringManifest).replace('"background_evaluation_enabled": false','"background_evaluation_enabled": true')],
+    [monitoringManifest, originals.get(monitoringManifest).replace('"notification_delivery_enabled": false','"notification_delivery_enabled": true')],
+    [monitoringMigration, originals.get(monitoringMigration)+"select 1;\n"],
+    [monitoringDraft, originals.get(monitoringDraft)+"select 1;\n"],
     [runtimeManifest, originals.get(runtimeManifest).replace('"runtime_login_enabled": false','"runtime_login_enabled": true')],
     [runtimeManifest, originals.get(runtimeManifest).replace('"server_jwt_verification_required": true','"server_jwt_verification_required": false')],
     [runtimeMigration, originals.get(runtimeMigration)+"select 1;\n"],

@@ -1,23 +1,28 @@
 import type { Metadata } from "next";
-import { WatchlistWorkspace, type MarketMonitoringSnapshot } from "./watchlist-workspace";
+import {
+  WatchlistWorkspace,
+  type MarketMonitoringSnapshot,
+} from "./watchlist-workspace";
 import { readOptionsWorkspace } from "@/modules/options/option-chain-read-model";
 import { readKrakenCryptoMarket } from "@/modules/market-data/crypto-market";
 import { readKrakenPerpetualMarket } from "@/modules/market-data/crypto-perpetual";
 import { readWatchInstrumentKey } from "@/modules/watchlists/browser-market-monitoring";
+import { readAccountMarketMonitoringContext } from "@/modules/watchlists/account-market-monitoring-server";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Watchlist & Alerts",
   description:
-    "Save a browser-persistent market watchlist and evaluate price-level alerts against current NIVEDGE market snapshots without claiming background monitoring."
+    "Save a browser-persistent market watchlist and evaluate price-level alerts against current NIVEDGE market snapshots without claiming background monitoring.",
 };
 
 export default async function WatchlistPage() {
-  const [options, spot, perpetual] = await Promise.all([
+  const [options, spot, perpetual, accountMonitoring] = await Promise.all([
     readOptionsWorkspace(),
     readKrakenCryptoMarket(),
-    readKrakenPerpetualMarket()
+    readKrakenPerpetualMarket(),
+    readAccountMarketMonitoringContext(),
   ]);
 
   const snapshots: MarketMonitoringSnapshot[] = [];
@@ -33,7 +38,7 @@ export default async function WatchlistPage() {
         selected && options.snapshot.underlyingPrice !== null
           ? "available"
           : "gated",
-      href: "/markets?symbol=" + underlying
+      href: "/markets?symbol=" + underlying,
     });
   }
 
@@ -46,7 +51,7 @@ export default async function WatchlistPage() {
       source: row.quote?.source ?? null,
       asOf: row.quote?.asOf ?? null,
       status: row.quote ? "available" : "unavailable",
-      href: "/markets/crypto?symbol=" + row.asset.symbol
+      href: "/markets/crypto?symbol=" + row.asset.symbol,
     });
   }
 
@@ -59,13 +64,16 @@ export default async function WatchlistPage() {
       source: row.quote?.source ?? null,
       asOf: row.quote?.asOf ?? null,
       status: row.quote ? "available" : "unavailable",
-      href: "/markets/crypto?symbol=" + row.asset.symbol + "&view=perpetual"
+      href: "/markets/crypto?symbol=" + row.asset.symbol + "&view=perpetual",
     });
   }
 
   return (
     <main id="main-content">
-      <WatchlistWorkspace snapshots={snapshots} />
+      <WatchlistWorkspace
+        snapshots={snapshots}
+        accountMonitoring={accountMonitoring}
+      />
     </main>
   );
 }

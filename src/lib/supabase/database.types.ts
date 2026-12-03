@@ -251,6 +251,57 @@ export type Database = {
           },
         ]
       }
+      market_price_alerts: {
+        Row: {
+          alert_id: string
+          created_at: string
+          direction: string
+          enabled: boolean
+          instrument_key: Database["public"]["Enums"]["market_monitor_instrument"]
+          slot: number
+          target: number
+          user_id: string
+        }
+        Insert: {
+          alert_id: string
+          created_at?: string
+          direction: string
+          enabled?: boolean
+          instrument_key: Database["public"]["Enums"]["market_monitor_instrument"]
+          slot: number
+          target: number
+          user_id?: string
+        }
+        Update: {
+          alert_id?: string
+          created_at?: string
+          direction?: string
+          enabled?: boolean
+          instrument_key?: Database["public"]["Enums"]["market_monitor_instrument"]
+          slot?: number
+          target?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      market_watchlist_items: {
+        Row: {
+          created_at: string
+          instrument_key: Database["public"]["Enums"]["market_monitor_instrument"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          instrument_key: Database["public"]["Enums"]["market_monitor_instrument"]
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          instrument_key?: Database["public"]["Enums"]["market_monitor_instrument"]
+          user_id?: string
+        }
+        Relationships: []
+      }
       organization_memberships: {
         Row: {
           created_at: string
@@ -473,7 +524,18 @@ export type Database = {
       read_development_paper: { Args: { p_request_id: string }; Returns: Json }
     }
     Enums: {
-      [_ in never]: never
+      market_monitor_instrument:
+        | "NIFTY"
+        | "BANKNIFTY"
+        | "FINNIFTY"
+        | "crypto:spot:BTCUSD"
+        | "crypto:spot:ETHUSD"
+        | "crypto:spot:SOLUSD"
+        | "crypto:spot:XRPUSD"
+        | "crypto:perpetual:BTCUSD"
+        | "crypto:perpetual:ETHUSD"
+        | "crypto:perpetual:SOLUSD"
+        | "crypto:perpetual:XRPUSD"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -600,7 +662,21 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      market_monitor_instrument: [
+        "NIFTY",
+        "BANKNIFTY",
+        "FINNIFTY",
+        "crypto:spot:BTCUSD",
+        "crypto:spot:ETHUSD",
+        "crypto:spot:SOLUSD",
+        "crypto:spot:XRPUSD",
+        "crypto:perpetual:BTCUSD",
+        "crypto:perpetual:ETHUSD",
+        "crypto:perpetual:SOLUSD",
+        "crypto:perpetual:XRPUSD",
+      ],
+    },
   },
 } as const
 

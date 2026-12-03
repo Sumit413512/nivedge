@@ -135,6 +135,7 @@ try {
   const pkg = readFileSync("package.json", "utf8");
   const ci = readFileSync(".github/workflows/ci.yml", "utf8");
 
+  const normalizedWorkspace = workspace.replace(/\s+/g, " ");
   for (const required of [
     "readOptionsWorkspace()",
     "readKrakenCryptoMarket()",
@@ -153,7 +154,7 @@ try {
     "Price unavailable",
     "Saved price alerts"
   ]) {
-    assert.ok(workspace.includes(required), `Watchlist workspace is missing: ${required}`);
+    assert.ok(normalizedWorkspace.includes(required), `Watchlist workspace is missing: ${required}`);
   }
 
   for (const forbidden of [
@@ -184,14 +185,14 @@ try {
     "Watchlist workspace must be discoverable and exercised by the product browser rehearsal."
   );
   assert.ok(
-    styles.includes("@media(max-width:700px)") &&
-      styles.includes("@media(prefers-color-scheme:dark)") &&
+    /@media\s*\(max-width:\s*700px\)/.test(styles) &&
+      /@media\s*\(prefers-color-scheme:\s*dark\)/.test(styles) &&
       styles.includes(":focus-visible") &&
       styles.includes("prefers-reduced-motion"),
     "Watchlist workspace must preserve responsive, dark-mode, keyboard-focus and reduced-motion behavior."
   );
   assert.ok(
-    pkg.includes('"test:browser-market-monitoring": "node scripts/test-browser-market-monitoring.mjs"') &&
+    pkg.includes('"test:browser-market-monitoring": "node scripts/test-browser-market-monitoring.mjs && node scripts/test-account-market-monitoring.mjs"') &&
       pkg.includes("npm run test:browser-market-monitoring"),
     "Browser market monitoring regression must be part of npm verify."
   );

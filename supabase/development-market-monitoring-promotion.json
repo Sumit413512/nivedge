@@ -1,0 +1,11 @@
+{
+  "project_ref": "pnnnujpxugsuiqmcatcz",
+  "production_approved": false,
+  "background_evaluation_enabled": false,
+  "notification_delivery_enabled": false,
+  "migration": "20261203194456_durable_market_monitoring.sql",
+  "migration_sha256_lf": "458b5a84fd919913a338a89c222caf0ec912ae60beccb3278c1304a347679f87",
+  "draft": "supabase/drafts/029_durable_watchlists_and_price_alerts.sql",
+  "database_assertions": 22,
+  "types_sha256_lf": "bb14f1947ce89fb05b838a66f1112570767434dc292d6ddcab27dbee5c5cb313"
+}
