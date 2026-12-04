@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-05 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current verified main: `f8c79e4181019a1d6a2278b10d31660feb00ab82` (merged PR #367; post-merge CI, customer Auth/Chromium, Cloudflare Development and product rehearsal all green).
+Current verified main: `dcb0a15c0f48d7c21bd8bdb5b0481a160ce7c297` (merged PR #372; post-merge CI, customer Auth/Chromium, Cloudflare Development and product rehearsal all green).
 
 ## 1. Executive development count
 
@@ -104,6 +104,63 @@ Green again on merged `main`:
 
 This closes the current foreground notification-preference consumption gap. It does **not** add service workers, server scheduling, provider polling, notification vendors, background monitoring, market-data rights or execution authority.
 
+### PR #371 — bounded background alert evaluation contract
+
+Status: **MERGED AND POST-MERGE VERIFIED** on 2026-12-05 IST.
+
+Merged main: `c391b18bfd91d7e4f9a89bc8b6b983c59286e452`.
+
+Delivered:
+- deterministic account-scoped background-ready price-alert evaluation;
+- bounded alert/observation/delivery-intent cycle capacity;
+- freshness/future-skew rejection;
+- first-trigger episode creation and sustained-trigger deduplication;
+- re-arm on waiting, disabled and removed alerts;
+- notification-intent and per-cycle rate deferral without manufacturing new episodes;
+- metadata-only audit envelopes with transport/order-execution flags permanently false;
+- no scheduler, provider poller, queue, database write or notification transport.
+
+Additional QA in the final verified head explicitly covers all three re-arm paths: waiting price, disabled alert and removed alert.
+
+Green before merge:
+- CI;
+- Cloudflare Preview;
+- Isolated Product Browser Rehearsal.
+
+Green again on merged `main`:
+- CI push run `47439061835`;
+- Cloudflare Development push run `47439061898`;
+- Isolated Product Browser Rehearsal push run `47439061879`.
+
+### PR #372 — background alert persistence command contract
+
+Status: **MERGED AND POST-MERGE VERIFIED** on 2026-12-05 IST.
+
+Merged main: `dcb0a15c0f48d7c21bd8bdb5b0481a160ce7c297`.
+
+Delivered:
+- deterministic all-or-nothing persistence command for one completed evaluation cycle;
+- exact previous-state snapshot compare-and-set precondition;
+- deterministic command receipts and receipt-idempotent retry semantics;
+- unique delivery-intent and audit-reference preconditions;
+- reload-and-recompute conflict semantics;
+- delivery intents must bind a planned episode in the replacement state;
+- account/cycle, audit event/instrument and chronology validation;
+- bounded opaque source/reference fields;
+- no Supabase client, SQL execution, migration, scheduler, queue or notification transport.
+
+This defines the persistence contract only. Hosted database execution remains blocked until NIVEDGE Development database access is restored and inspected.
+
+Green before merge:
+- CI;
+- Cloudflare Preview;
+- Isolated Product Browser Rehearsal.
+
+Green again on merged `main`:
+- CI push run `47440127018`;
+- Cloudflare Development push run `47440127127`;
+- Isolated Product Browser Rehearsal push run `47440127071`.
+
 ## 3. Roadmap status by stage
 
 | Stage | Area | Status | Evidence / remaining boundary |
@@ -115,7 +172,7 @@ This closes the current foreground notification-preference consumption gap. It d
 | 5 | Broker connections | PARTIAL | Zerodha read-only/control-plane and connection lifecycle exist; production broker approval/credentials and provider rollout are external-gated under #7. |
 | 6 | Live execution review flow | PARTIAL | Provider-neutral safety, intent, confirmation, submission/reconciliation and fail-closed domain contracts are extensive; production live transport/order submission is intentionally not activated. |
 | 7 | Strategy and basket workspace | PARTIAL | Paper-only multi-leg Options Strategy Lab exists; broader basket execution/provider mapping remains. |
-| 8 | Alerts and watchlists | PARTIAL / ACTIVE | Browser/account-backed watchlists and price alerts, permission-aware foreground delivery (#361), and account notification-intent gating (#367) are verified. Server-side/background evaluation, durable delivery audit, rate controls, additional channels and setup/expiry/paper/broker-attention alert families remain. |
+| 8 | Alerts and watchlists | PARTIAL / ACTIVE | Browser/account-backed watchlists and price alerts, permission-aware foreground delivery (#361), account notification-intent gating (#367), bounded background evaluation (#371), and atomic persistence-command semantics (#372) are verified. Hosted persistence adapter/schema activation, transport-result/retry handling, active scheduler/ingestion, channel delivery, and setup/expiry/paper/broker-attention alert families remain. |
 | 9 | Crypto workspace | PARTIAL | Spot/perpetual market surfaces and public market context exist; exchange-connection/live-trading production scope remains gated. |
 | 10 | Forex workspace | PARTIAL | Pair-centric FX reference and paper-risk workspace exist; licensed event/provider and broker production scope remains. |
 | 11 | Equity swing workspace | PARTIAL | NSE/BSE Equity Swing workspace exists; licensed corporate/event context and longer-horizon production monitoring remain. |
@@ -138,7 +195,9 @@ The current `main` includes the recent sequence:
 - #360 account-synced watchlists and price alerts;
 - #361 deduplicated permission-aware foreground browser alert delivery;
 - #363 explicit account-preference planning defaults reconciled onto current Trader/Watchlist behavior;
-- #367 account notification intent safely gates foreground price-alert delivery.
+- #367 account notification intent safely gates foreground price-alert delivery;
+- #371 bounded background-ready alert evaluation with trigger episodes, freshness/rate controls and metadata-only audit planning;
+- #372 atomic receipt-idempotent persistence-command semantics for evaluation state, delivery intents and audit envelopes.
 
 Use these merged features as foundations. Do not create duplicate pages, duplicate services or parallel persistence models unless an explicit migration/replacement plan exists.
 
@@ -155,7 +214,7 @@ The December 3 durable market-monitoring migration exists in source:
 
 Current hosted-inspection blocker:
 - project metadata reports the NIVEDGE Development project as healthy;
-- database inspection through the connected Supabase database tool currently fails with PostgreSQL `28P01` password authentication failure for the read-only connector user;
+- database inspection through the connected Supabase database tool was retried on 2026-12-05 and still fails with PostgreSQL `28P01` password authentication failure on both migration (`postgres`) and table/read (`supabase_read_only_user`) connector paths;
 - therefore hosted application of/inspection for the December 3 market-monitoring migration must **not** be claimed complete.
 
 Next database action: restore connector/database authentication, then inspect hosted migration receipts, tables, RLS/grants and advisors before any promotion statement.
@@ -177,7 +236,7 @@ Dedicated development isolation is done. Remaining scope is explicit production 
 ## 7. Ordered continuation queue
 
 1. **Restore NIVEDGE Development database connector access** and verify the hosted market-monitoring migration state before making any hosted-persistence claim.
-2. **Finish Stage 8 internal alert platform** — bounded evaluator/event ingestion, server/background episode deduplication, durable delivery audit, rate controls and the remaining alert families. Foreground account intent is already consumed through #367; keep future channels separately permissioned and execution-independent.
+2. **Continue Stage 8 after the verified evaluator/persistence contracts** — define transport acknowledgement/failure/retry state and remaining alert-family contracts without activating a provider or scheduler; activate a hosted persistence adapter/schema only after the database connector is inspectable. Foreground account intent is already consumed through #367; keep every future channel separately permissioned and execution-independent.
 3. **Close remaining internal Stage 12/13/14 evidence gaps** — site-wide preference consumption where justified, operational observability/recovery evidence, and explicitly verified mobile/performance items.
 4. **Prepare but do not fake Stage 15** — production release checklist, rollback/runbook, privacy/retention/support flows and launch evidence must remain blocked wherever external approvals or production resources are absent.
 5. **External/admin closure** — #8 repository protection; #6 qualified legal sign-off; #7 licensed data/broker/hosting acceptance; #16 production Auth/persistence acceptance.
