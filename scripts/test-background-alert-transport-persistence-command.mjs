@@ -477,7 +477,8 @@ try {
         ...firstCommandInput,
         occurredAt: "2026-12-05T10:00:05+05:30",
       }),
-    /cannot precede attempt-plan evidence/,
+    /cannot precede audit evidence/,
+    "A persistence command cannot be recorded before its planning evidence.",
   );
 
   assert.throws(
