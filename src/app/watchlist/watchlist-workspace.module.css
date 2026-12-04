@@ -389,6 +389,18 @@
   font-size: 0.72rem;
   line-height: 1.5;
 }
+.notificationPanel p a {
+  color: inherit;
+  font-weight: 760;
+  text-underline-offset: 2px;
+}
+.notificationPanel small {
+  display: block;
+  margin-top: 5px;
+  color: #78636d;
+  font-size: 0.68rem;
+  line-height: 1.45;
+}
 .notificationPanel button {
   min-height: 40px;
   flex: 0 0 auto;
@@ -574,6 +586,9 @@
     border-color: #49343d;
   }
   .notificationPanel p {
+    color: #baa7af;
+  }
+  .notificationPanel small {
     color: #baa7af;
   }
   .notificationPanel button {

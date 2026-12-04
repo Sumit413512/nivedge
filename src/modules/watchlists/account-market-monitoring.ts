@@ -7,8 +7,20 @@ import {
 export type AccountMarketMonitoringContext =
   | { readonly status: "browser-only" }
   | { readonly status: "signed-out" }
-  | { readonly status: "unavailable" }
-  | { readonly status: "ready"; readonly state: BrowserMarketMonitoringState };
+  | { readonly status: "unavailable"; readonly notificationIntent: boolean }
+  | {
+      readonly status: "ready";
+      readonly state: BrowserMarketMonitoringState;
+      readonly notificationIntent: boolean;
+    };
+
+export function accountAllowsNotificationDelivery(
+  context: AccountMarketMonitoringContext,
+): boolean {
+  return context.status === "ready" || context.status === "unavailable"
+    ? context.notificationIntent
+    : true;
+}
 
 export type AccountMarketMonitoringResult =
   | { readonly ok: true; readonly state: BrowserMarketMonitoringState }

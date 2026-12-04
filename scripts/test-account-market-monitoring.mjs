@@ -69,8 +69,34 @@ try {
     module.accountMarketMonitoringState(null, null).alerts.length,
     0,
   );
+  assert.equal(
+    module.accountAllowsNotificationDelivery({ status: "signed-out" }),
+    true,
+    "Signed-out browser alerts retain explicit device-only notification behavior.",
+  );
+  assert.equal(
+    module.accountAllowsNotificationDelivery({
+      status: "unavailable",
+      notificationIntent: false,
+    }),
+    false,
+    "A verified account preference must pause foreground delivery even when durable monitoring falls back.",
+  );
+  assert.equal(
+    module.accountAllowsNotificationDelivery({
+      status: "ready",
+      state,
+      notificationIntent: true,
+    }),
+    true,
+    "A verified account preference may allow foreground delivery, subject to browser permission.",
+  );
 
   const actions = readFileSync("src/app/watchlist/actions.ts", "utf8");
+  const server = readFileSync(
+    "src/modules/watchlists/account-market-monitoring-server.ts",
+    "utf8",
+  );
   for (const guard of [
     "requireCustomerAuthAction()",
     "client.auth.getUser()",
@@ -87,8 +113,14 @@ try {
     !actions.includes("service_role") && !actions.includes("user_metadata"),
     "Monitoring authorization must rely on the customer session and RLS only.",
   );
+  assert.ok(
+    server.includes("readCustomerPreferences") &&
+      server.includes("priceAlertNotificationIntent") &&
+      server.includes("notificationIntent"),
+    "Account monitoring must consume the saved notification intent without treating it as authorization.",
+  );
   console.log(
-    "Account market monitoring tests passed: row decoding, numeric normalization and authenticated action guards verified.",
+    "Account market monitoring tests passed: row decoding, numeric normalization, authenticated action guards and foreground notification-intent gating verified.",
   );
 } finally {
   rmSync(temp, { recursive: true, force: true });

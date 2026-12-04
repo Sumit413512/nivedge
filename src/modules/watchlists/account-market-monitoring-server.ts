@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
 import { isVerifiedCustomer } from "@/modules/identity/customer-auth";
+import { readCustomerPreferences } from "@/modules/identity/customer-preferences";
 import { getCustomerAuthConfig } from "@/modules/identity/customer-auth-server";
 import {
   accountMarketMonitoringState,
@@ -35,6 +36,11 @@ export async function readAccountMarketMonitoringContext(): Promise<AccountMarke
   const { data, error } = await client.auth.getUser();
   if (error || !isVerifiedCustomer(data.user)) return { status: "signed-out" };
 
+  const notificationIntent = readCustomerPreferences(
+    data.user.user_metadata,
+  ).priceAlertNotificationIntent;
   const state = await readAccountMarketMonitoringState(client);
-  return state ? { status: "ready", state } : { status: "unavailable" };
+  return state
+    ? { status: "ready", state, notificationIntent }
+    : { status: "unavailable", notificationIntent };
 }

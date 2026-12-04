@@ -30,9 +30,10 @@ import {
   type PriceAlertDirection,
   type WatchInstrumentKey,
 } from "@/modules/watchlists/browser-market-monitoring";
-import type {
-  AccountMarketMonitoringContext,
-  AccountMarketMonitoringResult,
+import {
+  accountAllowsNotificationDelivery,
+  type AccountMarketMonitoringContext,
+  type AccountMarketMonitoringResult,
 } from "@/modules/watchlists/account-market-monitoring";
 import {
   browserAlertDeliveryStorageKey,
@@ -144,6 +145,14 @@ export function WatchlistWorkspace({
     [snapshots],
   );
 
+  const accountNotificationIntent =
+    accountMonitoring.status === "ready" ||
+    accountMonitoring.status === "unavailable"
+      ? accountMonitoring.notificationIntent
+      : null;
+  const accountAllowsNotifications =
+    accountAllowsNotificationDelivery(accountMonitoring);
+
   useEffect(() => {
     const initial = loadBrowserState();
     if (accountMonitoring.status === "ready") {
@@ -209,7 +218,7 @@ export function WatchlistWorkspace({
       const plan = planBrowserAlertDeliveries(
         deliveryState,
         evaluations,
-        notificationPermission === "granted",
+        notificationPermission === "granted" && accountAllowsNotifications,
       );
       const failed = new Set<string>();
       for (const delivery of plan.deliveries) {
@@ -244,7 +253,13 @@ export function WatchlistWorkspace({
     } catch {
       setStorageError(true);
     }
-  }, [notificationPermission, ready, snapshotByKey, state.alerts]);
+  }, [
+    accountAllowsNotifications,
+    notificationPermission,
+    ready,
+    snapshotByKey,
+    state.alerts,
+  ]);
 
   function persistBrowser(next: BrowserMarketMonitoringState) {
     setState(next);
@@ -454,16 +469,40 @@ export function WatchlistWorkspace({
         <div>
           <strong>Browser alert delivery</strong>
           <p aria-live="polite">
-            {notificationPermission === "granted"
-              ? "Enabled on this device. A notification is sent once when a loaded snapshot first meets an alert, then re-arms after the condition returns to waiting."
-              : notificationPermission === "denied"
-                ? "Blocked by this browser. Allow notifications in the site permissions to receive alert messages while this workspace is open."
-                : notificationPermission === "unsupported"
-                  ? "This browser does not expose notification delivery. Alert status remains available in the workspace."
-                  : "Optional: enable notifications for alert levels met while this workspace is open or refreshed."}
+            {accountNotificationIntent === false ? (
+              notificationPermission === "granted" ? (
+                <>
+                  Browser permission is granted, but price-alert notifications
+                  are paused by your{" "}
+                  <Link href="/account/preferences">Account Preferences</Link>.
+                </>
+              ) : (
+                <>
+                  Price-alert notification intent is off in{" "}
+                  <Link href="/account/preferences">Account Preferences</Link>.
+                  Turn it on there before enabling browser notifications on this
+                  device.
+                </>
+              )
+            ) : notificationPermission === "granted" ? (
+              "Enabled on this device. A notification is sent once when a loaded snapshot first meets an alert, then re-arms after the condition returns to waiting."
+            ) : notificationPermission === "denied" ? (
+              "Blocked by this browser. Allow notifications in the site permissions to receive alert messages while this workspace is open."
+            ) : notificationPermission === "unsupported" ? (
+              "This browser does not expose notification delivery. Alert status remains available in the workspace."
+            ) : (
+              "Optional: enable notifications for alert levels met while this workspace is open or refreshed."
+            )}
           </p>
+          {accountNotificationIntent === true ? (
+            <small>
+              Account preference allows price-alert notifications. Device
+              permission is still required.
+            </small>
+          ) : null}
         </div>
-        {notificationPermission === "default" ? (
+        {accountNotificationIntent !== false &&
+        notificationPermission === "default" ? (
           <button type="button" onClick={enableBrowserNotifications}>
             Enable browser notifications
           </button>
