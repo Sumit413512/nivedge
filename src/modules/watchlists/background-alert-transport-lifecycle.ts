@@ -49,6 +49,7 @@ export interface BackgroundAlertTransportLifecycleState {
   readonly status: BackgroundAlertTransportLifecycleStatus;
   readonly attemptsPlanned: number;
   readonly channel?: BackgroundAlertTransportChannel;
+  readonly policySnapshotReference?: string;
   readonly currentAttemptReference?: string;
   readonly currentAttemptPlannedAt?: string;
   readonly currentPermitReference?: string;
@@ -72,6 +73,7 @@ export interface BackgroundAlertTransportAttemptPlan {
   readonly channel: BackgroundAlertTransportChannel;
   readonly permitReference: string;
   readonly transportPolicyReference: string;
+  readonly policySnapshotReference: string;
   readonly plannedAt: string;
   readonly transportExecutedByContract: false;
   readonly userDeliveryConfirmed: false;
@@ -218,6 +220,20 @@ function normalizePolicy(
   });
 }
 
+function createPolicySnapshotReference(
+  policy: BackgroundAlertTransportPolicy,
+): string {
+  return `nivedge-background-alert-transport-policy-v1:${hashParts(
+    "nivedge-background-alert-transport-policy-v1",
+    [
+      policy.policyReference,
+      String(policy.maxAttempts),
+      String(policy.baseRetryDelaySeconds),
+      String(policy.maxRetryDelaySeconds),
+    ],
+  )}`;
+}
+
 function validateIntent(
   intent: BackgroundAlertDeliveryIntent,
 ): BackgroundAlertDeliveryIntent {
@@ -361,6 +377,13 @@ function validateState(
     rawState.channel === undefined
       ? undefined
       : requireChannel(rawState.channel);
+  const policySnapshotReference =
+    rawState.policySnapshotReference === undefined
+      ? undefined
+      : requireOpaqueReference(
+          rawState.policySnapshotReference,
+          "state.policySnapshotReference",
+        );
   const currentAttemptReference =
     rawState.currentAttemptReference === undefined
       ? undefined
@@ -389,11 +412,19 @@ function validateState(
           rawState.nextAttemptNotBefore,
           "state.nextAttemptNotBefore",
         );
+  const lastOutcomeReference =
+    rawState.lastOutcomeReference === undefined
+      ? undefined
+      : requireOpaqueReference(
+          rawState.lastOutcomeReference,
+          "state.lastOutcomeReference",
+        );
 
   if (status === "ready") {
     if (
       rawState.attemptsPlanned !== 0 ||
       channel !== undefined ||
+      policySnapshotReference !== undefined ||
       currentAttemptReference !== undefined ||
       currentAttemptPlannedAt !== undefined ||
       currentPermitReference !== undefined ||
@@ -407,6 +438,7 @@ function validateState(
     if (
       rawState.attemptsPlanned < 1 ||
       channel === undefined ||
+      policySnapshotReference === undefined ||
       currentAttemptReference === undefined ||
       currentAttemptPlannedAt === undefined ||
       currentPermitReference === undefined ||
@@ -420,10 +452,12 @@ function validateState(
     if (
       rawState.attemptsPlanned < 1 ||
       channel === undefined ||
+      policySnapshotReference === undefined ||
       currentAttemptReference !== undefined ||
       currentAttemptPlannedAt !== undefined ||
       currentPermitReference !== undefined ||
-      nextAttemptNotBefore === undefined
+      nextAttemptNotBefore === undefined ||
+      lastOutcomeReference === undefined
     ) {
       throw new TypeError("retry_wait state is incomplete.");
     }
@@ -437,6 +471,7 @@ function validateState(
     if (
       rawState.attemptsPlanned < 1 ||
       channel === undefined ||
+      policySnapshotReference === undefined ||
       currentAttemptReference !== undefined ||
       currentAttemptPlannedAt !== undefined ||
       currentPermitReference !== undefined ||
@@ -450,6 +485,7 @@ function validateState(
     if (
       rawState.providerAcknowledgedAt === undefined ||
       rawState.providerAcknowledgementReference === undefined ||
+      lastOutcomeReference === undefined ||
       rawState.terminalAt !== undefined ||
       rawState.terminalReason !== undefined
     ) {
@@ -504,6 +540,9 @@ function validateState(
     deliveryIntentReference,
     episodeReference,
     ...(channel === undefined ? {} : { channel }),
+    ...(policySnapshotReference === undefined
+      ? {}
+      : { policySnapshotReference }),
     ...(currentAttemptReference === undefined
       ? {}
       : { currentAttemptReference }),
@@ -514,6 +553,7 @@ function validateState(
       ? {}
       : { currentPermitReference }),
     ...(nextAttemptNotBefore === undefined ? {} : { nextAttemptNotBefore }),
+    ...(lastOutcomeReference === undefined ? {} : { lastOutcomeReference }),
     userDeliveryConfirmed: false as const,
     orderExecutionAllowed: false as const,
   });
@@ -635,6 +675,7 @@ export function planBackgroundAlertTransportAttempt(input: {
   const state = validateState(input.state);
   bindStateToIntent({ state, intent });
   const policy = normalizePolicy(input.policy);
+  const policySnapshotReference = createPolicySnapshotReference(policy);
   const plannedAt = requireIso8601Timestamp(input.plannedAt, "plannedAt");
 
   if (state.status !== "ready" && state.status !== "retry_wait") {
@@ -642,6 +683,12 @@ export function planBackgroundAlertTransportAttempt(input: {
   }
   if (state.attemptsPlanned >= policy.maxAttempts) {
     throw new TypeError("transport retry policy has no remaining attempts.");
+  }
+  if (
+    state.status === "retry_wait" &&
+    state.policySnapshotReference !== policySnapshotReference
+  ) {
+    throw new TypeError("transport retry policy snapshot changed.");
   }
   if (
     state.status === "retry_wait" &&
@@ -680,6 +727,7 @@ export function planBackgroundAlertTransportAttempt(input: {
     channel: permit.channel,
     permitReference: permit.permitReference,
     transportPolicyReference: policy.policyReference,
+    policySnapshotReference,
     plannedAt,
     transportExecutedByContract: false as const,
     userDeliveryConfirmed: false as const,
@@ -694,6 +742,7 @@ export function planBackgroundAlertTransportAttempt(input: {
     status: "attempt_planned",
     attemptsPlanned: attemptNumber,
     channel: permit.channel,
+    policySnapshotReference,
     currentAttemptReference: attemptReference,
     currentAttemptPlannedAt: plannedAt,
     currentPermitReference: permit.permitReference,
@@ -835,6 +884,8 @@ export function applyBackgroundAlertTransportObservation(input: {
     plan.channel !== state.channel ||
     plan.permitReference !== state.currentPermitReference ||
     plan.transportPolicyReference !== policy.policyReference ||
+    plan.policySnapshotReference !== createPolicySnapshotReference(policy) ||
+    plan.policySnapshotReference !== state.policySnapshotReference ||
     plan.plannedAt !== state.currentAttemptPlannedAt
   ) {
     throw new TypeError("transport plan does not match the active attempt state.");
@@ -865,6 +916,7 @@ export function applyBackgroundAlertTransportObservation(input: {
     episodeReference: intent.episodeReference,
     attemptsPlanned: state.attemptsPlanned,
     channel: plan.channel,
+    policySnapshotReference: plan.policySnapshotReference,
     userDeliveryConfirmed: false as const,
     orderExecutionAllowed: false as const,
   };
