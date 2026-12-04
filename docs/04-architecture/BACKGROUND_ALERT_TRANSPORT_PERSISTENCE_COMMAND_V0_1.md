@@ -32,9 +32,11 @@ A future adapter must enforce all preconditions and writes in one transaction.
 
 The command hashes the complete validated previous transport state into an exact snapshot reference.
 
-Every transition requires the currently persisted state for the same account/delivery intent to match that snapshot. A mismatch is a concurrency conflict; it is not permission to overwrite another worker's progress.
+The first transport attempt has no earlier transport-state row by design. Its command therefore requires the account/delivery-intent transport state to be absent. This makes concurrent first-attempt planning single-winner without inventing a separate initialization write.
 
-The command also requires the referenced delivery intent to already exist.
+Every later transition requires the currently persisted state for the same account/delivery intent to match the exact previous-state snapshot. A mismatch is a concurrency conflict; it is not permission to overwrite another worker's progress.
+
+The command also requires the referenced delivery intent to already exist. Attempt-existence preconditions are scoped to that same account and delivery intent.
 
 ## Attempt planning persistence
 
@@ -51,8 +53,8 @@ Preconditions include:
 
 - command receipt absent;
 - delivery intent exists;
-- previous transport state snapshot matches;
-- attempt reference absent;
+- transport state is absent for the first attempt, or the exact retry-state snapshot matches for a later attempt;
+- account/delivery-intent-scoped attempt reference absent;
 - audit reference absent.
 
 Writes include:
@@ -87,8 +89,8 @@ Preconditions include:
 
 - command receipt absent;
 - delivery intent exists;
-- previous state snapshot matches;
-- attempt reference exists;
+- exact previous attempt-planned state snapshot matches;
+- account/delivery-intent-scoped attempt reference exists;
 - outcome reference absent;
 - audit reference absent.
 
@@ -167,7 +169,8 @@ A future reviewed persistence adapter may implement these commands only after th
 `scripts/test-background-alert-transport-persistence-command.mjs` verifies:
 
 - deterministic receipt-idempotent attempt-planning commands;
-- exact previous-state CAS snapshots;
+- first-attempt state-absence concurrency control;
+- exact previous-state CAS snapshots for retry/observation transitions;
 - delivery-intent existence precondition;
 - attempt absent/existing preconditions by transition type;
 - deterministic observation/outcome persistence;
