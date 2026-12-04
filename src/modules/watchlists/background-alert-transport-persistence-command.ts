@@ -511,7 +511,8 @@ function validatePlanTransition(input: {
   if (
     audit.eventType !== "transport_attempt_planned" ||
     audit.outcomeReference !== undefined ||
-    audit.occurredAt !== plan.plannedAt
+    audit.occurredAt !== plan.plannedAt ||
+    audit.decisionReason !== "channel_permit_valid_and_attempt_available"
   ) {
     throw new TypeError(
       "attempt-planned persistence contains an invalid planning audit.",
@@ -637,6 +638,31 @@ function validateObservationTransition(input: {
   ) {
     throw new TypeError(
       "transport observation audit does not match normalized outcome.",
+    );
+  }
+  if (nextState.lastOutcomeReference !== observation.outcomeReference) {
+    throw new TypeError(
+      "transport next state does not bind the observation outcome reference.",
+    );
+  }
+  if (
+    (nextState.status === "terminal_failed" ||
+      nextState.status === "ambiguous_manual_review") &&
+    nextState.terminalAt !== observation.observedAt
+  ) {
+    throw new TypeError(
+      "terminal transport state timestamp does not match observation evidence.",
+    );
+  }
+  if (
+    nextState.status === "retry_wait" &&
+    iso8601TimestampMs(
+      nextState.nextAttemptNotBefore!,
+      "nextState.nextAttemptNotBefore",
+    ) <= iso8601TimestampMs(observation.observedAt, "observation.observedAt")
+  ) {
+    throw new TypeError(
+      "retry_wait state must schedule a future retry timestamp.",
     );
   }
 
