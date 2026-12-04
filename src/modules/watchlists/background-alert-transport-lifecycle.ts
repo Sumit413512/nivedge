@@ -251,8 +251,22 @@ function validateIntent(
   );
   requireOpaqueReference(intent.alertId, "intent.alertId");
   requireOpaqueReference(intent.sourceReference, "intent.sourceReference");
-  requireIso8601Timestamp(intent.observedAt, "intent.observedAt");
-  requireIso8601Timestamp(intent.evaluatedAt, "intent.evaluatedAt");
+  const observedAt = requireIso8601Timestamp(
+    intent.observedAt,
+    "intent.observedAt",
+  );
+  const evaluatedAt = requireIso8601Timestamp(
+    intent.evaluatedAt,
+    "intent.evaluatedAt",
+  );
+  if (
+    iso8601TimestampMs(evaluatedAt, "intent.evaluatedAt") <
+    iso8601TimestampMs(observedAt, "intent.observedAt")
+  ) {
+    throw new TypeError(
+      "intent.evaluatedAt cannot precede intent.observedAt.",
+    );
+  }
   if (
     !Number.isFinite(intent.target) ||
     intent.target <= 0 ||
@@ -428,7 +442,8 @@ function validateState(
       currentAttemptReference !== undefined ||
       currentAttemptPlannedAt !== undefined ||
       currentPermitReference !== undefined ||
-      nextAttemptNotBefore !== undefined
+      nextAttemptNotBefore !== undefined ||
+      lastOutcomeReference !== undefined
     ) {
       throw new TypeError("ready transport state contains attempt evidence.");
     }
@@ -442,7 +457,8 @@ function validateState(
       currentAttemptReference === undefined ||
       currentAttemptPlannedAt === undefined ||
       currentPermitReference === undefined ||
-      nextAttemptNotBefore !== undefined
+      nextAttemptNotBefore !== undefined ||
+      lastOutcomeReference !== undefined
     ) {
       throw new TypeError("attempt_planned state is incomplete.");
     }
@@ -557,6 +573,12 @@ function validateState(
     userDeliveryConfirmed: false as const,
     orderExecutionAllowed: false as const,
   });
+}
+
+export function validateBackgroundAlertTransportLifecycleState(
+  state: BackgroundAlertTransportLifecycleState,
+): BackgroundAlertTransportLifecycleState {
+  return validateState(state);
 }
 
 function bindStateToIntent(input: {
@@ -677,6 +699,14 @@ export function planBackgroundAlertTransportAttempt(input: {
   const policy = normalizePolicy(input.policy);
   const policySnapshotReference = createPolicySnapshotReference(policy);
   const plannedAt = requireIso8601Timestamp(input.plannedAt, "plannedAt");
+  if (
+    iso8601TimestampMs(plannedAt, "plannedAt") <
+    iso8601TimestampMs(intent.evaluatedAt, "intent.evaluatedAt")
+  ) {
+    throw new TypeError(
+      "transport attempt cannot precede delivery-intent evaluation.",
+    );
+  }
 
   if (state.status !== "ready" && state.status !== "retry_wait") {
     throw new TypeError("transport state is not eligible for a new attempt.");
