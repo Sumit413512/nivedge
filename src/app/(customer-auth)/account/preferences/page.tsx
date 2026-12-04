@@ -290,6 +290,38 @@ export default async function AccountPreferencesPage({
         </div>
       </form>
 
+      <section className={styles.useDefaults} aria-labelledby="use-defaults-title">
+        <div>
+          <p className={styles.eyebrow}>Use these defaults</p>
+          <h2 id="use-defaults-title">Prefill a planning workflow.</h2>
+          <p>
+            These links carry only validated, editable planning hints. They do
+            not create an alert, paper draft, position, or broker order.
+          </p>
+        </div>
+        <div className={styles.launchGrid}>
+          <Link
+            href={`/trader?symbol=NIFTY&quantity=${preferences.defaultQuantity}#paper-trade`}
+          >
+            <strong>Paper planner</strong>
+            <span>Open NIFTY with quantity {preferences.defaultQuantity} prefilled.</span>
+          </Link>
+          <Link
+            href={`/watchlist?direction=${preferences.defaultAlertDirection}`}
+          >
+            <strong>Watchlist alert</strong>
+            <span>
+              Start the alert condition at {preferences.defaultAlertDirection === "below" ? "At or below" : "At or above"}.
+            </span>
+          </Link>
+        </div>
+        <p className={styles.riskBoundary}>
+          Risk preference ({riskPercentLabel(preferences)}%) is not auto-applied:
+          capital sizing needs account value and stop-distance context before a
+          safe risk amount can be calculated.
+        </p>
+      </section>
+
       <section className={styles.resetSection} aria-labelledby="reset-title">
         <div>
           <p className={styles.eyebrow}>Reset</p>
