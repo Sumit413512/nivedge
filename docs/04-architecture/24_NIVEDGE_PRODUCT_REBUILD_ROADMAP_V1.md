@@ -367,6 +367,16 @@ Signed-out/browser-only monitoring retains explicit device-only opt-in. This pre
 not activate email, SMS, push vendors, service workers, server schedulers or background
 evaluation.
 
+The first [background alert evaluation contract](./BACKGROUND_ALERT_EVALUATION_V0_1.md)
+is now source-verifiable but side-effect free. It binds exact account scope, immutable alert
+definition identity, bounded/fresh market observations, trigger episodes, account notification
+intent and per-cycle capacity into deterministic delivery intents plus metadata-only audit
+decisions. Sustained trigger episodes deduplicate, temporary data outages preserve episode
+state, waiting/disabled/removed alerts re-arm, and intent/rate deferral can resume without
+manufacturing another episode. This contract performs no polling, timer, database write,
+queue publication, notification transport, broker call or order execution; those remain
+separate reviewed stages.
+
 ## Stage 9 — Crypto workspace
 
 Goal: adapt the core shell without forcing Indian-market assumptions onto crypto.
