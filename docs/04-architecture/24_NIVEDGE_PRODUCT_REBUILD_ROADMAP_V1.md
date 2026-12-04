@@ -393,6 +393,14 @@ from end-user receipt, applies bounded exponential retry only to explicit retrya
 moves transport-ambiguous outcomes to manual review rather than risking duplicate delivery. The
 contract remains side-effect free and activates no email, SMS, web push, provider, queue or scheduler.
 
+The [transport persistence command contract](./BACKGROUND_ALERT_TRANSPORT_PERSISTENCE_COMMAND_V0_1.md)
+adds the atomic compare-and-set boundary for those lifecycle transitions. Attempt planning requires
+the delivery intent to exist, the exact previous-state snapshot to match, and a unique attempt/audit
+identity before replacement state plus attempt evidence can be persisted. Observation transitions
+require the attempt to exist and persist unique outcome/audit evidence with exact normalized
+acknowledgement, retry, terminal or ambiguous semantics. The command is receipt-idempotent and
+side-effect free; no database adapter or notification transport is activated.
+
 ## Stage 9 — Crypto workspace
 
 Goal: adapt the core shell without forcing Indian-market assumptions onto crypto.
