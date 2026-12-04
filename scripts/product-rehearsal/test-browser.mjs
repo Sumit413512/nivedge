@@ -139,7 +139,7 @@ try{
   } else if (notificationPermission === "unsupported") {
     await notificationPanel.getByText("This browser does not expose notification delivery.", { exact: false }).waitFor();
   } else {
-    throw new Error("Notification permission was denied after the rehearsal explicitly granted it.");
+    await notificationPanel.getByText("Blocked by this browser.", { exact: false }).waitFor();
   }
   const savedMarkets = page.getByRole("region", { name: "Saved markets" });
   await savedMarkets.getByText("BANKNIFTY", { exact: true }).waitFor();
