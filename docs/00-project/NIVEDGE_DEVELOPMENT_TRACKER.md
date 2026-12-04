@@ -19,13 +19,9 @@ This count is deliberately conservative. A stage is not called complete merely b
 
 ### PR #361 — foreground browser price-alert notifications
 
-Status at this review: **open, mergeable, final browser rehearsal being re-run**.
+Status at this review: **open, mergeable, final browser/CI/preview verification running on a hydration/unsupported-API fix**.
 
-Already green on the exact PR head `723b33eab08a6d65b5a4e857e50029e0cd388e59`:
-- CI;
-- Cloudflare Preview.
-
-The first Isolated Product Browser Rehearsal failed only while waiting for the browser-notification permission UI state. Database recovery and failed-migration recovery passed before that failure. The failed workflow has been re-run on the exact same commit to distinguish a deterministic defect from a browser/permission hydration race.
+The earlier head `723b33eab08a6d65b5a4e857e50029e0cd388e59` had green CI and Cloudflare Preview, but its Isolated Product Browser Rehearsal reproduced a notification-permission UI timeout twice. Database recovery and failed-migration recovery passed before both failures. A follow-up commit `1b78131d0733c9c6faac3776d251981b69e095b2` now handles the controlled browser environment where the Notification API is unsupported and gives a deterministic failure if permission is unexpectedly denied. CI, Cloudflare Preview and Isolated Product Browser Rehearsal are running on that new head.
 
 Feature scope:
 - explicit notification permission only after user/browser permission;
