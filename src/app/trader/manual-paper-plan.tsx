@@ -103,7 +103,8 @@ export function ManualPaperPlan({
   strike,
   optionSide,
   reference,
-  verifiedDerivativeLifecycleHref
+  verifiedDerivativeLifecycleHref,
+  planningDefaultQuantity
 }: {
   symbol: IndianOptionsUnderlying;
   expiry?: string;
@@ -111,6 +112,7 @@ export function ManualPaperPlan({
   optionSide?: OptionSide;
   reference?: OptionPaperPlanReference;
   verifiedDerivativeLifecycleHref?: string;
+  planningDefaultQuantity?: number;
 }) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [issue, setIssue] = useState("");
@@ -270,7 +272,7 @@ export function ManualPaperPlan({
       {ready && <form className={styles.form} onSubmit={calculate} noValidate onChange={() => { setResult(null); setErrors({}); setIssue(""); setNotice(""); }}>
         <div className={styles.fields}>
           <label>Direction<select name="direction" defaultValue={initial?.direction ?? "long"}><option value="long">Long</option><option value="short">Short</option></select></label>
-          <label>Quantity<input aria-invalid={Boolean(errors.quantity)} aria-describedby={errors.quantity ? "quantity-error" : undefined} type="number" name="quantity" defaultValue={initial?.quantity ?? matchingReference?.lotSize ?? ""} min={matchingReference?.lotSize ?? 1} step={matchingReference?.lotSize ?? 1} inputMode="numeric" /><ErrorText name="quantity" errors={errors} /></label>
+          <label>Quantity<input aria-invalid={Boolean(errors.quantity)} aria-describedby={errors.quantity ? "quantity-error" : undefined} type="number" name="quantity" defaultValue={initial?.quantity ?? matchingReference?.lotSize ?? planningDefaultQuantity ?? ""} min={matchingReference?.lotSize ?? 1} step={matchingReference?.lotSize ?? 1} inputMode="numeric" /><ErrorText name="quantity" errors={errors} /></label>
           <label>Entry (₹)<input aria-invalid={Boolean(errors.entry)} aria-describedby={errors.entry ? "entry-error" : undefined} type="number" name="entry" defaultValue={initial?.entry ?? matchingReference?.price ?? ""} min=".01" step={matchingReference?.tickSize ?? "any"} inputMode="decimal" /><ErrorText name="entry" errors={errors} /></label>
           <label>Stop loss (₹)<input aria-invalid={Boolean(errors.stop)} aria-describedby={errors.stop ? "stop-error" : undefined} type="number" name="stop" defaultValue={initial?.stop ?? ""} min=".01" step={matchingReference?.tickSize ?? "any"} inputMode="decimal" /><ErrorText name="stop" errors={errors} /></label>
           <label>Target (₹)<input aria-invalid={Boolean(errors.target)} aria-describedby={errors.target ? "target-error" : undefined} type="number" name="target" defaultValue={initial?.target ?? ""} min=".01" step={matchingReference?.tickSize ?? "any"} inputMode="decimal" /><ErrorText name="target" errors={errors} /></label>
