@@ -82,6 +82,35 @@ Theme and timezone are stored as preferences in this release.
 
 The global visual system does not yet consume the saved theme override, and public market pages do not yet re-render all timestamps from the saved timezone. The Account UI states this explicitly rather than claiming an active site-wide override.
 
+## Explicit downstream planning defaults
+
+A saved preference does not silently alter public market or trader pages.
+
+The protected Preferences page exposes explicit launch links that carry only
+bounded, non-sensitive planning hints:
+
+- `quantity=<1..1000000>` for the paper planner;
+- `direction=above|below` for the Watchlist alert builder.
+
+The receiving public route validates the query again before passing it to a
+client component.
+
+Precedence:
+- an existing saved paper draft overrides the account quantity preference;
+- a verified option contract lot size overrides the account quantity preference;
+- only when neither exists may the explicit quantity hint prefill the planner.
+
+The risk-per-trade preference is not auto-applied. Safe capital sizing requires
+account value and stop-distance context, so NIVEDGE keeps that field
+informational until a separately reviewed risk-sizing workflow exists.
+
+These hints never:
+- create an alert;
+- save a paper draft;
+- submit an order;
+- authorize a broker;
+- change execution permissions.
+
 ## Reset behavior
 
 Reset writes `nivedge_preferences: null` while preserving unrelated user metadata.
