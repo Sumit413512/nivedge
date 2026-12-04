@@ -579,7 +579,7 @@ function createAttemptReference(input: {
   readonly channel: BackgroundAlertTransportChannel;
   readonly attemptNumber: number;
   readonly permitReference: string;
-  readonly policyReference: string;
+  readonly policySnapshotReference: string;
 }): string {
   return `nivedge-background-alert-transport-attempt-v1:${hashParts(
     "nivedge-background-alert-transport-attempt-v1",
@@ -588,7 +588,7 @@ function createAttemptReference(input: {
       input.channel,
       String(input.attemptNumber),
       input.permitReference,
-      input.policyReference,
+      input.policySnapshotReference,
     ],
   )}`;
 }
@@ -714,7 +714,7 @@ export function planBackgroundAlertTransportAttempt(input: {
     channel: permit.channel,
     attemptNumber,
     permitReference: permit.permitReference,
-    policyReference: policy.policyReference,
+    policySnapshotReference,
   });
 
   const plan = Object.freeze({
