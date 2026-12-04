@@ -121,8 +121,26 @@ try{
   await page.getByRole("button", { name: "Remove from watchlist" }).waitFor();
   if (screenshots) await page.screenshot({path: `${screenshots}/after-markets.png`});
 
+  await page.context().grantPermissions(["notifications"], { origin: base });
   await page.goto(base + "/watchlist");
   await page.getByRole("heading", { level: 1, name: "Watch the markets you care about. Define the level that matters." }).waitFor();
+  const notificationPanel = page.getByRole("region", { name: "Browser alert delivery" });
+  await notificationPanel.waitFor();
+  const notificationPermission = await page.evaluate(() =>
+    typeof Notification === "undefined" ? "unsupported" : Notification.permission
+  );
+  if (notificationPermission === "default") {
+    const enableNotifications = notificationPanel.getByRole("button", { name: "Enable browser notifications" });
+    await enableNotifications.waitFor();
+    await enableNotifications.click();
+    await notificationPanel.getByText("Enabled on this device.", { exact: false }).waitFor();
+  } else if (notificationPermission === "granted") {
+    await notificationPanel.getByText("Enabled on this device.", { exact: false }).waitFor();
+  } else if (notificationPermission === "unsupported") {
+    await notificationPanel.getByText("This browser does not expose notification delivery.", { exact: false }).waitFor();
+  } else {
+    await notificationPanel.getByText("Blocked by this browser.", { exact: false }).waitFor();
+  }
   const savedMarkets = page.getByRole("region", { name: "Saved markets" });
   await savedMarkets.getByText("BANKNIFTY", { exact: true }).waitFor();
   await page.getByRole("combobox", { name: "Instrument" }).selectOption("BANKNIFTY");

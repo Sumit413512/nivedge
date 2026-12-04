@@ -147,7 +147,9 @@ try {
 
   for (const required of [
     "BROWSER-SAVED · FOREGROUND EVALUATION",
-    "does not claim background monitoring or notification delivery yet",
+    "does not claim server-side background monitoring",
+    "Enable browser notifications",
+    "Notification.requestPermission()",
     "Refresh market snapshots",
     "Create an alert",
     "Level met in snapshot",
@@ -159,7 +161,6 @@ try {
 
   for (const forbidden of [
     "setInterval(",
-    "Notification.requestPermission",
     "serviceWorker",
     "submitOrder(",
     "placeOrder(",
@@ -192,7 +193,7 @@ try {
     "Watchlist workspace must preserve responsive, dark-mode, keyboard-focus and reduced-motion behavior."
   );
   assert.ok(
-    pkg.includes('"test:browser-market-monitoring": "node scripts/test-browser-market-monitoring.mjs && node scripts/test-account-market-monitoring.mjs"') &&
+    pkg.includes('"test:browser-market-monitoring": "node scripts/test-browser-market-monitoring.mjs && node scripts/test-account-market-monitoring.mjs && node scripts/test-browser-alert-delivery.mjs"') &&
       pkg.includes("npm run test:browser-market-monitoring"),
     "Browser market monitoring regression must be part of npm verify."
   );

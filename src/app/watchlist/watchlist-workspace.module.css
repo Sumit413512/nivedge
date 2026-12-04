@@ -368,6 +368,40 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+.notificationPanel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-top: 12px;
+  padding: 14px 18px;
+  border: 1px solid #decfd3;
+  border-radius: 12px;
+  background: #fffaf5;
+}
+.notificationPanel strong {
+  font-size: 0.78rem;
+}
+.notificationPanel p {
+  max-width: 82ch;
+  margin: 4px 0 0;
+  color: #78636d;
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+.notificationPanel button {
+  min-height: 40px;
+  flex: 0 0 auto;
+  padding: 8px 13px;
+  border: 1px solid #6d2546;
+  border-radius: 8px;
+  background: #fff;
+  color: #6d2546;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 760;
+  cursor: pointer;
+}
 .page button:focus-visible,
 .page a:focus-visible,
 .page input:focus-visible,
@@ -415,6 +449,13 @@
     flex-direction: column;
   }
   .importBanner button {
+    width: 100%;
+  }
+  .notificationPanel {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .notificationPanel button {
     width: 100%;
   }
 }
@@ -527,6 +568,18 @@
   .importBanner button {
     background: #a85d7d;
     border-color: #a85d7d;
+  }
+  .notificationPanel {
+    background: #21151b;
+    border-color: #49343d;
+  }
+  .notificationPanel p {
+    color: #baa7af;
+  }
+  .notificationPanel button {
+    background: #251820;
+    border-color: #7a5666;
+    color: #e5c6d2;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -34,6 +34,13 @@ import type {
   AccountMarketMonitoringContext,
   AccountMarketMonitoringResult,
 } from "@/modules/watchlists/account-market-monitoring";
+import {
+  browserAlertDeliveryStorageKey,
+  decodeBrowserAlertDeliveryState,
+  emptyBrowserAlertDeliveryState,
+  planBrowserAlertDeliveries,
+  type BrowserAlertDeliveryEvaluation,
+} from "@/modules/watchlists/browser-alert-delivery";
 import styles from "./watchlist-workspace.module.css";
 
 export interface MarketMonitoringSnapshot {
@@ -120,6 +127,9 @@ export function WatchlistWorkspace({
   const [browserImportState, setBrowserImportState] =
     useState<BrowserMarketMonitoringState | null>(null);
   const [syncing, setSyncing] = useState(false);
+  const [notificationPermission, setNotificationPermission] = useState<
+    NotificationPermission | "unsupported"
+  >("unsupported");
   const [selectedKey, setSelectedKey] = useState<WatchInstrumentKey>("NIFTY");
   const [direction, setDirection] = useState<PriceAlertDirection>("above");
   const [target, setTarget] = useState("");
@@ -166,6 +176,72 @@ export function WatchlistWorkspace({
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   }, [accountMonitoring]);
+
+  useEffect(() => {
+    setNotificationPermission(
+      typeof Notification === "undefined"
+        ? "unsupported"
+        : Notification.permission,
+    );
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    const evaluations: BrowserAlertDeliveryEvaluation[] = state.alerts.map(
+      (alert) => ({
+        alertId: alert.id,
+        instrumentKey: alert.instrumentKey,
+        evaluation: evaluatePriceAlert(
+          alert,
+          snapshotByKey.get(alert.instrumentKey)?.currentPrice,
+        ),
+      }),
+    );
+
+    try {
+      const raw = localStorage.getItem(browserAlertDeliveryStorageKey);
+      const deliveryState = raw
+        ? decodeBrowserAlertDeliveryState(JSON.parse(raw))
+        : emptyBrowserAlertDeliveryState();
+      const plan = planBrowserAlertDeliveries(
+        deliveryState,
+        evaluations,
+        notificationPermission === "granted",
+      );
+      const failed = new Set<string>();
+      for (const delivery of plan.deliveries) {
+        const instrument = watchInstrumentCatalog.find(
+          (item) => item.key === delivery.instrumentKey,
+        );
+        try {
+          new Notification(
+            `${instrument?.symbol ?? "Market"} alert level met`,
+            {
+              body: `${instrument?.label ?? delivery.instrumentKey} reached ${displayPrice(delivery.instrumentKey, delivery.currentPrice)} in the latest NIVEDGE snapshot.`,
+              icon: "/nivedge-mark.png",
+              tag: `nivedge-price-alert-${delivery.alertId}`,
+            },
+          );
+        } catch {
+          failed.add(delivery.alertId);
+        }
+      }
+      const persisted = failed.size
+        ? {
+            ...plan.state,
+            triggeredAlertIds: plan.state.triggeredAlertIds.filter(
+              (id) => !failed.has(id),
+            ),
+          }
+        : plan.state;
+      localStorage.setItem(
+        browserAlertDeliveryStorageKey,
+        JSON.stringify(persisted),
+      );
+    } catch {
+      setStorageError(true);
+    }
+  }, [notificationPermission, ready, snapshotByKey, state.alerts]);
 
   function persistBrowser(next: BrowserMarketMonitoringState) {
     setState(next);
@@ -303,6 +379,18 @@ export function WatchlistWorkspace({
     );
   }
 
+  async function enableBrowserNotifications() {
+    if (typeof Notification === "undefined") {
+      setNotificationPermission("unsupported");
+      return;
+    }
+    try {
+      setNotificationPermission(await Notification.requestPermission());
+    } catch {
+      setNotificationPermission("denied");
+    }
+  }
+
   const watched = state.instruments
     .map((key) => {
       const catalog = watchInstrumentCatalog.find((item) => item.key === key);
@@ -322,8 +410,9 @@ export function WatchlistWorkspace({
           <p>
             Save an instrument watchlist and create simple price-level alerts.
             Current values are evaluated when this workspace loads or refreshes;
-            NIVEDGE does not claim background monitoring or notification
-            delivery yet.
+            NIVEDGE does not claim server-side background monitoring. Optional
+            browser notifications require this workspace to remain open or be
+            refreshed.
           </p>
         </div>
         <button type="button" onClick={() => router.refresh()}>
@@ -353,6 +442,29 @@ export function WatchlistWorkspace({
             </>
           ) : null}
         </p>
+      </section>
+
+      <section
+        className={styles.notificationPanel}
+        aria-label="Browser alert delivery"
+      >
+        <div>
+          <strong>Browser alert delivery</strong>
+          <p aria-live="polite">
+            {notificationPermission === "granted"
+              ? "Enabled on this device. A notification is sent once when a loaded snapshot first meets an alert, then re-arms after the condition returns to waiting."
+              : notificationPermission === "denied"
+                ? "Blocked by this browser. Allow notifications in the site permissions to receive alert messages while this workspace is open."
+                : notificationPermission === "unsupported"
+                  ? "This browser does not expose notification delivery. Alert status remains available in the workspace."
+                  : "Optional: enable notifications for alert levels met while this workspace is open or refreshed."}
+          </p>
+        </div>
+        {notificationPermission === "default" ? (
+          <button type="button" onClick={enableBrowserNotifications}>
+            Enable browser notifications
+          </button>
+        ) : null}
       </section>
 
       {browserImportState && accountMonitoring.status === "ready" ? (
