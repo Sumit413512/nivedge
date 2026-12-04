@@ -202,8 +202,12 @@ try {
     1,
   );
   assert.equal(
-    preconditions(firstCommand, "transport_state_matches").length,
+    preconditions(firstCommand, "transport_state_absent").length,
     1,
+  );
+  assert.equal(
+    preconditions(firstCommand, "transport_state_matches").length,
+    0,
   );
   assert.equal(
     preconditions(firstCommand, "transport_attempt_reference_absent").length,
@@ -219,16 +223,29 @@ try {
   assert.equal(writes(firstCommand, "record_command_receipt").length, 1);
   assert.equal(writes(firstCommand, "record_transport_outcome").length, 0);
 
-  const statePrecondition =
-    preconditions(firstCommand, "transport_state_matches")[0];
+  const initialStatePrecondition =
+    preconditions(firstCommand, "transport_state_absent")[0];
   assert.equal(
-    statePrecondition.expectedSnapshotReference,
-    persistence.backgroundAlertTransportStateSnapshotReference(initial),
+    initialStatePrecondition.accountScopeReference,
+    intent.accountScopeReference,
   );
   assert.equal(
-    preconditions(firstCommand, "transport_attempt_reference_absent")[0]
-      .attemptReference,
+    initialStatePrecondition.deliveryIntentReference,
+    intent.deliveryIntentReference,
+  );
+  const firstAttemptPrecondition =
+    preconditions(firstCommand, "transport_attempt_reference_absent")[0];
+  assert.equal(
+    firstAttemptPrecondition.attemptReference,
     first.plan.attemptReference,
+  );
+  assert.equal(
+    firstAttemptPrecondition.accountScopeReference,
+    intent.accountScopeReference,
+  );
+  assert.equal(
+    firstAttemptPrecondition.deliveryIntentReference,
+    intent.deliveryIntentReference,
   );
 
   const ackObservation = observation({
@@ -260,10 +277,19 @@ try {
 
   assert.equal(ackRetry.commandReference, ackCommand.commandReference);
   assert.equal(ackCommand.transitionKind, "observation_applied");
+  const ackAttemptPrecondition =
+    preconditions(ackCommand, "transport_attempt_reference_exists")[0];
   assert.equal(
-    preconditions(ackCommand, "transport_attempt_reference_exists")[0]
-      .attemptReference,
+    ackAttemptPrecondition.attemptReference,
     first.plan.attemptReference,
+  );
+  assert.equal(
+    ackAttemptPrecondition.accountScopeReference,
+    intent.accountScopeReference,
+  );
+  assert.equal(
+    ackAttemptPrecondition.deliveryIntentReference,
+    intent.deliveryIntentReference,
   );
   assert.equal(
     preconditions(ackCommand, "transport_outcome_reference_absent")[0]
@@ -348,6 +374,10 @@ try {
       result: second,
     });
   assert.equal(second.plan.attemptNumber, 2);
+  assert.equal(
+    preconditions(secondCommand, "transport_state_absent").length,
+    0,
+  );
   assert.equal(
     preconditions(secondCommand, "transport_state_matches")[0]
       .expectedSnapshotReference,
