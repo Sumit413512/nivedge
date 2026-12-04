@@ -71,6 +71,7 @@ jobs:
       - run: npm run test:market-overview
       - run: npm run test:browser-market-monitoring
       - run: npm run test:background-alert-evaluation
+      - run: npm run test:background-alert-persistence-command
       - run: npm run test:performance-budget
       - run: npm run test:public-asset-budget
       - run: npm run test:market-stream-gateway
