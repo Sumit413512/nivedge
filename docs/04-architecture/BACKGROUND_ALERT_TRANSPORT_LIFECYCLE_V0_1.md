@@ -7,6 +7,8 @@ Scope: internal development contract only
 
 This contract defines the state machine after a background alert delivery intent has already been evaluated and persisted.
 
+Transport now consumes a common alert-delivery envelope rather than price-specific fields. The envelope carries only account scope, delivery-intent reference, trigger-episode reference, alert identifier, observation/evaluation timestamps and an opaque source reference. Price target/current-price semantics remain owned and validated by the price-alert evaluator/persistence boundary. Future setup, expiry, paper and broker-attention alert families can therefore reuse this same transport lifecycle without creating a second delivery stack.
+
 It deliberately separates:
 
 - a persisted delivery intent;
@@ -168,6 +170,8 @@ A future reviewed persistence/transport adapter must:
 
 `scripts/test-background-alert-transport-lifecycle.mjs` verifies:
 
+- a valid non-price/domain alert envelope reuses the same transport lifecycle;
+- bounded common-envelope provenance and chronology;
 - deterministic first-attempt identity;
 - exact account/delivery-intent/channel-permit binding;
 - permit validity windows;

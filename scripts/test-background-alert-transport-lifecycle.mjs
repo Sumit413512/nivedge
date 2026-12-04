@@ -126,6 +126,50 @@ try {
     /cannot precede intent\.observedAt/,
   );
 
+  const domainIntent = Object.freeze({
+    deliveryIntentReference: "delivery-intent:domain-alert-1",
+    episodeReference: "episode:domain-alert-1",
+    accountScopeReference: "account-scope:domain-alert-1",
+    alertId: "paper-boundary:position-1",
+    observedAt: "2026-12-05T10:00:00+05:30",
+    evaluatedAt: "2026-12-05T10:00:02+05:30",
+    sourceReference: "paper-mark:position-1:stop-loss",
+  });
+
+  assert.throws(
+    () =>
+      transport.createBackgroundAlertTransportLifecycleState({
+        ...domainIntent,
+        sourceReference: " ",
+      }),
+    /intent\.sourceReference is required/,
+    "Generic transport intent still requires bounded provenance.",
+  );
+  const domainInitial =
+    transport.createBackgroundAlertTransportLifecycleState(domainIntent);
+  const domainPlan = transport.planBackgroundAlertTransportAttempt({
+    intent: domainIntent,
+    state: domainInitial,
+    permit: {
+      permitVersion: "nivedge-background-alert-channel-permit-v1",
+      permitReference: "channel-permit:domain-alert-1",
+      accountScopeReference: domainIntent.accountScopeReference,
+      deliveryIntentReference: domainIntent.deliveryIntentReference,
+      channel: "web_push",
+      issuedAt: "2026-12-05T09:59:00+05:30",
+      validUntil: "2026-12-05T11:00:00+05:30",
+    },
+    policy,
+    plannedAt: "2026-12-05T10:00:03+05:30",
+  });
+  assert.equal(domainInitial.status, "ready");
+  assert.equal(domainPlan.state.status, "attempt_planned");
+  assert.equal(
+    domainPlan.plan.deliveryIntentReference,
+    domainIntent.deliveryIntentReference,
+    "Transport must accept a valid non-price alert delivery envelope.",
+  );
+
   const initial = transport.createBackgroundAlertTransportLifecycleState(intent);
   assert.equal(initial.status, "ready");
   assert.equal(initial.attemptsPlanned, 0);
@@ -499,10 +543,16 @@ try {
     assert.equal(audit.orderExecutionAllowed, false);
   }
 
-  const source = readFileSync(
-    "src/modules/watchlists/background-alert-transport-lifecycle.ts",
-    "utf8",
-  );
+  const source =
+    readFileSync(
+      "src/modules/watchlists/background-alert-transport-lifecycle.ts",
+      "utf8",
+    ) +
+    "\n" +
+    readFileSync(
+      "src/modules/watchlists/background-alert-transport-intent.ts",
+      "utf8",
+    );
   for (const forbidden of [
     "fetch(",
     "createSupabase",
