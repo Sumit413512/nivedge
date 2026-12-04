@@ -125,10 +125,22 @@ try{
   await page.goto(base + "/watchlist");
   await page.getByRole("heading", { level: 1, name: "Watch the markets you care about. Define the level that matters." }).waitFor();
   const notificationPanel = page.getByRole("region", { name: "Browser alert delivery" });
-  const enableNotifications = page.getByRole("button", { name: "Enable browser notifications" });
-  await notificationPanel.getByText(/Enabled on this device\.|Optional: enable notifications/).waitFor();
-  if (await enableNotifications.isVisible()) await enableNotifications.click();
-  await page.getByText("Enabled on this device.", { exact: false }).waitFor();
+  await notificationPanel.waitFor();
+  const notificationPermission = await page.evaluate(() =>
+    typeof Notification === "undefined" ? "unsupported" : Notification.permission
+  );
+  if (notificationPermission === "default") {
+    const enableNotifications = notificationPanel.getByRole("button", { name: "Enable browser notifications" });
+    await enableNotifications.waitFor();
+    await enableNotifications.click();
+    await notificationPanel.getByText("Enabled on this device.", { exact: false }).waitFor();
+  } else if (notificationPermission === "granted") {
+    await notificationPanel.getByText("Enabled on this device.", { exact: false }).waitFor();
+  } else if (notificationPermission === "unsupported") {
+    await notificationPanel.getByText("This browser does not expose notification delivery.", { exact: false }).waitFor();
+  } else {
+    throw new Error("Notification permission was denied after the rehearsal explicitly granted it.");
+  }
   const savedMarkets = page.getByRole("region", { name: "Saved markets" });
   await savedMarkets.getByText("BANKNIFTY", { exact: true }).waitFor();
   await page.getByRole("combobox", { name: "Instrument" }).selectOption("BANKNIFTY");
