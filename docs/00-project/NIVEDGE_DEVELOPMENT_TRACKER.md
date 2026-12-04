@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-05 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current verified main: `dcb0a15c0f48d7c21bd8bdb5b0481a160ce7c297` (merged PR #372; post-merge CI, customer Auth/Chromium, Cloudflare Development and product rehearsal all green).
+Current verified main: `7b3f4b9f3213e5e2be84cc29bc6cf57a8a54cd22` (merged PR #374; post-merge CI, customer Auth/Chromium, Cloudflare Development and product rehearsal all green).
 
 ## 1. Executive development count
 
@@ -161,6 +161,44 @@ Green again on merged `main`:
 - Cloudflare Development push run `47440127127`;
 - Isolated Product Browser Rehearsal push run `47440127071`.
 
+### PR #374 — background alert transport lifecycle contract
+
+Status: **MERGED AND POST-MERGE VERIFIED** on 2026-12-05 IST.
+
+Merged main: `7b3f4b9f3213e5e2be84cc29bc6cf57a8a54cd22`.
+
+Delivered:
+- account/delivery-intent-bound channel permits with explicit validity windows;
+- deterministic transport-attempt identity planned before any future external send;
+- retry state bound to the exact retry-policy snapshot, including attempt limits and backoff values;
+- retries remain on the original channel and require a fresh valid permit;
+- provider acknowledgement is recorded without claiming end-user receipt;
+- explicit retryable failures use deterministic capped exponential backoff;
+- early retry, channel switching and retry-policy drift fail closed;
+- retry exhaustion and authoritative terminal failure close the lifecycle;
+- transport-unknown outcomes enter manual-review state with **no automatic retry**, preventing duplicate notification delivery after ambiguous sends;
+- metadata-only deterministic transport audits retain `userDeliveryConfirmed: false` and `orderExecutionAllowed: false`;
+- no HTTP request, provider send, email/SMS/web-push activation, queue, scheduler, database write, broker call or order execution.
+
+Additional QA on the final verified head hardened:
+- delivery-intent observation/evaluation chronology;
+- attempt planning cannot predate delivery-intent evaluation;
+- ready/attempt states reject stale outcome evidence;
+- the exact retry-policy snapshot is part of attempt identity;
+- lifecycle-state validation is exported for the next persistence boundary.
+
+Green before merge:
+- CI pull-request run `47442018406`;
+- Cloudflare Preview run `47442018304`;
+- Isolated Product Browser Rehearsal run `47442018151`.
+
+Green again on merged `main`:
+- CI push run `47442676086`, including customer Auth / OTP / Chromium acceptance;
+- Cloudflare Development push run `47442676397`;
+- Isolated Product Browser Rehearsal push run `47442676079`.
+
+The hosted NIVEDGE Development database connector remains independently blocked by PostgreSQL `28P01`. This source contract is therefore not hosted-persistence or live-notification evidence.
+
 ## 3. Roadmap status by stage
 
 | Stage | Area | Status | Evidence / remaining boundary |
@@ -172,7 +210,7 @@ Green again on merged `main`:
 | 5 | Broker connections | PARTIAL | Zerodha read-only/control-plane and connection lifecycle exist; production broker approval/credentials and provider rollout are external-gated under #7. |
 | 6 | Live execution review flow | PARTIAL | Provider-neutral safety, intent, confirmation, submission/reconciliation and fail-closed domain contracts are extensive; production live transport/order submission is intentionally not activated. |
 | 7 | Strategy and basket workspace | PARTIAL | Paper-only multi-leg Options Strategy Lab exists; broader basket execution/provider mapping remains. |
-| 8 | Alerts and watchlists | PARTIAL / ACTIVE | Browser/account-backed watchlists and price alerts, permission-aware foreground delivery (#361), account notification-intent gating (#367), bounded background evaluation (#371), and atomic persistence-command semantics (#372) are verified. Hosted persistence adapter/schema activation, transport-result/retry handling, active scheduler/ingestion, channel delivery, and setup/expiry/paper/broker-attention alert families remain. |
+| 8 | Alerts and watchlists | PARTIAL / ACTIVE | Browser/account-backed watchlists and price alerts, permission-aware foreground delivery (#361), account notification-intent gating (#367), bounded background evaluation (#371), atomic evaluation persistence-command semantics (#372), and provider-neutral transport acknowledgement/failure/retry lifecycle (#374) are verified. Transport-lifecycle persistence/adapter work, hosted schema activation, active scheduler/ingestion, real channel delivery, and setup/expiry/paper/broker-attention alert families remain. |
 | 9 | Crypto workspace | PARTIAL | Spot/perpetual market surfaces and public market context exist; exchange-connection/live-trading production scope remains gated. |
 | 10 | Forex workspace | PARTIAL | Pair-centric FX reference and paper-risk workspace exist; licensed event/provider and broker production scope remains. |
 | 11 | Equity swing workspace | PARTIAL | NSE/BSE Equity Swing workspace exists; licensed corporate/event context and longer-horizon production monitoring remain. |
@@ -198,6 +236,7 @@ The current `main` includes the recent sequence:
 - #367 account notification intent safely gates foreground price-alert delivery;
 - #371 bounded background-ready alert evaluation with trigger episodes, freshness/rate controls and metadata-only audit planning;
 - #372 atomic receipt-idempotent persistence-command semantics for evaluation state, delivery intents and audit envelopes.
+- #374 channel-permit-bound transport lifecycle with exact retry-policy snapshots, provider-acknowledgement separation, capped explicit retry, retry exhaustion and ambiguous-outcome manual review.
 
 Use these merged features as foundations. Do not create duplicate pages, duplicate services or parallel persistence models unless an explicit migration/replacement plan exists.
 
@@ -236,10 +275,11 @@ Dedicated development isolation is done. Remaining scope is explicit production 
 ## 7. Ordered continuation queue
 
 1. **Restore NIVEDGE Development database connector access** and verify the hosted market-monitoring migration state before making any hosted-persistence claim.
-2. **Continue Stage 8 after the verified evaluator/persistence contracts** — define transport acknowledgement/failure/retry state and remaining alert-family contracts without activating a provider or scheduler; activate a hosted persistence adapter/schema only after the database connector is inspectable. Foreground account intent is already consumed through #367; keep every future channel separately permissioned and execution-independent.
-3. **Close remaining internal Stage 12/13/14 evidence gaps** — site-wide preference consumption where justified, operational observability/recovery evidence, and explicitly verified mobile/performance items.
-4. **Prepare but do not fake Stage 15** — production release checklist, rollback/runbook, privacy/retention/support flows and launch evidence must remain blocked wherever external approvals or production resources are absent.
-5. **External/admin closure** — #8 repository protection; #6 qualified legal sign-off; #7 licensed data/broker/hosting acceptance; #16 production Auth/persistence acceptance.
+2. **Continue Stage 8 after the verified evaluator, evaluation-persistence and transport-lifecycle contracts** — define an atomic persistence command for transport lifecycle state/attempt/audit transitions, still without executing a database or notification provider. A hosted adapter/schema remains blocked until the NIVEDGE database connector is inspectable.
+3. **Expand the remaining Stage 8 alert families as separate bounded contracts** — setup-state, expiry, paper stop/target and broker-connection attention alerts. Reuse the same episode/deduplication/permission/audit model; do not make notification transport authorize any broker/order action.
+4. **Close remaining internal Stage 12/13/14 evidence gaps** — site-wide preference consumption where justified, operational observability/recovery evidence, and explicitly verified mobile/performance items.
+5. **Prepare but do not fake Stage 15** — production release checklist, rollback/runbook, privacy/retention/support flows and launch evidence must remain blocked wherever external approvals or production resources are absent.
+6. **External/admin closure** — #8 repository protection; #6 qualified legal sign-off; #7 licensed data/broker/hosting acceptance; #16 production Auth/persistence acceptance.
 
 ## 8. Rules for all future NIVEDGE work
 

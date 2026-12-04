@@ -1,6 +1,6 @@
 # Nivedge Project Status
 
-Version: 1.0.49 — verified account notification-intent consumption
+Version: 1.0.50 — verified background alert transport lifecycle
 Date: 2026-12-05
 
 For the exact verified commit, deployment evidence and current branch, start with [the current working checkpoint](docs/00-project/CURRENT_WORKING_CHECKPOINT.md). Older dated implementation records retain their historical scope.
@@ -8,12 +8,13 @@ For the exact verified commit, deployment evidence and current branch, start wit
 For the current roadmap count, completed/remaining work register and resume queue, use [the canonical NIVEDGE development tracker](docs/00-project/NIVEDGE_DEVELOPMENT_TRACKER.md).
 
 ## Current verified main
-- Exact main: `f8c79e4181019a1d6a2278b10d31660feb00ab82` (merged PR #367).
+- Exact main: `7b3f4b9f3213e5e2be84cc29bc6cf57a8a54cd22` (merged PR #374).
 - Feature main `d68099fbf76f191da525254ba96028fafc93b995` (PR #363) passed CI push run `47432405033`, including full verify plus the isolated customer Auth / OTP / Chromium lifecycle and preference-launch acceptance.
 - Isolated Product Browser Rehearsal push run `47432405028` passed reviewed migration startup, database rebuild/restore, intentional failed-migration recovery, authenticated/public product journeys, screenshots and cleanup on the exact feature main.
 - Cloudflare Development push run `47432405019` passed Worker build/deploy, stable workers.dev health, privacy/security checks and live market WebSocket gateway verification.
 - PR #361 added permission-aware, deduplicated foreground browser price-alert delivery without claiming server-side background monitoring. PR #363 reconciled explicit account preference defaults onto the current Trader/Watchlist implementation and superseded closed PR #354. PR #364 advanced the canonical development tracker to the next continuation queue.
 - PR #367 connected the existing user-controlled `priceAlertNotificationIntent` preference to signed-in foreground Watchlist delivery without treating metadata as authorization: intent off pauses emission and device opt-in; intent on still requires explicit browser permission. Merged-main CI `47436246160`, Cloudflare Development `47436246214` and Isolated Product Browser Rehearsal `47436246091` all passed.
+- PR #371 added bounded background-ready alert evaluation with trigger-episode deduplication, freshness/future-skew rejection and metadata-only delivery intents. PR #372 added atomic receipt-idempotent evaluation persistence-command semantics. PR #374 now adds channel-permit-bound transport lifecycle state: deterministic attempt identity, exact retry-policy snapshots, provider acknowledgement separated from end-user receipt, capped retry only after explicit retryable failure, retry exhaustion/terminal states, and ambiguous-transport manual review with no automatic retry. Merged-main CI `47442676086`, Cloudflare Development `47442676397` and Isolated Product Browser Rehearsal `47442676079` all passed. No notification provider, scheduler or hosted alert persistence is activated.
 - PR #285 added Chromium accessibility-tree/reflow development acceptance: required named landmarks/controls, first-Tab skip link, reduced-motion behavior and 640 CSS-pixel reflow equivalent for 200% zoom on core routes. Merged as `ef27b24f7d8202ec2e4db65a723c22583c7317d9`.
 - PR #286 added server-owned edge correlation. A fresh UUID-style `X-NIVEDGE-Correlation-ID` is established before maintenance, edge request budgeting and OpenNext; caller values are overwritten; the same ID is returned on secured responses; source tests and Cloudflare probes require valid unique IDs without inspecting/logging request bodies, Authorization headers or cookies. Merged as `21129650a9c24b2ef67b443365ec1f992b04afe5`.
 - PR #287 added a metadata-only browser runtime diagnostics smoke after the existing product and accessibility journeys. Core routes fail acceptance on browser console errors, uncaught page exceptions, same-origin request failures or same-origin 5xx responses; diagnostic output excludes message text, bodies, request headers, cookies, Authorization values, post data and URL query/hash data. Merged as `526f31af109d76c4788a967e95aba46b90884f04`.
