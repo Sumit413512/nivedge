@@ -19,7 +19,7 @@ This count is deliberately conservative. A stage is not called complete merely b
 
 ### PR #361 — foreground browser price-alert notifications
 
-Status: **MERGED** on 2026-12-05 IST.
+Status: **MERGED AND POST-MERGE VERIFIED** on 2026-12-05 IST.
 
 Merged main: `1eafc1f344a2b2fa4c22efb492c90a7d094c6061`.
 
@@ -28,6 +28,11 @@ Final verified PR head: `d21b6cefcd48769a465a064d4ad6d8b24feb8a73`.
 Green before merge:
 - CI;
 - Cloudflare Preview;
+- Isolated Product Browser Rehearsal.
+
+Green again on merged `main` (`1eafc1f344a2b2fa4c22efb492c90a7d094c6061`):
+- CI;
+- Cloudflare Development;
 - Isolated Product Browser Rehearsal.
 
 The browser rehearsal originally exposed two environment-specific cases instead of being waived: an unsupported Notifications API and a runner-level denied permission despite an attempted Playwright grant. The final acceptance verifies the actual permission-aware UI state and retains the granted/default flows where the browser exposes them.
@@ -125,13 +130,12 @@ Dedicated development isolation is done. Remaining scope is explicit production 
 
 ## 7. Ordered continuation queue
 
-1. **Verify merged #361 on main** — require the main CI, Isolated Product Browser Rehearsal and Cloudflare Development workflows to finish green on `1eafc1f344a2b2fa4c22efb492c90a7d094c6061`.
-2. **Reconcile PR #354** onto latest main — preserve validated preference semantics; rerun CI, browser rehearsal and preview.
-3. **Restore NIVEDGE Development database connector access** and verify the hosted market-monitoring migration state before making any hosted-persistence claim.
-4. **Finish Stage 8 internal alert platform** — bounded evaluator/event ingestion, deduplication, delivery audit, rate limits, notification preferences and the remaining alert families. Keep delivery channels permissioned and execution-independent.
-5. **Close remaining internal Stage 12/13/14 evidence gaps** — preference consumption, operational observability/recovery evidence, and explicitly verified mobile/performance items.
-6. **Prepare but do not fake Stage 15** — production release checklist, rollback/runbook, privacy/retention/support flows and launch evidence must remain blocked wherever external approvals or production resources are absent.
-7. **External/admin closure** — #8 repository protection; #6 qualified legal sign-off; #7 licensed data/broker/hosting acceptance; #16 production Auth/persistence acceptance.
+1. **Reconcile PR #354** onto latest main — preserve validated preference semantics; rerun CI, browser rehearsal and preview.
+2. **Restore NIVEDGE Development database connector access** and verify the hosted market-monitoring migration state before making any hosted-persistence claim.
+3. **Finish Stage 8 internal alert platform** — bounded evaluator/event ingestion, deduplication, delivery audit, rate limits, notification preferences and the remaining alert families. Keep delivery channels permissioned and execution-independent.
+4. **Close remaining internal Stage 12/13/14 evidence gaps** — preference consumption, operational observability/recovery evidence, and explicitly verified mobile/performance items.
+5. **Prepare but do not fake Stage 15** — production release checklist, rollback/runbook, privacy/retention/support flows and launch evidence must remain blocked wherever external approvals or production resources are absent.
+6. **External/admin closure** — #8 repository protection; #6 qualified legal sign-off; #7 licensed data/broker/hosting acceptance; #16 production Auth/persistence acceptance.
 
 ## 8. Rules for all future NIVEDGE work
 
