@@ -487,7 +487,8 @@ try {
         ...ackCommandInput,
         occurredAt: "2026-12-05T10:00:09+05:30",
       }),
-    /cannot precede observation evidence/,
+    /cannot precede audit evidence/,
+    "An observation persistence command cannot be recorded before its audit/outcome evidence.",
   );
 
   assert.throws(
