@@ -543,10 +543,16 @@ try {
     assert.equal(audit.orderExecutionAllowed, false);
   }
 
-  const source = readFileSync(
-    "src/modules/watchlists/background-alert-transport-lifecycle.ts",
-    "utf8",
-  );
+  const source =
+    readFileSync(
+      "src/modules/watchlists/background-alert-transport-lifecycle.ts",
+      "utf8",
+    ) +
+    "\n" +
+    readFileSync(
+      "src/modules/watchlists/background-alert-transport-intent.ts",
+      "utf8",
+    );
   for (const forbidden of [
     "fetch(",
     "createSupabase",
