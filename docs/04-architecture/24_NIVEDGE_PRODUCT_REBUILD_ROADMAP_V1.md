@@ -359,6 +359,14 @@ workspace, emits once per transition into a met condition, and re-arms only afte
 returns to waiting or is disabled. It does not use a service worker, timer, provider poller or
 server scheduler and must not be presented as background monitoring.
 
+For verified signed-in customers, the existing `priceAlertNotificationIntent` account
+preference now gates this foreground delivery path. The preference is user-editable metadata,
+not authorization: intent off pauses foreground notification emission even if the browser has
+permission, while intent on still cannot request or grant device permission automatically.
+Signed-out/browser-only monitoring retains explicit device-only opt-in. This preference does
+not activate email, SMS, push vendors, service workers, server schedulers or background
+evaluation.
+
 ## Stage 9 — Crypto workspace
 
 Goal: adapt the core shell without forcing Indian-market assumptions onto crypto.

@@ -159,6 +159,16 @@ try {
     assert.ok(normalizedWorkspace.includes(required), `Watchlist workspace is missing: ${required}`);
   }
 
+  assert.ok(
+    workspace.includes("accountAllowsNotificationDelivery") &&
+      workspace.includes(
+        'notificationPermission === "granted" && accountAllowsNotifications',
+      ) &&
+      workspace.includes("Account preference allows price-alert notifications.") &&
+      workspace.includes("Price-alert notification intent is off in"),
+    "Signed-in notification intent must gate foreground delivery without replacing device permission.",
+  );
+
   for (const forbidden of [
     "setInterval(",
     "serviceWorker",
@@ -203,7 +213,7 @@ try {
   );
 
   console.log(
-    "Browser market monitoring tests passed: schema sanitization, legacy index migration, watchlist persistence helpers and price-alert evaluation verified."
+    "Browser market monitoring tests passed: schema sanitization, legacy index migration, watchlist persistence, price-alert evaluation and account-intent delivery gating verified."
   );
 } finally {
   rmSync(temp, { recursive: true, force: true });

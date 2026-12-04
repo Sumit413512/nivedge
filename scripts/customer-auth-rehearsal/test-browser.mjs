@@ -128,6 +128,12 @@ async function checkAccountPreferences(page) {
     "below",
     "Saved alert direction must prefill the explicit Watchlist launch."
   );
+  await page
+    .getByRole("region", { name: "Browser alert delivery" })
+    .getByText("Account preference allows price-alert notifications.", {
+      exact: false,
+    })
+    .waitFor();
 
   await page.goto(base + "/account/preferences");
   await page.getByRole("link", { name: "Account overview" }).click();
@@ -166,6 +172,17 @@ async function checkAccountMarketMonitoring(page) {
   })));
   await page.goto(base + "/watchlist");
   await page.getByText("ACCOUNT-SYNCED · FOREGROUND EVALUATION", { exact: true }).waitFor();
+  const notificationPanel = page.getByRole("region", { name: "Browser alert delivery" });
+  await notificationPanel
+    .getByText("Price-alert notification intent is off in", { exact: false })
+    .waitFor();
+  assert.equal(
+    await notificationPanel
+      .getByRole("button", { name: "Enable browser notifications" })
+      .count(),
+    0,
+    "A signed-in account with notification intent off must not offer device notification opt-in."
+  );
   await page.getByRole("button", { name: "Merge into account" }).click();
   await page.getByRole("status").filter({ hasText: "Browser watchlist and valid alerts merged into your account." }).waitFor();
   await page.getByRole("region", { name: "Saved markets" }).getByText("BANKNIFTY", { exact: true }).waitFor();
@@ -186,6 +203,10 @@ async function checkAccountMarketMonitoring(page) {
 async function checkSyncedMarketMonitoring(page) {
   await page.goto(base + "/watchlist");
   await page.getByText("ACCOUNT-SYNCED · FOREGROUND EVALUATION", { exact: true }).waitFor();
+  await page
+    .getByRole("region", { name: "Browser alert delivery" })
+    .getByText("Price-alert notification intent is off in", { exact: false })
+    .waitFor();
   const saved = page.getByRole("region", { name: "Saved markets" });
   await saved.getByText("BANKNIFTY", { exact: true }).waitFor();
   await saved.getByText("NIFTY", { exact: true }).waitFor();
