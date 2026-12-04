@@ -385,6 +385,14 @@ compare-and-set preconditions. It is still side-effect free: no database client,
 scheduler, queue or notification transport is activated while the hosted development database
 connector remains uninspectable.
 
+The [background alert transport lifecycle contract](./BACKGROUND_ALERT_TRANSPORT_LIFECYCLE_V0_1.md)
+defines the next provider-neutral boundary after a delivery intent has been durably planned.
+It requires an account/intent-bound channel permit, persists deterministic attempt identity before
+any future send, binds retries to an exact retry-policy snapshot, separates provider acknowledgement
+from end-user receipt, applies bounded exponential retry only to explicit retryable failures, and
+moves transport-ambiguous outcomes to manual review rather than risking duplicate delivery. The
+contract remains side-effect free and activates no email, SMS, web push, provider, queue or scheduler.
+
 ## Stage 9 — Crypto workspace
 
 Goal: adapt the core shell without forcing Indian-market assumptions onto crypto.
