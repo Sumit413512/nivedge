@@ -39,6 +39,7 @@ interface TraderWorkspaceProps {
   readonly strike?: number;
   readonly optionSide?: OptionSide;
   readonly initialIdea?: string;
+  readonly planningDefaultQuantity?: number;
   readonly opportunities: readonly TraderWorkspaceOpportunityProjection[];
   readonly optionsPath?: "/options" | "/development/options";
   readonly traderPath?: "/trader" | "/development/trader";
@@ -250,6 +251,7 @@ export function TraderWorkspace({
   strike,
   optionSide,
   initialIdea,
+  planningDefaultQuantity,
   optionsPath = "/options",
   traderPath = "/trader",
   manualPlanReference,
@@ -264,7 +266,9 @@ export function TraderWorkspace({
     );
   const [savedIdeaIds, setSavedIdeaIds] =
     useState<ReadonlySet<string>>(() => new Set());
-  const [paperQuantity, setPaperQuantity] = useState("");
+  const [paperQuantity, setPaperQuantity] = useState(
+    planningDefaultQuantity ? String(planningDefaultQuantity) : ""
+  );
   const [paperEntry, setPaperEntry] = useState("");
   const [paperStop, setPaperStop] = useState("");
   const [paperTarget, setPaperTarget] = useState("");
@@ -368,7 +372,13 @@ export function TraderWorkspace({
   function loadPaperDraftInputs(
     draft: SessionPaperDraft | null
   ) {
-    setPaperQuantity(draft ? String(draft.quantity) : "");
+    setPaperQuantity(
+      draft
+        ? String(draft.quantity)
+        : planningDefaultQuantity
+          ? String(planningDefaultQuantity)
+          : ""
+    );
     setPaperEntry(draft ? String(draft.intendedEntry) : "");
     setPaperStop(draft ? String(draft.stop) : "");
     setPaperTarget(
@@ -1202,6 +1212,7 @@ export function TraderWorkspace({
               manualPlanReference?.observedAt ?? ""
             ].join(":")}
             symbol={symbol}
+            planningDefaultQuantity={planningDefaultQuantity}
             expiry={expiry}
             strike={strike}
             optionSide={optionSide}
@@ -1224,7 +1235,10 @@ export function TraderWorkspace({
               <Link href={brokerWorkflowHref("/research", brokerInstrument)}>Review matching research</Link>
             </div>
             {brokerManualDraftSupported(brokerInstrument) ? (
-              <BrokerManualPaperPlan instrument={brokerInstrument} />
+              <BrokerManualPaperPlan
+                instrument={brokerInstrument}
+                planningDefaultQuantity={planningDefaultQuantity}
+              />
             ) : null}
           </>
         ) : null}

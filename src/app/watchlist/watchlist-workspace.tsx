@@ -114,9 +114,11 @@ function loadBrowserState(): BrowserMarketMonitoringState {
 export function WatchlistWorkspace({
   snapshots,
   accountMonitoring,
+  initialAlertDirection = "above",
 }: {
   readonly snapshots: readonly MarketMonitoringSnapshot[];
   readonly accountMonitoring: AccountMarketMonitoringContext;
+  readonly initialAlertDirection?: PriceAlertDirection;
 }) {
   const router = useRouter();
   const [state, setState] = useState<BrowserMarketMonitoringState>(
@@ -131,7 +133,8 @@ export function WatchlistWorkspace({
     NotificationPermission | "unsupported"
   >("unsupported");
   const [selectedKey, setSelectedKey] = useState<WatchInstrumentKey>("NIFTY");
-  const [direction, setDirection] = useState<PriceAlertDirection>("above");
+  const [direction, setDirection] =
+    useState<PriceAlertDirection>(initialAlertDirection);
   const [target, setTarget] = useState("");
   const [formStatus, setFormStatus] = useState<string | null>(null);
 
