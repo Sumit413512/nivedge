@@ -124,6 +124,8 @@ try{
   await page.context().grantPermissions(["notifications"], { origin: base });
   await page.goto(base + "/watchlist");
   await page.getByRole("heading", { level: 1, name: "Watch the markets you care about. Define the level that matters." }).waitFor();
+  const enableNotifications = page.getByRole("button", { name: "Enable browser notifications" });
+  if (await enableNotifications.isVisible()) await enableNotifications.click();
   await page.getByText("Enabled on this device.", { exact: false }).waitFor();
   const savedMarkets = page.getByRole("region", { name: "Saved markets" });
   await savedMarkets.getByText("BANKNIFTY", { exact: true }).waitFor();
