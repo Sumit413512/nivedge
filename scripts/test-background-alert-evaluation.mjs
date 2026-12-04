@@ -242,6 +242,72 @@ try {
     "A re-armed trigger must receive a new deterministic episode identity.",
   );
 
+  const disabledTrigger = evaluate({
+    accountScopeReference: "account-scope:disable-remove",
+    cycleReference: "cycle:disable-trigger",
+    alerts: [alert({ id: "alert-disable-remove" })],
+    observations: [observation()],
+  });
+  assert.equal(disabledTrigger.state.episodes.length, 1);
+
+  const disabled = evaluate({
+    accountScopeReference: "account-scope:disable-remove",
+    cycleReference: "cycle:disable",
+    evaluatedAt: "2026-12-05T10:01:20+05:30",
+    alerts: [alert({ id: "alert-disable-remove", enabled: false })],
+    observations: [
+      observation({
+        currentPrice: 102,
+        observedAt: "2026-12-05T10:01:15+05:30",
+        sourceReference: "fixture:market:NIFTY:disable",
+      }),
+    ],
+    state: disabledTrigger.state,
+  });
+  assert.equal(disabled.state.episodes.length, 0);
+  assert.ok(
+    disabled.audit.some(
+      (item) =>
+        item.eventType === "alert_rearmed" &&
+        item.decisionReason === "alert_disabled",
+    ),
+    "Disabling an active alert must clear its trigger episode.",
+  );
+
+  const removalTrigger = evaluate({
+    accountScopeReference: "account-scope:disable-remove",
+    cycleReference: "cycle:remove-trigger",
+    evaluatedAt: "2026-12-05T10:01:30+05:30",
+    alerts: [alert({ id: "alert-disable-remove" })],
+    observations: [
+      observation({
+        currentPrice: 103,
+        observedAt: "2026-12-05T10:01:25+05:30",
+        sourceReference: "fixture:market:NIFTY:remove-trigger",
+      }),
+    ],
+    state: disabled.state,
+  });
+  assert.equal(removalTrigger.state.episodes.length, 1);
+
+  const removed = evaluate({
+    accountScopeReference: "account-scope:disable-remove",
+    cycleReference: "cycle:remove",
+    evaluatedAt: "2026-12-05T10:01:40+05:30",
+    alerts: [],
+    observations: [],
+    state: removalTrigger.state,
+  });
+  assert.equal(removed.state.episodes.length, 0);
+  assert.ok(
+    removed.audit.some(
+      (item) =>
+        item.eventType === "alert_rearmed" &&
+        item.decisionReason === "alert_removed",
+    ),
+    "Removing an active alert must clear its trigger episode.",
+  );
+
   const intentOff = evaluate({
     accountScopeReference: "account-scope:intent",
     cycleReference: "cycle:intent-off",
