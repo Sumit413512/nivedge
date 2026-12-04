@@ -5,7 +5,7 @@ Date: 2026-12-01
 
 For the exact verified commit, deployment evidence and current branch, start with [the current working checkpoint](docs/00-project/CURRENT_WORKING_CHECKPOINT.md). Older dated implementation records retain their historical scope.
 
-For the current roadmap count, completed/remaining work register and resume queue, use [the development work tracker](docs/00-project/DEVELOPMENT_WORK_TRACKER.md).
+For the current roadmap count, completed/remaining work register and resume queue, use [the canonical NIVEDGE development tracker](docs/00-project/NIVEDGE_DEVELOPMENT_TRACKER.md).
 
 ## Current verified main
 - Exact main: `909cf15dd4746c14a6d97538204c54452d27332b` (merged PR #289).
