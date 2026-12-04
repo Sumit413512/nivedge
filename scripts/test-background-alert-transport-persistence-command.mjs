@@ -313,6 +313,24 @@ try {
     "provider_rate_limited",
   );
 
+  assert.throws(
+    () =>
+      persistence.createBackgroundAlertTransportObservationPersistenceCommand({
+        occurredAt: retryObservation.observedAt,
+        previousState: retryPlan.state,
+        plan: retryPlan.plan,
+        observation: retryObservation,
+        result: {
+          ...retryResult,
+          state: {
+            ...retryResult.state,
+            nextAttemptNotBefore: retryObservation.observedAt,
+          },
+        },
+      }),
+    /must schedule a future retry timestamp/,
+  );
+
   const second = lifecycle.planBackgroundAlertTransportAttempt({
     intent,
     state: retryResult.state,
@@ -488,6 +506,36 @@ try {
 
   assert.throws(
     () =>
+      persistence.createBackgroundAlertTransportPlanPersistenceCommand({
+        ...firstCommandInput,
+        result: {
+          ...first,
+          audit: {
+            ...first.audit,
+            decisionReason: "different_planning_reason",
+          },
+        },
+      }),
+    /invalid planning audit/,
+  );
+
+  assert.throws(
+    () =>
+      persistence.createBackgroundAlertTransportObservationPersistenceCommand({
+        ...ackCommandInput,
+        result: {
+          ...ack,
+          state: {
+            ...ack.state,
+            lastOutcomeReference: "outcome:wrong",
+          },
+        },
+      }),
+    /does not bind the observation outcome reference/,
+  );
+
+  assert.throws(
+    () =>
       persistence.createBackgroundAlertTransportObservationPersistenceCommand({
         occurredAt: ambiguousObservation.observedAt,
         previousState: ambiguousPlan.state,
@@ -502,6 +550,24 @@ try {
         },
       }),
     /ambiguous transport evidence does not match manual-review semantics/,
+  );
+
+  assert.throws(
+    () =>
+      persistence.createBackgroundAlertTransportObservationPersistenceCommand({
+        occurredAt: ambiguousObservation.observedAt,
+        previousState: ambiguousPlan.state,
+        plan: ambiguousPlan.plan,
+        observation: ambiguousObservation,
+        result: {
+          ...ambiguous,
+          state: {
+            ...ambiguous.state,
+            terminalAt: "2026-12-05T10:02:06+05:30",
+          },
+        },
+      }),
+    /terminal transport state timestamp does not match observation evidence/,
   );
 
   assert.throws(
