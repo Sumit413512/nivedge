@@ -13,6 +13,7 @@ import {
   type BackgroundAlertEvaluationState,
 } from "./background-alert-evaluation";
 import {
+  iso8601TimestampMs,
   requireIso8601Timestamp,
   requireNonEmptyText,
 } from "../../domain/validation";
@@ -88,6 +89,19 @@ type CanonicalJson =
 const maxReferenceLength = 256;
 const maxAuditEnvelopesPerCycle = 500;
 const maxDeliveryIntentsPerCycle = 100;
+
+const supportedAuditEventTypes = new Set<string>([
+  "alert_evaluation_deferred_capacity",
+  "alert_disabled",
+  "alert_unavailable",
+  "alert_waiting",
+  "alert_rearmed",
+  "alert_trigger_started",
+  "alert_trigger_deduplicated",
+  "alert_delivery_deferred_intent",
+  "alert_delivery_deferred_rate",
+  "alert_delivery_planned",
+]);
 
 function canonicalize(value: unknown, name = "value"): CanonicalJson {
   if (
@@ -250,6 +264,15 @@ function validateAuditEnvelope(input: {
       "Background alert audit violates transport/execution safety invariants.",
     );
   }
+  if (!supportedAuditEventTypes.has(audit.eventType)) {
+    throw new TypeError("Background alert audit event type is unsupported.");
+  }
+  if (
+    audit.instrumentKey !== undefined &&
+    readWatchInstrumentKey(audit.instrumentKey) === null
+  ) {
+    throw new TypeError("Background alert audit instrument is unsupported.");
+  }
   const accountScopeReference = requireOpaqueReference(
     audit.accountScopeReference,
     "audit.accountScopeReference",
@@ -393,6 +416,28 @@ export function createBackgroundAlertPersistenceCommand(input: {
     auditReferences.add(envelope.auditReference);
     return envelope;
   });
+
+  const occurredAtMs = iso8601TimestampMs(occurredAt, "occurredAt");
+  for (const intent of deliveryIntents) {
+    if (
+      iso8601TimestampMs(intent.evaluatedAt, "intent.evaluatedAt") >
+      occurredAtMs
+    ) {
+      throw new TypeError(
+        "Persistence command cannot precede delivery-intent evaluation evidence.",
+      );
+    }
+  }
+  for (const envelope of audit) {
+    if (
+      iso8601TimestampMs(envelope.occurredAt, "audit.occurredAt") >
+      occurredAtMs
+    ) {
+      throw new TypeError(
+        "Persistence command cannot precede audit evidence.",
+      );
+    }
+  }
 
   const previousStateSnapshotReference =
     backgroundAlertEvaluationStateSnapshotReference(previousState);
