@@ -83,9 +83,11 @@ function ErrorText({ name, errors }: { name: FieldName; errors: FieldErrors }) {
 }
 
 export function BrokerManualPaperPlan({
-  instrument
+  instrument,
+  planningDefaultQuantity
 }: {
   readonly instrument: BrokerWorkflowInstrument;
+  readonly planningDefaultQuantity?: number;
 }) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [issue, setIssue] = useState("");
@@ -223,7 +225,7 @@ export function BrokerManualPaperPlan({
                 aria-describedby={errors.quantity ? "broker-quantity-error" : undefined}
                 type="number"
                 name="quantity"
-                defaultValue={initial?.quantity ?? ""}
+                defaultValue={initial?.quantity ?? planningDefaultQuantity ?? ""}
                 min="1"
                 step="1"
                 inputMode="numeric"
