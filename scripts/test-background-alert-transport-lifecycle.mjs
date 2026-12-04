@@ -117,11 +117,39 @@ try {
     });
   }
 
+  assert.throws(
+    () =>
+      transport.createBackgroundAlertTransportLifecycleState({
+        ...intent,
+        evaluatedAt: "2026-12-05T09:59:59+05:30",
+      }),
+    /cannot precede intent\.observedAt/,
+  );
+
   const initial = transport.createBackgroundAlertTransportLifecycleState(intent);
   assert.equal(initial.status, "ready");
   assert.equal(initial.attemptsPlanned, 0);
   assert.equal(initial.userDeliveryConfirmed, false);
   assert.equal(initial.orderExecutionAllowed, false);
+  assert.throws(
+    () =>
+      transport.validateBackgroundAlertTransportLifecycleState({
+        ...initial,
+        lastOutcomeReference: "outcome:stale",
+      }),
+    /ready transport state contains attempt evidence/,
+  );
+  assert.throws(
+    () =>
+      transport.planBackgroundAlertTransportAttempt({
+        intent,
+        state: initial,
+        permit: permit(),
+        policy,
+        plannedAt: "2026-12-05T10:00:04+05:30",
+      }),
+    /cannot precede delivery-intent evaluation/,
+  );
 
   const first = transport.planBackgroundAlertTransportAttempt({
     intent,
