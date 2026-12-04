@@ -1,6 +1,7 @@
 /// <reference types="node" />
 import { createHash } from "node:crypto";
 import {
+  backgroundAlertTransportChannels,
   validateBackgroundAlertTransportLifecycleState,
   type BackgroundAlertTransportAttemptPlan,
   type BackgroundAlertTransportAuditEnvelope,
@@ -212,6 +213,13 @@ function validatePlan(plan: BackgroundAlertTransportAttemptPlan):
   if (!Number.isSafeInteger(plan.attemptNumber) || plan.attemptNumber < 1) {
     throw new TypeError("transport attempt number is invalid.");
   }
+  if (
+    !(backgroundAlertTransportChannels as readonly string[]).includes(
+      plan.channel,
+    )
+  ) {
+    throw new TypeError("transport attempt channel is unsupported.");
+  }
   return Object.freeze({
     ...plan,
     attemptReference: requireOpaqueReference(
@@ -263,6 +271,25 @@ function validateAudit(
   }
   if (!Number.isSafeInteger(audit.attemptNumber) || audit.attemptNumber < 1) {
     throw new TypeError("transport audit attempt number is invalid.");
+  }
+  if (
+    ![
+      "transport_attempt_planned",
+      "transport_provider_acknowledged",
+      "transport_retry_scheduled",
+      "transport_retry_exhausted",
+      "transport_terminal_failed",
+      "transport_ambiguous_manual_review",
+    ].includes(audit.eventType)
+  ) {
+    throw new TypeError("transport audit event type is unsupported.");
+  }
+  if (
+    !(backgroundAlertTransportChannels as readonly string[]).includes(
+      audit.channel,
+    )
+  ) {
+    throw new TypeError("transport audit channel is unsupported.");
   }
   return Object.freeze({
     ...audit,
@@ -467,6 +494,16 @@ function validatePlanTransition(input: {
   if (nextState.attemptsPlanned !== previousState.attemptsPlanned + 1) {
     throw new TypeError("attempt-planned persistence has invalid attempt count.");
   }
+  if (
+    previousState.status === "retry_wait" &&
+    (previousState.channel !== nextState.channel ||
+      previousState.policySnapshotReference !==
+        nextState.policySnapshotReference)
+  ) {
+    throw new TypeError(
+      "retry attempt persistence changes channel or policy snapshot.",
+    );
+  }
 
   assertPlanMatchesState({ plan, state: nextState });
   assertAuditMatchesPlan({ audit, plan });
@@ -613,15 +650,38 @@ function validateObservationTransition(input: {
         "provider acknowledgement evidence does not match next state.",
       );
     }
+    if (
+      audit.decisionReason !==
+      "provider_acknowledged_transport_not_end_user_delivery"
+    ) {
+      throw new TypeError(
+        "provider acknowledgement audit reason is invalid.",
+      );
+    }
   }
+
+  if (observation.outcome === "transport_unknown") {
+    if (
+      nextState.terminalReason !==
+        "transport_outcome_ambiguous_no_automatic_retry" ||
+      audit.decisionReason !== "ambiguous_transport_must_not_auto_retry"
+    ) {
+      throw new TypeError(
+        "ambiguous transport evidence does not match manual-review semantics.",
+      );
+    }
+  }
+
   if (
     observation.outcome === "terminal_failure" &&
-    nextState.terminalReason !== observation.failureCode
+    (nextState.terminalReason !== observation.failureCode ||
+      audit.decisionReason !== observation.failureCode)
   ) {
     throw new TypeError(
-      "terminal failure code does not match next transport state.",
+      "terminal failure code does not match transport state/audit.",
     );
   }
+
   if (
     observation.outcome === "retryable_failure" &&
     nextState.status === "retry_wait" &&
@@ -629,6 +689,16 @@ function validateObservationTransition(input: {
   ) {
     throw new TypeError(
       "retryable failure code does not match transport audit.",
+    );
+  }
+
+  if (
+    observation.outcome === "retryable_failure" &&
+    nextState.status === "terminal_failed" &&
+    audit.decisionReason !== "retry_attempt_limit_exhausted"
+  ) {
+    throw new TypeError(
+      "retry exhaustion audit reason is invalid.",
     );
   }
 
