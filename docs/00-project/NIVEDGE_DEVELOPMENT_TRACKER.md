@@ -11,7 +11,7 @@ The master product rebuild roadmap has **15 stages**.
 - **10 stages partially complete / actively being hardened**: Stages 5-14.
 - **1 stage release-blocked**: Stage 15.
 - **4 explicit production-blocking GitHub issues remain open**: #6, #7, #8, #16.
-- **2 implementation pull requests are currently unfinished**: #361 and #354.
+- **1 implementation pull request is currently unfinished**: #354.
 
 This count is deliberately conservative. A stage is not called complete merely because a route or component exists; its backend, safety boundaries, persistence, tests and required acceptance must also be present.
 
@@ -19,12 +19,21 @@ This count is deliberately conservative. A stage is not called complete merely b
 
 ### PR #361 — foreground browser price-alert notifications
 
-Status at this review: **open, mergeable, final browser/CI/preview verification running on a hydration/unsupported-API fix**.
+Status: **MERGED** on 2026-12-05 IST.
 
-The earlier head `723b33eab08a6d65b5a4e857e50029e0cd388e59` had green CI and Cloudflare Preview, but its Isolated Product Browser Rehearsal reproduced a notification-permission UI timeout twice. Database recovery and failed-migration recovery passed before both failures. A follow-up commit `1b78131d0733c9c6faac3776d251981b69e095b2` now handles the controlled browser environment where the Notification API is unsupported and gives a deterministic failure if permission is unexpectedly denied. CI, Cloudflare Preview and Isolated Product Browser Rehearsal are running on that new head.
+Merged main: `1eafc1f344a2b2fa4c22efb492c90a7d094c6061`.
 
-Feature scope:
-- explicit notification permission only after user/browser permission;
+Final verified PR head: `d21b6cefcd48769a465a064d4ad6d8b24feb8a73`.
+
+Green before merge:
+- CI;
+- Cloudflare Preview;
+- Isolated Product Browser Rehearsal.
+
+The browser rehearsal originally exposed two environment-specific cases instead of being waived: an unsupported Notifications API and a runner-level denied permission despite an attempted Playwright grant. The final acceptance verifies the actual permission-aware UI state and retains the granted/default flows where the browser exposes them.
+
+Delivered scope:
+- explicit notification permission behavior;
 - one notification when a loaded snapshot first satisfies an enabled alert;
 - sustained-condition deduplication;
 - re-arm after returning to waiting/disabled;
@@ -32,7 +41,7 @@ Feature scope:
 - cleanup when an alert is removed;
 - no service worker, timer, server scheduler, provider poller, background-monitoring claim or order execution.
 
-Do not merge #361 until the browser rehearsal is green or the failure is reproduced and corrected.
+Next Stage 8 work is server/background evaluation architecture, delivery audit/rate limits, notification preferences and the remaining alert families. Do not rebuild foreground delivery.
 
 ### PR #354 — explicit preference planning defaults
 
@@ -58,7 +67,7 @@ Rebase/reapply this behavior only after the current alert/watchlist work is stab
 | 5 | Broker connections | PARTIAL | Zerodha read-only/control-plane and connection lifecycle exist; production broker approval/credentials and provider rollout are external-gated under #7. |
 | 6 | Live execution review flow | PARTIAL | Provider-neutral safety, intent, confirmation, submission/reconciliation and fail-closed domain contracts are extensive; production live transport/order submission is intentionally not activated. |
 | 7 | Strategy and basket workspace | PARTIAL | Paper-only multi-leg Options Strategy Lab exists; broader basket execution/provider mapping remains. |
-| 8 | Alerts and watchlists | PARTIAL / ACTIVE | Browser and account-backed watchlists/price alerts are implemented; #361 foreground delivery is active work. Server-side/background evaluation, delivery audit, rate limiting, setup/expiry/paper/broker-attention alert families and notification preferences remain. |
+| 8 | Alerts and watchlists | PARTIAL / ACTIVE | Browser and account-backed watchlists/price alerts plus foreground permission-aware notification delivery are merged through #361. Server-side/background evaluation, delivery audit, rate limiting, setup/expiry/paper/broker-attention alert families and notification preferences remain. |
 | 9 | Crypto workspace | PARTIAL | Spot/perpetual market surfaces and public market context exist; exchange-connection/live-trading production scope remains gated. |
 | 10 | Forex workspace | PARTIAL | Pair-centric FX reference and paper-risk workspace exist; licensed event/provider and broker production scope remains. |
 | 11 | Equity swing workspace | PARTIAL | NSE/BSE Equity Swing workspace exists; licensed corporate/event context and longer-horizon production monitoring remain. |
@@ -116,7 +125,7 @@ Dedicated development isolation is done. Remaining scope is explicit production 
 
 ## 7. Ordered continuation queue
 
-1. **Close PR #361 correctly** — require green browser rehearsal; fix only if the repeated failure is reproducible.
+1. **Verify merged #361 on main** — require the main CI, Isolated Product Browser Rehearsal and Cloudflare Development workflows to finish green on `1eafc1f344a2b2fa4c22efb492c90a7d094c6061`.
 2. **Reconcile PR #354** onto latest main — preserve validated preference semantics; rerun CI, browser rehearsal and preview.
 3. **Restore NIVEDGE Development database connector access** and verify the hosted market-monitoring migration state before making any hosted-persistence claim.
 4. **Finish Stage 8 internal alert platform** — bounded evaluator/event ingestion, deduplication, delivery audit, rate limits, notification preferences and the remaining alert families. Keep delivery channels permissioned and execution-independent.
