@@ -126,16 +126,6 @@ try {
     /cannot precede intent\.observedAt/,
   );
 
-  assert.throws(
-    () =>
-      transport.createBackgroundAlertTransportLifecycleState({
-        ...domainIntent,
-        sourceReference: " ",
-      }),
-    /intent\.sourceReference is required/,
-    "Generic transport intent still requires bounded provenance.",
-  );
-
   const domainIntent = Object.freeze({
     deliveryIntentReference: "delivery-intent:domain-alert-1",
     episodeReference: "episode:domain-alert-1",
@@ -145,6 +135,16 @@ try {
     evaluatedAt: "2026-12-05T10:00:02+05:30",
     sourceReference: "paper-mark:position-1:stop-loss",
   });
+
+  assert.throws(
+    () =>
+      transport.createBackgroundAlertTransportLifecycleState({
+        ...domainIntent,
+        sourceReference: " ",
+      }),
+    /intent\.sourceReference is required/,
+    "Generic transport intent still requires bounded provenance.",
+  );
   const domainInitial =
     transport.createBackgroundAlertTransportLifecycleState(domainIntent);
   const domainPlan = transport.planBackgroundAlertTransportAttempt({
