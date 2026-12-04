@@ -377,6 +377,14 @@ manufacturing another episode. This contract performs no polling, timer, databas
 queue publication, notification transport, broker call or order execution; those remain
 separate reviewed stages.
 
+The follow-on [background alert persistence command contract](./BACKGROUND_ALERT_PERSISTENCE_COMMAND_V0_1.md)
+turns one completed evaluation cycle into a deterministic, all-or-nothing, receipt-idempotent
+persistence command. It binds the exact previous-state snapshot, replacement trigger-episode
+state, new delivery intents and metadata-only audit envelopes with explicit uniqueness and
+compare-and-set preconditions. It is still side-effect free: no database client, SQL execution,
+scheduler, queue or notification transport is activated while the hosted development database
+connector remains uninspectable.
+
 ## Stage 9 — Crypto workspace
 
 Goal: adapt the core shell without forcing Indian-market assumptions onto crypto.
