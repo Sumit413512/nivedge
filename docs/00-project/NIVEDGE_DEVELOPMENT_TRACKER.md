@@ -11,7 +11,7 @@ The master product rebuild roadmap has **15 stages**.
 - **10 stages partially complete / actively being hardened**: Stages 5-14.
 - **1 stage release-blocked**: Stage 15.
 - **4 explicit production-blocking GitHub issues remain open**: #6, #7, #8, #16.
-- **1 implementation pull request is currently unfinished**: #354.
+- **0 NIVEDGE feature-reconciliation pull requests are currently unfinished**. Remaining open PRs are dependency-maintenance PRs, not active roadmap feature work.
 
 This count is deliberately conservative. A stage is not called complete merely because a route or component exists; its backend, safety boundaries, persistence, tests and required acceptance must also be present.
 
@@ -48,18 +48,32 @@ Delivered scope:
 
 Next Stage 8 work is server/background evaluation architecture, delivery audit/rate limits, notification preferences and the remaining alert families. Do not rebuild foreground delivery.
 
-### PR #354 — explicit preference planning defaults
+### PR #363 — preference planning defaults reconciliation
 
-Status: **open, previously fully green, currently non-mergeable because later changes moved the base forward**.
+Status: **MERGED AND POST-MERGE VERIFIED** on 2026-12-05 IST.
 
-The work should be **reconciled, not rebuilt from scratch**:
-- saved quantity can explicitly prefill paper planning;
-- saved alert direction can explicitly prefill the Watchlist alert builder;
-- public receiving routes revalidate query hints;
-- saved draft / verified option-lot precedence stays authoritative;
-- no order, alert, paper position or broker authorization is created automatically.
+Merged main: `d68099fbf76f191da525254ba96028fafc93b995`.
 
-Rebase/reapply this behavior only after the current alert/watchlist work is stable, then rerun its dedicated regression plus browser acceptance.
+The stale intent from PR #354 was reconciled onto current Trader/Watchlist behavior without replacing the newer watchlist, account-sync, notification or performance work. PR #354 was then closed as superseded.
+
+Delivered:
+- protected Account Preferences exposes explicit planning launch links;
+- bounded quantity hints can prefill paper planning;
+- bounded above/below hints can preselect the Watchlist condition;
+- public routes revalidate query hints;
+- precedence remains saved draft -> verified option lot size -> explicit quantity hint;
+- risk-per-trade is not silently auto-applied;
+- no alert, paper draft, position, broker authorization or order is auto-created.
+
+Green before merge:
+- CI;
+- Cloudflare Preview;
+- Isolated Product Browser Rehearsal.
+
+Green again on merged `main`:
+- CI;
+- Cloudflare Development;
+- Isolated Product Browser Rehearsal.
 
 ## 3. Roadmap status by stage
 
@@ -76,7 +90,7 @@ Rebase/reapply this behavior only after the current alert/watchlist work is stab
 | 9 | Crypto workspace | PARTIAL | Spot/perpetual market surfaces and public market context exist; exchange-connection/live-trading production scope remains gated. |
 | 10 | Forex workspace | PARTIAL | Pair-centric FX reference and paper-risk workspace exist; licensed event/provider and broker production scope remains. |
 | 11 | Equity swing workspace | PARTIAL | NSE/BSE Equity Swing workspace exists; licensed corporate/event context and longer-horizon production monitoring remain. |
-| 12 | Accounts, preferences, onboarding | PARTIAL | Account security, preference/onboarding foundation exists; #354 explicit downstream defaults must be reconciled, and broader notification/default consumption remains. |
+| 12 | Accounts, preferences, onboarding | PARTIAL | Account security, preference/onboarding foundation and explicit preference-to-planner/watchlist launches are merged through #363. Broader site-wide theme/timezone consumption and notification-preference integration remain. |
 | 13 | Backend hardening and data platform | PARTIAL | Dedicated development isolation, RLS, recovery, maintenance, correlation, runtime diagnostics and security controls are substantial; production environment, observability/incident ownership, hosted recovery and some rate-limit activation remain. |
 | 14 | Performance and mobile quality | PARTIAL / ADVANCED | Runtime/public-asset budgets, low-bandwidth chart behavior and mobile Trader improvements exist; remaining roadmap items should be closed only with explicit evidence rather than inferred from existing optimizations. |
 | 15 | Release readiness | BLOCKED | Requires production environment acceptance plus legal, broker/data licensing, repository protection and final production-domain operational acceptance. |
@@ -92,7 +106,9 @@ The current `main` includes the recent sequence:
 - #353 account-scoped planning preferences/onboarding;
 - #355-#358 performance, low-bandwidth, asset-budget and mobile Trader improvements;
 - #359 durable watchlist/price-alert storage rehearsal;
-- #360 account-synced watchlists and price alerts.
+- #360 account-synced watchlists and price alerts;
+- #361 deduplicated permission-aware foreground browser alert delivery;
+- #363 explicit account-preference planning defaults reconciled onto current Trader/Watchlist behavior.
 
 Use these merged features as foundations. Do not create duplicate pages, duplicate services or parallel persistence models unless an explicit migration/replacement plan exists.
 
@@ -130,12 +146,11 @@ Dedicated development isolation is done. Remaining scope is explicit production 
 
 ## 7. Ordered continuation queue
 
-1. **Reconcile PR #354** onto latest main — preserve validated preference semantics; rerun CI, browser rehearsal and preview.
-2. **Restore NIVEDGE Development database connector access** and verify the hosted market-monitoring migration state before making any hosted-persistence claim.
-3. **Finish Stage 8 internal alert platform** — bounded evaluator/event ingestion, deduplication, delivery audit, rate limits, notification preferences and the remaining alert families. Keep delivery channels permissioned and execution-independent.
-4. **Close remaining internal Stage 12/13/14 evidence gaps** — preference consumption, operational observability/recovery evidence, and explicitly verified mobile/performance items.
-5. **Prepare but do not fake Stage 15** — production release checklist, rollback/runbook, privacy/retention/support flows and launch evidence must remain blocked wherever external approvals or production resources are absent.
-6. **External/admin closure** — #8 repository protection; #6 qualified legal sign-off; #7 licensed data/broker/hosting acceptance; #16 production Auth/persistence acceptance.
+1. **Restore NIVEDGE Development database connector access** and verify the hosted market-monitoring migration state before making any hosted-persistence claim.
+2. **Finish Stage 8 internal alert platform** — bounded evaluator/event ingestion, deduplication, delivery audit, rate limits, notification preferences and the remaining alert families. Keep delivery channels permissioned and execution-independent.
+3. **Close remaining internal Stage 12/13/14 evidence gaps** — site-wide preference consumption where justified, operational observability/recovery evidence, and explicitly verified mobile/performance items.
+4. **Prepare but do not fake Stage 15** — production release checklist, rollback/runbook, privacy/retention/support flows and launch evidence must remain blocked wherever external approvals or production resources are absent.
+5. **External/admin closure** — #8 repository protection; #6 qualified legal sign-off; #7 licensed data/broker/hosting acceptance; #16 production Auth/persistence acceptance.
 
 ## 8. Rules for all future NIVEDGE work
 
