@@ -353,6 +353,12 @@ migration application and post-promotion inspection in the dedicated NIVEDGE env
 Background evaluation and delivery require separately reviewed ingestion, deduplication
 and notification transport.
 
+Foreground browser notification delivery is a separate bounded capability. It requests
+permission only from an explicit user action, evaluates only snapshots loaded into the open
+workspace, emits once per transition into a met condition, and re-arms only after the alert
+returns to waiting or is disabled. It does not use a service worker, timer, provider poller or
+server scheduler and must not be presented as background monitoring.
+
 ## Stage 9 — Crypto workspace
 
 Goal: adapt the core shell without forcing Indian-market assumptions onto crypto.

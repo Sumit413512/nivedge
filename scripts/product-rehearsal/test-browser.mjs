@@ -121,8 +121,10 @@ try{
   await page.getByRole("button", { name: "Remove from watchlist" }).waitFor();
   if (screenshots) await page.screenshot({path: `${screenshots}/after-markets.png`});
 
+  await page.context().grantPermissions(["notifications"], { origin: base });
   await page.goto(base + "/watchlist");
   await page.getByRole("heading", { level: 1, name: "Watch the markets you care about. Define the level that matters." }).waitFor();
+  await page.getByText("Enabled on this device.", { exact: false }).waitFor();
   const savedMarkets = page.getByRole("region", { name: "Saved markets" });
   await savedMarkets.getByText("BANKNIFTY", { exact: true }).waitFor();
   await page.getByRole("combobox", { name: "Instrument" }).selectOption("BANKNIFTY");
