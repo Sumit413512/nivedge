@@ -4,6 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
+  createAccountPriceAlert,
+  deleteAccountPriceAlert,
+  mergeBrowserMonitoringIntoAccount,
+  setAccountPriceAlertEnabled,
+  setAccountWatchInstrument,
+} from "./actions";
+import {
   decodeBrowserMarketMonitoringState,
   decodeLegacyIndexWatchlist,
   emptyBrowserMarketMonitoringState,
@@ -21,8 +28,12 @@ import {
   type BrowserMarketMonitoringState,
   type BrowserPriceAlert,
   type PriceAlertDirection,
-  type WatchInstrumentKey
+  type WatchInstrumentKey,
 } from "@/modules/watchlists/browser-market-monitoring";
+import type {
+  AccountMarketMonitoringContext,
+  AccountMarketMonitoringResult,
+} from "@/modules/watchlists/account-market-monitoring";
 import styles from "./watchlist-workspace.module.css";
 
 export interface MarketMonitoringSnapshot {
@@ -39,14 +50,14 @@ function money(value: number | null): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
-    maximumFractionDigits: value < 1 ? 5 : 2
+    maximumFractionDigits: value < 1 ? 5 : 2,
   }).format(value);
 }
 
 function indexNumber(value: number | null): string {
   if (value === null || !Number.isFinite(value)) return "Unavailable";
   return new Intl.NumberFormat("en-IN", {
-    maximumFractionDigits: 2
+    maximumFractionDigits: 2,
   }).format(value);
 }
 
@@ -61,7 +72,7 @@ function timestamp(value: string | null): string {
   return new Intl.DateTimeFormat("en-IN", {
     dateStyle: "medium",
     timeStyle: "short",
-    timeZone: "Asia/Kolkata"
+    timeZone: "Asia/Kolkata",
   }).format(parsed);
 }
 
@@ -70,17 +81,20 @@ function loadBrowserState(): BrowserMarketMonitoringState {
 
   try {
     const raw = localStorage.getItem(marketMonitoringStorageKey);
-    if (raw !== null) return decodeBrowserMarketMonitoringState(JSON.parse(raw));
+    if (raw !== null)
+      return decodeBrowserMarketMonitoringState(JSON.parse(raw));
 
     const legacyRaw = sessionStorage.getItem(legacyMarketWatchlistStorageKey);
-    const migrated = legacyRaw ? decodeLegacyIndexWatchlist(JSON.parse(legacyRaw)) : [];
+    const migrated = legacyRaw
+      ? decodeLegacyIndexWatchlist(JSON.parse(legacyRaw))
+      : [];
     for (const instrument of migrated) {
       state = withWatchInstrument(state, instrument, true);
     }
     if (migrated.length) {
       localStorage.setItem(
         marketMonitoringStorageKey,
-        serializeBrowserMarketMonitoringState(state)
+        serializeBrowserMarketMonitoringState(state),
       );
     }
   } catch {
@@ -91,39 +105,57 @@ function loadBrowserState(): BrowserMarketMonitoringState {
 }
 
 export function WatchlistWorkspace({
-  snapshots
+  snapshots,
+  accountMonitoring,
 }: {
   readonly snapshots: readonly MarketMonitoringSnapshot[];
+  readonly accountMonitoring: AccountMarketMonitoringContext;
 }) {
   const router = useRouter();
   const [state, setState] = useState<BrowserMarketMonitoringState>(
-    emptyBrowserMarketMonitoringState
+    emptyBrowserMarketMonitoringState,
   );
   const [ready, setReady] = useState(false);
   const [storageError, setStorageError] = useState(false);
+  const [browserImportState, setBrowserImportState] =
+    useState<BrowserMarketMonitoringState | null>(null);
+  const [syncing, setSyncing] = useState(false);
   const [selectedKey, setSelectedKey] = useState<WatchInstrumentKey>("NIFTY");
   const [direction, setDirection] = useState<PriceAlertDirection>("above");
   const [target, setTarget] = useState("");
   const [formStatus, setFormStatus] = useState<string | null>(null);
 
   const snapshotByKey = useMemo(
-    () => new Map(snapshots.map((snapshot) => [snapshot.key, snapshot] as const)),
-    [snapshots]
+    () =>
+      new Map(snapshots.map((snapshot) => [snapshot.key, snapshot] as const)),
+    [snapshots],
   );
 
   useEffect(() => {
     const initial = loadBrowserState();
-    setState(initial);
+    if (accountMonitoring.status === "ready") {
+      setState(accountMonitoring.state);
+      setBrowserImportState(
+        (initial.instruments.length > 0 || initial.alerts.length > 0) &&
+          serializeBrowserMarketMonitoringState(initial) !==
+            serializeBrowserMarketMonitoringState(accountMonitoring.state)
+          ? initial
+          : null,
+      );
+    } else {
+      setState(initial);
+    }
     setStorageError(false);
     setReady(true);
 
     function onStorage(event: StorageEvent) {
+      if (accountMonitoring.status === "ready") return;
       if (event.key !== marketMonitoringStorageKey) return;
       try {
         setState(
           event.newValue
             ? decodeBrowserMarketMonitoringState(JSON.parse(event.newValue))
-            : emptyBrowserMarketMonitoringState()
+            : emptyBrowserMarketMonitoringState(),
         );
         setStorageError(false);
       } catch {
@@ -133,14 +165,14 @@ export function WatchlistWorkspace({
 
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
-  }, []);
+  }, [accountMonitoring]);
 
-  function persist(next: BrowserMarketMonitoringState) {
+  function persistBrowser(next: BrowserMarketMonitoringState) {
     setState(next);
     try {
       localStorage.setItem(
         marketMonitoringStorageKey,
-        serializeBrowserMarketMonitoringState(next)
+        serializeBrowserMarketMonitoringState(next),
       );
       setStorageError(false);
     } catch {
@@ -148,19 +180,71 @@ export function WatchlistWorkspace({
     }
   }
 
+  function mirrorAccountState(next: BrowserMarketMonitoringState) {
+    setState(next);
+    setBrowserImportState(null);
+    try {
+      localStorage.setItem(
+        marketMonitoringStorageKey,
+        serializeBrowserMarketMonitoringState(next),
+      );
+      setStorageError(false);
+    } catch {
+      setStorageError(true);
+    }
+  }
+
+  async function applyAccountMutation(
+    operation: () => Promise<AccountMarketMonitoringResult>,
+    successMessage: string,
+  ) {
+    if (syncing) return;
+    setSyncing(true);
+    setFormStatus(null);
+    try {
+      const response = await operation();
+      if (!response.ok) {
+        setFormStatus(response.message);
+        return;
+      }
+      mirrorAccountState(response.state);
+      setFormStatus(successMessage);
+    } catch {
+      setFormStatus(
+        "Account sync could not be reached. Your previous account state is unchanged.",
+      );
+    } finally {
+      setSyncing(false);
+    }
+  }
+
   function toggleWatch(key: WatchInstrumentKey) {
-    persist(withWatchInstrument(state, key, !state.instruments.includes(key)));
+    const watched = !state.instruments.includes(key);
+    if (accountMonitoring.status === "ready") {
+      void applyAccountMutation(
+        () => setAccountWatchInstrument(key, watched),
+        watched
+          ? "Added to your account watchlist."
+          : "Removed from your account watchlist.",
+      );
+      return;
+    }
+    persistBrowser(withWatchInstrument(state, key, watched));
   }
 
   function createAlert() {
     const normalizedKey = readWatchInstrumentKey(selectedKey);
     const targetValue = readPriceAlertTarget(Number(target));
     if (!normalizedKey || targetValue === null) {
-      setFormStatus("Enter a target above zero and no greater than 1 trillion.");
+      setFormStatus(
+        "Enter a target above zero and no greater than 1 trillion.",
+      );
       return;
     }
     if (state.alerts.length >= maxBrowserPriceAlerts) {
-      setFormStatus(`Remove an alert before adding another. This browser can save ${maxBrowserPriceAlerts} alerts.`);
+      setFormStatus(
+        `Remove an alert before adding another. This browser can save ${maxBrowserPriceAlerts} alerts.`,
+      );
       return;
     }
 
@@ -170,16 +254,53 @@ export function WatchlistWorkspace({
       direction,
       target: targetValue,
       enabled: true,
-      createdAt: new Date().toISOString()
+      createdAt: new Date().toISOString(),
     };
 
-    persist(withPriceAlert(state, alert));
-    setTarget("");
-    setFormStatus("Alert saved in this browser.");
+    if (accountMonitoring.status === "ready") {
+      void applyAccountMutation(
+        () => createAccountPriceAlert(alert),
+        "Alert saved to your account.",
+      ).then(() => setTarget(""));
+    } else {
+      persistBrowser(withPriceAlert(state, alert));
+      setTarget("");
+      setFormStatus("Alert saved in this browser.");
+    }
   }
 
   function toggleAlert(alert: BrowserPriceAlert) {
-    persist(withPriceAlert(state, { ...alert, enabled: !alert.enabled }));
+    if (accountMonitoring.status === "ready") {
+      void applyAccountMutation(
+        () => setAccountPriceAlertEnabled(alert.id, !alert.enabled),
+        alert.enabled
+          ? "Alert paused in your account."
+          : "Alert enabled in your account.",
+      );
+      return;
+    }
+    persistBrowser(
+      withPriceAlert(state, { ...alert, enabled: !alert.enabled }),
+    );
+  }
+
+  function deleteAlert(alert: BrowserPriceAlert) {
+    if (accountMonitoring.status === "ready") {
+      void applyAccountMutation(
+        () => deleteAccountPriceAlert(alert.id),
+        "Alert deleted from your account.",
+      );
+      return;
+    }
+    persistBrowser(withoutPriceAlert(state, alert.id));
+  }
+
+  function importBrowserState() {
+    if (!browserImportState || accountMonitoring.status !== "ready") return;
+    void applyAccountMutation(
+      () => mergeBrowserMonitoringIntoAccount(browserImportState),
+      "Browser watchlist and valid alerts merged into your account.",
+    );
   }
 
   const watched = state.instruments
@@ -195,11 +316,14 @@ export function WatchlistWorkspace({
       <header className={styles.hero}>
         <div>
           <p className={styles.eyebrow}>NIVEDGE · Monitoring workspace</p>
-          <h1>Watch the markets you care about. Define the level that matters.</h1>
+          <h1>
+            Watch the markets you care about. Define the level that matters.
+          </h1>
           <p>
-            Save an instrument watchlist in this browser and create simple price-level
-            alerts. Current values are evaluated when this workspace loads or refreshes;
-            NIVEDGE does not claim background monitoring or notification delivery yet.
+            Save an instrument watchlist and create simple price-level alerts.
+            Current values are evaluated when this workspace loads or refreshes;
+            NIVEDGE does not claim background monitoring or notification
+            delivery yet.
           </p>
         </div>
         <button type="button" onClick={() => router.refresh()}>
@@ -208,15 +332,52 @@ export function WatchlistWorkspace({
       </header>
 
       <section className={styles.boundary} aria-label="Monitoring boundary">
-        <strong>BROWSER-SAVED · FOREGROUND EVALUATION</strong>
+        <strong>
+          {accountMonitoring.status === "ready"
+            ? "ACCOUNT-SYNCED · FOREGROUND EVALUATION"
+            : accountMonitoring.status === "unavailable"
+              ? "BROWSER FALLBACK · ACCOUNT SYNC UNAVAILABLE"
+              : "BROWSER-SAVED · FOREGROUND EVALUATION"}
+        </strong>
         <p>
-          This browser stores your watchlist and alert definitions. “Level met” means the
-          latest snapshot satisfies the selected condition. Checks run when you open the
-          workspace or refresh market snapshots.
+          {accountMonitoring.status === "ready"
+            ? "Your signed-in account stores these definitions, with a browser mirror for continuity. "
+            : "This browser stores your watchlist and alert definitions. "}
+          “Level met” means the latest snapshot satisfies the selected
+          condition. Checks run when you open the workspace or refresh market
+          snapshots.
+          {accountMonitoring.status === "signed-out" ? (
+            <>
+              {" "}
+              <Link href="/sign-in">Sign in to sync across browsers.</Link>
+            </>
+          ) : null}
         </p>
       </section>
 
-      <section className={styles.catalogSection} aria-labelledby="catalog-title">
+      {browserImportState && accountMonitoring.status === "ready" ? (
+        <section
+          className={styles.importBanner}
+          aria-label="Browser data available"
+        >
+          <div>
+            <strong>Browser-saved market data found</strong>
+            <p>
+              Merge {browserImportState.instruments.length} watched
+              instrument(s) and {browserImportState.alerts.length} alert(s) into
+              this account. Existing account records stay unchanged.
+            </p>
+          </div>
+          <button type="button" disabled={syncing} onClick={importBrowserState}>
+            {syncing ? "Syncing…" : "Merge into account"}
+          </button>
+        </section>
+      ) : null}
+
+      <section
+        className={styles.catalogSection}
+        aria-labelledby="catalog-title"
+      >
         <div className={styles.sectionHeading}>
           <div>
             <p className={styles.eyebrow}>Instrument catalogue</p>
@@ -236,12 +397,22 @@ export function WatchlistWorkspace({
                   <p>{instrument.label}</p>
                 </div>
                 <div className={styles.catalogPrice}>
-                  <strong>{displayPrice(instrument.key, snapshot?.currentPrice ?? null)}</strong>
-                  <small>{snapshot?.source ?? (snapshot?.status === "gated" ? "Provider-gated" : "Unavailable")}</small>
+                  <strong>
+                    {displayPrice(
+                      instrument.key,
+                      snapshot?.currentPrice ?? null,
+                    )}
+                  </strong>
+                  <small>
+                    {snapshot?.source ??
+                      (snapshot?.status === "gated"
+                        ? "Provider-gated"
+                        : "Unavailable")}
+                  </small>
                 </div>
                 <button
                   type="button"
-                  disabled={!ready}
+                  disabled={!ready || syncing}
                   aria-pressed={saved}
                   onClick={() => toggleWatch(instrument.key)}
                 >
@@ -254,7 +425,10 @@ export function WatchlistWorkspace({
       </section>
 
       <section className={styles.workspaceGrid}>
-        <section className={styles.watchPanel} aria-labelledby="saved-markets-title">
+        <section
+          className={styles.watchPanel}
+          aria-labelledby="saved-markets-title"
+        >
           <div className={styles.sectionHeading}>
             <div>
               <p className={styles.eyebrow}>Watchlist</p>
@@ -271,8 +445,13 @@ export function WatchlistWorkspace({
                     <small>{catalog.label}</small>
                   </div>
                   <div>
-                    <strong>{displayPrice(catalog.key, snapshot.currentPrice)}</strong>
-                    <small>{snapshot.source ?? "Unavailable"} · {timestamp(snapshot.asOf)}</small>
+                    <strong>
+                      {displayPrice(catalog.key, snapshot.currentPrice)}
+                    </strong>
+                    <small>
+                      {snapshot.source ?? "Unavailable"} ·{" "}
+                      {timestamp(snapshot.asOf)}
+                    </small>
                   </div>
                   <Link href={snapshot.href}>Open market →</Link>
                 </li>
@@ -281,12 +460,20 @@ export function WatchlistWorkspace({
           ) : (
             <div className={styles.empty}>
               <strong>Your watchlist is empty.</strong>
-              <p>Add instruments above. Saved items remain in this browser after you close the tab.</p>
+              <p>
+                Add instruments above.{" "}
+                {accountMonitoring.status === "ready"
+                  ? "Saved items follow your signed-in account."
+                  : "Saved items remain in this browser after you close the tab."}
+              </p>
             </div>
           )}
         </section>
 
-        <aside className={styles.alertBuilder} aria-labelledby="alert-builder-title">
+        <aside
+          className={styles.alertBuilder}
+          aria-labelledby="alert-builder-title"
+        >
           <p className={styles.eyebrow}>Price level</p>
           <h2 id="alert-builder-title">Create an alert</h2>
           <label>
@@ -329,7 +516,13 @@ export function WatchlistWorkspace({
               placeholder="Enter target"
             />
           </label>
-          <button type="button" disabled={!ready} onClick={createAlert}>Save alert</button>
+          <button
+            type="button"
+            disabled={!ready || syncing}
+            onClick={createAlert}
+          >
+            {syncing ? "Syncing…" : "Save alert"}
+          </button>
           {formStatus ? <p role="status">{formStatus}</p> : null}
         </aside>
       </section>
@@ -344,7 +537,11 @@ export function WatchlistWorkspace({
         </div>
 
         {state.alerts.length ? (
-          <div className={styles.alertTable} role="table" aria-label="Saved price alerts">
+          <div
+            className={styles.alertTable}
+            role="table"
+            aria-label="Saved price alerts"
+          >
             <div role="row" className={styles.alertHead}>
               <span role="columnheader">Instrument</span>
               <span role="columnheader">Condition</span>
@@ -353,9 +550,14 @@ export function WatchlistWorkspace({
               <span role="columnheader">Controls</span>
             </div>
             {state.alerts.map((alert) => {
-              const catalog = watchInstrumentCatalog.find((item) => item.key === alert.instrumentKey);
+              const catalog = watchInstrumentCatalog.find(
+                (item) => item.key === alert.instrumentKey,
+              );
               const snapshot = snapshotByKey.get(alert.instrumentKey);
-              const evaluation = evaluatePriceAlert(alert, snapshot?.currentPrice);
+              const evaluation = evaluatePriceAlert(
+                alert,
+                snapshot?.currentPrice,
+              );
               return (
                 <div role="row" key={alert.id}>
                   <span role="cell">
@@ -363,9 +565,15 @@ export function WatchlistWorkspace({
                     <small>{catalog?.segment ?? "Unknown"}</small>
                   </span>
                   <span role="cell">
-                    {alert.direction === "above" ? "≥" : "≤"} {displayPrice(alert.instrumentKey, alert.target)}
+                    {alert.direction === "above" ? "≥" : "≤"}{" "}
+                    {displayPrice(alert.instrumentKey, alert.target)}
                   </span>
-                  <span role="cell">{displayPrice(alert.instrumentKey, snapshot?.currentPrice ?? null)}</span>
+                  <span role="cell">
+                    {displayPrice(
+                      alert.instrumentKey,
+                      snapshot?.currentPrice ?? null,
+                    )}
+                  </span>
                   <span role="cell" data-alert-state={evaluation.status}>
                     {evaluation.status === "triggered"
                       ? "Level met in snapshot"
@@ -376,10 +584,18 @@ export function WatchlistWorkspace({
                           : "Price unavailable"}
                   </span>
                   <span role="cell" className={styles.alertControls}>
-                    <button type="button" onClick={() => toggleAlert(alert)}>
+                    <button
+                      type="button"
+                      disabled={syncing}
+                      onClick={() => toggleAlert(alert)}
+                    >
                       {alert.enabled ? "Pause" : "Enable"}
                     </button>
-                    <button type="button" onClick={() => persist(withoutPriceAlert(state, alert.id))}>
+                    <button
+                      type="button"
+                      disabled={syncing}
+                      onClick={() => deleteAlert(alert)}
+                    >
                       Delete
                     </button>
                   </span>
@@ -390,14 +606,18 @@ export function WatchlistWorkspace({
         ) : (
           <div className={styles.empty}>
             <strong>No price alerts saved.</strong>
-            <p>Create a level above. Alerts are checked only against snapshots loaded into this workspace.</p>
+            <p>
+              Create a level above. Alerts are checked only against snapshots
+              loaded into this workspace.
+            </p>
           </div>
         )}
       </section>
 
       {storageError ? (
         <p className={styles.storageError} role="alert">
-          Browser storage is unavailable. Changes will last only until this page is closed or reloaded.
+          Browser storage is unavailable. Changes will last only until this page
+          is closed or reloaded.
         </p>
       ) : null}
     </div>

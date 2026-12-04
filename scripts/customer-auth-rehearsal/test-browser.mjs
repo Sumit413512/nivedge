@@ -132,6 +132,47 @@ async function checkAccountPreferences(page) {
   await resetState.getByText("Defaults", { exact: true }).waitFor();
 }
 
+async function checkAccountMarketMonitoring(page) {
+  await page.evaluate(() => localStorage.setItem("nivedge.market-monitoring.v1", JSON.stringify({
+    version: 1,
+    instruments: ["BANKNIFTY"],
+    alerts: [{
+      id: "85000000-0000-4000-8000-000000000001",
+      instrumentKey: "BANKNIFTY",
+      direction: "above",
+      target: 50000,
+      enabled: true,
+      createdAt: "2026-12-03T00:00:00.000Z"
+    }]
+  })));
+  await page.goto(base + "/watchlist");
+  await page.getByText("ACCOUNT-SYNCED · FOREGROUND EVALUATION", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Merge into account" }).click();
+  await page.getByRole("status").filter({ hasText: "Browser watchlist and valid alerts merged into your account." }).waitFor();
+  await page.getByRole("region", { name: "Saved markets" }).getByText("BANKNIFTY", { exact: true }).waitFor();
+  await page.getByRole("table", { name: "Saved price alerts" }).getByText("BANKNIFTY", { exact: true }).waitFor();
+
+  const nifty = page.locator("article").filter({
+    has: page.getByRole("heading", { name: "NIFTY", exact: true })
+  }).first();
+  await nifty.getByRole("button", { name: "Watch", exact: true }).click();
+  await page.getByRole("status").filter({ hasText: "Added to your account watchlist." }).waitFor();
+  await page.reload();
+  await page.getByText("ACCOUNT-SYNCED · FOREGROUND EVALUATION", { exact: true }).waitFor();
+  await page.getByRole("region", { name: "Saved markets" }).getByText("NIFTY", { exact: true }).waitFor();
+  assert.ok(await page.locator("main").evaluate(main => main.scrollWidth <= main.clientWidth + 1), "Account monitoring must fit its viewport");
+  await page.goto(base + "/account");
+}
+
+async function checkSyncedMarketMonitoring(page) {
+  await page.goto(base + "/watchlist");
+  await page.getByText("ACCOUNT-SYNCED · FOREGROUND EVALUATION", { exact: true }).waitFor();
+  const saved = page.getByRole("region", { name: "Saved markets" });
+  await saved.getByText("BANKNIFTY", { exact: true }).waitFor();
+  await saved.getByText("NIFTY", { exact: true }).waitFor();
+  await page.getByRole("table", { name: "Saved price alerts" }).getByText("BANKNIFTY", { exact: true }).waitFor();
+}
+
 async function checkAccountSecurity(page) {
   await page.getByRole("link", { name: /Manage login & devices/ }).click();
   await page.waitForURL(base + "/account/security");
@@ -197,6 +238,7 @@ try {
   await verifyCode(desktop, recoveryCode);
   await checkAccount(desktop, email);
   await checkAccountPreferences(desktop);
+  await checkAccountMarketMonitoring(desktop);
   const backupAuthenticator = await checkAccountSecurity(desktop);
   await checkAccount(desktop, email);
   await signOut(desktop);
@@ -208,6 +250,7 @@ try {
   assert.ok(await mobile.locator("main").evaluate(main => main.scrollWidth <= main.clientWidth + 1), "Mobile sign-in must fit before code entry");
   await verifyCode(mobile, await requestCode(mobile, email));
   await checkAccount(mobile, email);
+  await checkSyncedMarketMonitoring(mobile);
   await mobile.goto(base + "/account/preferences");
   await mobile.getByRole("heading", { name: "Set defaults without giving them execution authority." }).waitFor();
   assert.ok(await mobile.locator("main").evaluate(main => main.scrollWidth <= main.clientWidth + 1), "Mobile account preferences must fit");

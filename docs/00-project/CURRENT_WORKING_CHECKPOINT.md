@@ -1,8 +1,21 @@
 # NIVEDGE Current Working Checkpoint
 
-Date: 2026-12-01 (IST)
+Date: 2026-12-04 (IST)
 Gate: 4 — Development Foundation / In Progress
 Project separation: NIVEDGE's dedicated development database only.
+
+## December 4 — active launch slice
+
+Exact main at slice start: `0b48e46` (merged PR #359).
+
+- PR #358 improved browser performance and the mobile Trader workspace. PR #359 added the rollback-only durable watchlist/price-alert design and strengthened browser persistence, alert validation, quota handling and foreground snapshot messaging.
+- The active slice promotes that exact reviewed storage design into a controlled development migration source and adds verified-customer account sync for watch items and price alerts. Browser data can be merged without replacing existing account records; browser-only behavior remains the fail-safe for signed-out users or unavailable schema.
+- Direct account mutations use the signed-in Supabase session, verified-customer checks and table RLS. No service-role credential, user-metadata authorization, background evaluator, notification delivery or order execution is introduced.
+- The isolated customer Auth workflow now installs only this self-contained migration and rehearses browser-to-account import, reload persistence and cross-browser retrieval. Product rehearsal continues to verify grants, owner isolation, quota, immutable alert terms and cleanup.
+- Hosted migration promotion remains pending because the NIVEDGE development database connector is rejecting database authentication. The migration must not be described as hosted until exact application and post-promotion inspection succeed.
+- After account persistence is hosted and verified, the next alert slice is bounded background evaluation, deduplication and delivery audit. Notification channels and their external permissions remain separate launch decisions.
+
+The December 1 section below is historical context; this section is authoritative for the current slice.
 
 ## December 1 — current authoritative checkpoint
 

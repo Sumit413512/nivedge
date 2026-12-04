@@ -329,9 +329,9 @@ Backend:
 - delivery audit;
 - rate limits.
 
-### Durable price alert storage candidate
+### Durable price alert storage and account-sync candidate
 
-The rollback-only [database draft](../../supabase/drafts/029_durable_watchlists_and_price_alerts.sql)
+The reviewed [database draft](../../supabase/drafts/029_durable_watchlists_and_price_alerts.sql)
 models account-owned watch items and price alert definitions independently. Removing an
 instrument from a watchlist leaves its alerts intact. Deleting the Auth user removes both sets
 of records. The instrument keys match the existing browser catalogue.
@@ -344,9 +344,12 @@ Targets use exact decimal storage with up to 18 decimal places and the existing 
 of one trillion. Future import must report unsupported precision or capacity to the user.
 
 The [disposable SQL rehearsal](../../supabase/tests/durable_market_monitoring_rehearsal.sql)
-checks owner isolation, grants, retry behavior, input limits, and account deletion. It rolls
-back both schema and data. Browser storage remains the current user-facing persistence.
-Account sync requires schema promotion and a verified import and account lifecycle.
+checks owner isolation, grants, retry behavior, input limits, and account deletion. The exact
+reviewed transaction now also has a controlled development migration source. Verified-customer
+server actions load and mutate only the caller's RLS-filtered records, while browser storage
+remains the fail-safe. The isolated customer lifecycle merges browser records, reloads the
+account state and retrieves it from a second browser. Hosted activation still requires exact
+migration application and post-promotion inspection in the dedicated NIVEDGE environment.
 Background evaluation and delivery require separately reviewed ingestion, deduplication
 and notification transport.
 
