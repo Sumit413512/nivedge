@@ -295,6 +295,47 @@ try {
     /violates transport\/execution safety invariants/,
   );
 
+  const badEventAudit = {
+    ...triggered.audit[0],
+    eventType: "transport_succeeded",
+  };
+  assert.throws(
+    () =>
+      persistence.createBackgroundAlertPersistenceCommand({
+        ...commandInput,
+        result: {
+          ...triggered,
+          audit: [badEventAudit],
+        },
+      }),
+    /audit event type is unsupported/,
+  );
+
+  const badInstrumentAudit = {
+    ...triggered.audit[0],
+    instrumentKey: "UNSUPPORTED",
+  };
+  assert.throws(
+    () =>
+      persistence.createBackgroundAlertPersistenceCommand({
+        ...commandInput,
+        result: {
+          ...triggered,
+          audit: [badInstrumentAudit],
+        },
+      }),
+    /audit instrument is unsupported/,
+  );
+
+  assert.throws(
+    () =>
+      persistence.createBackgroundAlertPersistenceCommand({
+        ...commandInput,
+        occurredAt: "2026-12-05T10:00:59+05:30",
+      }),
+    /cannot precede delivery-intent evaluation evidence/,
+  );
+
   const wrongCycleAudit = {
     ...triggered.audit[0],
     cycleReference: "cycle:other",
