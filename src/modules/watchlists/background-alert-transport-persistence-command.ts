@@ -27,6 +27,11 @@ export type BackgroundAlertTransportPersistencePrecondition =
       readonly deliveryIntentReference: string;
     }
   | {
+      readonly kind: "transport_state_absent";
+      readonly accountScopeReference: string;
+      readonly deliveryIntentReference: string;
+    }
+  | {
       readonly kind: "transport_state_matches";
       readonly accountScopeReference: string;
       readonly deliveryIntentReference: string;
@@ -34,10 +39,14 @@ export type BackgroundAlertTransportPersistencePrecondition =
     }
   | {
       readonly kind: "transport_attempt_reference_absent";
+      readonly accountScopeReference: string;
+      readonly deliveryIntentReference: string;
       readonly attemptReference: string;
     }
   | {
       readonly kind: "transport_attempt_reference_exists";
+      readonly accountScopeReference: string;
+      readonly deliveryIntentReference: string;
       readonly attemptReference: string;
     }
   | {
@@ -838,24 +847,39 @@ function createCommand(input: {
       accountScopeReference,
       deliveryIntentReference,
     }),
-    Object.freeze({
-      kind: "transport_state_matches" as const,
-      accountScopeReference,
-      deliveryIntentReference,
-      expectedSnapshotReference: previousSnapshotReference,
-    }),
+    ...(input.transitionKind === "attempt_planned" &&
+    input.previousState.status === "ready"
+      ? [
+          Object.freeze({
+            kind: "transport_state_absent" as const,
+            accountScopeReference,
+            deliveryIntentReference,
+          }),
+        ]
+      : [
+          Object.freeze({
+            kind: "transport_state_matches" as const,
+            accountScopeReference,
+            deliveryIntentReference,
+            expectedSnapshotReference: previousSnapshotReference,
+          }),
+        ]),
     ...(input.plan === undefined
       ? []
       : input.transitionKind === "attempt_planned"
         ? [
             Object.freeze({
               kind: "transport_attempt_reference_absent" as const,
+              accountScopeReference,
+              deliveryIntentReference,
               attemptReference: input.plan.attemptReference,
             }),
           ]
         : [
             Object.freeze({
               kind: "transport_attempt_reference_exists" as const,
+              accountScopeReference,
+              deliveryIntentReference,
               attemptReference: input.plan.attemptReference,
             }),
           ]),
