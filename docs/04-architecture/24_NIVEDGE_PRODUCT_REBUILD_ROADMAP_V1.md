@@ -546,6 +546,16 @@ snapshot, so presentation windowing never changes PCR/Max Pain/ATM calculations 
 completeness evidence. Users can explicitly expand to every validated strike, and the presentation
 window automatically resets when the underlying/expiry context changes.
 
+### Paper portfolio quote concurrency
+
+The durable Paper Trades portfolio read model now validates the complete aggregate snapshot
+before provider I/O and then caps independent open-position market quote reads at four
+concurrent requests. This replaces serial N-position latency without introducing unbounded
+`Promise.all`, hidden retry or provider fallback. Read results are reduced deterministically
+and retain existing freshness, accounting, stop/target and newest-first ordering semantics.
+See [Paper Portfolio Quote Concurrency v0.1](./PAPER_PORTFOLIO_QUOTE_CONCURRENCY_V0_1.md).
+
+
 ## Stage 15 — Release readiness
 
 Check:

@@ -32,6 +32,8 @@ export interface PaperPortfolioMarkPolicy {
   readonly freshnessPolicy: MarketDataFreshnessPolicy;
 }
 
+export const maxConcurrentPaperPortfolioQuoteReads = 4;
+
 export interface PaperPortfolioPendingRequest {
   readonly kind: "pending";
   readonly requestId: string;
@@ -314,6 +316,38 @@ function normalizeAggregate(
   };
 }
 
+async function mapWithBoundedConcurrency<T, R>(
+  items: readonly T[],
+  concurrency: number,
+  project: (item: T, index: number) => Promise<R>
+): Promise<R[]> {
+  if (
+    !Number.isSafeInteger(concurrency) ||
+    concurrency <= 0
+  ) {
+    throw new TypeError(
+      "Paper portfolio quote concurrency must be a positive safe integer."
+    );
+  }
+
+  const results = new Array<R>(items.length);
+  let cursor = 0;
+
+  async function worker(): Promise<void> {
+    while (cursor < items.length) {
+      const index = cursor;
+      cursor += 1;
+      results[index] = await project(items[index], index);
+    }
+  }
+
+  const workerCount = Math.min(concurrency, items.length);
+  await Promise.all(
+    Array.from({ length: workerCount }, () => worker())
+  );
+  return results;
+}
+
 export async function readPaperPortfolioFromMarketProvider(
   repository: PaperTradingRepository,
   provider: MarketQuoteProvider,
@@ -363,6 +397,7 @@ export async function projectPaperPortfolioFromMarketProvider(
   const terminalRows: Array<
     PaperPortfolioTerminalRequest & { readonly sortAt: string }
   > = [];
+  const openCandidates: PaperTradingAggregate[] = [];
 
   const seenRequests = new Set<string>();
   const seenPositions = new Set<string>();
@@ -524,108 +559,150 @@ export async function projectPaperPortfolioFromMarketProvider(
       continue;
     }
 
-    const quoteRead = await readFreshMarketQuote(
-      typeof provider === "function" ? provider(aggregate) : provider,
-      position.instrument,
-      evaluatedAt,
-      freshnessPolicy
-    );
+    openCandidates.push(aggregate);
+  }
 
-    let mark: PaperPortfolioOpenMark;
-
-    if (quoteRead.status === "unavailable") {
-      unavailableOpenTrades += 1;
-      mark = {
-        status: "market_data_unavailable"
-      };
-    } else if (quoteRead.status !== "fresh") {
-      if (quoteRead.status === "stale") {
-        staleOpenTrades += 1;
-      } else {
-        futureOpenTrades += 1;
+  const openProjections = await mapWithBoundedConcurrency(
+    openCandidates,
+    maxConcurrentPaperPortfolioQuoteReads,
+    async (aggregate) => {
+      const position = aggregate.position;
+      if (position === null) {
+        throw new TypeError(
+          "Open paper portfolio candidate requires a position."
+        );
       }
 
-      mark = {
-        status:
-          quoteRead.status === "stale"
-            ? "market_data_stale"
-            : "market_data_future",
-        quote: quoteRead.observation,
-        ageMs: quoteRead.ageMs,
-        policyReference: quoteRead.policyReference
-      };
-    } else {
-      const marked = markPaperTradingAggregate(
-        aggregate,
-        {
-          positionId: position.id,
-          methodologyVersion,
-          marketDataSourceReference:
-            quoteRead.permit.quote.sourceReference,
-          markedAt: evaluatedAt,
-          markPrice: quoteRead.permit.quote.lastPrice
-        }
+      const quoteRead = await readFreshMarketQuote(
+        typeof provider === "function" ? provider(aggregate) : provider,
+        position.instrument,
+        evaluatedAt,
+        freshnessPolicy
       );
 
-      const accounting =
-        calculateOpenPaperPositionAccounting(
-          position,
-          marked.mark.markPrice
+      let mark: PaperPortfolioOpenMark;
+      let freshGrossContribution = 0;
+      let freshNetContribution = 0;
+      let freshCount = 0;
+      let staleCount = 0;
+      let futureCount = 0;
+      let unavailableCount = 0;
+
+      if (quoteRead.status === "unavailable") {
+        unavailableCount = 1;
+        mark = {
+          status: "market_data_unavailable"
+        };
+      } else if (quoteRead.status !== "fresh") {
+        if (quoteRead.status === "stale") {
+          staleCount = 1;
+        } else {
+          futureCount = 1;
+        }
+
+        mark = {
+          status:
+            quoteRead.status === "stale"
+              ? "market_data_stale"
+              : "market_data_future",
+          quote: quoteRead.observation,
+          ageMs: quoteRead.ageMs,
+          policyReference: quoteRead.policyReference
+        };
+      } else {
+        const marked = markPaperTradingAggregate(
+          aggregate,
+          {
+            positionId: position.id,
+            methodologyVersion,
+            marketDataSourceReference:
+              quoteRead.permit.quote.sourceReference,
+            markedAt: evaluatedAt,
+            markPrice: quoteRead.permit.quote.lastPrice
+          }
         );
 
-      freshOpenTrades += 1;
-      freshGrossUnrealizedPnl = addFinite(
-        freshGrossUnrealizedPnl,
-        accounting.grossUnrealizedPnl,
-        "portfolio.grossUnrealizedPnl"
-      );
-      freshNetPnlToDate = addFinite(
-        freshNetPnlToDate,
-        accounting.netPnlToDate,
-        "portfolio.netUnrealizedPnlToDate"
-      );
+        const accounting =
+          calculateOpenPaperPositionAccounting(
+            position,
+            marked.mark.markPrice
+          );
 
-      mark = {
-        status: "fresh",
-        quote: quoteRead.permit.quote,
-        ageMs: quoteRead.permit.ageMs,
-        policyReference:
-          quoteRead.permit.policyReference,
-        methodologyVersion,
-        markPrice: marked.mark.markPrice,
-        markedAt: marked.mark.markedAt,
-        unrealizedPnl:
-          accounting.grossUnrealizedPnl,
-        unrealizedReturnPct:
-          accounting.grossUnrealizedReturnPct,
-        grossUnrealizedPnl:
-          accounting.grossUnrealizedPnl,
-        grossUnrealizedReturnPct:
-          accounting.grossUnrealizedReturnPct,
+        freshCount = 1;
+        freshGrossContribution =
+          accounting.grossUnrealizedPnl;
+        freshNetContribution =
+          accounting.netPnlToDate;
+
+        mark = {
+          status: "fresh",
+          quote: quoteRead.permit.quote,
+          ageMs: quoteRead.permit.ageMs,
+          policyReference:
+            quoteRead.permit.policyReference,
+          methodologyVersion,
+          markPrice: marked.mark.markPrice,
+          markedAt: marked.mark.markedAt,
+          unrealizedPnl:
+            accounting.grossUnrealizedPnl,
+          unrealizedReturnPct:
+            accounting.grossUnrealizedReturnPct,
+          grossUnrealizedPnl:
+            accounting.grossUnrealizedPnl,
+          grossUnrealizedReturnPct:
+            accounting.grossUnrealizedReturnPct,
+          entrySimulatedCharges:
+            accounting.entrySimulatedCharges,
+          netPnlToDate:
+            accounting.netPnlToDate,
+          netReturnPctToDate:
+            accounting.netReturnPctToDate,
+          exitTrigger: marked.mark.exitTrigger
+        };
+      }
+
+      return {
+        row: {
+          kind: "open" as const,
+          ...basePosition(aggregate),
+          mark,
+          sortAt: position.openedAt
+        },
+        freshGrossContribution,
+        freshNetContribution,
         entrySimulatedCharges:
-          accounting.entrySimulatedCharges,
-        netPnlToDate:
-          accounting.netPnlToDate,
-        netReturnPctToDate:
-          accounting.netReturnPctToDate,
-        exitTrigger: marked.mark.exitTrigger
+          paperFillSimulatedCharges(
+            position.entryEvidence
+          ),
+        freshCount,
+        staleCount,
+        futureCount,
+        unavailableCount
       };
     }
+  );
 
+  for (const projection of openProjections) {
+    freshOpenTrades += projection.freshCount;
+    staleOpenTrades += projection.staleCount;
+    futureOpenTrades += projection.futureCount;
+    unavailableOpenTrades += projection.unavailableCount;
+    freshGrossUnrealizedPnl = addFinite(
+      freshGrossUnrealizedPnl,
+      projection.freshGrossContribution,
+      "portfolio.grossUnrealizedPnl"
+    );
+    freshNetPnlToDate = addFinite(
+      freshNetPnlToDate,
+      projection.freshNetContribution,
+      "portfolio.netUnrealizedPnlToDate"
+    );
     openEntrySimulatedCharges = addFinite(
       openEntrySimulatedCharges,
-      paperFillSimulatedCharges(
-        position.entryEvidence
-      ),
+      projection.entrySimulatedCharges,
       "portfolio.openEntrySimulatedCharges"
     );
-
-    openRows.push({
-      kind: "open",
-      ...basePosition(aggregate),
-      mark,
-      sortAt: position.openedAt
-    });
+    openRows.push(projection.row);
   }
 
   const openTrades = openRows
