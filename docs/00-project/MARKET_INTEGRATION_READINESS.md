@@ -139,9 +139,10 @@ The production order is intentionally strict:
 4. secret provisioning;
 5. development/preview real-provider acceptance;
 6. production environment designation;
-7. production provider activation;
-8. production browser/security/operational verification;
-9. public capability statement update.
+7. complete the [production launch-readiness gate](../04-architecture/OPTION_CHAIN_PRODUCTION_LAUNCH_READINESS_V0_1.md), binding the exact rights/capability/transport/credential/rate/reconnect/cache/outage/instrument/freshness/browser/operations/rollback evidence;
+8. production provider activation;
+9. production browser/security/operational verification;
+10. public capability statement update.
 
 NIVEDGE must not skip directly from a development broker snapshot to a public market-data claim.
 
@@ -150,7 +151,7 @@ NIVEDGE must not skip directly from a development broker snapshot to a public ma
 | Gate | Status on 2026-12-06 | Remaining closure evidence |
 |---|---|---|
 | **M1 — Indian public data rights** | IN PROGRESS externally | Written exchange-authorized/licensed platform display/redistribution + simulation rights. Inquiries sent to NSE Data, Global Datafeeds and TrueData. |
-| **M2 — Indian public provider transport** | INTERNAL SEAM READY; PROVIDER PENDING | #399/#401 entitlement/runtime path is merged. Actual vendor adapter, credentials, reconnect/rate/cache/outage behavior and real-provider acceptance wait on M1/provider choice. |
+| **M2 — Indian public provider transport** | INTERNAL ACTIVATION SEAM HARDENED; PROVIDER PENDING | #399/#401 entitlement/runtime path is merged, and production reads now require explicit launch-readiness evidence for transport review, credential binding, rate/reconnect/cache/outage policy, instrument/freshness acceptance, browser acceptance, operations ownership and rollback. Actual vendor adapter/credentials and real-provider evidence still wait on M1/provider choice. |
 | **M3 — Production broker approval** | IN PROGRESS externally | Initial broker agreement/app/partner approval, credentials and current static-IP/algo/rate requirements. Inquiries sent to Zerodha and DhanHQ. |
 | **M4 — Hosted NIVEDGE persistence** | BLOCKED | Restore Supabase DB connector authentication, verify hosted migrations/RLS/grants/advisors, then designate/accept production persistence under #16. |
 | **M5 — Production operational acceptance** | PENDING external environment | Final production domain, rollback, monitoring/incident ownership, provider health, browser/security/privacy and recovery acceptance. |

@@ -212,6 +212,11 @@ Data rule:
 - if approved market feed is absent, show unavailable state;
 - do not generate sample live prices on production paths.
 
+Production activation rule:
+- public Option Chain provider selection must retain reviewed platform-redistribution rights;
+- production reads additionally require an exact launch-readiness evidence record covering transport review, credential binding, rate/reconnect/cache/outage policy, instrument/freshness acceptance, browser acceptance, operations ownership and rollback;
+- missing/mismatched production evidence fails before provider I/O.
+
 Backend:
 - provider-neutral option-chain domain;
 - normalized quote/derivatives contracts;
