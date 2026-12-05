@@ -26,6 +26,7 @@ export interface BackgroundAlertTriggerEpisode {
   readonly firstTriggeredAt: string;
   readonly lastEvaluatedAt: string;
   readonly deliveryState: BackgroundAlertEpisodeDeliveryState;
+  readonly triggerEvidenceReference?: string;
   readonly deliveryIntentReference?: string;
   readonly plannedAt?: string;
 }
@@ -391,6 +392,13 @@ function validateEpisode(
     episode.episodeReference,
     "episode.episodeReference",
   );
+  const triggerEvidenceReference =
+    episode.triggerEvidenceReference === undefined
+      ? undefined
+      : requireNonEmptyText(
+          episode.triggerEvidenceReference,
+          "episode.triggerEvidenceReference",
+        );
   if (episode.deliveryState === "planned") {
     if (
       episode.deliveryIntentReference === undefined ||
@@ -431,6 +439,9 @@ function validateEpisode(
     firstTriggeredAt,
     lastEvaluatedAt,
     deliveryState: episode.deliveryState,
+    ...(triggerEvidenceReference === undefined
+      ? {}
+      : { triggerEvidenceReference }),
     ...(episode.deliveryIntentReference === undefined
       ? {}
       : { deliveryIntentReference: episode.deliveryIntentReference }),
