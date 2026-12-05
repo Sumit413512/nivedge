@@ -443,6 +443,9 @@ sync), preserves active episodes through stale/future connection evidence, and r
 shared episode/audit/transport stack. Intentional disconnect/revocation remains non-alerting. Public provider
 readiness is explicitly not accepted as customer connection evidence. No broker poll,
 credential mutation, scheduler or notification transport is activated by this source contract.
+The explicit `broker_connection_attention` validator in the non-price persistence command
+now adds shared full-state CAS, family namespace/audit validation and atomic intent/audit
+binding for this family. This remains source-only; no hosted database adapter is activated.
 
 
 ## Stage 9 — Crypto workspace
