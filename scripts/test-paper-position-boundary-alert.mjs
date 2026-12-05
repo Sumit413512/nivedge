@@ -258,6 +258,21 @@ try {
   });
   assert.equal(transportPlan.state.status, "attempt_planned");
 
+  assert.throws(
+    () =>
+      evaluate({
+        evaluatedAt: "2026-10-03T09:21:10+05:30",
+        markEvidence: mark({
+          markedAt: "2026-10-03T09:21:05+05:30",
+          markPrice: 112,
+          marketDataSourceReference: "fixture:chronology-regression",
+        }),
+        state: targetEnabled.state,
+      }),
+    /cannot precede existing paper boundary episode chronology/,
+    "Paper alert evaluation time must remain monotonic for an active episode.",
+  );
+
   const sustained = evaluate({
     evaluatedAt: "2026-10-03T09:21:35+05:30",
     markEvidence: mark({
