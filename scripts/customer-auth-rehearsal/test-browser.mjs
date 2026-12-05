@@ -179,7 +179,7 @@ async function checkAccountPreferences(page) {
     "Protected Security must apply the saved dark theme."
   );
   assert.equal(
-    await page.locator('[data-theme="dark"]').filter({ has: page.getByRole("heading", { name: "Login and device security" }) }).count(),
+    await page.locator('div[data-theme="dark"]').filter({ has: page.getByRole("heading", { name: "Login and device security" }) }).count(),
     1,
     "Security manager must receive the same saved theme scope."
   );
