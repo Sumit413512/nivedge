@@ -281,6 +281,15 @@ export function evaluatePaperPositionBoundaryAlerts(input: {
         "Existing paper boundary episode does not match the current position definition.",
       );
     }
+    if (
+      existing !== undefined &&
+      iso8601TimestampMs(existing.lastEvaluatedAt, "episode.lastEvaluatedAt") >
+        iso8601TimestampMs(evaluatedAt, "evaluatedAt")
+    ) {
+      throw new TypeError(
+        "evaluatedAt cannot precede existing paper boundary episode chronology.",
+      );
+    }
 
     if (!definition.configured) {
       if (existing !== undefined) {
