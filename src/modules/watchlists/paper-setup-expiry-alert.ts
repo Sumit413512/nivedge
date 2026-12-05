@@ -209,6 +209,10 @@ const references: BackgroundDomainAlertReferenceFactory = Object.freeze({
     accountScopeReference,
     alertDefinitionReference,
     firstTriggeredAt,
+  }: {
+    readonly accountScopeReference: string;
+    readonly alertDefinitionReference: string;
+    readonly firstTriggeredAt: string;
   }) =>
     episodeReference({
       accountScopeReference,
