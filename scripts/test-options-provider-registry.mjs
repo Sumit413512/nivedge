@@ -219,7 +219,8 @@ try {
     providers,
     {
       providerReference: "fixture-primary-adapter-v1",
-      environment: "development"
+      environment: "development",
+      usageSurface: "public_product"
     }
   );
   assert(
@@ -351,6 +352,21 @@ try {
       )
     ),
     /registration is disabled/
+  );
+
+  await assertTypeError(
+    () => Promise.resolve(
+      resolveActiveOptionChainProviderFromRegistry(
+        registry,
+        providers,
+        {
+          providerReference: "fixture-primary-adapter-v1",
+          environment: "development",
+          usageSurface: "future_surface"
+        }
+      )
+    ),
+    /usageSurface is not a supported Option Chain usage surface/
   );
 
   const privateOnlyRegistry = {
