@@ -306,6 +306,20 @@ try {
     /cannot precede setupSnapshot\.capturedAt/,
   );
 
+  const oversizedIdentitySnapshot = setupDomain.createPaperSetupSnapshot({
+    ...snapshot,
+    opportunityVersionId: "x".repeat(300),
+  });
+  assert.throws(
+    () =>
+      evaluate({
+        evaluatedAt: "2026-12-05T14:45:00+05:30",
+        setupSnapshot: oversizedIdentitySnapshot,
+      }),
+    /setupSnapshot\.opportunityVersionId is invalid/,
+    "Alert boundary must bound setup identity fields independently of display-domain text.",
+  );
+
   assert.throws(
     () =>
       setupAlerts.evaluatePaperSetupExpiryAlerts({
