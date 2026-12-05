@@ -401,6 +401,16 @@ require the attempt to exist and persist unique outcome/audit evidence with exac
 acknowledgement, retry, terminal or ambiguous semantics. The command is receipt-idempotent and
 side-effect free; no database adapter or notification transport is activated.
 
+The first authoritative non-price alert family is documented in
+[Paper Position Boundary Alert v0.1](./PAPER_POSITION_BOUNDARY_ALERT_V0_1.md).
+It derives stop-loss/target triggers only through the verified paper-trading domain,
+reuses the account-scoped background alert episode/audit state and the generic transport
+intent, preserves first-trigger evidence across notification-intent deferral, deduplicates
+sustained boundary conditions and re-arms only after the mark returns inside the plan.
+It does not auto-close a paper position or activate any scheduler, provider or notification
+transport. Durable persistence for this generic family remains a separately reviewed boundary.
+
+
 ## Stage 9 — Crypto workspace
 
 Goal: adapt the core shell without forcing Indian-market assumptions onto crypto.
