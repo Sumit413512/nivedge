@@ -221,7 +221,10 @@ export default async function AccountPreferencesPage({
                   <option value={zone} key={zone}>{zone}</option>
                 ))}
               </select>
-              <small>Saved for future timestamp presentation.</small>
+              <small>
+                Used for protected Account timestamp presentation. Market-data
+                and source timestamps keep their own authoritative time context.
+              </small>
             </label>
 
             <label>

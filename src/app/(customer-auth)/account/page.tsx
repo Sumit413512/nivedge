@@ -5,7 +5,11 @@ import { isVerifiedCustomer } from "@/modules/identity/customer-auth";
 import { getCustomerAuthConfig } from "@/modules/identity/customer-auth-server";
 import { signOutCustomer } from "../actions";
 import { publicMarketBoundary } from "@/modules/market-data/public-market-boundary";
-import { hasCustomerPreferencesMetadata } from "@/modules/identity/customer-preferences";
+import {
+  hasCustomerPreferencesMetadata,
+  readCustomerPreferences
+} from "@/modules/identity/customer-preferences";
+import { formatCustomerPreferenceTimestamp } from "@/modules/identity/customer-preference-presentation";
 import styles from "../account.module.css";
 
 export const metadata = { title: "Your account" };
@@ -21,8 +25,18 @@ export default async function AccountPage({
 
   const params = await searchParams;
   const preferencesSaved = hasCustomerPreferencesMetadata(data.user.user_metadata);
+  const preferences = readCustomerPreferences(data.user.user_metadata);
+  const accountCreated = formatCustomerPreferenceTimestamp(
+    data.user.created_at,
+    preferences.timeZone
+  );
+
   return (
-    <main id="main-content" className={styles.accountPage}>
+    <main
+      id="main-content"
+      className={styles.accountPage}
+      data-time-zone={preferences.timeZone}
+    >
       <section className={styles.accountHero} aria-labelledby="account-title">
         <div>
           <p className={styles.accountEyebrow}>Account &amp; readiness</p>
@@ -37,6 +51,15 @@ export default async function AccountPage({
           <div>
             <span>Verified email</span>
             <strong>{data.user?.email}</strong>
+            <span className={styles.identityMetaLabel}>
+              Account created · display timezone
+            </span>
+            <time
+              className={styles.identityMeta}
+              dateTime={accountCreated.isoTimestamp}
+            >
+              {accountCreated.label}
+            </time>
           </div>
         </div>
       </section>

@@ -78,9 +78,18 @@ The existing Watchlist & Alerts workspace remains foreground-evaluated until a s
 
 ## Theme and timezone boundary
 
-Theme and timezone are stored as preferences in this release.
+Theme and timezone remain user-controlled display preferences, never security or trading-policy inputs.
 
-The global visual system does not yet consume the saved theme override, and public market pages do not yet re-render all timestamps from the saved timezone. The Account UI states this explicitly rather than claiming an active site-wide override.
+The protected Account overview now consumes the saved timezone for one authoritative account timestamp: the Supabase account-creation timestamp. Formatting is deterministic and display-only; the raw ISO timestamp remains the `<time dateTime>` value.
+
+This first active timezone use deliberately does **not**:
+- convert market-data/source timestamps away from their authoritative context;
+- change freshness/session calculations;
+- make public Markets/Trader/Options routes depend on a signed-in session;
+- change persistence timestamps;
+- affect authorization or execution.
+
+The global visual system still does not consume the saved theme override, and broader timezone presentation remains pending route-by-route review. The Preferences UI states the narrower active boundary instead of claiming a site-wide override.
 
 ## Explicit downstream planning defaults
 
