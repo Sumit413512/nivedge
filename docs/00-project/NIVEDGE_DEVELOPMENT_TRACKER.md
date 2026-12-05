@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-06 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current checkpoint main: `8b25941515755570a45dab648a9ac66e405de272` (merged PR #409). PR #409 passed CI/customer Auth `47564239667`, Cloudflare Preview `47564239620` and Isolated Product Browser Rehearsal `47564239790` before merge. Post-merge verification is tracked by CI `47564703037`, Cloudflare Development `47564702999` and Isolated Product Browser Rehearsal `47564703052`.
+Current checkpoint main: `8b25941515755570a45dab648a9ac66e405de272` (merged PR #409). PR #409 passed CI/customer Auth `47564239667`, Cloudflare Preview `47564239620` and Isolated Product Browser Rehearsal `47564239790` before merge. Post-merge CI `47564703037`, Cloudflare Development `47564702999` and Isolated Product Browser Rehearsal `47564703052` are all green.
 
 ## 1. Executive development count
 
@@ -96,7 +96,7 @@ Green again on merged `main`:
 
 ### PR #409 — fail-closed public indexing/publication readiness
 
-Status: **MERGED; POST-MERGE VERIFICATION IN PROGRESS** on 2026-12-06 IST.
+Status: **MERGED AND POST-MERGE VERIFIED** on 2026-12-06 IST.
 
 Merged main: `8b25941515755570a45dab648a9ac66e405de272`.
 
@@ -113,7 +113,7 @@ Green before merge:
 - Cloudflare Preview `47564239620`;
 - Isolated Product Browser Rehearsal `47564239790`.
 
-Post-merge verification launched:
+Green again on merged `main`:
 - CI `47564703037`;
 - Cloudflare Development `47564702999`;
 - Isolated Product Browser Rehearsal `47564703052`.
