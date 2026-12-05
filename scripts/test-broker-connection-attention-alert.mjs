@@ -80,6 +80,7 @@ try {
     observedAt = "2026-12-05T10:01:00+05:30",
     sourceReference = "fixture:broker-connection:1",
     capabilities = ["read_positions", "read_holdings"],
+    unexpectedDisruption,
   } = {}) {
     return {
       snapshotVersion:
@@ -96,6 +97,9 @@ try {
       },
       observedAt,
       sourceReference,
+      ...(unexpectedDisruption === undefined
+        ? {}
+        : { unexpectedDisruption }),
     };
   }
 
@@ -325,13 +329,36 @@ try {
     ["disconnected", "broker-disconnected:"],
     ["revoked", "broker-revoked:"],
   ]) {
+    const intentional = evaluate({
+      evaluatedAt: "2026-12-05T10:30:05+05:30",
+      currentSnapshot: snapshot({
+        status,
+        observedAt: "2026-12-05T10:30:00+05:30",
+        lastSuccessfulSyncAt: "2026-12-05T10:29:00+05:30",
+        sourceReference: `fixture:broker:${status}:intentional`,
+      }),
+    });
+    assert.equal(
+      intentional.attentionKind,
+      null,
+      `${status} without explicit unexpected-disruption evidence must not alert.`,
+    );
+    assert.equal(intentional.deliveryIntents.length, 0);
+
     const result = evaluate({
       evaluatedAt: "2026-12-05T10:30:05+05:30",
       currentSnapshot: snapshot({
         status,
         observedAt: "2026-12-05T10:30:00+05:30",
         lastSuccessfulSyncAt: "2026-12-05T10:29:00+05:30",
-        sourceReference: `fixture:broker:${status}`,
+        sourceReference: `fixture:broker:${status}:unexpected`,
+        unexpectedDisruption: {
+          evidenceVersion:
+            "nivedge-broker-connection-disruption-evidence-v1",
+          kind: status,
+          observedAt: "2026-12-05T10:29:59+05:30",
+          sourceReference: `fixture:broker:${status}:failure-evidence`,
+        },
       }),
     });
     assert.equal(result.attentionKind, status);
@@ -408,6 +435,42 @@ try {
       }),
     /connection\.capabilities is invalid/,
   );
+
+  assert.throws(
+    () =>
+      evaluate({
+        currentSnapshot: snapshot({
+          status: "disconnected",
+          unexpectedDisruption: {
+            evidenceVersion:
+              "nivedge-broker-connection-disruption-evidence-v1",
+            kind: "revoked",
+            observedAt: "2026-12-05T10:00:59+05:30",
+            sourceReference: "fixture:broker:wrong-disruption-kind",
+          },
+        }),
+      }),
+    /must match connection\.status/,
+  );
+
+  assert.throws(
+    () =>
+      evaluate({
+        currentSnapshot: snapshot({
+          status: "revoked",
+          observedAt: "2026-12-05T10:01:00+05:30",
+          unexpectedDisruption: {
+            evidenceVersion:
+              "nivedge-broker-connection-disruption-evidence-v1",
+            kind: "revoked",
+            observedAt: "2026-12-05T10:01:01+05:30",
+            sourceReference: "fixture:broker:future-disruption-evidence",
+          },
+        }),
+      }),
+    /cannot postdate snapshot\.observedAt/,
+  );
+
 
   assert.throws(
     () =>
