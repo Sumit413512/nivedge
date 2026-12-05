@@ -420,6 +420,19 @@ command. It remains source-only and side-effect free; no hosted database adapter
 notification provider is activated while the NIVEDGE Development database connector is uninspectable.
 
 
+The setup-validity portion of Stage 8 is documented in
+[Paper Setup Expiry Alert v0.1](./PAPER_SETUP_EXPIRY_ALERT_V0_1.md).
+It reuses validated `PaperSetupSnapshot` identity/chronology to produce a bounded
+pre-expiry reminder and a separate expired-state alert. Shared condition-to-episode
+logic is extracted so paper stop/target and setup expiry use the same account scope,
+definition binding, notification-intent deferral, deduplication, re-arm, audit and
+generic transport-intent mechanics. Missing `validUntil` stays inactive rather than
+fabricated. Current withdrawn/suspended opportunity-state alerts remain pending until
+a separately validated current opportunity-state source is available. The generic
+evaluation persistence contract must add this family through an explicit setup validator
+before any durable setup-alert persistence claim.
+
+
 ## Stage 9 — Crypto workspace
 
 Goal: adapt the core shell without forcing Indian-market assumptions onto crypto.

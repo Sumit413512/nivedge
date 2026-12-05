@@ -39,6 +39,16 @@ A mark:
 
 Unavailable marks preserve an existing trigger episode so temporary data gaps do not manufacture a second episode.
 
+## Shared transition primitive
+
+The condition-to-episode mechanics are centralized in
+`src/modules/watchlists/background-domain-alert-condition.ts`.
+Paper stop/target keeps its family-specific identity/evidence namespaces while reusing
+shared account-scope binding, immutable-definition checks, chronology,
+notification-intent deferral, deduplication, re-arm, audit and generic transport-intent
+logic. The original paper-boundary regression remains in CI, and the separate non-price
+persistence validator continues to revalidate the paper family namespace/evidence contract.
+
 ## Shared episode state
 
 Stop-loss and target each use a namespaced alert identifier inside the existing background-alert evaluation state.
