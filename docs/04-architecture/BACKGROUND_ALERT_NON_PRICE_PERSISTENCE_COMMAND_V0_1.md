@@ -7,11 +7,12 @@ Scope: internal development contract only
 
 This contract extends the verified background-alert persistence architecture to reviewed non-price alert families without weakening the existing price-specific persistence boundary from PR #372.
 
-The first supported family is:
+The reviewed supported families are:
 
-- `paper_position_boundary`.
+- `paper_position_boundary`;
+- `paper_setup_expiry`.
 
-Future setup/opportunity and broker-attention families must be added through explicit family validators rather than accepted as arbitrary generic transport payloads.
+Future current-opportunity-state and broker-attention families must be added through explicit family validators rather than accepted as arbitrary generic transport payloads.
 
 ## Why this is separate from PR #372
 
@@ -52,6 +53,22 @@ A `paper_position_boundary` command is therefore permitted to change only the re
 Every unrelated episode is canonicalized and fingerprinted before/after the transition. Any change to a price-alert or another-family episode fails closed.
 
 This prevents one family worker from silently overwriting another family's alert state.
+
+## Setup expiry family validation
+
+Setup reminder/expired episodes must use the reviewed namespaces for:
+
+- `setup-reminder:...` and `setup-expired:...` alert IDs;
+- setup-expiry definition references;
+- setup-expiry episode references;
+- retained setup-expiry trigger evidence;
+- setup-expiry delivery intents.
+
+The validator accepts only the setup-expiry event/reason combinations emitted by the reviewed evaluator, including reminder waiting, reminder-to-expired re-arm, reminder/expired trigger start, notification-intent deferral, sustained deduplication and reminder/expired delivery planning.
+
+A setup-family command may change only setup reminder/expired episodes. Price-alert episodes and paper-position boundary episodes remain unrelated state and must be byte-equivalent under the shared canonical fingerprint before and after the transition.
+
+The reminder-window and reminder→expired transitions both reuse the exact shared full-state CAS and receipt-idempotent command semantics.
 
 ## Paper family validation
 
@@ -156,11 +173,14 @@ A future hosted adapter must:
 - deterministic receipt-idempotent commands;
 - exact shared evaluation-state CAS fingerprint reuse;
 - valid paper-boundary trigger persistence;
-- waiting cycles with no delivery intent;
+- valid setup reminder and reminder→expired persistence;
+- waiting/no-expiry cycles with no delivery intent;
 - unrelated price-alert episode preservation;
 - rejection of unrelated-family state mutation;
 - previous/next paper-family namespace validation;
-- paper delivery-intent to planned-episode binding;
+- setup-family namespace/reason validation;
+- paper and setup delivery-intent to planned-episode binding;
+- cross-family isolation between price, paper-position and setup-expiry episodes;
 - duplicate intent/audit rejection;
 - one-to-one new delivery-intent / planned-audit binding;
 - family-specific audit reason allowlists and audit-reference recomputation;

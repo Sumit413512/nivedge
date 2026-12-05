@@ -429,8 +429,9 @@ definition binding, notification-intent deferral, deduplication, re-arm, audit a
 generic transport-intent mechanics. Missing `validUntil` stays inactive rather than
 fabricated. Current withdrawn/suspended opportunity-state alerts remain pending until
 a separately validated current opportunity-state source is available. The generic
-evaluation persistence contract must add this family through an explicit setup validator
-before any durable setup-alert persistence claim.
+evaluation persistence contract now includes this family through an explicit setup validator,
+so reminder and reminder→expired transitions have source-level atomic CAS/receipt semantics.
+Hosted activation remains separate and blocked while the development database is uninspectable.
 
 
 ## Stage 9 — Crypto workspace
