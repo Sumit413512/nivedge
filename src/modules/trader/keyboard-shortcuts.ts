@@ -1,11 +1,11 @@
-export const traderKeyboardShortcutActions = [
+export const traderKeyboardShortcutActions = Object.freeze([
   "focus_search",
   "show_trade_ideas",
   "show_setup_details",
   "show_paper_trade",
   "show_paper_positions",
   "show_journal",
-] as const;
+] as const);
 
 export type TraderKeyboardShortcutAction =
   (typeof traderKeyboardShortcutActions)[number];
