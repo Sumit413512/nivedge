@@ -140,6 +140,13 @@ async function checkAccountPreferences(page) {
   await page.waitForURL(base + "/account");
   const preferenceState = page.locator("article").filter({ hasText: "Preferences" }).first();
   await preferenceState.getByText("Saved", { exact: true }).waitFor();
+  assert.equal(
+    await page.locator('main[data-time-zone="UTC"]').count(),
+    1,
+    "Saved timezone must be consumed on the protected Account surface."
+  );
+  await page.getByText(/Account created · display timezone/).waitFor();
+  await page.locator("time").filter({ hasText: "· UTC" }).waitFor();
 
   await page.getByRole("link", { name: /Manage preferences/ }).click();
   await page.getByRole("button", { name: "Reset preferences" }).click();
@@ -155,6 +162,12 @@ async function checkAccountPreferences(page) {
   await page.waitForURL(base + "/account");
   const resetState = page.locator("article").filter({ hasText: "Preferences" }).first();
   await resetState.getByText("Defaults", { exact: true }).waitFor();
+  assert.equal(
+    await page.locator('main[data-time-zone="Asia/Kolkata"]').count(),
+    1,
+    "Reset preferences must restore the default Account display timezone."
+  );
+  await page.locator("time").filter({ hasText: "· Asia/Kolkata" }).waitFor();
 }
 
 async function checkAccountMarketMonitoring(page) {
