@@ -36,12 +36,21 @@ export const brokerConnectionAttentionKinds = [
 export type BrokerConnectionAttentionKind =
   (typeof brokerConnectionAttentionKinds)[number];
 
+export interface BrokerConnectionUnexpectedDisruptionEvidence {
+  readonly evidenceVersion:
+    "nivedge-broker-connection-disruption-evidence-v1";
+  readonly kind: "disconnected" | "revoked";
+  readonly observedAt: string;
+  readonly sourceReference: string;
+}
+
 export interface BrokerConnectionAttentionSnapshot {
   readonly snapshotVersion:
     "nivedge-broker-connection-attention-snapshot-v1";
   readonly connection: BrokerConnectionSummary;
   readonly observedAt: string;
   readonly sourceReference: string;
+  readonly unexpectedDisruption?: BrokerConnectionUnexpectedDisruptionEvidence;
 }
 
 export interface BrokerConnectionAttentionAlertPolicy {
@@ -214,6 +223,68 @@ export function createBrokerConnectionAttentionSnapshot(
     );
   }
 
+  const unexpectedDisruption =
+    input.unexpectedDisruption === undefined
+      ? undefined
+      : (() => {
+          const evidence = input.unexpectedDisruption;
+          if (
+            evidence.evidenceVersion !==
+            "nivedge-broker-connection-disruption-evidence-v1"
+          ) {
+            throw new TypeError(
+              "broker connection disruption evidence version is unsupported.",
+            );
+          }
+          if (
+            evidence.kind !== "disconnected" &&
+            evidence.kind !== "revoked"
+          ) {
+            throw new TypeError(
+              "broker connection disruption evidence kind is unsupported.",
+            );
+          }
+          if (evidence.kind !== status) {
+            throw new TypeError(
+              "broker connection disruption evidence must match connection.status.",
+            );
+          }
+          const disruptionObservedAt = requireIso8601Timestamp(
+            evidence.observedAt,
+            "snapshot.unexpectedDisruption.observedAt",
+          );
+          if (
+            iso8601TimestampMs(
+              disruptionObservedAt,
+              "snapshot.unexpectedDisruption.observedAt",
+            ) > iso8601TimestampMs(observedAt, "snapshot.observedAt")
+          ) {
+            throw new TypeError(
+              "broker connection disruption evidence cannot postdate snapshot.observedAt.",
+            );
+          }
+          return Object.freeze({
+            evidenceVersion:
+              "nivedge-broker-connection-disruption-evidence-v1" as const,
+            kind: evidence.kind,
+            observedAt: disruptionObservedAt,
+            sourceReference: requireOpaqueReference(
+              evidence.sourceReference,
+              "snapshot.unexpectedDisruption.sourceReference",
+            ),
+          });
+        })();
+
+  if (
+    unexpectedDisruption !== undefined &&
+    status !== "disconnected" &&
+    status !== "revoked"
+  ) {
+    throw new TypeError(
+      "broker connection disruption evidence requires disconnected or revoked status.",
+    );
+  }
+
   return Object.freeze({
     snapshotVersion:
       "nivedge-broker-connection-attention-snapshot-v1" as const,
@@ -232,6 +303,9 @@ export function createBrokerConnectionAttentionSnapshot(
       input.sourceReference,
       "snapshot.sourceReference",
     ),
+    ...(unexpectedDisruption === undefined
+      ? {}
+      : { unexpectedDisruption }),
   });
 }
 
@@ -265,8 +339,16 @@ function currentAttentionKind(input: {
 }): BrokerConnectionAttentionKind | null {
   const connection = input.snapshot.connection;
 
-  if (connection.status === "revoked") return "revoked";
-  if (connection.status === "disconnected") return "disconnected";
+  if (connection.status === "revoked") {
+    return input.snapshot.unexpectedDisruption?.kind === "revoked"
+      ? "revoked"
+      : null;
+  }
+  if (connection.status === "disconnected") {
+    return input.snapshot.unexpectedDisruption?.kind === "disconnected"
+      ? "disconnected"
+      : null;
+  }
   if (
     connection.status === "reauthorization_required" ||
     connection.requiresReauthorization
@@ -359,6 +441,9 @@ function evidenceReference(input: {
       input.snapshot.connection.lastSuccessfulSyncAt ?? "no-successful-sync",
       input.snapshot.observedAt,
       input.snapshot.sourceReference,
+      input.snapshot.unexpectedDisruption?.kind ?? "no-disruption-evidence",
+      input.snapshot.unexpectedDisruption?.observedAt ?? "no-disruption-time",
+      input.snapshot.unexpectedDisruption?.sourceReference ?? "no-disruption-source",
     ],
   )}`;
 }
