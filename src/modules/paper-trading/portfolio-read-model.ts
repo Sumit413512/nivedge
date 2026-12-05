@@ -705,7 +705,7 @@ export async function projectPaperPortfolioFromMarketProvider(
     openRows.push(projection.row);
   }
 
-  const openTrades = openRows  const openTrades = openRows
+  const openTrades = openRows
     .sort(newestFirst)
     .map(({ sortAt: _sortAt, ...row }) => row);
   const closedTrades = closedRows
