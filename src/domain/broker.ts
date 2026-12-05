@@ -19,13 +19,17 @@ export const brokerCapabilities = [
 
 export type BrokerCapability = (typeof brokerCapabilities)[number];
 
+export const brokerConnectionStatuses = [
+  "pending_authorization",
+  "active",
+  "degraded",
+  "reauthorization_required",
+  "revoked",
+  "disconnected",
+] as const;
+
 export type BrokerConnectionStatus =
-  | "pending_authorization"
-  | "active"
-  | "degraded"
-  | "reauthorization_required"
-  | "revoked"
-  | "disconnected";
+  (typeof brokerConnectionStatuses)[number];
 
 export interface BrokerConnectionSummary {
   id: string;
