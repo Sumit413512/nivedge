@@ -178,10 +178,21 @@ async function checkAccountPreferences(page) {
     1,
     "Protected Security must apply the saved dark theme."
   );
+  const darkSecurityManager = page
+    .locator('div[data-theme="dark"]')
+    .filter({ has: page.getByRole("heading", { name: "Login and device security" }) })
+    .first();
   assert.equal(
-    await page.locator('div[data-theme="dark"]').filter({ has: page.getByRole("heading", { name: "Login and device security" }) }).count(),
+    await darkSecurityManager.count(),
     1,
     "Security manager must receive the same saved theme scope."
+  );
+  assert.equal(
+    await darkSecurityManager.locator("section").first().evaluate(
+      (element) => getComputedStyle(element).backgroundColor
+    ),
+    "rgb(33, 21, 27)",
+    "Nested Security controls must render the reviewed dark surface, not a light-only panel."
   );
 
   await page.goto(base + "/account/preferences");
