@@ -22,6 +22,7 @@ import {
 
 export const backgroundAlertNonPriceFamilies = [
   "paper_position_boundary",
+  "paper_setup_expiry",
 ] as const;
 
 export type BackgroundAlertNonPriceFamily =
@@ -125,6 +126,16 @@ const paperEvidencePattern =
 const paperDeliveryIntentPattern =
   /^nivedge-paper-position-boundary-delivery-intent-v1:[0-9a-f]{64}$/;
 
+const setupAlertIdPattern = /^setup-(?:reminder|expired):[0-9a-f]{48}$/;
+const setupDefinitionPattern =
+  /^nivedge-paper-setup-expiry-definition-v1:[0-9a-f]{64}$/;
+const setupEpisodePattern =
+  /^nivedge-paper-setup-expiry-episode-v1:[0-9a-f]{64}$/;
+const setupEvidencePattern =
+  /^nivedge-paper-setup-expiry-evidence-v1:[0-9a-f]{64}$/;
+const setupDeliveryIntentPattern =
+  /^nivedge-paper-setup-expiry-delivery-intent-v1:[0-9a-f]{64}$/;
+
 const paperAuditReasons: Readonly<
   Record<BackgroundAlertEvaluationAuditEnvelope["eventType"], readonly string[]>
 > = Object.freeze({
@@ -153,6 +164,36 @@ const paperAuditReasons: Readonly<
   alert_delivery_planned: Object.freeze([
     "paper_stop_loss_transport_intent_ready",
     "paper_target_transport_intent_ready",
+  ]),
+});
+
+const setupAuditReasons: Readonly<
+  Record<BackgroundAlertEvaluationAuditEnvelope["eventType"], readonly string[]>
+> = Object.freeze({
+  alert_evaluation_deferred_capacity: Object.freeze([]),
+  alert_disabled: Object.freeze([]),
+  alert_unavailable: Object.freeze([]),
+  alert_waiting: Object.freeze([
+    "setup_expiry_reminder_not_due",
+    "setup_still_valid",
+  ]),
+  alert_rearmed: Object.freeze([
+    "setup_expired",
+  ]),
+  alert_trigger_started: Object.freeze([
+    "setup_expiry_reminder_window_entered",
+    "setup_validity_expired",
+  ]),
+  alert_trigger_deduplicated: Object.freeze([
+    "delivery_already_planned_for_episode",
+  ]),
+  alert_delivery_deferred_intent: Object.freeze([
+    "account_notification_intent_off",
+  ]),
+  alert_delivery_deferred_rate: Object.freeze([]),
+  alert_delivery_planned: Object.freeze([
+    "setup_expiry_reminder_transport_intent_ready",
+    "setup_expired_transport_intent_ready",
   ]),
 });
 
@@ -224,6 +265,8 @@ function isFamilyAlertId(
   switch (family) {
     case "paper_position_boundary":
       return paperAlertIdPattern.test(alertId);
+    case "paper_setup_expiry":
+      return setupAlertIdPattern.test(alertId);
     default:
       return false;
   }
@@ -283,6 +326,52 @@ function validatePaperEpisode(
   return episode;
 }
 
+function validateSetupExpiryEpisode(
+  episode: BackgroundAlertTriggerEpisode,
+): BackgroundAlertTriggerEpisode {
+  if (!setupAlertIdPattern.test(episode.alertId)) {
+    throw new TypeError("setup expiry episode alertId is invalid.");
+  }
+  requirePattern(
+    episode.alertDefinitionReference,
+    setupDefinitionPattern,
+    "episode.alertDefinitionReference",
+  );
+  requirePattern(
+    episode.episodeReference,
+    setupEpisodePattern,
+    "episode.episodeReference",
+  );
+  if (episode.triggerEvidenceReference === undefined) {
+    throw new TypeError(
+      "setup expiry episode requires triggerEvidenceReference.",
+    );
+  }
+  requirePattern(
+    episode.triggerEvidenceReference,
+    setupEvidencePattern,
+    "episode.triggerEvidenceReference",
+  );
+  if (episode.deliveryState === "deferred_rate") {
+    throw new TypeError(
+      "setup expiry episode does not support deferred_rate state.",
+    );
+  }
+  if (episode.deliveryState === "planned") {
+    if (episode.deliveryIntentReference === undefined) {
+      throw new TypeError(
+        "planned setup expiry episode requires deliveryIntentReference.",
+      );
+    }
+    requirePattern(
+      episode.deliveryIntentReference,
+      setupDeliveryIntentPattern,
+      "episode.deliveryIntentReference",
+    );
+  }
+  return episode;
+}
+
 function validateFamilyEpisode(
   family: BackgroundAlertNonPriceFamily,
   episode: BackgroundAlertTriggerEpisode,
@@ -290,6 +379,8 @@ function validateFamilyEpisode(
   switch (family) {
     case "paper_position_boundary":
       return validatePaperEpisode(episode);
+    case "paper_setup_expiry":
+      return validateSetupExpiryEpisode(episode);
     default:
       throw new TypeError("non-price alert family is unsupported.");
   }
@@ -363,6 +454,52 @@ function validatePaperIntent(input: {
   return intent;
 }
 
+function validateSetupExpiryIntent(input: {
+  readonly intent: BackgroundAlertTransportIntent;
+  readonly accountScopeReference: string;
+  readonly nextState: BackgroundAlertEvaluationState;
+}): BackgroundAlertTransportIntent {
+  const intent = validateBackgroundAlertTransportIntent(input.intent);
+  if (intent.accountScopeReference !== input.accountScopeReference) {
+    throw new TypeError("setup expiry delivery intent belongs to another account.");
+  }
+  if (!setupAlertIdPattern.test(intent.alertId)) {
+    throw new TypeError("setup expiry delivery intent alertId is invalid.");
+  }
+  requirePattern(
+    intent.deliveryIntentReference,
+    setupDeliveryIntentPattern,
+    "intent.deliveryIntentReference",
+  );
+  requirePattern(
+    intent.episodeReference,
+    setupEpisodePattern,
+    "intent.episodeReference",
+  );
+  requirePattern(
+    intent.sourceReference,
+    setupEvidencePattern,
+    "intent.sourceReference",
+  );
+
+  const episode = input.nextState.episodes.find(
+    (item) => item.alertId === intent.alertId,
+  );
+  if (
+    episode === undefined ||
+    episode.deliveryState !== "planned" ||
+    episode.episodeReference !== intent.episodeReference ||
+    episode.deliveryIntentReference !== intent.deliveryIntentReference ||
+    episode.triggerEvidenceReference !== intent.sourceReference ||
+    episode.firstTriggeredAt !== intent.observedAt
+  ) {
+    throw new TypeError(
+      "setup expiry delivery intent does not match its planned episode.",
+    );
+  }
+  return intent;
+}
+
 function validateFamilyIntent(input: {
   readonly family: BackgroundAlertNonPriceFamily;
   readonly intent: BackgroundAlertTransportIntent;
@@ -372,6 +509,41 @@ function validateFamilyIntent(input: {
   switch (input.family) {
     case "paper_position_boundary":
       return validatePaperIntent(input);
+    case "paper_setup_expiry":
+      return validateSetupExpiryIntent(input);
+    default:
+      throw new TypeError("non-price alert family is unsupported.");
+  }
+}
+
+function familyAuditValidationConfig(
+  family: BackgroundAlertNonPriceFamily,
+): {
+  readonly reasons: Readonly<
+    Record<BackgroundAlertEvaluationAuditEnvelope["eventType"], readonly string[]>
+  >;
+  readonly definitionPattern: RegExp;
+  readonly episodePattern: RegExp;
+  readonly evidencePattern: RegExp;
+  readonly deliveryIntentPattern: RegExp;
+} {
+  switch (family) {
+    case "paper_position_boundary":
+      return {
+        reasons: paperAuditReasons,
+        definitionPattern: paperDefinitionPattern,
+        episodePattern: paperEpisodePattern,
+        evidencePattern: paperEvidencePattern,
+        deliveryIntentPattern: paperDeliveryIntentPattern,
+      };
+    case "paper_setup_expiry":
+      return {
+        reasons: setupAuditReasons,
+        definitionPattern: setupDefinitionPattern,
+        episodePattern: setupEpisodePattern,
+        evidencePattern: setupEvidencePattern,
+        deliveryIntentPattern: setupDeliveryIntentPattern,
+      };
     default:
       throw new TypeError("non-price alert family is unsupported.");
   }
@@ -410,7 +582,8 @@ function validateAudit(input: {
     );
   }
 
-  const reasons = paperAuditReasons[audit.eventType];
+  const config = familyAuditValidationConfig(input.family);
+  const reasons = config.reasons[audit.eventType];
   if (
     reasons === undefined ||
     audit.decisionReason === undefined ||
@@ -445,7 +618,7 @@ function validateAudit(input: {
       : {
           alertDefinitionReference: requirePattern(
             audit.alertDefinitionReference,
-            paperDefinitionPattern,
+            config.definitionPattern,
             "audit.alertDefinitionReference",
           ),
         }),
@@ -454,7 +627,7 @@ function validateAudit(input: {
       : {
           episodeReference: requirePattern(
             audit.episodeReference,
-            paperEpisodePattern,
+            config.episodePattern,
             "audit.episodeReference",
           ),
         }),
@@ -463,7 +636,7 @@ function validateAudit(input: {
       : {
           deliveryIntentReference: requirePattern(
             audit.deliveryIntentReference,
-            paperDeliveryIntentPattern,
+            config.deliveryIntentPattern,
             "audit.deliveryIntentReference",
           ),
         }),
@@ -472,7 +645,7 @@ function validateAudit(input: {
       : {
           observationReference: requirePattern(
             audit.observationReference,
-            paperEvidencePattern,
+            config.evidencePattern,
             "audit.observationReference",
           ),
         }),
