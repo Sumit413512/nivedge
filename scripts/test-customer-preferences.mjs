@@ -15,6 +15,7 @@ try {
   );
   const compiled = spawnSync(tsc, [
     "src/modules/identity/customer-preferences.ts",
+    "src/modules/identity/customer-preference-presentation.ts",
     "--target", "ES2022",
     "--module", "commonjs",
     "--rootDir", "src",
