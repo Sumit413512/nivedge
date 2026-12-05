@@ -47,6 +47,11 @@ On 2026-12-06, platform/data-rights inquiries were sent from the connected found
 
 The inquiries ask specifically for multi-user web/mobile display/redistribution, NSE/BSE cash and derivatives coverage, Option Chain prices/OI/volume/bid-ask/IV/Greeks where licensed, server-side REST/WebSocket ingestion, controlled caching, alerts, paper/simulated trading and development/preview usage. No provider is considered approved until written rights/commercial terms exist.
 
+Latest inbound status:
+- TrueData acknowledged receipt and created a support request for review; this is only a queue/ticket acknowledgement and includes no licensing, redistribution, pricing or technical-access approval yet.
+- No inbound response from NSE Data & Analytics or Global Financial Datafeeds was present at the latest mailbox check.
+- Any support-ticket access keys/links remain outside repository documentation.
+
 ### Still required before activation
 
 1. Select the production Indian market-data source/vendor after written rights/commercial responses are reviewed.
@@ -88,6 +93,10 @@ On 2026-12-06, production platform/onboarding inquiries were sent to:
 - DhanHQ API/partnership — `apihelp@dhan.co`.
 
 Both inquiries explicitly keep customer broker data account-private and separate from NIVEDGE's public market-data feed. They request the multi-user platform/partner approval route, production credentials, redirect/postback requirements, static-IP/algo-registration/rate-limit obligations and user-confirmed order workflow requirements.
+
+Latest inbound status:
+- DhanHQ acknowledged the API inquiry and states it is under review; the acknowledgement is not partner approval and supplies no production credential, commercial term or platform-use authorization.
+- No inbound Zerodha business/compliance response was present at the latest mailbox check.
 
 ### Production requirements
 
@@ -150,9 +159,9 @@ NIVEDGE must not skip directly from a development broker snapshot to a public ma
 
 | Gate | Status on 2026-12-06 | Remaining closure evidence |
 |---|---|---|
-| **M1 — Indian public data rights** | IN PROGRESS externally | Written exchange-authorized/licensed platform display/redistribution + simulation rights. Inquiries sent to NSE Data, Global Datafeeds and TrueData. |
+| **M1 — Indian public data rights** | IN PROGRESS externally; ACKNOWLEDGMENT ONLY from TrueData | Written exchange-authorized/licensed platform display/redistribution + simulation rights. TrueData has acknowledged receipt only; NSE Data and Global Datafeeds remain unanswered at the latest mailbox check. |
 | **M2 — Indian public provider transport** | INTERNAL ACTIVATION SEAM HARDENED; PROVIDER PENDING | #399/#401 entitlement/runtime path is merged, and production reads now require explicit launch-readiness evidence for transport review, credential binding, rate/reconnect/cache/outage policy, instrument/freshness acceptance, browser acceptance, operations ownership and rollback. Actual vendor adapter/credentials and real-provider evidence still wait on M1/provider choice. |
-| **M3 — Production broker approval** | IN PROGRESS externally | Initial broker agreement/app/partner approval, credentials and current static-IP/algo/rate requirements. Inquiries sent to Zerodha and DhanHQ. |
+| **M3 — Production broker approval** | IN PROGRESS externally; DhanHQ ACKNOWLEDGED | Initial broker agreement/app/partner approval, credentials and current static-IP/algo/rate requirements. DhanHQ has acknowledged the inquiry and is reviewing it; Zerodha remains unanswered at the latest mailbox check. |
 | **M4 — Hosted NIVEDGE persistence** | BLOCKED | Restore Supabase DB connector authentication, verify hosted migrations/RLS/grants/advisors, then designate/accept production persistence under #16. |
 | **M5 — Production operational acceptance** | PENDING external environment | Final production domain, rollback, monitoring/incident ownership, provider health, browser/security/privacy and recovery acceptance. |
 | **M6 — Legal/execution approval** | BLOCKED for live orders | Qualified Indian securities counsel/compliance sign-off under #6 before live-order activation. |
