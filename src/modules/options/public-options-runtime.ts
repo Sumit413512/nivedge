@@ -10,10 +10,12 @@ import {
 import type { OptionChainReadRequest } from "./provider";
 import {
   readFreshOptionChainSnapshotFromRegistry,
-  type IdentifiedOptionChainSnapshotProvider,
-  type OptionChainRuntimeEnvironment,
   type ReviewedOptionChainProviderRegistry,
 } from "./provider-registry";
+import type {
+  IdentifiedOptionChainSnapshotProvider,
+  OptionChainRuntimeEnvironment,
+} from "./provider-registration";
 import { createDisconnectedOptionsSnapshot } from "./workspace-selection";
 
 export type PublicOptionsRuntimeUnavailableReason =
