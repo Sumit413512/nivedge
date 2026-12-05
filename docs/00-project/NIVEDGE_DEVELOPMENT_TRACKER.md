@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-06 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current verified main: `cf1ea8e1381f251deb8090069897ece102baa130` (merged PR #402; post-merge CI/customer Auth, Cloudflare Development and Isolated Product Browser Rehearsal all green).
+Current verified main: `dec72da94c2ebe8a6ff736b6734fe60b7e2439bf` (merged PR #404; post-merge CI/customer Auth, Cloudflare Development and Isolated Product Browser Rehearsal all green).
 
 ## 1. Executive development count
 
@@ -15,6 +15,16 @@ The master product rebuild roadmap has **15 stages**.
 - **0 active NIVEDGE roadmap feature pull requests are currently unfinished**. Remaining open PRs are dependency-maintenance PRs; the next internal slice should start only from this verified main.
 
 This count is deliberately conservative. A stage is not called complete merely because a route or component exists; its backend, safety boundaries, persistence, tests and required acceptance must also be present.
+
+### Market-integration closure view
+
+The Indian public-market path must be measured in two separate layers:
+
+- **Internal integration foundation: advanced and source-verified.** Provider-neutral Option Chain contracts, freshness/completeness/instrument validation, bounded large-chain handling, explicit provider registration, public-vs-account-private market-data entitlement, the fail-closed public `/options` runtime and the production launch-readiness gate are implemented.
+- **Real Indian public feed: not production-activated.** NIVEDGE still has no approved platform-wide Indian data vendor, no reviewed vendor transport adapter/credential set, and no production public-feed activation.
+- **Production market gate closure: 0 of 6 gates fully closed.** M1 data rights, M2 real provider transport/acceptance, M3 broker approval, M4 hosted persistence, M5 production operational acceptance and M6 legal/execution approval all retain external or hosted evidence requirements. M2 is internally hardened but remains open until a real approved provider is selected and accepted.
+
+This distinction prevents internal architecture progress from being mistaken for market-data licensing or production readiness.
 
 ## 2. Current continuation point
 
@@ -649,13 +659,47 @@ Green again on merged `main`:
 - Isolated Product Browser Rehearsal push run `47557546979`, including database recovery/failure-recovery and the real Auth/public product journey.
 
 
+### PR #404 — production Option Chain launch-readiness gate
+
+Status: **MERGED AND POST-MERGE VERIFIED** on 2026-12-06 IST.
+
+Merged main: `dec72da94c2ebe8a6ff736b6734fe60b7e2439bf`.
+
+Final verified PR head: `894d6c8a4cc20a87159aed456377356c014f6c39`.
+
+Delivered:
+- production public Option Chain reads now require reviewed launch-readiness evidence before provider I/O;
+- the evidence binds the exact registry, registration, provider, capability review, platform-redistribution rights and compliance review;
+- production activation additionally requires opaque evidence references for production environment designation, transport-adapter review, server-side credential binding, rate-limit/reconnect/cache/outage policy, canonical instrument acceptance, freshness/completeness acceptance, browser acceptance, operations ownership and rollback;
+- non-production development/preview behavior remains governed by the existing registration/rights/freshness gates without fabricating production approval;
+- the default public Options runtime remains deliberately unconfigured under issue #7;
+- no vendor adapter, credential, REST/WebSocket transport, cache, scheduler or live Indian public market feed was activated.
+
+QA exposed one regression-fixture bug before merge: an explicit missing-readiness case accidentally reinserted the fixture default. The helper was corrected without weakening the production gate.
+
+Green before merge on the corrected head:
+- CI pull-request run `47558794737`, including customer Auth/OTP/Chromium and the dedicated launch-readiness regression;
+- Cloudflare Preview run `47558794747`;
+- Isolated Product Browser Rehearsal run `47558794854`.
+
+Green again on merged `main`:
+- CI push run `47559230016`, including customer Auth/OTP/Chromium acceptance;
+- Cloudflare Development push run `47559230008`;
+- Isolated Product Browser Rehearsal push run `47559230002`, including disposable backup/restore, intentional failed-migration recovery and the real Auth/public product journey.
+
+The external mailbox was also checked on 2026-12-06:
+- TrueData has acknowledged receipt of the market-data inquiry but has not provided licensing, redistribution, pricing or technical-access approval;
+- DhanHQ has acknowledged the API/partner inquiry and states it is under review, but has not provided partner approval, credentials or commercial terms;
+- no inbound response from NSE Data & Analytics, Global Financial Datafeeds or Zerodha was present at that check;
+- these acknowledgements are **not** production approvals, and support-ticket access links/keys are not stored in repository documentation.
+
 ## 3. Roadmap status by stage
 
 | Stage | Area | Status | Evidence / remaining boundary |
 |---|---|---|---|
 | 1 | Product shell, language, navigation | COMPLETE (internal) | Product shell/navigation and responsive foundation are established and continuously regression-tested. |
 | 2 | Core trader workspace | COMPLETE (internal) | Trader workflow, market context, paper planning, research continuity and structured unavailable states are implemented. |
-| 3 | Indian Options workspace | COMPLETE (internal) | Options workspace, chain semantics, metrics, contract identity, paper handoff, accessibility hardening, bounded large-chain presentation (#398), executable market-data entitlement (#399) and a fail-closed public activation runtime (#401) are implemented. The public Indian feed remains unavailable until issue #7 yields written platform redistribution rights, an approved provider adapter/credentials and production acceptance. |
+| 3 | Indian Options workspace | COMPLETE (internal) | Options workspace, chain semantics, metrics, contract identity, paper handoff, accessibility hardening, bounded large-chain presentation (#398), executable market-data entitlement (#399), fail-closed public activation runtime (#401), and a production launch-readiness gate that fails before provider I/O unless exact reviewed operational evidence is present (#404) are implemented. The public Indian feed remains unavailable until issue #7 yields written platform redistribution rights, an approved provider adapter/credentials and real-provider/production acceptance. |
 | 4 | Paper trading engine | COMPLETE (internal) | Durable development paper lifecycle, fills, positions, portfolio accounting, journal, audit/review analytics and recovery tests are present. |
 | 5 | Broker connections | PARTIAL | Zerodha read-only/control-plane and connection lifecycle exist; production broker approval/credentials and provider rollout are external-gated under #7. |
 | 6 | Live execution review flow | PARTIAL | Provider-neutral safety, intent, confirmation, submission/reconciliation and fail-closed domain contracts are extensive; production live transport/order submission is intentionally not activated. |
@@ -702,6 +746,7 @@ The current `main` includes the recent sequence:
 - #399 explicit Option Chain market-data rights/usage surfaces preventing account-private broker data from becoming a public NIVEDGE feed;
 - #401 fail-closed public `/options` activation runtime hard-bound to `public_product` entitlement and explicit unconfigured/stale/future/unavailable states;
 - #402 bounded Paper Trades open-position quote projection with full-snapshot pre-I/O validation and a four-read concurrency ceiling.
+- #404 production public Option Chain launch-readiness gate binding exact provider/rights/compliance evidence plus transport, credential, rate/reconnect/cache/outage, acceptance, operations and rollback references before production provider I/O.
 
 Use these merged features as foundations. Do not create duplicate pages, duplicate services or parallel persistence models unless an explicit migration/replacement plan exists.
 
@@ -729,7 +774,7 @@ Next database action: restore connector/database authentication, then inspect ho
 Requires qualified Indian securities legal/compliance sign-off for the operating model, research/expert taxonomy, execution agency boundary, performance claims and mapped obligations.
 
 ### #7 — Broker, market-data and production deployment approval
-Requires approved broker/API path, production credentials/terms, licensed/authorized market-data rights and explicit production hosting/environment acceptance. The internal public-feed entitlement/runtime seam is now implemented (#399/#401). On 2026-12-06, platform/data-rights inquiries were sent to NSE Data & Analytics, Global Financial Datafeeds and TrueData; broker-platform/onboarding inquiries were sent to Zerodha Kite Connect business/compliance and DhanHQ. These contacts are active evidence-gathering only, not approvals.
+Requires approved broker/API path, production credentials/terms, licensed/authorized market-data rights and explicit production hosting/environment acceptance. The internal public-feed entitlement/runtime/production-readiness seam is implemented (#399/#401/#404). On 2026-12-06, platform/data-rights inquiries were sent to NSE Data & Analytics, Global Financial Datafeeds and TrueData; broker-platform/onboarding inquiries were sent to Zerodha Kite Connect business/compliance and DhanHQ. TrueData and DhanHQ have acknowledged receipt/review only; neither acknowledgement provides rights, commercial approval, credentials or production authorization. NSE Data, Global Datafeeds and Zerodha had not replied at the latest mailbox check.
 
 ### #8 — GitHub-enforced main protection
 `main` is not protected by a repository ruleset. Required checks/review, force-push/deletion protection and least-privilege bypass must be configured with repository administration permission.
@@ -740,8 +785,8 @@ Dedicated development isolation is done. Remaining scope is explicit production 
 ## 7. Ordered continuation queue
 
 1. **Restore NIVEDGE Development database connector access** and verify the hosted market-monitoring migration state before any hosted-persistence claim. The latest 2026-12-06 retry still returns PostgreSQL `28P01` on migration and read-only SQL paths while project metadata is `ACTIVE_HEALTHY`.
-2. **Advance Gate #7 from written external evidence** — monitor/respond to NSE Data, Global Datafeeds and TrueData for platform redistribution/simulation rights; monitor/respond to Zerodha and DhanHQ for multi-user broker onboarding. Select providers only after actual written rights, compliance requirements and commercial terms are available.
-3. **After a public Indian market-data provider is approved**, implement its real server-side adapter behind the existing #399/#401 rights/runtime seam, provision only reviewed server-side credentials, and verify freshness, completeness, canonical instrument identity, reconnect/rate-limit/outage behavior and public browser acceptance before production activation.
+2. **Advance Gate #7 from substantive written external evidence** — TrueData and DhanHQ have acknowledged the inquiries but have not supplied approval terms. Continue reviewing/responding to TrueData, DhanHQ, NSE Data, Global Datafeeds and Zerodha; select providers only after actual written rights/onboarding, compliance requirements and commercial terms are available.
+3. **After a public Indian market-data provider is approved**, implement its real server-side adapter behind the existing #399/#401/#404 entitlement/runtime/readiness seam, provision only reviewed server-side credentials, then verify real-provider freshness, completeness, canonical instrument identity, rate-limit/reconnect/cache/outage behavior and browser acceptance before production activation.
 4. **After a production broker is approved**, provision credentials in the production secret boundary and run account-private authorization/profile/portfolio/quote/stream/Option Chain/reconciliation acceptance before evaluating live-order transport under issues #6/#7.
 5. **Current opportunity-state alerts remain pending a trustworthy current-state source** — do not infer withdrawn/suspended/compliance-review state from immutable historical `PaperSetupSnapshot` data.
 6. **Continue Stage 13/14 only from measured evidence** — #398 closed large Option Chain rendering and #402 closes serial Paper Trades quote latency; do not add virtualization/search/cache/reduced-JS work without a demonstrated bounded need.
