@@ -287,6 +287,30 @@ try {
     "src/modules/identity/customer-preference-presentation.ts",
     "utf8"
   );
+  const accountStyles = readFileSync(
+    "src/app/(customer-auth)/account.module.css",
+    "utf8"
+  );
+  const securityPage = readFileSync(
+    "src/app/(customer-auth)/account/security/page.tsx",
+    "utf8"
+  );
+  const securityManager = readFileSync(
+    "src/app/(customer-auth)/account/security/customer-security-manager.tsx",
+    "utf8"
+  );
+  const securityPageStyles = readFileSync(
+    "src/app/(customer-auth)/account/security/security-page.module.css",
+    "utf8"
+  );
+  const securityManagerStyles = readFileSync(
+    "src/app/(customer-auth)/account/security/customer-security-manager.module.css",
+    "utf8"
+  );
+  const rootLayout = readFileSync(
+    "src/app/layout.tsx",
+    "utf8"
+  );
   const browser = readFileSync(
     "scripts/customer-auth-rehearsal/test-browser.mjs",
     "utf8"
@@ -310,7 +334,7 @@ try {
     "USER-CONTROLLED METADATA · NOT AUTHORIZATION",
     "never trusted for account permissions",
     "does not activate email, push, SMS, or background market",
-    "Stored preference only",
+    "Applied to protected Account, Preferences and Security surfaces",
     "do not create or submit an order"
   ]) {
     assert.ok(page.includes(boundary), `Preference boundary is missing: ${boundary}`);
@@ -375,10 +399,44 @@ try {
   }
 
   assert.ok(
+    account.includes("data-theme={preferences.theme}") &&
+      page.includes("data-theme={preferences.theme}") &&
+      securityPage.includes("data-theme={preferences.theme}") &&
+      securityPage.includes("theme={preferences.theme}") &&
+      securityManager.includes("data-theme={theme}"),
+    "Saved theme must be scoped across protected Account, Preferences and Security surfaces."
+  );
+
+  for (const [name, css] of [
+    ["account", accountStyles],
+    ["preferences", styles],
+    ["security-page", securityPageStyles],
+    ["security-manager", securityManagerStyles]
+  ]) {
+    assert.ok(
+      css.includes('data-theme="dark"') || css.includes("data-theme=dark"),
+      `${name} styles must include an explicit saved dark-theme scope.`
+    );
+    assert.ok(
+      css.includes('data-theme="system"') || css.includes("data-theme=system"),
+      `${name} styles must include a system-theme OS preference scope.`
+    );
+  }
+
+  assert.ok(
+    !rootLayout.includes("readCustomerPreferences") &&
+      !rootLayout.includes("createSupabaseServerClient") &&
+      !rootLayout.includes("data-theme"),
+    "Public root layout must remain independent of customer preference/Auth session reads."
+  );
+
+  assert.ok(
     browser.includes("checkAccountPreferences") &&
       browser.includes('waitForURL(base + "/account/preferences?saved=1")') &&
       browser.includes('waitForURL(base + "/account/preferences?reset=1")') &&
-      browser.includes("Mobile account preferences must fit"),
+      browser.includes("Mobile account preferences must fit") &&
+      browser.includes('main[data-theme="dark"]') &&
+      browser.includes("Protected Account must apply the saved dark theme"),
     "Customer auth rehearsal must exercise preference save/reload/reset/protection and mobile fit."
   );
 
@@ -386,6 +444,8 @@ try {
     styles.includes("@media(max-width:820px)") &&
       styles.includes("@media(max-width:560px)") &&
       styles.includes("@media(prefers-color-scheme:dark)") &&
+      styles.includes("data-theme=dark") &&
+      styles.includes("data-theme=system") &&
       styles.includes(":focus-visible") &&
       styles.includes("prefers-reduced-motion"),
     "Preference workspace must preserve responsive, dark-mode, keyboard-focus and reduced-motion behavior."
@@ -402,7 +462,7 @@ try {
   );
 
   console.log(
-    "Customer preference tests passed: strict metadata parsing, safe defaults, protected account actions, no authorization/execution use and save/reload/reset browser coverage verified."
+    "Customer preference tests passed: strict metadata parsing, safe defaults, protected timezone/theme presentation, public-root isolation, no authorization/execution use and save/reload/reset browser coverage verified."
   );
 } finally {
   rmSync(temp, { recursive: true, force: true });
