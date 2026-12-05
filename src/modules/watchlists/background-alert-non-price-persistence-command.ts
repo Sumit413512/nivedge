@@ -23,6 +23,7 @@ import {
 export const backgroundAlertNonPriceFamilies = [
   "paper_position_boundary",
   "paper_setup_expiry",
+  "broker_connection_attention",
 ] as const;
 
 export type BackgroundAlertNonPriceFamily =
@@ -136,6 +137,17 @@ const setupEvidencePattern =
 const setupDeliveryIntentPattern =
   /^nivedge-paper-setup-expiry-delivery-intent-v1:[0-9a-f]{64}$/;
 
+const brokerAlertIdPattern =
+  /^broker-(?:reauth|degraded|disconnected|revoked|sync-missing|sync-stale):[0-9a-f]{48}$/;
+const brokerDefinitionPattern =
+  /^nivedge-broker-connection-attention-definition-v1:[0-9a-f]{64}$/;
+const brokerEpisodePattern =
+  /^nivedge-broker-connection-attention-episode-v1:[0-9a-f]{64}$/;
+const brokerEvidencePattern =
+  /^nivedge-broker-connection-attention-evidence-v1:[0-9a-f]{64}$/;
+const brokerDeliveryIntentPattern =
+  /^nivedge-broker-connection-attention-delivery-intent-v1:[0-9a-f]{64}$/;
+
 const paperAuditReasons: Readonly<
   Record<BackgroundAlertEvaluationAuditEnvelope["eventType"], readonly string[]>
 > = Object.freeze({
@@ -194,6 +206,44 @@ const setupAuditReasons: Readonly<
   alert_delivery_planned: Object.freeze([
     "setup_expiry_reminder_transport_intent_ready",
     "setup_expired_transport_intent_ready",
+  ]),
+});
+
+const brokerAuditReasons: Readonly<
+  Record<BackgroundAlertEvaluationAuditEnvelope["eventType"], readonly string[]>
+> = Object.freeze({
+  alert_evaluation_deferred_capacity: Object.freeze([]),
+  alert_disabled: Object.freeze([]),
+  alert_unavailable: Object.freeze([
+    "broker_connection_snapshot_from_future",
+    "broker_connection_snapshot_stale",
+  ]),
+  alert_waiting: Object.freeze([]),
+  alert_rearmed: Object.freeze([
+    "broker_connection_attention_cleared",
+  ]),
+  alert_trigger_started: Object.freeze([
+    "broker_reauthorization_required",
+    "broker_connection_degraded",
+    "broker_connection_disconnected",
+    "broker_connection_revoked",
+    "broker_sync_missing",
+    "broker_sync_stale",
+  ]),
+  alert_trigger_deduplicated: Object.freeze([
+    "delivery_already_planned_for_episode",
+  ]),
+  alert_delivery_deferred_intent: Object.freeze([
+    "account_notification_intent_off",
+  ]),
+  alert_delivery_deferred_rate: Object.freeze([]),
+  alert_delivery_planned: Object.freeze([
+    "broker_reauthorization_required_transport_intent_ready",
+    "broker_connection_degraded_transport_intent_ready",
+    "broker_connection_disconnected_transport_intent_ready",
+    "broker_connection_revoked_transport_intent_ready",
+    "broker_sync_missing_transport_intent_ready",
+    "broker_sync_stale_transport_intent_ready",
   ]),
 });
 
@@ -267,6 +317,8 @@ function isFamilyAlertId(
       return paperAlertIdPattern.test(alertId);
     case "paper_setup_expiry":
       return setupAlertIdPattern.test(alertId);
+    case "broker_connection_attention":
+      return brokerAlertIdPattern.test(alertId);
     default:
       return false;
   }
@@ -372,6 +424,52 @@ function validateSetupExpiryEpisode(
   return episode;
 }
 
+function validateBrokerAttentionEpisode(
+  episode: BackgroundAlertTriggerEpisode,
+): BackgroundAlertTriggerEpisode {
+  if (!brokerAlertIdPattern.test(episode.alertId)) {
+    throw new TypeError("broker attention episode alertId is invalid.");
+  }
+  requirePattern(
+    episode.alertDefinitionReference,
+    brokerDefinitionPattern,
+    "episode.alertDefinitionReference",
+  );
+  requirePattern(
+    episode.episodeReference,
+    brokerEpisodePattern,
+    "episode.episodeReference",
+  );
+  if (episode.triggerEvidenceReference === undefined) {
+    throw new TypeError(
+      "broker attention episode requires triggerEvidenceReference.",
+    );
+  }
+  requirePattern(
+    episode.triggerEvidenceReference,
+    brokerEvidencePattern,
+    "episode.triggerEvidenceReference",
+  );
+  if (episode.deliveryState === "deferred_rate") {
+    throw new TypeError(
+      "broker attention episode does not support deferred_rate state.",
+    );
+  }
+  if (episode.deliveryState === "planned") {
+    if (episode.deliveryIntentReference === undefined) {
+      throw new TypeError(
+        "planned broker attention episode requires deliveryIntentReference.",
+      );
+    }
+    requirePattern(
+      episode.deliveryIntentReference,
+      brokerDeliveryIntentPattern,
+      "episode.deliveryIntentReference",
+    );
+  }
+  return episode;
+}
+
 function validateFamilyEpisode(
   family: BackgroundAlertNonPriceFamily,
   episode: BackgroundAlertTriggerEpisode,
@@ -381,6 +479,8 @@ function validateFamilyEpisode(
       return validatePaperEpisode(episode);
     case "paper_setup_expiry":
       return validateSetupExpiryEpisode(episode);
+    case "broker_connection_attention":
+      return validateBrokerAttentionEpisode(episode);
     default:
       throw new TypeError("non-price alert family is unsupported.");
   }
@@ -500,6 +600,52 @@ function validateSetupExpiryIntent(input: {
   return intent;
 }
 
+function validateBrokerAttentionIntent(input: {
+  readonly intent: BackgroundAlertTransportIntent;
+  readonly accountScopeReference: string;
+  readonly nextState: BackgroundAlertEvaluationState;
+}): BackgroundAlertTransportIntent {
+  const intent = validateBackgroundAlertTransportIntent(input.intent);
+  if (intent.accountScopeReference !== input.accountScopeReference) {
+    throw new TypeError("broker attention delivery intent belongs to another account.");
+  }
+  if (!brokerAlertIdPattern.test(intent.alertId)) {
+    throw new TypeError("broker attention delivery intent alertId is invalid.");
+  }
+  requirePattern(
+    intent.deliveryIntentReference,
+    brokerDeliveryIntentPattern,
+    "intent.deliveryIntentReference",
+  );
+  requirePattern(
+    intent.episodeReference,
+    brokerEpisodePattern,
+    "intent.episodeReference",
+  );
+  requirePattern(
+    intent.sourceReference,
+    brokerEvidencePattern,
+    "intent.sourceReference",
+  );
+
+  const episode = input.nextState.episodes.find(
+    (item) => item.alertId === intent.alertId,
+  );
+  if (
+    episode === undefined ||
+    episode.deliveryState !== "planned" ||
+    episode.episodeReference !== intent.episodeReference ||
+    episode.deliveryIntentReference !== intent.deliveryIntentReference ||
+    episode.triggerEvidenceReference !== intent.sourceReference ||
+    episode.firstTriggeredAt !== intent.observedAt
+  ) {
+    throw new TypeError(
+      "broker attention delivery intent does not match its planned episode.",
+    );
+  }
+  return intent;
+}
+
 function validateFamilyIntent(input: {
   readonly family: BackgroundAlertNonPriceFamily;
   readonly intent: BackgroundAlertTransportIntent;
@@ -511,6 +657,8 @@ function validateFamilyIntent(input: {
       return validatePaperIntent(input);
     case "paper_setup_expiry":
       return validateSetupExpiryIntent(input);
+    case "broker_connection_attention":
+      return validateBrokerAttentionIntent(input);
     default:
       throw new TypeError("non-price alert family is unsupported.");
   }
@@ -543,6 +691,14 @@ function familyAuditValidationConfig(
         episodePattern: setupEpisodePattern,
         evidencePattern: setupEvidencePattern,
         deliveryIntentPattern: setupDeliveryIntentPattern,
+      };
+    case "broker_connection_attention":
+      return {
+        reasons: brokerAuditReasons,
+        definitionPattern: brokerDefinitionPattern,
+        episodePattern: brokerEpisodePattern,
+        evidencePattern: brokerEvidencePattern,
+        deliveryIntentPattern: brokerDeliveryIntentPattern,
       };
     default:
       throw new TypeError("non-price alert family is unsupported.");
