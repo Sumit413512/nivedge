@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-05 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current verified main: `cd8ceb840ecefa0895962708d74474f029526e0a` (merged PR #393; post-merge CI including customer Auth/Chromium and Cloudflare Development both green).
+Current verified main: `a76bdc570d8e8844fe19fce58ad53aa3852b41f8` (merged PR #396; post-merge CI/customer Auth, Cloudflare Development and Isolated Product Browser Rehearsal all green).
 
 ## 1. Executive development count
 
@@ -504,6 +504,36 @@ Green again on merged `main`:
 - CI push run `47547146401`, including customer Auth / OTP / Chromium acceptance;
 - Cloudflare Development push run `47547146339`.
 
+### PR #396 — navigation-only Trader desktop shortcuts
+
+Status: **MERGED AND POST-MERGE VERIFIED** on 2026-12-05 IST.
+
+Merged main: `a76bdc570d8e8844fe19fce58ad53aa3852b41f8`.
+
+Final verified PR head: `0d136624bb48218b63024665e448a0aaacfab45c`.
+
+Delivered:
+- one runtime-frozen, navigation-only Trader shortcut allowlist;
+- `Alt+Shift+F` focuses Trader search;
+- `Alt+Shift+I`, `D`, `P`, `O` and `J` reuse the existing Trade Ideas, Setup details, Paper Trade, Paper positions and Journal section refs;
+- the existing global `/` command-palette shortcut remains unchanged and unshadowed;
+- editable inputs/textareas/selects/contenteditable controls, repeated keys, IME composition, Ctrl/Meta chords and already-prevented events suppress Trader shortcut handling;
+- reviewed controls expose `aria-keyshortcuts`;
+- a compact shortcut guide is desktop-only and hidden below the existing 860px mobile breakpoint;
+- reduced-motion-aware focus/scroll behavior is reused rather than duplicated;
+- there is no shortcut action for saving paper drafts, creating/closing positions, broker authorization or any order/provider operation.
+
+QA caught and corrected one regression-test harness assumption before merge. The first head's CI run `47548539312` failed because the source regression searched for literal `keyboard.press("Alt+Shift+I")` calls while the real browser rehearsal intentionally executes the I/D/P/O/J bindings from a loop. The product code was not weakened; the source regression was corrected to verify the exact shortcut→section table plus `page.keyboard.press(shortcut)`.
+
+Green before merge on the final head:
+- CI pull-request run `47548654230`, including the dedicated Trader shortcut regression and customer Auth lifecycle;
+- Cloudflare Preview run `47548654262`;
+- Isolated Product Browser Rehearsal run `47548654272`, including real Chromium focus, editable-field suppression and continuation into the existing paper-planning journey.
+
+Green again on merged `main`:
+- CI push run `47549071463`, including customer Auth / OTP / Chromium acceptance;
+- Cloudflare Development push run `47549071507`;
+- Isolated Product Browser Rehearsal push run `47549071523`.
 
 ## 3. Roadmap status by stage
 
@@ -522,7 +552,7 @@ Green again on merged `main`:
 | 11 | Equity swing workspace | PARTIAL | NSE/BSE Equity Swing workspace exists; licensed corporate/event context and longer-horizon production monitoring remain. |
 | 12 | Accounts, preferences, onboarding | PARTIAL / ADVANCED | Account security, preference/onboarding foundation, explicit planner/watchlist defaults (#363), price-alert notification-intent consumption (#367), bounded protected-Account timezone presentation (#391), and scoped saved-theme consumption on Account/Preferences/Security (#393) are verified. Broader public/global theme architecture, wider timezone presentation and any future channel-specific notification settings remain only where a reviewed route need exists. |
 | 13 | Backend hardening and data platform | PARTIAL | Dedicated development isolation, RLS, recovery, maintenance, correlation, runtime diagnostics and security controls are substantial; production environment, observability/incident ownership, hosted recovery and some rate-limit activation remain. |
-| 14 | Performance and mobile quality | PARTIAL / ADVANCED | Runtime/public-asset budgets, low-bandwidth chart behavior and mobile Trader improvements exist. Repository review found no existing Trader desktop keyboard-shortcut layer under the current code/search terms; a navigation-only shortcut slice is the next source-verifiable Stage 14 candidate. Virtualization, fast-search/cache and reduced-JS work must still be justified by measured need rather than added speculatively. |
+| 14 | Performance and mobile quality | PARTIAL / ADVANCED | Runtime/public-asset budgets, low-bandwidth chart behavior, mobile Trader improvements and verified navigation-only desktop Trader shortcuts (#396) exist. Remaining virtualization, fast-search/cache and reduced-JS work must be driven by measured list/search/runtime evidence rather than added speculatively. |
 | 15 | Release readiness | BLOCKED | Requires production environment acceptance plus legal, broker/data licensing, repository protection and final production-domain operational acceptance. |
 
 ## 4. Recently completed work that must not be redone
@@ -551,7 +581,7 @@ The current `main` includes the recent sequence:
 - #385 explicit `paper_setup_expiry` non-price persistence with reminder→expired atomic semantics and price/paper cross-family protection;
 - #388 validated broker-connection attention episodes with fresh current-state evidence, reauthorization/degraded/sync-health alerts, explicit unexpected-disruption evidence for disconnected/revoked alerts, shared transport reuse and no broker mutation;
 - #389 explicit `broker_connection_attention` non-price persistence with shared full-state CAS, broker namespace/audit/intent validation, intentional-disconnect suppression evidence and cross-family protection;
-- #391 bounded saved-timezone consumption for the protected Account creation timestamp, with deterministic formatting, semantic raw ISO evidence and public-route/Auth isolation;\n- #393 scoped saved-theme consumption across protected Account/Preferences/Security, including nested dark-palette hardening and customer-auth Chromium verification while keeping the public root layout Auth-independent.
+- #391 bounded saved-timezone consumption for the protected Account creation timestamp, with deterministic formatting, semantic raw ISO evidence and public-route/Auth isolation;\n- #393 scoped saved-theme consumption across protected Account/Preferences/Security, including nested dark-palette hardening and customer-auth Chromium verification while keeping the public root layout Auth-independent;\n- #396 navigation-only Trader desktop shortcuts with editable-target suppression, global-command separation, accessibility metadata and real Product Browser focus verification.
 
 Use these merged features as foundations. Do not create duplicate pages, duplicate services or parallel persistence models unless an explicit migration/replacement plan exists.
 
@@ -590,7 +620,7 @@ Dedicated development isolation is done. Remaining scope is explicit production 
 ## 7. Ordered continuation queue
 
 1. **Restore NIVEDGE Development database connector access** and verify the hosted market-monitoring migration state before making any hosted-persistence claim. The latest retry during #393 on 2026-12-05 still returns PostgreSQL `28P01` on both migration and read-only SQL paths even though project metadata is `ACTIVE_HEALTHY`.
-2. **Implement and verify the Stage 14 desktop Trader navigation-shortcut slice** — reuse the existing Trader search and section refs; shortcuts may focus/search or navigate Ideas/Setup details/Paper/Positions/Journal only. They must ignore editable targets and must never save a paper draft, create a position, call a broker or submit an order.
+2. **Measure the next Stage 14 list/search/runtime gap before implementing it** — inspect current symbol-search data sizes, filtering complexity, large-list rendering and read-model reuse. Add virtualization, fast-search indexing/cache or reduced-JS work only where the current code/profile demonstrates an actual bounded need.
 3. **Current opportunity-state alerts remain pending a validated current-state source** — setup expiry and broker-attention families are complete internally, but withdrawn/suspended/compliance-review state must not be inferred from immutable historical `PaperSetupSnapshot` data.
 4. **Reassess remaining Stage 12 preference propagation only where there is a reviewed route need** — broader theme/timezone or future notification-channel settings must not make public routes Auth-dependent or convert user metadata into authorization.
 5. **Only after the hosted NIVEDGE database is inspectable**, design/review the actual persistence adapter/schema for the evaluation and transport persistence contracts; keep scheduler/ingestion and notification-provider activation as separately reviewed boundaries.
