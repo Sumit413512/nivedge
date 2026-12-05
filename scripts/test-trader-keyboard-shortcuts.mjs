@@ -208,11 +208,12 @@ try {
 
   for (const proof of [
     'keyboard.press("Alt+Shift+F")',
-    'keyboard.press("Alt+Shift+I")',
-    'keyboard.press("Alt+Shift+D")',
-    'keyboard.press("Alt+Shift+P")',
-    'keyboard.press("Alt+Shift+O")',
-    'keyboard.press("Alt+Shift+J")',
+    '["Alt+Shift+I", "setups"]',
+    '["Alt+Shift+D", "setup-details"]',
+    '["Alt+Shift+P", "paper-trade"]',
+    '["Alt+Shift+O", "paper-positions"]',
+    '["Alt+Shift+J", "journal"]',
+    "page.keyboard.press(shortcut)",
     "Trader shortcut must stay suppressed while search is editable",
   ]) {
     assert.ok(
