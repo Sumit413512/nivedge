@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-05 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current verified main: `7eb8089db91b664e2bdae3bbb23bd9d6b17b26a1` (merged PR #376; post-merge CI, customer Auth/Chromium, Cloudflare Development and product rehearsal all green).
+Current verified main: `c878037b4f3788d559bb20bdfab784db8a1576fb` (merged PR #379; post-merge CI, customer Auth/Chromium, Cloudflare Development and product rehearsal all green).
 
 ## 1. Executive development count
 
@@ -232,6 +232,65 @@ Green again on merged `main`:
 
 The hosted NIVEDGE Development database connector still returns PostgreSQL `28P01`; this contract therefore does not claim hosted persistence or live notification delivery.
 
+
+### PR #378 — generic background-alert transport intent envelope
+
+Status: **MERGED AND POST-MERGE VERIFIED** on 2026-12-05 IST.
+
+Merged main: `d72638067fc8a00b94b298312417fb7767b4b9e3`.
+
+Delivered:
+- the transport lifecycle no longer depends on price-alert-only target/current-price fields;
+- a bounded common transport intent now carries only account scope, delivery-intent reference, trigger episode, alert identifier, observation/evaluation timestamps and opaque source provenance;
+- price-specific semantics remain owned by the price evaluator/persistence boundary rather than being weakened or duplicated;
+- setup/expiry, paper and broker-attention families can reuse the same permit/retry/acknowledgement/transport-persistence stack;
+- chronology and bounded provenance remain fail closed;
+- a valid non-price/domain alert envelope is proven to enter the existing transport lifecycle;
+- no provider, scheduler, queue, database write, notification send, broker call or execution path was activated.
+
+Green before merge on final PR head:
+- CI pull-request run `47447025151`;
+- Cloudflare Preview run `47447025134`;
+- Isolated Product Browser Rehearsal run `47447025172`.
+
+Green again on merged `main`:
+- CI push run `47531046703`;
+- Cloudflare Development push run `47531046697`;
+- Isolated Product Browser Rehearsal push run `47531046742`.
+
+### PR #379 — paper position stop/target alert contract
+
+Status: **MERGED AND POST-MERGE VERIFIED** on 2026-12-05 IST.
+
+Merged main: `c878037b4f3788d559bb20bdfab784db8a1576fb`.
+
+Final verified PR head: `c53b1bce2446b92b6ca9031f5e957c88929dd4e5`.
+
+Delivered:
+- the first authoritative non-price Stage 8 alert family derives stop-loss and target state only through the existing paper-trading domain (`validatePaperPositionSnapshot` + `markPaperPosition`);
+- the shared account-scoped background-alert episode state can retain deterministic trigger-evidence references without replacing unrelated price-alert episodes;
+- the existing evaluation audit-envelope builder is reused rather than duplicated;
+- notification-intent off retains the original episode, first trigger timestamp and first trigger evidence; enabling intent while the same boundary remains met reuses that episode and emits one generic transport intent;
+- sustained boundaries deduplicate after delivery is planned;
+- returning inside the paper plan re-arms the alert; a genuine later re-crossing creates a new episode/delivery intent;
+- stale and future marks are unavailable and cannot trigger delivery;
+- active episode evaluation chronology must remain monotonic;
+- generic transport lifecycle reuse is regression-tested;
+- closed paper positions are rejected;
+- no automatic paper close, simulated exit, provider poll, scheduler, notification transport, broker call or order execution is introduced.
+
+Green before merge:
+- CI pull-request run `47531482654`;
+- Cloudflare Preview run `47531482735`;
+- Isolated Product Browser Rehearsal run `47531482725`.
+
+Green again on merged `main`:
+- CI push run `47531905960`, including customer Auth / OTP / Chromium acceptance;
+- Cloudflare Development push run `47531905803`;
+- Isolated Product Browser Rehearsal push run `47531905835`.
+
+The current evaluation persistence command from PR #372 still validates the price-specific delivery-intent shape. PR #379 therefore proves source-level episode/audit/transport composition for paper-boundary alerts but does **not** claim generic-family hosted persistence. That persistence boundary must be generalized separately before any hosted adapter activation.
+
 ## 3. Roadmap status by stage
 
 | Stage | Area | Status | Evidence / remaining boundary |
@@ -243,7 +302,7 @@ The hosted NIVEDGE Development database connector still returns PostgreSQL `28P0
 | 5 | Broker connections | PARTIAL | Zerodha read-only/control-plane and connection lifecycle exist; production broker approval/credentials and provider rollout are external-gated under #7. |
 | 6 | Live execution review flow | PARTIAL | Provider-neutral safety, intent, confirmation, submission/reconciliation and fail-closed domain contracts are extensive; production live transport/order submission is intentionally not activated. |
 | 7 | Strategy and basket workspace | PARTIAL | Paper-only multi-leg Options Strategy Lab exists; broader basket execution/provider mapping remains. |
-| 8 | Alerts and watchlists | PARTIAL / ACTIVE | Browser/account-backed watchlists and price alerts, permission-aware foreground delivery (#361), account notification-intent gating (#367), bounded background evaluation (#371), atomic evaluation persistence semantics (#372), provider-neutral transport lifecycle (#374), and atomic transport-lifecycle persistence commands (#376) are verified. Hosted schema/adapter activation, active scheduler/ingestion, real notification-provider delivery, and setup/expiry/paper/broker-attention alert families remain. |
+| 8 | Alerts and watchlists | PARTIAL / ACTIVE | Browser/account-backed watchlists and price alerts, permission-aware foreground delivery (#361), account notification-intent gating (#367), bounded background evaluation (#371), atomic price-evaluation persistence semantics (#372), provider-neutral transport lifecycle (#374), atomic transport-lifecycle persistence commands (#376), generic transport intent reuse (#378), and authoritative paper stop/target alerts (#379) are verified. Remaining internal family work is setup/opportunity-state + expiry and broker-connection attention; generic-family evaluation persistence still needs a reviewed source contract. Hosted schema/adapter activation, active scheduler/ingestion and real notification-provider delivery remain separate blocked/reviewed boundaries. |
 | 9 | Crypto workspace | PARTIAL | Spot/perpetual market surfaces and public market context exist; exchange-connection/live-trading production scope remains gated. |
 | 10 | Forex workspace | PARTIAL | Pair-centric FX reference and paper-risk workspace exist; licensed event/provider and broker production scope remains. |
 | 11 | Equity swing workspace | PARTIAL | NSE/BSE Equity Swing workspace exists; licensed corporate/event context and longer-horizon production monitoring remain. |
@@ -270,7 +329,9 @@ The current `main` includes the recent sequence:
 - #371 bounded background-ready alert evaluation with trigger episodes, freshness/rate controls and metadata-only audit planning;
 - #372 atomic receipt-idempotent persistence-command semantics for evaluation state, delivery intents and audit envelopes.
 - #374 channel-permit-bound transport lifecycle with exact retry-policy snapshots, provider-acknowledgement separation, capped explicit retry, retry exhaustion and ambiguous-outcome manual review.
-- #376 atomic receipt-idempotent transport lifecycle persistence commands with first-attempt state absence, exact retry/observation CAS, scoped attempt/outcome/audit uniqueness and no database/provider activation.
+- #376 atomic receipt-idempotent transport lifecycle persistence commands with first-attempt state absence, exact retry/observation CAS, scoped attempt/outcome/audit uniqueness and no database/provider activation;
+- #378 generic bounded alert transport intent envelope so non-price families reuse the verified transport/retry stack without weakening price-domain validation;
+- #379 authoritative paper-position stop/target alert episodes with retained trigger evidence, notification-intent deferral/resume, sustained deduplication, re-arm and generic transport reuse without automatic paper closing.
 
 Use these merged features as foundations. Do not create duplicate pages, duplicate services or parallel persistence models unless an explicit migration/replacement plan exists.
 
@@ -287,7 +348,7 @@ The December 3 durable market-monitoring migration exists in source:
 
 Current hosted-inspection blocker:
 - project metadata reports the NIVEDGE Development project as healthy;
-- database inspection through the connected Supabase database tool was retried on 2026-12-05 and still fails with PostgreSQL `28P01` password authentication failure on both migration (`postgres`) and table/read (`supabase_read_only_user`) connector paths;
+- database inspection through the connected Supabase database tool was retried again after PR #379 on 2026-12-05 and still fails with PostgreSQL `28P01` password authentication failure on both migration (`postgres`) and table/read (`supabase_read_only_user`) connector paths;
 - therefore hosted application of/inspection for the December 3 market-monitoring migration must **not** be claimed complete.
 
 Next database action: restore connector/database authentication, then inspect hosted migration receipts, tables, RLS/grants and advisors before any promotion statement.
@@ -308,12 +369,13 @@ Dedicated development isolation is done. Remaining scope is explicit production 
 
 ## 7. Ordered continuation queue
 
-1. **Restore NIVEDGE Development database connector access** and verify the hosted market-monitoring migration state before making any hosted-persistence claim.
-2. **Implement the remaining Stage 8 alert-family contracts from authoritative domain state** — setup/opportunity state and expiry, paper stop/target, and broker-connection attention. Reuse the verified episode/deduplication/permission/audit model rather than creating parallel notification state.
-3. **Only after the hosted NIVEDGE database is inspectable**, design/review the actual persistence adapter/schema for #372/#376 contracts; keep scheduler/ingestion and notification-provider activation as separately reviewed boundaries.
-4. **Close remaining internal Stage 12/13/14 evidence gaps** — site-wide preference consumption where justified, operational observability/recovery evidence, and explicitly verified mobile/performance items.
-5. **Prepare but do not fake Stage 15** — production release checklist, rollback/runbook, privacy/retention/support flows and launch evidence remain blocked wherever external approvals or production resources are absent.
-6. **External/admin closure** — #8 repository protection; #6 qualified legal sign-off; #7 licensed data/broker/hosting acceptance; #16 production Auth/persistence acceptance.
+1. **Restore NIVEDGE Development database connector access** and verify the hosted market-monitoring migration state before making any hosted-persistence claim. The 2026-12-05 retry still returns PostgreSQL `28P01` even though project metadata is `ACTIVE_HEALTHY`.
+2. **Implement the remaining Stage 8 alert-family contracts from authoritative domain state** — setup/opportunity state + expiry and broker-connection attention. Paper stop/target is complete through PR #379; reuse the shared episode/evidence/audit/transport model rather than creating parallel notification state.
+3. **Generalize the evaluation persistence boundary for non-price alert families** without weakening family-specific validation. PR #372 remains price-intent-specific; paper/setup/broker families should persist the common transport envelope only through a separately reviewed, receipt-idempotent/CAS-safe contract.
+4. **Only after the hosted NIVEDGE database is inspectable**, design/review the actual persistence adapter/schema for the evaluation and transport persistence contracts; keep scheduler/ingestion and notification-provider activation as separately reviewed boundaries.
+5. **Close remaining internal Stage 12/13/14 evidence gaps** — site-wide preference consumption where justified, operational observability/recovery evidence, and explicitly verified mobile/performance items.
+6. **Prepare but do not fake Stage 15** — production release checklist, rollback/runbook, privacy/retention/support flows and launch evidence remain blocked wherever external approvals or production resources are absent.
+7. **External/admin closure** — #8 repository protection; #6 qualified legal sign-off; #7 licensed data/broker/hosting acceptance; #16 production Auth/persistence acceptance.
 
 ## 8. Rules for all future NIVEDGE work
 
