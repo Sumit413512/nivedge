@@ -8,12 +8,13 @@ import {
   type ActiveOptionChainProviderBinding,
   type IdentifiedOptionChainSnapshotProvider,
   type OptionChainRuntimeEnvironment,
+  type OptionChainUsageSurface,
   type RegisteredOptionChainSnapshotReadResult,
   type ReviewedOptionChainProviderRegistration
 } from "./provider-registration";
 
 export const optionChainProviderRegistryContractVersion =
-  "nivedge-option-chain-provider-registry/v1" as const;
+  "nivedge-option-chain-provider-registry/v2" as const;
 
 /**
  * Static NIVEDGE-owned registry metadata for reviewed Option Chain provider
@@ -36,6 +37,7 @@ export interface ReviewedOptionChainProviderRegistry {
 export interface OptionChainProviderSelection {
   readonly providerReference: string;
   readonly environment: OptionChainRuntimeEnvironment;
+  readonly usageSurface: OptionChainUsageSurface;
 }
 
 export interface ResolvedOptionChainProviderSelection {
@@ -187,7 +189,8 @@ export function resolveActiveOptionChainProviderFromRegistry(
     binding: bindActiveOptionChainSnapshotProvider(
       identifiedProvider,
       registration,
-      selectionInput.environment
+      selectionInput.environment,
+      selectionInput.usageSurface
     )
   };
 }

@@ -12,7 +12,7 @@ import {
 } from "./provider";
 
 export const optionChainProviderRegistrationContractVersion =
-  "nivedge-option-chain-provider-registration/v1" as const;
+  "nivedge-option-chain-provider-registration/v2" as const;
 
 export const optionChainRuntimeEnvironments = [
   "development",
@@ -22,6 +22,22 @@ export const optionChainRuntimeEnvironments = [
 
 export type OptionChainRuntimeEnvironment =
   (typeof optionChainRuntimeEnvironments)[number];
+
+export const optionChainMarketDataRightsScopes = [
+  "platform_redistribution",
+  "account_private_only"
+] as const;
+
+export type OptionChainMarketDataRightsScope =
+  (typeof optionChainMarketDataRightsScopes)[number];
+
+export const optionChainUsageSurfaces = [
+  "public_product",
+  "verified_account_private"
+] as const;
+
+export type OptionChainUsageSurface =
+  (typeof optionChainUsageSurfaces)[number];
 
 export type OptionChainProviderActivation =
   | {
@@ -36,6 +52,13 @@ export type OptionChainProviderActivation =
        * applicable, displaying the market-data fields exposed by this adapter.
        */
       readonly marketDataRightsReference: string;
+      /**
+       * Declares whether the reviewed rights permit NIVEDGE to display the data
+       * across its product or only inside the verified account that owns the
+       * provider/broker session. This is a usage boundary, not an authorization
+       * token and never contains credentials.
+       */
+      readonly marketDataRightsScope: OptionChainMarketDataRightsScope;
       /**
        * Reference to the product/compliance review that approved this adapter's
        * runtime use for the listed environments.
@@ -73,6 +96,10 @@ export interface ActiveOptionChainProviderBinding {
   readonly registrationReference: string;
   readonly providerReference: string;
   readonly environment: OptionChainRuntimeEnvironment;
+  readonly usageSurface: OptionChainUsageSurface;
+  readonly marketDataRightsReference: string;
+  readonly marketDataRightsScope: OptionChainMarketDataRightsScope;
+  readonly complianceReviewReference: string;
   readonly capabilities: ReviewedOptionChainProviderCapabilities;
   readonly provider: OptionChainSnapshotProvider;
 }
@@ -81,6 +108,10 @@ export interface RegisteredOptionChainSnapshotReadResult {
   readonly registrationReference: string;
   readonly providerReference: string;
   readonly environment: OptionChainRuntimeEnvironment;
+  readonly usageSurface: OptionChainUsageSurface;
+  readonly marketDataRightsReference: string;
+  readonly marketDataRightsScope: OptionChainMarketDataRightsScope;
+  readonly complianceReviewReference: string;
   readonly read: OptionChainSnapshotReadResult;
 }
 
@@ -92,6 +123,32 @@ function requireRuntimeEnvironment(
     throw new TypeError(`${name} is not a supported Option Chain runtime environment.`);
   }
   return input as OptionChainRuntimeEnvironment;
+}
+
+function requireMarketDataRightsScope(
+  input: OptionChainMarketDataRightsScope,
+  name = "activation.marketDataRightsScope"
+): OptionChainMarketDataRightsScope {
+  if (
+    !(optionChainMarketDataRightsScopes as readonly string[]).includes(input)
+  ) {
+    throw new TypeError(
+      `${name} is not a supported Option Chain market-data rights scope.`
+    );
+  }
+  return input;
+}
+
+function requireUsageSurface(
+  input: OptionChainUsageSurface,
+  name = "usageSurface"
+): OptionChainUsageSurface {
+  if (!(optionChainUsageSurfaces as readonly string[]).includes(input)) {
+    throw new TypeError(
+      `${name} is not a supported Option Chain usage surface.`
+    );
+  }
+  return input;
 }
 
 function requireRuntimeEnvironments(
@@ -187,6 +244,9 @@ export function validateReviewedOptionChainProviderRegistration(
         input.activation.marketDataRightsReference,
         "activation.marketDataRightsReference"
       ),
+      marketDataRightsScope: requireMarketDataRightsScope(
+        input.activation.marketDataRightsScope
+      ),
       complianceReviewReference: requireNonEmptyText(
         input.activation.complianceReviewReference,
         "activation.complianceReviewReference"
@@ -206,7 +266,8 @@ export function validateReviewedOptionChainProviderRegistration(
 export function bindActiveOptionChainSnapshotProvider(
   identifiedProvider: IdentifiedOptionChainSnapshotProvider,
   registrationInput: ReviewedOptionChainProviderRegistration,
-  environmentInput: OptionChainRuntimeEnvironment
+  environmentInput: OptionChainRuntimeEnvironment,
+  usageSurfaceInput: OptionChainUsageSurface
 ): ActiveOptionChainProviderBinding {
   const registration =
     validateReviewedOptionChainProviderRegistration(
@@ -215,6 +276,7 @@ export function bindActiveOptionChainSnapshotProvider(
   const environment = requireRuntimeEnvironment(
     environmentInput
   );
+  const usageSurface = requireUsageSurface(usageSurfaceInput);
   const adapterProviderReference = requireNonEmptyText(
     identifiedProvider.providerReference,
     "identifiedProvider.providerReference"
@@ -235,11 +297,26 @@ export function bindActiveOptionChainSnapshotProvider(
       "Option Chain provider registration is not enabled for this runtime environment."
     );
   }
+  if (
+    usageSurface === "public_product" &&
+    registration.activation.marketDataRightsScope !== "platform_redistribution"
+  ) {
+    throw new TypeError(
+      "Public Option Chain usage requires platform redistribution market-data rights."
+    );
+  }
 
   return {
     registrationReference: registration.registrationReference,
     providerReference: registration.providerReference,
     environment,
+    usageSurface,
+    marketDataRightsReference:
+      registration.activation.marketDataRightsReference,
+    marketDataRightsScope:
+      registration.activation.marketDataRightsScope,
+    complianceReviewReference:
+      registration.activation.complianceReviewReference,
     capabilities: registration.capabilities,
     provider: identifiedProvider.provider
   };
@@ -272,6 +349,10 @@ export async function readFreshRegisteredOptionChainSnapshot(
     registrationReference: binding.registrationReference,
     providerReference: binding.providerReference,
     environment: binding.environment,
+    usageSurface: binding.usageSurface,
+    marketDataRightsReference: binding.marketDataRightsReference,
+    marketDataRightsScope: binding.marketDataRightsScope,
+    complianceReviewReference: binding.complianceReviewReference,
     read
   };
 }

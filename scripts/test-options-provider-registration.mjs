@@ -154,6 +154,7 @@ try {
       state: "enabled",
       activationReference: "activation/fixture/dev-preview/v1",
       marketDataRightsReference: "rights/fixture-market-data/v1",
+      marketDataRightsScope: "platform_redistribution",
       complianceReviewReference: "compliance/fixture-market-data/v1",
       environments: ["development", "preview"]
     }
@@ -206,7 +207,8 @@ try {
       bindActiveOptionChainSnapshotProvider(
         identifiedProvider,
         disabledRegistration,
-        "development"
+        "development",
+        "public_product"
       )
     ),
     /registration is disabled/
@@ -219,7 +221,8 @@ try {
   const binding = bindActiveOptionChainSnapshotProvider(
     identifiedProvider,
     enabledRegistration,
-    "development"
+    "development",
+    "public_product"
   );
   assert(
     binding.registrationReference ===
@@ -227,6 +230,10 @@ try {
       binding.providerReference ===
         "fixture-option-chain-adapter-v1" &&
       binding.environment === "development" &&
+      binding.usageSurface === "public_product" &&
+      binding.marketDataRightsScope === "platform_redistribution" &&
+      binding.marketDataRightsReference === "rights/fixture-market-data/v1" &&
+      binding.complianceReviewReference === "compliance/fixture-market-data/v1" &&
       binding.capabilities.coverage.mode === "complete_evidence",
     "Active binding must preserve reviewed registration, provider identity, environment and capabilities."
   );
@@ -244,6 +251,10 @@ try {
       registeredRead.providerReference ===
         "fixture-option-chain-adapter-v1" &&
       registeredRead.environment === "development" &&
+      registeredRead.usageSurface === "public_product" &&
+      registeredRead.marketDataRightsScope === "platform_redistribution" &&
+      registeredRead.marketDataRightsReference === "rights/fixture-market-data/v1" &&
+      registeredRead.complianceReviewReference === "compliance/fixture-market-data/v1" &&
       registeredRead.read.status === "fresh" &&
       registeredRead.read.completenessEvidence?.coverageReference ===
         evidence.coverageReference,
@@ -264,7 +275,8 @@ try {
       bindActiveOptionChainSnapshotProvider(
         identifiedProvider,
         enabledRegistration,
-        "production"
+        "production",
+        "public_product"
       )
     ),
     /not enabled for this runtime environment/
@@ -282,7 +294,8 @@ try {
           providerReference: "different-adapter"
         },
         enabledRegistration,
-        "development"
+        "development",
+        "public_product"
       )
     ),
     /identity does not match the reviewed registration/
@@ -303,6 +316,7 @@ try {
       state: "enabled",
       activationReference: "activation/partial/dev/v1",
       marketDataRightsReference: "rights/partial-market-data/v1",
+      marketDataRightsScope: "platform_redistribution",
       complianceReviewReference: "compliance/partial-market-data/v1",
       environments: ["development"]
     }
@@ -320,7 +334,8 @@ try {
       }
     },
     partialRegistration,
-    "development"
+    "development",
+    "public_product"
   );
   const partialRegisteredRead =
     await readFreshRegisteredOptionChainSnapshot(
@@ -335,11 +350,54 @@ try {
     "Registration enables runtime access but must not upgrade a partial capability into complete coverage."
   );
 
+  const privateOnlyRegistration = {
+    ...enabledRegistration,
+    registrationReference: "registration/private-option-chain/v2",
+    activation: {
+      ...enabledRegistration.activation,
+      activationReference: "activation/private-option-chain/dev/v2",
+      marketDataRightsReference: "rights/private-broker-market-data/v1",
+      marketDataRightsScope: "account_private_only",
+      complianceReviewReference: "compliance/private-broker-market-data/v1",
+      environments: ["development"]
+    }
+  };
+
+  await assertTypeError(
+    () => Promise.resolve(
+      bindActiveOptionChainSnapshotProvider(
+        identifiedProvider,
+        privateOnlyRegistration,
+        "development",
+        "public_product"
+      )
+    ),
+    /requires platform redistribution/
+  );
+  assert(
+    readCount === 1,
+    "Private-only market-data rights must fail public binding before another provider read occurs."
+  );
+
+  const privateBinding = bindActiveOptionChainSnapshotProvider(
+    identifiedProvider,
+    privateOnlyRegistration,
+    "development",
+    "verified_account_private"
+  );
+  assert(
+    privateBinding.usageSurface === "verified_account_private" &&
+      privateBinding.marketDataRightsScope === "account_private_only" &&
+      privateBinding.marketDataRightsReference ===
+        "rights/private-broker-market-data/v1",
+    "Verified account-private usage must preserve private-only rights provenance."
+  );
+
   for (const [mutate, expected] of [
     [
       (base) => ({
         ...base,
-        contractVersion: "nivedge-option-chain-provider-registration/v2"
+        contractVersion: "nivedge-option-chain-provider-registration/v3"
       }),
       /registration contract version is not supported/
     ],
@@ -370,6 +428,16 @@ try {
         }
       }),
       /activation.marketDataRightsReference/
+    ],
+    [
+      (base) => ({
+        ...base,
+        activation: {
+          ...base.activation,
+          marketDataRightsScope: "magic"
+        }
+      }),
+      /market-data rights scope/
     ],
     [
       (base) => ({
@@ -452,7 +520,7 @@ try {
   }
 
   console.log(
-    "Option Chain provider registration tests passed: registration versioning, disabled fail-before-read behavior, provider identity binding, rights/compliance provenance, environment gating and registered read provenance verified."
+    "Option Chain provider registration tests passed: registration versioning, public-vs-private rights gating, disabled fail-before-read behavior, provider identity binding, rights/compliance provenance, environment gating and registered read provenance verified."
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });
