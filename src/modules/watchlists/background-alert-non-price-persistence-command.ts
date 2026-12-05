@@ -539,6 +539,11 @@ export function createBackgroundAlertNonPricePersistenceCommand(input: {
     previousState,
     nextState,
   });
+  for (const episode of previousState.episodes) {
+    if (isFamilyAlertId(family, episode.alertId)) {
+      validateFamilyEpisode(family, episode);
+    }
+  }
   for (const episode of nextState.episodes) {
     if (isFamilyAlertId(family, episode.alertId)) {
       validateFamilyEpisode(family, episode);
@@ -591,6 +596,33 @@ export function createBackgroundAlertNonPricePersistenceCommand(input: {
     auditReferences.add(normalized.auditReference);
     return normalized;
   });
+
+  const plannedAuditIntentReferences = new Set(
+    audit
+      .filter((envelope) => envelope.eventType === "alert_delivery_planned")
+      .map((envelope) => {
+        if (envelope.deliveryIntentReference === undefined) {
+          throw new TypeError(
+            "planned non-price alert audit requires deliveryIntentReference.",
+          );
+        }
+        return envelope.deliveryIntentReference;
+      }),
+  );
+  for (const intent of deliveryIntents) {
+    if (!plannedAuditIntentReferences.has(intent.deliveryIntentReference)) {
+      throw new TypeError(
+        "non-price delivery intent is missing its planned-delivery audit.",
+      );
+    }
+  }
+  for (const deliveryIntentReference of plannedAuditIntentReferences) {
+    if (!deliveryIntentReferences.has(deliveryIntentReference)) {
+      throw new TypeError(
+        "planned non-price alert audit does not match a new delivery intent.",
+      );
+    }
+  }
 
   const occurredAtMs = iso8601TimestampMs(occurredAt, "occurredAt");
   for (const intent of deliveryIntents) {
