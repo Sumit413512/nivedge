@@ -100,6 +100,8 @@
 .identityCard div { min-width: 0; display: grid; gap: 5px; }
 .identityCard span:not(.statusDot) { color: #d9c3cb; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; }
 .identityCard strong { overflow-wrap: anywhere; font-size: .95rem; line-height: 1.4; }
+.identityCard .identityMetaLabel { margin-top: 8px; color: #bda8b1; font-size: .68rem; letter-spacing: .05em; }
+.identityMeta { color: #fff8f1; font-size: .78rem; font-variant-numeric: tabular-nums; line-height: 1.45; }
 .statusDot { width: 10px; height: 10px; margin-top: 5px; border-radius: 50%; background: #e5ad72; box-shadow: 0 0 0 5px #e5ad7220; }
 
 .readinessStrip, .workspaceSection { padding: clamp(44px, 7vw, 84px) 0 0; }
