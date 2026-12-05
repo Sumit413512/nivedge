@@ -391,7 +391,7 @@ try {
           ),
         },
       }),
-    /event\\/reason is not allowed/,
+    /event\/reason is not allowed/,
   );
 
   assert.throws(
