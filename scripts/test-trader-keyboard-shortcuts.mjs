@@ -180,7 +180,7 @@ try {
   );
   assert.ok(
     workspaceSource.includes("editableTarget") &&
-      workspaceSource.includes("[contenteditable='true']") &&
+      workspaceSource.includes("[contenteditable]:not([contenteditable='false'])") &&
       workspaceSource.includes("searchRef.current?.focus") &&
       workspaceSource.includes("setFilter(\"all\")"),
     "Trader shortcut wiring must suppress editable targets and reuse existing search/Ideas navigation.",
