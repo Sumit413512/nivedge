@@ -34,12 +34,14 @@ A `reauthorization_required` status without `requiresReauthorization=true` fails
 
 A last-successful-sync timestamp later than the snapshot observation also fails closed.
 
+`disconnected` and `revoked` are not automatically failure alerts. They require separate bounded `unexpectedDisruption` evidence whose kind matches the connection status and whose observation does not postdate the connection snapshot. Without that explicit failure evidence, the status is treated as intentional/non-alerting so a user-initiated disconnect or revocation does not create a warning.
+
 ## Attention precedence
 
 Exactly one current attention condition is selected from a fresh snapshot, in this order:
 
-1. revoked;
-2. disconnected;
+1. unexpected revoked (with matching disruption evidence);
+2. unexpected disconnected (with matching disruption evidence);
 3. reauthorization required;
 4. degraded;
 5. active connection with no successful sync evidence;
@@ -138,7 +140,9 @@ The hosted NIVEDGE Development database connector remains blocked by PostgreSQL 
 - stale-sync attention;
 - degraded attention;
 - degraded → reauthorization transition;
-- disconnected and revoked attention;
+- intentional disconnected/revoked states with no alert;
+- unexpected disconnected/revoked attention only with matching disruption evidence;
+- disruption-evidence kind/chronology rejection;
 - stale/future snapshot preservation;
 - malformed reauthorization/status/capability/chronology rejection;
 - unrelated alert-state preservation;
