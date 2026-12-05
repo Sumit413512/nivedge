@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-06 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current verified main: `9cdad3deab4ef269689531c201ac4ec098234bd9` (merged PR #401; post-merge CI/customer Auth, Cloudflare Development and Isolated Product Browser Rehearsal all green). Latest `main` is `cf1ea8e1381f251deb8090069897ece102baa130` (merged PR #402), with merged-main push verification still in progress at the time this tracker branch was prepared.
+Current verified main: `cf1ea8e1381f251deb8090069897ece102baa130` (merged PR #402; post-merge CI/customer Auth, Cloudflare Development and Isolated Product Browser Rehearsal all green).
 
 ## 1. Executive development count
 
@@ -622,7 +622,7 @@ Green again on merged `main`:
 
 ### PR #402 — bounded Paper Trades market-quote concurrency
 
-Status: **MERGED; PRE-MERGE VERIFIED; MERGED-MAIN VERIFICATION IN PROGRESS** on 2026-12-06 IST.
+Status: **MERGED AND POST-MERGE VERIFIED** on 2026-12-06 IST.
 
 Merged main: `cf1ea8e1381f251deb8090069897ece102baa130`.
 
@@ -643,12 +643,10 @@ Green before merge:
 - Cloudflare Preview run `47557094648`;
 - Isolated Product Browser Rehearsal run `47557094643`.
 
-Merged-main push runs started as:
-- CI `47557546992`;
-- Cloudflare Development `47557547006`;
-- Isolated Product Browser Rehearsal `47557546979`.
-
-Do not call PR #402 post-merge verified until all three exact `cf1ea8e...` push runs are green.
+Green again on merged `main`:
+- CI push run `47557546992`, including customer Auth / OTP / Chromium acceptance;
+- Cloudflare Development push run `47557547006`;
+- Isolated Product Browser Rehearsal push run `47557546979`, including database recovery/failure-recovery and the real Auth/public product journey.
 
 
 ## 3. Roadmap status by stage
@@ -741,14 +739,13 @@ Dedicated development isolation is done. Remaining scope is explicit production 
 
 ## 7. Ordered continuation queue
 
-1. **Complete PR #402 merged-main verification and advance this tracker to `cf1ea8e...` only when its CI, Cloudflare Development and Isolated Product Browser Rehearsal push runs are all green.**
-2. **Restore NIVEDGE Development database connector access** and verify the hosted market-monitoring migration state before any hosted-persistence claim. The latest 2026-12-06 retry still returns PostgreSQL `28P01` on migration and read-only SQL paths while project metadata is `ACTIVE_HEALTHY`.
-3. **Advance Gate #7 from written external evidence** — monitor/respond to NSE Data, Global Datafeeds and TrueData for platform redistribution/simulation rights; monitor/respond to Zerodha and DhanHQ for multi-user broker onboarding. Select providers only after actual written rights, compliance requirements and commercial terms are available.
-4. **After a public Indian market-data provider is approved**, implement its real server-side adapter behind the existing #399/#401 rights/runtime seam, provision only reviewed server-side credentials, and verify freshness, completeness, canonical instrument identity, reconnect/rate-limit/outage behavior and public browser acceptance before production activation.
-5. **After a production broker is approved**, provision credentials in the production secret boundary and run account-private authorization/profile/portfolio/quote/stream/Option Chain/reconciliation acceptance before evaluating live-order transport under issues #6/#7.
-6. **Current opportunity-state alerts remain pending a trustworthy current-state source** — do not infer withdrawn/suspended/compliance-review state from immutable historical `PaperSetupSnapshot` data.
-7. **Continue Stage 13/14 only from measured evidence** — #398 closed large Option Chain rendering and #402 closes serial Paper Trades quote latency; do not add virtualization/search/cache/reduced-JS work without a demonstrated bounded need.
-8. **Prepare but do not fake Stage 15** — issue #8 repository protection, issue #6 legal/execution sign-off, issue #7 provider/broker/hosting acceptance and issue #16 production Auth/persistence remain explicit launch gates.
+1. **Restore NIVEDGE Development database connector access** and verify the hosted market-monitoring migration state before any hosted-persistence claim. The latest 2026-12-06 retry still returns PostgreSQL `28P01` on migration and read-only SQL paths while project metadata is `ACTIVE_HEALTHY`.
+2. **Advance Gate #7 from written external evidence** — monitor/respond to NSE Data, Global Datafeeds and TrueData for platform redistribution/simulation rights; monitor/respond to Zerodha and DhanHQ for multi-user broker onboarding. Select providers only after actual written rights, compliance requirements and commercial terms are available.
+3. **After a public Indian market-data provider is approved**, implement its real server-side adapter behind the existing #399/#401 rights/runtime seam, provision only reviewed server-side credentials, and verify freshness, completeness, canonical instrument identity, reconnect/rate-limit/outage behavior and public browser acceptance before production activation.
+4. **After a production broker is approved**, provision credentials in the production secret boundary and run account-private authorization/profile/portfolio/quote/stream/Option Chain/reconciliation acceptance before evaluating live-order transport under issues #6/#7.
+5. **Current opportunity-state alerts remain pending a trustworthy current-state source** — do not infer withdrawn/suspended/compliance-review state from immutable historical `PaperSetupSnapshot` data.
+6. **Continue Stage 13/14 only from measured evidence** — #398 closed large Option Chain rendering and #402 closes serial Paper Trades quote latency; do not add virtualization/search/cache/reduced-JS work without a demonstrated bounded need.
+7. **Prepare but do not fake Stage 15** — issue #8 repository protection, issue #6 legal/execution sign-off, issue #7 provider/broker/hosting acceptance and issue #16 production Auth/persistence remain explicit launch gates.
 
 ## 8. Rules for all future NIVEDGE work
 
