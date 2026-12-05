@@ -13,16 +13,16 @@ import {
   requireNonEmptyText,
 } from "../../domain/validation";
 import {
-  createBackgroundAlertEvaluationAuditEnvelope,
   validateBackgroundAlertEvaluationState,
   type BackgroundAlertEvaluationAuditEnvelope,
   type BackgroundAlertEvaluationState,
-  type BackgroundAlertTriggerEpisode,
 } from "./background-alert-evaluation";
+import type { BackgroundAlertTransportIntent } from "./background-alert-transport-intent";
 import {
-  validateBackgroundAlertTransportIntent,
-  type BackgroundAlertTransportIntent,
-} from "./background-alert-transport-intent";
+  evaluateBackgroundDomainAlertCondition,
+  type BackgroundDomainAlertCondition,
+  type BackgroundDomainAlertReferenceFactory,
+} from "./background-domain-alert-condition";
 
 export interface PaperPositionBoundaryAlertPolicy {
   readonly policyReference: string;
@@ -156,6 +156,20 @@ function deliveryIntentReference(episode: string): string {
   )}`;
 }
 
+const references: BackgroundDomainAlertReferenceFactory = Object.freeze({
+  createEpisodeReference: ({
+    accountScopeReference,
+    alertDefinitionReference,
+    firstTriggeredAt,
+  }) =>
+    episodeReference({
+      accountScopeReference,
+      definitionReference: alertDefinitionReference,
+      firstTriggeredAt,
+    }),
+  createDeliveryIntentReference: deliveryIntentReference,
+});
+
 function markAvailability(input: {
   readonly markedAt: string;
   readonly evaluatedAt: string;
@@ -174,30 +188,6 @@ function markAvailability(input: {
     return "stale";
   }
   return "fresh";
-}
-
-function createTransportIntent(input: {
-  readonly accountScopeReference: string;
-  readonly alertId: string;
-  readonly episode: BackgroundAlertTriggerEpisode;
-  readonly evaluatedAt: string;
-}): BackgroundAlertTransportIntent {
-  if (input.episode.triggerEvidenceReference === undefined) {
-    throw new TypeError(
-      "Paper boundary episode requires retained trigger evidence.",
-    );
-  }
-  return validateBackgroundAlertTransportIntent({
-    deliveryIntentReference:
-      input.episode.deliveryIntentReference ??
-      deliveryIntentReference(input.episode.episodeReference),
-    episodeReference: input.episode.episodeReference,
-    accountScopeReference: input.accountScopeReference,
-    alertId: input.alertId,
-    observedAt: input.episode.firstTriggeredAt,
-    evaluatedAt: input.evaluatedAt,
-    sourceReference: input.episode.triggerEvidenceReference,
-  });
 }
 
 export function evaluatePaperPositionBoundaryAlerts(input: {
@@ -233,7 +223,7 @@ export function evaluatePaperPositionBoundaryAlerts(input: {
     );
   }
   const positionMark = markPaperPosition(position, input.markEvidence);
-  const state = validateBackgroundAlertEvaluationState(input.state);
+  let state = validateBackgroundAlertEvaluationState(input.state);
   if (state.accountScopeReference !== accountScopeReference) {
     throw new TypeError(
       "Background alert state is bound to another account scope.",
@@ -245,10 +235,6 @@ export function evaluatePaperPositionBoundaryAlerts(input: {
     evaluatedAt,
     maximumMarkAgeSeconds: policy.maximumMarkAgeSeconds,
   });
-
-  const episodes = new Map(
-    state.episodes.map((item) => [item.alertId, item] as const),
-  );
   const audit: BackgroundAlertEvaluationAuditEnvelope[] = [];
   const deliveryIntents: BackgroundAlertTransportIntent[] = [];
 
@@ -271,239 +257,61 @@ export function evaluatePaperPositionBoundaryAlerts(input: {
       position,
       kind: definition.kind,
     });
-    const existing = episodes.get(currentAlertId);
 
-    if (
-      existing !== undefined &&
-      existing.alertDefinitionReference !== definitionReference
-    ) {
-      throw new TypeError(
-        "Existing paper boundary episode does not match the current position definition.",
-      );
-    }
-    if (
-      existing !== undefined &&
-      iso8601TimestampMs(existing.lastEvaluatedAt, "episode.lastEvaluatedAt") >
-        iso8601TimestampMs(evaluatedAt, "evaluatedAt")
-    ) {
-      throw new TypeError(
-        "evaluatedAt cannot precede existing paper boundary episode chronology.",
-      );
-    }
-
+    let condition: BackgroundDomainAlertCondition;
     if (!definition.configured) {
-      if (existing !== undefined) {
-        episodes.delete(currentAlertId);
-        audit.push(
-          createBackgroundAlertEvaluationAuditEnvelope({
-            cycleReference,
-            eventType: "alert_rearmed",
-            occurredAt: evaluatedAt,
-            accountScopeReference,
-            policyReference: policy.policyReference,
-            alertId: currentAlertId,
-            alertDefinitionReference: definitionReference,
-            episodeReference: existing.episodeReference,
-            decisionReason: "paper_target_not_configured",
-          }),
-        );
-      }
-      continue;
-    }
-
-    if (availability !== "fresh") {
-      audit.push(
-        createBackgroundAlertEvaluationAuditEnvelope({
-          cycleReference,
-          eventType: "alert_unavailable",
-          occurredAt: evaluatedAt,
-          accountScopeReference,
-          policyReference: policy.policyReference,
-          alertId: currentAlertId,
-          alertDefinitionReference: definitionReference,
-          ...(existing === undefined
-            ? {}
-            : { episodeReference: existing.episodeReference }),
-          decisionReason:
-            availability === "future"
-              ? "paper_mark_from_future"
-              : "paper_mark_stale",
+      condition = {
+        status: "inactive",
+        reason: "paper_target_not_configured",
+      };
+    } else if (availability !== "fresh") {
+      condition = {
+        status: "unavailable",
+        reason:
+          availability === "future"
+            ? "paper_mark_from_future"
+            : "paper_mark_stale",
+      };
+    } else if (positionMark.exitTrigger === definition.kind) {
+      condition = {
+        status: "triggered",
+        triggeredAt: positionMark.markedAt,
+        triggerEvidenceReference: triggerEvidenceReference({
+          position,
+          mark: positionMark,
+          kind: definition.kind,
         }),
-      );
-      continue;
-    }
-
-    const triggered = positionMark.exitTrigger === definition.kind;
-    if (!triggered) {
-      if (existing !== undefined) {
-        episodes.delete(currentAlertId);
-        audit.push(
-          createBackgroundAlertEvaluationAuditEnvelope({
-            cycleReference,
-            eventType: "alert_rearmed",
-            occurredAt: evaluatedAt,
-            accountScopeReference,
-            policyReference: policy.policyReference,
-            alertId: currentAlertId,
-            alertDefinitionReference: definitionReference,
-            episodeReference: existing.episodeReference,
-            decisionReason: "paper_boundary_waiting",
-          }),
-        );
-      } else {
-        audit.push(
-          createBackgroundAlertEvaluationAuditEnvelope({
-            cycleReference,
-            eventType: "alert_waiting",
-            occurredAt: evaluatedAt,
-            accountScopeReference,
-            policyReference: policy.policyReference,
-            alertId: currentAlertId,
-            alertDefinitionReference: definitionReference,
-            decisionReason: "paper_boundary_waiting",
-          }),
-        );
-      }
-      continue;
-    }
-
-    let episode = existing;
-    if (episode === undefined) {
-      const evidenceReference = triggerEvidenceReference({
-        position,
-        mark: positionMark,
-        kind: definition.kind,
-      });
-      const newEpisodeReference = episodeReference({
-        accountScopeReference,
-        definitionReference,
-        firstTriggeredAt: positionMark.markedAt,
-      });
-      const newDeliveryIntentReference =
-        deliveryIntentReference(newEpisodeReference);
-      episode = Object.freeze({
-        alertId: currentAlertId,
-        alertDefinitionReference: definitionReference,
-        episodeReference: newEpisodeReference,
-        firstTriggeredAt: positionMark.markedAt,
-        lastEvaluatedAt: evaluatedAt,
-        deliveryState: input.notificationIntent
-          ? ("planned" as const)
-          : ("deferred_intent" as const),
-        triggerEvidenceReference: evidenceReference,
-        ...(input.notificationIntent
-          ? {
-              deliveryIntentReference: newDeliveryIntentReference,
-              plannedAt: evaluatedAt,
-            }
-          : {}),
-      });
-      episodes.set(currentAlertId, episode);
-      audit.push(
-        createBackgroundAlertEvaluationAuditEnvelope({
-          cycleReference,
-          eventType: "alert_trigger_started",
-          occurredAt: evaluatedAt,
-          accountScopeReference,
-          policyReference: policy.policyReference,
-          alertId: currentAlertId,
-          alertDefinitionReference: definitionReference,
-          episodeReference: newEpisodeReference,
-          observationReference: evidenceReference,
-          decisionReason: `paper_${definition.kind}_reached`,
-        }),
-      );
+        triggerReason: `paper_${definition.kind}_reached`,
+        deliveryReason: `paper_${definition.kind}_transport_intent_ready`,
+      };
     } else {
-      episode = Object.freeze({
-        ...episode,
-        lastEvaluatedAt: evaluatedAt,
-      });
-      episodes.set(currentAlertId, episode);
+      condition = {
+        status: "waiting",
+        reason: "paper_boundary_waiting",
+      };
     }
 
-    if (episode.deliveryState === "planned") {
-      if (existing !== undefined) {
-        audit.push(
-          createBackgroundAlertEvaluationAuditEnvelope({
-            cycleReference,
-            eventType: "alert_trigger_deduplicated",
-            occurredAt: evaluatedAt,
-            accountScopeReference,
-            policyReference: policy.policyReference,
-            alertId: currentAlertId,
-            alertDefinitionReference: definitionReference,
-            episodeReference: episode.episodeReference,
-            deliveryIntentReference: episode.deliveryIntentReference,
-            observationReference: episode.triggerEvidenceReference,
-            decisionReason: "delivery_already_planned_for_episode",
-          }),
-        );
-        continue;
-      }
-    } else if (!input.notificationIntent) {
-      audit.push(
-        createBackgroundAlertEvaluationAuditEnvelope({
-          cycleReference,
-          eventType: "alert_delivery_deferred_intent",
-          occurredAt: evaluatedAt,
-          accountScopeReference,
-          policyReference: policy.policyReference,
-          alertId: currentAlertId,
-          alertDefinitionReference: definitionReference,
-          episodeReference: episode.episodeReference,
-          observationReference: episode.triggerEvidenceReference,
-          decisionReason: "account_notification_intent_off",
-        }),
-      );
-      continue;
-    } else {
-      const intentReference = deliveryIntentReference(
-        episode.episodeReference,
-      );
-      episode = Object.freeze({
-        ...episode,
-        lastEvaluatedAt: evaluatedAt,
-        deliveryState: "planned" as const,
-        deliveryIntentReference: intentReference,
-        plannedAt: evaluatedAt,
-      });
-      episodes.set(currentAlertId, episode);
-    }
-
-    const intent = createTransportIntent({
+    const transition = evaluateBackgroundDomainAlertCondition({
       accountScopeReference,
-      alertId: currentAlertId,
-      episode,
+      cycleReference,
       evaluatedAt,
+      notificationIntent: input.notificationIntent,
+      policyReference: policy.policyReference,
+      alertId: currentAlertId,
+      alertDefinitionReference: definitionReference,
+      state,
+      condition,
+      references,
     });
-    deliveryIntents.push(intent);
-    audit.push(
-      createBackgroundAlertEvaluationAuditEnvelope({
-        cycleReference,
-        eventType: "alert_delivery_planned",
-        occurredAt: evaluatedAt,
-        accountScopeReference,
-        policyReference: policy.policyReference,
-        alertId: currentAlertId,
-        alertDefinitionReference: definitionReference,
-        episodeReference: episode.episodeReference,
-        deliveryIntentReference: intent.deliveryIntentReference,
-        observationReference: episode.triggerEvidenceReference,
-        decisionReason: `paper_${definition.kind}_transport_intent_ready`,
-      }),
-    );
+    state = transition.state;
+    audit.push(...transition.audit);
+    if (transition.deliveryIntent !== undefined) {
+      deliveryIntents.push(transition.deliveryIntent);
+    }
   }
 
-  const nextState = validateBackgroundAlertEvaluationState({
-    version: 1,
-    accountScopeReference,
-    episodes: [...episodes.values()].sort((left, right) =>
-      left.alertId.localeCompare(right.alertId),
-    ),
-  });
-
   return Object.freeze({
-    state: nextState,
+    state,
     deliveryIntents: Object.freeze(deliveryIntents),
     audit: Object.freeze(audit),
     positionMark,
