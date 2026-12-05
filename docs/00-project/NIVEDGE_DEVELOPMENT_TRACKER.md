@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-05 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current verified main: `3874997cf2e138f688906cc773e8ac48a71d9485` (merged PR #388; post-merge CI, customer Auth/Chromium, Cloudflare Development and product rehearsal all green).
+Current verified main: `9f85be64c2a38c33a4e1d8c32aa11f8362900e8c` (merged PR #389; post-merge CI, customer Auth/Chromium, Cloudflare Development and product rehearsal all green).
 
 ## 1. Executive development count
 
@@ -12,7 +12,7 @@ The master product rebuild roadmap has **15 stages**.
 - **10 stages partially complete / actively being hardened**: Stages 5-14.
 - **1 stage release-blocked**: Stage 15.
 - **4 explicit production-blocking GitHub issues remain open**: #6, #7, #8, #16.
-- **1 active NIVEDGE roadmap feature pull request is currently unfinished**: #389, the explicit broker-attention non-price persistence validator. Other open PRs are dependency-maintenance PRs.
+- **1 active NIVEDGE roadmap feature pull request is currently unfinished**: #391, bounded protected-Account timezone preference consumption. Other open PRs are dependency-maintenance PRs.
 
 This count is deliberately conservative. A stage is not called complete merely because a route or component exists; its backend, safety boundaries, persistence, tests and required acceptance must also be present.
 
@@ -413,21 +413,51 @@ Green again on merged `main`:
 - Cloudflare Development push run `47542233850`;
 - Isolated Product Browser Rehearsal push run `47542233868`.
 
-### Active PR #389 — broker attention non-price persistence validator
+### PR #389 — broker attention non-price persistence validator
 
-Status: **IN VERIFICATION**.
+Status: **MERGED AND POST-MERGE VERIFIED** on 2026-12-05 IST.
 
-Current branch: `feature/broker-connection-attention-persistence`.
+Merged main: `9f85be64c2a38c33a4e1d8c32aa11f8362900e8c`.
 
-Scope:
+Final verified PR head: `dcfe849bb43d0df2c484e91e2e3acde9f9f79b1b`.
+
+Delivered:
 - adds only the explicit `broker_connection_attention` family to the reviewed non-price persistence contract;
 - reuses the exact shared full-state CAS and receipt-idempotent command semantics;
 - validates broker-specific alert/definition/episode/evidence/delivery namespaces and audit-reason allowlists;
 - protects price, paper-position and setup-expiry episodes as unrelated state;
 - proves intentional disconnect produces no persisted delivery intent while unexpected-disruption evidence can produce one;
-- remains source-only with no database adapter or notification provider activation.
+- proves matching unexpected-disruption evidence can produce one reviewed broker-attention delivery intent;
+- preserves one-to-one planned-delivery audit/intent binding and rejects cross-family audit reasons;
+- remains source-only with no database adapter, provider poll, notification transport, broker mutation or execution activation.
 
-Do not mark #389 complete until its exact head passes CI, Cloudflare Preview and Isolated Product Browser Rehearsal and merged-main verification succeeds.
+Green before merge:
+- CI pull-request run `47542605316`;
+- Cloudflare Preview run `47542605317`;
+- Isolated Product Browser Rehearsal run `47542605523`.
+
+Green again on merged `main`:
+- CI push run `47543055498`, including customer Auth / OTP / Chromium acceptance;
+- Cloudflare Development push run `47543055433`;
+- Isolated Product Browser Rehearsal push run `47543055417`.
+
+This completes the currently source-verifiable broker-connection attention evaluator + persistence family. Current opportunity-state alerts remain blocked until a trustworthy current-state source exists.
+
+### Active PR #391 — protected Account timezone preference consumption
+
+Status: **IN VERIFICATION**.
+
+Current branch: `feature/account-timezone-preference-presentation`.
+
+Scope:
+- activates the first bounded downstream use of the existing saved timezone preference;
+- formats the real Supabase account-creation timestamp on the already-authenticated Account page;
+- keeps the raw ISO timestamp in semantic `<time dateTime>` evidence;
+- does not change market/source timestamps, freshness/session calculations, persistence or authorization;
+- avoids making public Markets/Trader/Options routes dependent on a signed-in session;
+- leaves global saved-theme activation as a separate visual/QA slice.
+
+Do not mark #391 complete until its exact head passes CI, Cloudflare Preview and Isolated Product Browser Rehearsal and merged-main verification succeeds.
 
 ## 3. Roadmap status by stage
 
@@ -440,11 +470,11 @@ Do not mark #389 complete until its exact head passes CI, Cloudflare Preview and
 | 5 | Broker connections | PARTIAL | Zerodha read-only/control-plane and connection lifecycle exist; production broker approval/credentials and provider rollout are external-gated under #7. |
 | 6 | Live execution review flow | PARTIAL | Provider-neutral safety, intent, confirmation, submission/reconciliation and fail-closed domain contracts are extensive; production live transport/order submission is intentionally not activated. |
 | 7 | Strategy and basket workspace | PARTIAL | Paper-only multi-leg Options Strategy Lab exists; broader basket execution/provider mapping remains. |
-| 8 | Alerts and watchlists | PARTIAL / ACTIVE | Browser/account-backed watchlists/price alerts, foreground delivery (#361), account intent gating (#367), background evaluation (#371), price persistence (#372), transport lifecycle/persistence (#374/#376), generic transport intent (#378), paper stop/target (#379), family-scoped non-price persistence (#383), setup expiry reminder/expired evaluation/persistence (#384/#385), and broker-connection attention evaluation (#388) are verified. Broker-attention persistence is active in #389. Current opportunity-state alerts remain pending a validated current-state source. Hosted schema/adapter activation, active scheduler/ingestion and real notification-provider delivery remain separate blocked/reviewed boundaries. |
+| 8 | Alerts and watchlists | PARTIAL / ACTIVE | Browser/account-backed watchlists/price alerts, foreground delivery (#361), account intent gating (#367), background evaluation (#371), price persistence (#372), transport lifecycle/persistence (#374/#376), generic transport intent (#378), paper stop/target (#379), family-scoped non-price persistence (#383), setup expiry reminder/expired evaluation/persistence (#384/#385), and broker-connection attention evaluation/persistence (#388/#389) are verified. Current opportunity-state alerts remain pending a validated current-state source. Hosted schema/adapter activation, active scheduler/ingestion and real notification-provider delivery remain separate blocked/reviewed boundaries. |
 | 9 | Crypto workspace | PARTIAL | Spot/perpetual market surfaces and public market context exist; exchange-connection/live-trading production scope remains gated. |
 | 10 | Forex workspace | PARTIAL | Pair-centric FX reference and paper-risk workspace exist; licensed event/provider and broker production scope remains. |
 | 11 | Equity swing workspace | PARTIAL | NSE/BSE Equity Swing workspace exists; licensed corporate/event context and longer-horizon production monitoring remain. |
-| 12 | Accounts, preferences, onboarding | PARTIAL | Account security, preference/onboarding foundation, explicit planner/watchlist defaults (#363), and price-alert notification-intent consumption (#367) are verified. Broader site-wide theme/timezone consumption and any future channel-specific notification settings remain. |
+| 12 | Accounts, preferences, onboarding | PARTIAL / ACTIVE | Account security, preference/onboarding foundation, explicit planner/watchlist defaults (#363), and price-alert notification-intent consumption (#367) are verified. PR #391 is activating bounded timezone presentation on protected Account timestamps without making public routes Auth-dependent. Global theme consumption, broader timezone presentation and any future channel-specific notification settings remain. |
 | 13 | Backend hardening and data platform | PARTIAL | Dedicated development isolation, RLS, recovery, maintenance, correlation, runtime diagnostics and security controls are substantial; production environment, observability/incident ownership, hosted recovery and some rate-limit activation remain. |
 | 14 | Performance and mobile quality | PARTIAL / ADVANCED | Runtime/public-asset budgets, low-bandwidth chart behavior and mobile Trader improvements exist; remaining roadmap items should be closed only with explicit evidence rather than inferred from existing optimizations. |
 | 15 | Release readiness | BLOCKED | Requires production environment acceptance plus legal, broker/data licensing, repository protection and final production-domain operational acceptance. |
@@ -473,7 +503,8 @@ The current `main` includes the recent sequence:
 - #383 family-scoped non-price evaluation persistence with shared full-state CAS, paper namespace/evidence/audit validation and cross-family isolation;
 - #384 validated setup expiry reminder + separate expired-state alerts using the shared domain-alert transition primitive and generic transport lifecycle;
 - #385 explicit `paper_setup_expiry` non-price persistence with reminder→expired atomic semantics and price/paper cross-family protection;
-- #388 validated broker-connection attention episodes with fresh current-state evidence, reauthorization/degraded/sync-health alerts, explicit unexpected-disruption evidence for disconnected/revoked alerts, shared transport reuse and no broker mutation.
+- #388 validated broker-connection attention episodes with fresh current-state evidence, reauthorization/degraded/sync-health alerts, explicit unexpected-disruption evidence for disconnected/revoked alerts, shared transport reuse and no broker mutation;
+- #389 explicit `broker_connection_attention` non-price persistence with shared full-state CAS, broker namespace/audit/intent validation, intentional-disconnect suppression evidence and cross-family protection.
 
 Use these merged features as foundations. Do not create duplicate pages, duplicate services or parallel persistence models unless an explicit migration/replacement plan exists.
 
@@ -512,12 +543,13 @@ Dedicated development isolation is done. Remaining scope is explicit production 
 ## 7. Ordered continuation queue
 
 1. **Restore NIVEDGE Development database connector access** and verify the hosted market-monitoring migration state before making any hosted-persistence claim. The latest post-#388 retry on 2026-12-05 still returns PostgreSQL `28P01` even though project metadata is `ACTIVE_HEALTHY`.
-2. **Finish and verify PR #389 — broker-attention persistence** through the explicit `broker_connection_attention` family validator. Do not replace the reviewed family allowlist with a generic accept-anything path.
-3. **Current opportunity-state alerts remain pending a validated current-state source** — setup expiry is complete, but withdrawn/suspended/compliance-review state must not be inferred from immutable historical `PaperSetupSnapshot` data.
-4. **Only after the hosted NIVEDGE database is inspectable**, design/review the actual persistence adapter/schema for the evaluation and transport persistence contracts; keep scheduler/ingestion and notification-provider activation as separately reviewed boundaries.
-5. **Close remaining internal Stage 12/13/14 evidence gaps** — site-wide preference consumption where justified, operational observability/recovery evidence, and explicitly verified mobile/performance items.
-6. **Prepare but do not fake Stage 15** — production release checklist, rollback/runbook, privacy/retention/support flows and launch evidence remain blocked wherever external approvals or production resources are absent.
-7. **External/admin closure** — #8 repository protection; #6 qualified legal sign-off; #7 licensed data/broker/hosting acceptance; #16 production Auth/persistence acceptance.
+2. **Finish and verify PR #391 — protected Account timezone consumption** as the next bounded Stage 12 preference use. Keep public market/source timestamps, freshness/session policy and authorization outside this preference.
+3. **Current opportunity-state alerts remain pending a validated current-state source** — setup expiry and broker-attention families are complete internally, but withdrawn/suspended/compliance-review state must not be inferred from immutable historical `PaperSetupSnapshot` data.
+4. **Review the next Stage 12 preference gap after #391** — saved theme activation should be a separately verified visual slice; do not make the public root layout Auth/session-dependent merely to consume the theme.
+5. **Only after the hosted NIVEDGE database is inspectable**, design/review the actual persistence adapter/schema for the evaluation and transport persistence contracts; keep scheduler/ingestion and notification-provider activation as separately reviewed boundaries.
+6. **Close remaining internal Stage 13/14 evidence gaps** — operational observability/recovery evidence and explicitly verified mobile/performance items only where actual profiling/evidence warrants them.
+7. **Prepare but do not fake Stage 15** — production release checklist, rollback/runbook, privacy/retention/support flows and launch evidence remain blocked wherever external approvals or production resources are absent.
+8. **External/admin closure** — #8 repository protection; #6 qualified legal sign-off; #7 licensed data/broker/hosting acceptance; #16 production Auth/persistence acceptance.
 
 ## 8. Rules for all future NIVEDGE work
 
