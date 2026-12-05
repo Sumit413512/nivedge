@@ -86,7 +86,9 @@ try {
     join(tempDir, "modules", "paper-trading", "commands.js")
   );
   const {
-    readPaperPortfolioFromMarketProvider
+    readPaperPortfolioFromMarketProvider,
+    projectPaperPortfolioFromMarketProvider,
+    maxConcurrentPaperPortfolioQuoteReads
   } = require(
     join(
       tempDir,
@@ -497,6 +499,126 @@ try {
     "Legacy portfolio totals must aggregate gross/net equally when every open position has a fresh mark and no friction charges exist."
   );
 
+  const concurrentAggregates = [];
+  for (let index = 0; index < 9; index += 1) {
+    const minute = 10 + index * 3;
+    const createdAt = `2026-10-03T10:${String(minute).padStart(2, "0")}:00+05:30`;
+    const preparedAt = `2026-10-03T10:${String(minute + 1).padStart(2, "0")}:00+05:30`;
+    const fillTimestamp = `2026-10-03T10:${String(minute + 2).padStart(2, "0")}:00+05:30`;
+    const requestId = `portfolio-concurrent-${String(index + 1).padStart(3, "0")}`;
+    concurrentAggregates.push(
+      await open(
+        await prepare(
+          await create(
+            requestInput({
+              id: requestId,
+              symbol: `NIFTY-CONCURRENT-${index + 1}`,
+              createdAt
+            })
+          ),
+          preparedAt
+        ),
+        {
+          positionId: `position-concurrent-${String(index + 1).padStart(3, "0")}`,
+          intendedEntry: 100,
+          entryPrice: 101,
+          stopLoss: 95,
+          target: 110,
+          fillTimestamp
+        }
+      )
+    );
+  }
+
+  let concurrentReads = 0;
+  let activeReads = 0;
+  let maxActiveReads = 0;
+  let releaseFirstWave;
+  const firstWaveGate = new Promise((resolve) => {
+    releaseFirstWave = resolve;
+  });
+
+  const concurrentPortfolio = await projectPaperPortfolioFromMarketProvider(
+    concurrentAggregates,
+    {
+      async readQuote(instrument) {
+        concurrentReads += 1;
+        activeReads += 1;
+        maxActiveReads = Math.max(maxActiveReads, activeReads);
+
+        if (concurrentReads === maxConcurrentPaperPortfolioQuoteReads) {
+          releaseFirstWave();
+        }
+        await firstWaveGate;
+
+        activeReads -= 1;
+        return {
+          instrument,
+          sourceReference: `provider-concurrent:${instrument.symbol}`,
+          observedAt: "2026-10-03T10:59:00+05:30",
+          receivedAt: "2026-10-03T10:59:00.100+05:30",
+          lastPrice: 104,
+          bid: 103.9,
+          ask: 104.1
+        };
+      }
+    },
+    "user-001",
+    "2026-10-03T11:00:00+05:30",
+    policy
+  );
+
+  assert(
+    maxConcurrentPaperPortfolioQuoteReads === 4 &&
+      concurrentReads === 9 &&
+      maxActiveReads === 4 &&
+      activeReads === 0,
+    "Paper portfolio quote reads must use exactly one read per open position with a hard four-read concurrency ceiling."
+  );
+  assert(
+    concurrentPortfolio.summary.openTrades === 9 &&
+      concurrentPortfolio.summary.freshOpenTrades === 9 &&
+      concurrentPortfolio.summary.unavailableOpenTrades === 0 &&
+      concurrentPortfolio.openTrades[0].requestId ===
+        "portfolio-concurrent-009" &&
+      concurrentPortfolio.openTrades[8].requestId ===
+        "portfolio-concurrent-001",
+    "Bounded concurrency must preserve deterministic newest-first portfolio ordering and freshness counts."
+  );
+
+  let invalidSnapshotReads = 0;
+  await assertTypeError(
+    () =>
+      projectPaperPortfolioFromMarketProvider(
+        [
+          concurrentAggregates[0],
+          {
+            ...concurrentAggregates[1],
+            request: {
+              ...concurrentAggregates[1].request,
+              userId: "user-002"
+            }
+          }
+        ],
+        {
+          async readQuote() {
+            invalidSnapshotReads += 1;
+            throw new Error(
+              "Provider must not be called before the complete aggregate snapshot validates."
+            );
+          }
+        },
+        "user-001",
+        "2026-10-03T11:00:00+05:30",
+        policy
+      ),
+    /aggregate userId must match/
+  );
+  assert(
+    invalidSnapshotReads === 0,
+    "Paper portfolio must validate the complete storage snapshot before starting concurrent provider reads."
+  );
+
   let closedOnlyReads = 0;
   const closedOnly = await readPaperPortfolioFromMarketProvider(
     {
@@ -639,7 +761,7 @@ try {
   }
 
   console.log(
-    "Paper portfolio freshness tests passed: durable option-contract lifecycle projection, owner-scoped lifecycle projection, fresh/stale/future/unavailable marks, fail-closed portfolio P&L, provider read counts, closed-position no-read behavior and provider-error transparency verified."
+    "Paper portfolio freshness tests passed: durable option-contract lifecycle projection, owner-scoped lifecycle projection, fresh/stale/future/unavailable marks, fail-closed portfolio P&L, bounded four-read quote concurrency, full-snapshot pre-I/O validation, deterministic ordering, closed-position no-read behavior and provider-error transparency verified."
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });
