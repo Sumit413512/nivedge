@@ -81,11 +81,11 @@ Reminder and expired are deliberately separate alert identities because they rep
 
 ## Immutable-definition safety
 
-The alert-definition reference binds the normalized setup snapshot.
+The alert-definition reference binds the alert-relevant immutable setup identity and validity fields plus the exact reminder-policy identity. It intentionally excludes `capturedAt`: recapturing the same immutable opportunity version later must coalesce with the existing version-scoped reminder rather than manufacture a conflicting definition or duplicate notification.
 
-While an alert episode is active, changing immutable setup validity or changing the reminder policy under that same definition fails closed rather than silently mutating the meaning of an existing episode.
+While an alert episode is active, changing immutable setup validity, the reminder lead, or the reminder policy reference fails closed rather than silently mutating the meaning of an existing episode.
 
-The evaluator also rejects evaluation timestamps earlier than the snapshot's captured timestamp.
+The evaluator still rejects evaluation timestamps earlier than the specific snapshot's `capturedAt`.
 
 ## Scope boundary
 
