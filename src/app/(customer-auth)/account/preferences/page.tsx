@@ -239,8 +239,8 @@ export default async function AccountPreferencesPage({
                 ))}
               </select>
               <small>
-                Stored preference only. The current global design system still
-                follows its existing theme behavior.
+                Applied to protected Account, Preferences and Security surfaces.
+                The public product shell keeps its existing theme behavior.
               </small>
             </label>
           </div>
