@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-06 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current verified main: `dec72da94c2ebe8a6ff736b6734fe60b7e2439bf` (merged PR #404; post-merge CI/customer Auth, Cloudflare Development and Isolated Product Browser Rehearsal all green).
+Current checkpoint main: `8b25941515755570a45dab648a9ac66e405de272` (merged PR #409). PR #409 passed CI/customer Auth `47564239667`, Cloudflare Preview `47564239620` and Isolated Product Browser Rehearsal `47564239790` before merge. Post-merge CI `47564703037`, Cloudflare Development `47564702999` and Isolated Product Browser Rehearsal `47564703052` are all green.
 
 ## 1. Executive development count
 
@@ -12,7 +12,7 @@ The master product rebuild roadmap has **15 stages**.
 - **10 stages partially complete / actively being hardened**: Stages 5-14.
 - **1 stage release-blocked**: Stage 15.
 - **4 explicit production-blocking GitHub issues remain open**: #6, #7, #8, #16.
-- **0 active NIVEDGE roadmap feature pull requests are currently unfinished**. Remaining open PRs are dependency-maintenance PRs; the next internal slice should start only from this verified main.
+- **All implementation/hardening PRs through #409 are merged**. The only active batch work at this checkpoint is canonical tracker/status reconciliation; no duplicate feature branch should be started from an older checkpoint.
 
 This count is deliberately conservative. A stage is not called complete merely because a route or component exists; its backend, safety boundaries, persistence, tests and required acceptance must also be present.
 
@@ -27,6 +27,96 @@ The Indian public-market path must be measured in two separate layers:
 This distinction prevents internal architecture progress from being mistaken for market-data licensing or production readiness.
 
 ## 2. Current continuation point
+
+### PR #406 — background-alert invariant deduplication
+
+Status: **MERGED AND POST-MERGE VERIFIED** on 2026-12-06 IST.
+
+Merged main: `f74a19e1d39a796a41cedec4baafd2b8f384e97b`.
+
+Delivered:
+- repository-tree audit found only two exact duplicate blobs, both intentional Supabase migration/review mirrors;
+- consolidated repeated SHA-256 hashing, canonical JSON hashing and bounded opaque-reference validation across the background-alert/watchlist subsystem into one shared invariant module;
+- added `check:background-alert-invariants` so CI fails if those helpers are copied back into individual alert modules;
+- no alert semantics, provider behavior, database schema, scheduler, notification transport or order execution was activated.
+
+Green before merge:
+- CI `47562840704`;
+- Cloudflare Preview `47562840644`;
+- Isolated Product Browser Rehearsal `47562840773`.
+
+Green again on merged `main`:
+- CI `47563272995`;
+- Cloudflare Development `47563272963`;
+- Isolated Product Browser Rehearsal `47563272965`.
+
+### PR #407 — pre-launch hosting/domain governance reconciliation
+
+Status: **MERGED AND VERIFIED** on 2026-12-06 IST.
+
+Merged main: `95dc381af6505c78540406fc7366c8ccf1971bff`.
+
+Delivered:
+- superseded the historical Vercel-only ADR and recorded Cloudflare as the canonical development/PR-preview path while production hosting remains undesignated;
+- corrected the stale claim that a NIVEDGE custom domain had already been acquired;
+- added the 2026-12-06 pre-launch infrastructure audit and reconciled the risk register;
+- hardened `check-current-platform-docs` so stale Vercel-only, false domain-acquisition or missing current-risk claims fail CI;
+- no DNS, production deployment, Supabase schema, secret or provider/broker configuration changed.
+
+Green before merge:
+- CI `47563388504`;
+- Cloudflare Preview `47563388642`.
+
+Green on merged `main`:
+- CI `47563625259`;
+- Cloudflare Development `47563625195`.
+
+### PR #408 — Supabase broker Edge source-parity guard
+
+Status: **MERGED AND POST-MERGE VERIFIED** on 2026-12-06 IST.
+
+Merged main: `510765104defef1083f6391588666a447717e042`.
+
+Delivered:
+- recorded the reviewed `broker-zerodha` source identity and the observed hosted version-6 source drift in an explicit development source-promotion manifest;
+- confirmed hosted `index.ts` and `core.ts` differ from repository source while `deno.json` matches;
+- added `check:broker-edge-source-manifest`, which fails CI when reviewed broker Edge source changes without manifest reconciliation;
+- kept `production_approved: false` and deployment blocked until database inspection/schema/RLS/grant/runtime prerequisites are verifiable;
+- no Edge redeployment, database migration, credential change, broker activation or live execution occurred.
+
+Green before merge:
+- CI/customer Auth `47563715276`;
+- Cloudflare Preview `47563715369`;
+- Isolated Product Browser Rehearsal `47563715323`.
+
+Green again on merged `main`:
+- CI `47564169601`;
+- Cloudflare Development `47564169667`;
+- Isolated Product Browser Rehearsal `47564169604`.
+
+### PR #409 — fail-closed public indexing/publication readiness
+
+Status: **MERGED AND POST-MERGE VERIFIED** on 2026-12-06 IST.
+
+Merged main: `8b25941515755570a45dab648a9ac66e405de272`.
+
+Delivered:
+- added machine-readable publication readiness with public indexing, production hosting, legal publication, production Auth/persistence and custom-domain DNS approvals all explicitly false;
+- retained critical release gates #6/#7/#8/#16;
+- added `check:publication-readiness` so incomplete launch readiness requires root noindex/nofollow, site-wide robots fallback and exact-host publisher gating;
+- Cloudflare development/preview configuration is forbidden from activating publisher/AdSense host settings while publication readiness is incomplete;
+- public indexing can only be approved when all production/publication approvals are true and the critical open-gate list is empty;
+- no DNS, indexing, legal copy, production environment, provider or broker activation occurred.
+
+Green before merge:
+- CI/customer Auth `47564239667`;
+- Cloudflare Preview `47564239620`;
+- Isolated Product Browser Rehearsal `47564239790`.
+
+Green again on merged `main`:
+- CI `47564703037`;
+- Cloudflare Development `47564702999`;
+- Isolated Product Browser Rehearsal `47564703052`.
 
 ### PR #361 — foreground browser price-alert notifications
 
@@ -709,9 +799,9 @@ The external mailbox was also checked on 2026-12-06:
 | 10 | Forex workspace | PARTIAL | Pair-centric FX reference and paper-risk workspace exist; licensed event/provider and broker production scope remains. |
 | 11 | Equity swing workspace | PARTIAL | NSE/BSE Equity Swing workspace exists; licensed corporate/event context and longer-horizon production monitoring remain. |
 | 12 | Accounts, preferences, onboarding | PARTIAL / ADVANCED | Account security, preference/onboarding foundation, explicit planner/watchlist defaults (#363), price-alert notification-intent consumption (#367), bounded protected-Account timezone presentation (#391), and scoped saved-theme consumption on Account/Preferences/Security (#393) are verified. Broader public/global theme architecture, wider timezone presentation and any future channel-specific notification settings remain only where a reviewed route need exists. |
-| 13 | Backend hardening and data platform | PARTIAL | Dedicated development isolation, RLS, recovery, maintenance, correlation, runtime diagnostics and security controls are substantial; production environment, observability/incident ownership, hosted recovery and some rate-limit activation remain. |
+| 13 | Backend hardening and data platform | PARTIAL / ADVANCED | Dedicated development isolation, RLS, recovery, maintenance, correlation, runtime diagnostics and security controls are substantial. PR #406 removed repeated alert invariants and enforces central reuse; PR #408 adds reviewed broker Edge source-parity change control. Production environment, hosted database inspection/RLS/advisors, observability/incident ownership, hosted recovery and some rate-limit activation remain. |
 | 14 | Performance and mobile quality | PARTIAL / ADVANCED | Runtime/public-asset budgets, low-bandwidth chart behavior, mobile Trader improvements and navigation-only desktop Trader shortcuts (#396) exist. Measured large Option Chain rendering is bounded (#398), and durable Paper Trades quote projection now caps independent open-position reads at four concurrent requests (#402). Remaining virtualization/search/cache/reduced-JS work must continue only from measured evidence. |
-| 15 | Release readiness | BLOCKED | Requires production environment acceptance plus legal, broker/data licensing, repository protection and final production-domain operational acceptance. |
+| 15 | Release readiness | BLOCKED / FAIL-CLOSED | PR #407 reconciles current hosting/domain governance and PR #409 enforces machine-readable publication readiness. Public indexing, production hosting, legal publication, production Auth/persistence and custom-domain DNS remain unapproved. Release still requires #6 legal, #7 provider/hosting, #8 repository protection, #16 production persistence plus final production-domain operational acceptance. |
 
 ## 4. Recently completed work that must not be redone
 
@@ -762,11 +852,14 @@ The December 3 durable market-monitoring migration exists in source:
 - `supabase/migrations/20261203194456_durable_market_monitoring.sql`.
 
 Current hosted-inspection blocker:
-- project metadata reports the NIVEDGE Development project as healthy;
-- database inspection through the connected Supabase database tool was retried again on 2026-12-06 during the market-integration batch; project metadata remained `ACTIVE_HEALTHY`, while migration listing still failed with PostgreSQL `28P01` for `postgres` and table inspection still failed with `28P01` for `supabase_read_only_user`;
-- therefore hosted application of/inspection for the December 3 market-monitoring migration must **not** be claimed complete.
+- project metadata reports NIVEDGE Development as `ACTIVE_HEALTHY`;
+- direct SQL/migration tooling still fails PostgreSQL `28P01` for the database inspection path;
+- project security/performance/health checks report unavailable because Supabase simultaneously reports the internal project as hibernated;
+- a single non-destructive restore/wake attempt was rejected because the control plane says the project is already `ACTIVE_HEALTHY`;
+- the unified log stream returned no current rows explaining the database-tool authentication failure;
+- therefore no hosted migration, RLS/grant/advisor or broker Edge source-parity promotion is claimed.
 
-Next database action: restore connector/database authentication, then inspect hosted migration receipts, tables, RLS/grants and advisors before any promotion statement.
+Next database action: resolve the Supabase control-plane/database-tool access inconsistency, then inspect hosted migration receipts, tables, RLS/grants/advisors and broker runtime prerequisites before any promotion statement.
 
 ## 6. Explicit production blockers
 
@@ -784,13 +877,15 @@ Dedicated development isolation is done. Remaining scope is explicit production 
 
 ## 7. Ordered continuation queue
 
-1. **Restore NIVEDGE Development database connector access** and verify the hosted market-monitoring migration state before any hosted-persistence claim. The latest 2026-12-06 retry still returns PostgreSQL `28P01` on migration and read-only SQL paths while project metadata is `ACTIVE_HEALTHY`.
-2. **Advance Gate #7 from substantive written external evidence** — TrueData and DhanHQ have acknowledged the inquiries but have not supplied approval terms. Continue reviewing/responding to TrueData, DhanHQ, NSE Data, Global Datafeeds and Zerodha; select providers only after actual written rights/onboarding, compliance requirements and commercial terms are available.
-3. **After a public Indian market-data provider is approved**, implement its real server-side adapter behind the existing #399/#401/#404 entitlement/runtime/readiness seam, provision only reviewed server-side credentials, then verify real-provider freshness, completeness, canonical instrument identity, rate-limit/reconnect/cache/outage behavior and browser acceptance before production activation.
-4. **After a production broker is approved**, provision credentials in the production secret boundary and run account-private authorization/profile/portfolio/quote/stream/Option Chain/reconciliation acceptance before evaluating live-order transport under issues #6/#7.
-5. **Current opportunity-state alerts remain pending a trustworthy current-state source** — do not infer withdrawn/suspended/compliance-review state from immutable historical `PaperSetupSnapshot` data.
-6. **Continue Stage 13/14 only from measured evidence** — #398 closed large Option Chain rendering and #402 closes serial Paper Trades quote latency; do not add virtualization/search/cache/reduced-JS work without a demonstrated bounded need.
-7. **Prepare but do not fake Stage 15** — issue #8 repository protection, issue #6 legal/execution sign-off, issue #7 provider/broker/hosting acceptance and issue #16 production Auth/persistence remain explicit launch gates.
+1. **Resolve NIVEDGE Development database inspection access** — metadata is `ACTIVE_HEALTHY`, advisor checks simultaneously report hibernation, and direct SQL remains `28P01`. Do not apply/redeploy hosted database or broker Edge changes until migrations, RLS, grants, advisors and runtime prerequisites can be inspected.
+2. **Configure enforceable GitHub `main` protection/ruleset under #8** — repository rulesets are currently empty and the connected GitHub App cannot administer branch protection.
+3. **Keep publication fail-closed under #6/#7/#16** — PR #409 now prevents public indexing/publisher activation while production hosting, legal publication, production Auth/persistence and custom-domain DNS are unapproved. Do not point a purchased domain at development/preview.
+4. **Advance #7 only from substantive written provider/broker evidence** — TrueData/Dhan acknowledgements are not rights or credentials. Select providers only after written display/redistribution/onboarding/commercial/compliance evidence.
+5. **After an approved public Indian market-data provider exists**, implement its real server-side adapter behind #399/#401/#404 and verify freshness, completeness, canonical instrument identity, rate-limit/reconnect/cache/outage behavior and browser acceptance before production activation.
+6. **After an approved production broker path exists**, provision production credentials only inside the selected production secret boundary and run account-private authorization/profile/portfolio/quote/stream/Option Chain/reconciliation acceptance before evaluating live-order transport under #6/#7.
+7. **Publish final legal surfaces only from qualified approved wording** — site-wide Terms, Privacy Notice, Securities/Trading Risk Disclosure and Grievance surfaces remain a launch requirement; do not fabricate them from architecture notes.
+8. **Inspect Render only after the correct workspace is explicitly selected** — the connector exposes more than one workspace and prohibits choosing one by inference.
+9. **Continue Stage 13/14 only from measured evidence** — do not duplicate existing alert, options, paper-trading, recovery, deployment or provider abstractions.
 
 ## 8. Rules for all future NIVEDGE work
 

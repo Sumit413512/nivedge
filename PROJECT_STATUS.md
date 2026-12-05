@@ -1,14 +1,20 @@
 # Nivedge Project Status
 
-Version: 1.0.51 — verified background alert transport persistence
-Date: 2026-12-05
+Version: 1.0.52 — pre-launch engineering hardening and publication controls
+Date: 2026-12-06
 
 For the exact verified commit, deployment evidence and current branch, start with [the current working checkpoint](docs/00-project/CURRENT_WORKING_CHECKPOINT.md). Older dated implementation records retain their historical scope.
 
 For the current roadmap count, completed/remaining work register and resume queue, use [the canonical NIVEDGE development tracker](docs/00-project/NIVEDGE_DEVELOPMENT_TRACKER.md).
 
 ## Current verified main
-- Exact main: `7eb8089db91b664e2bdae3bbb23bd9d6b17b26a1` (merged PR #376).
+- PR #406 removed repeated background-alert/watchlist hash/canonical/reference-validation implementations and added a CI regression guard; merged-main CI `47563272995`, Cloudflare Development `47563272963` and Isolated Product Browser Rehearsal `47563272965` passed.
+- PR #407 reconciled hosting/domain governance: historical Vercel-only ADR-006 is superseded, Cloudflare is the canonical development/preview path, production hosting remains undesignated, the false domain-acquired claim was removed, and current platform/risk documentation is CI-guarded. Merged-main CI `47563625259` and Cloudflare Development `47563625195` passed.
+- PR #408 records the observed hosted `broker-zerodha` Edge Function source drift and pins reviewed source identity in a CI-enforced promotion manifest. It does not redeploy the function or claim remote parity. Merged-main CI `47564169601`, Cloudflare Development `47564169667` and Isolated Product Browser Rehearsal `47564169604` passed.
+- PR #409 adds machine-readable publication readiness. Public indexing, production hosting, legal publication, production Auth/persistence and custom-domain DNS remain unapproved; CI keeps robots/indexing and Cloudflare publisher activation fail-closed until all release gates are cleared.
+- The 2026-12-06 route audit scanned all 47 page routes for obvious unfinished markers and found none; primary header/footer/global-command targets resolve to existing routes.
+- GitHub repository rulesets remain empty; issue #8 is still open. Supabase control-plane metadata says `ACTIVE_HEALTHY` while direct SQL remains `28P01` and project checks simultaneously report hibernation; issue #16 remains open and no hosted database or broker Edge promotion is claimed.
+- Checkpoint main: `8b25941515755570a45dab648a9ac66e405de272` (merged PR #409). PR #409 passed CI/customer Auth `47564239667`, Cloudflare Preview `47564239620` and Isolated Product Browser Rehearsal `47564239790` before merge; merged-main CI `47564703037`, Cloudflare Development `47564702999` and Isolated Product Browser Rehearsal `47564703052` are all green.
 - Feature main `d68099fbf76f191da525254ba96028fafc93b995` (PR #363) passed CI push run `47432405033`, including full verify plus the isolated customer Auth / OTP / Chromium lifecycle and preference-launch acceptance.
 - Isolated Product Browser Rehearsal push run `47432405028` passed reviewed migration startup, database rebuild/restore, intentional failed-migration recovery, authenticated/public product journeys, screenshots and cleanup on the exact feature main.
 - Cloudflare Development push run `47432405019` passed Worker build/deploy, stable workers.dev health, privacy/security checks and live market WebSocket gateway verification.
