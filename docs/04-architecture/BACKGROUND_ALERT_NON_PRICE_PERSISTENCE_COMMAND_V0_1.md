@@ -10,9 +10,10 @@ This contract extends the verified background-alert persistence architecture to 
 The reviewed supported families are:
 
 - `paper_position_boundary`;
-- `paper_setup_expiry`.
+- `paper_setup_expiry`;
+- `broker_connection_attention`.
 
-Future current-opportunity-state and broker-attention families must be added through explicit family validators rather than accepted as arbitrary generic transport payloads.
+Future current-opportunity-state families must be added through explicit family validators rather than accepted as arbitrary generic transport payloads.
 
 ## Why this is separate from PR #372
 
@@ -69,6 +70,24 @@ The validator accepts only the setup-expiry event/reason combinations emitted by
 A setup-family command may change only setup reminder/expired episodes. Price-alert episodes and paper-position boundary episodes remain unrelated state and must be byte-equivalent under the shared canonical fingerprint before and after the transition.
 
 The reminder-window and reminder→expired transitions both reuse the exact shared full-state CAS and receipt-idempotent command semantics.
+
+## Broker connection attention family validation
+
+Broker-attention episodes must use the reviewed namespaces for:
+
+- `broker-reauth:...`;
+- `broker-degraded:...`;
+- `broker-disconnected:...`;
+- `broker-revoked:...`;
+- `broker-sync-missing:...`;
+- `broker-sync-stale:...`;
+- broker-attention definition, episode, trigger-evidence and delivery-intent references.
+
+The persistence command accepts only the broker evaluator's reviewed audit reasons: stale/future connection evidence, attention clearing, reauthorization, degraded state, unexpected disconnected/revoked state, missing/stale sync, notification-intent deferral, sustained-trigger deduplication and transport-intent planning.
+
+Persistence does not infer whether a disconnect/revocation was intentional. That distinction remains owned by the validated broker-attention evaluator, which emits disconnected/revoked trigger evidence only when explicit matching unexpected-disruption evidence exists. The persistence boundary only validates the resulting bounded family namespace and intent/audit binding.
+
+A broker-attention command may change only broker-attention episodes. Price, paper-position and setup-expiry episodes remain unrelated state and must retain the exact shared canonical fingerprint.
 
 ## Paper family validation
 
@@ -174,13 +193,15 @@ A future hosted adapter must:
 - exact shared evaluation-state CAS fingerprint reuse;
 - valid paper-boundary trigger persistence;
 - valid setup reminder and reminder→expired persistence;
+- valid broker degraded/unexpected-disconnect attention persistence;
 - waiting/no-expiry cycles with no delivery intent;
 - unrelated price-alert episode preservation;
 - rejection of unrelated-family state mutation;
 - previous/next paper-family namespace validation;
 - setup-family namespace/reason validation;
-- paper and setup delivery-intent to planned-episode binding;
-- cross-family isolation between price, paper-position and setup-expiry episodes;
+- broker-attention namespace/reason validation;
+- paper, setup and broker-attention delivery-intent to planned-episode binding;
+- cross-family isolation between price, paper-position, setup-expiry and broker-attention episodes;
 - duplicate intent/audit rejection;
 - one-to-one new delivery-intent / planned-audit binding;
 - family-specific audit reason allowlists and audit-reference recomputation;
