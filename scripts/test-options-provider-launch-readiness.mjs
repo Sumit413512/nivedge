@@ -210,11 +210,17 @@ try {
   assert.equal(accepted.providerReference, providerReference);
   assert.equal(providerReads, 0, "Readiness validation must perform no provider I/O.");
 
-  function configuredRuntime({
-    environment = "production",
-    productionLaunchReadiness = reviewedLaunchReadiness,
-    runtimeRegistry = registry,
-  } = {}) {
+  function configuredRuntime(options = {}) {
+    const environment = options.environment ?? "production";
+    const runtimeRegistry = options.runtimeRegistry ?? registry;
+    const productionLaunchReadiness =
+      Object.prototype.hasOwnProperty.call(
+        options,
+        "productionLaunchReadiness",
+      )
+        ? options.productionLaunchReadiness
+        : reviewedLaunchReadiness;
+
     return {
       status: "configured",
       registry: runtimeRegistry,
