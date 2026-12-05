@@ -1,0 +1,10 @@
+{
+  "schema": "nivedge-publication-readiness/v1",
+  "public_indexing_approved": false,
+  "production_hosting_approved": false,
+  "legal_publication_approved": false,
+  "production_auth_persistence_approved": false,
+  "custom_domain_dns_approved": false,
+  "last_reviewed": "2026-12-06",
+  "open_gates": ["#6", "#7", "#8", "#16"]
+}
