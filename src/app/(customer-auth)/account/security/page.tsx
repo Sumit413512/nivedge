@@ -5,6 +5,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isVerifiedCustomer } from "@/modules/identity/customer-auth";
 import { getCustomerAuthConfig } from "@/modules/identity/customer-auth-server";
 import { customerFactorRemovalCandidate } from "@/modules/identity/customer-factor-removal-policy";
+import { readCustomerPreferences } from "@/modules/identity/customer-preferences";
 import { CustomerSecurityManager } from "./customer-security-manager";
 import type { CustomerSecuritySnapshot } from "./actions";
 import styles from "./security-page.module.css";
@@ -38,6 +39,7 @@ export default async function CustomerSecurityPage() {
   const removalCandidate = customerFactorRemovalCandidate(
     verifiedFactors.map((factor) => factor.id)
   );
+  const preferences = readCustomerPreferences(data.user.user_metadata);
   const initial: CustomerSecuritySnapshot = assurance.error || factors.error ? emptySnapshot : {
     currentLevel: assuranceLevel(assurance.data.currentLevel),
     nextLevel: assuranceLevel(assurance.data.nextLevel),
@@ -50,7 +52,11 @@ export default async function CustomerSecurityPage() {
   };
 
   return (
-    <main id="main-content" className={styles.page}>
+    <main
+      id="main-content"
+      className={styles.page}
+      data-theme={preferences.theme}
+    >
       <header className={styles.hero}>
         <div>
           <p className={styles.eyebrow}>Account security</p>
@@ -68,7 +74,7 @@ export default async function CustomerSecurityPage() {
         <strong>Private account controls</strong>
         <p>Authenticator secrets remain transient. Nivedge does not place them in product tables, browser storage, analytics or support logs.</p>
       </section>
-      <CustomerSecurityManager initial={initial} />
+      <CustomerSecurityManager initial={initial} theme={preferences.theme} />
     </main>
   );
 }
