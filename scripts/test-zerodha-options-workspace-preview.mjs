@@ -12,6 +12,7 @@ const optionsWorkspace = read("src/app/options/options-workspace.tsx");
 const contextBar = read("src/components/instrument-context-bar.tsx");
 const publicOptionsPage = read("src/app/options/page.tsx");
 const publicReadModel = read("src/modules/options/option-chain-read-model.ts");
+const publicRuntime = read("src/modules/options/public-options-runtime.ts");
 const brokerPage = read("src/app/development/brokers/page.tsx");
 const normalizedRoute = route.replace(/\s+/g, " ");
 
@@ -71,13 +72,16 @@ assert(
 );
 
 assert(
-  publicOptionsPage.includes("readOptionsWorkspace()") &&
+  publicOptionsPage.includes("createPublicOptionsRuntime") &&
+    publicOptionsPage.includes("readPublicOptionsWorkspace") &&
+    publicRuntime.includes('usageSurface: "public_product"') &&
+    publicRuntime.includes("platform_redistribution") &&
+    publicRuntime.includes("market_data_provider_unconfigured") &&
     publicReadModel.includes("marketDataConnected: false") &&
     publicReadModel.includes("brokerConnected: false") &&
-    publicReadModel.includes('createDisconnectedOptionsSnapshot("NIFTY")') &&
     !publicOptionsPage.includes("invokeZerodhaEdge") &&
     !publicOptionsPage.includes("readZerodhaUserScopedOptionsWorkspace"),
-  "Public /options must remain fail-closed and must not consume user-scoped broker data as a platform market-data feed."
+  "Public /options must remain fail-closed behind the public entitlement runtime and must not consume user-scoped broker data as a platform market-data feed."
 );
 
 assert(
