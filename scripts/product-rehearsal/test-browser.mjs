@@ -182,7 +182,7 @@ try{
   const traderSearch = traderActionBar.getByRole("searchbox", {
     name: "Search symbol or source",
   });
-  await page.getByLabel("Trader keyboard shortcuts").waitFor();
+  await page.locator('[aria-label="Trader keyboard shortcuts"]').waitFor();
   assert.equal(
     await traderSearch.getAttribute("aria-keyshortcuts"),
     "Alt+Shift+F",
