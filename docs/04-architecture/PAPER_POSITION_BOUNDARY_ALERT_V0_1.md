@@ -85,11 +85,11 @@ The paper alert contract itself performs no notification send.
 
 ## Current persistence boundary
 
-PR #372's price-evaluation persistence command still owns price-specific delivery-intent validation.
+PR #372's price-evaluation persistence command still owns price-specific delivery-intent validation and remains unchanged.
 
-This paper-family slice therefore proves source-level episode/audit/transport composition only. It does not claim that paper-boundary delivery intents are hosted or durably persisted yet.
+The separate [Non-Price Alert Evaluation Persistence Command v0.1](./BACKGROUND_ALERT_NON_PRICE_PERSISTENCE_COMMAND_V0_1.md) now defines source-level atomic persistence for the `paper_position_boundary` family. It reuses the exact shared evaluation-state compare-and-set fingerprint, revalidates paper namespaces/evidence/audit semantics, and rejects any mutation of unrelated price or other-family episodes.
 
-A later reviewed persistence generalization must preserve family-specific validation while accepting the shared transport envelope. Hosted activation remains blocked until the NIVEDGE Development database connector is inspectable.
+This is still a persistence **contract**, not hosted persistence. No Supabase/database adapter is activated, and hosted promotion remains blocked until the NIVEDGE Development database connector is inspectable.
 
 ## Explicit non-goals
 

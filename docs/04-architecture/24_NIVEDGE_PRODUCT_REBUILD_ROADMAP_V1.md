@@ -410,6 +410,15 @@ sustained boundary conditions and re-arms only after the mark returns inside the
 It does not auto-close a paper position or activate any scheduler, provider or notification
 transport. Durable persistence for this generic family remains a separately reviewed boundary.
 
+The [non-price alert evaluation persistence contract](./BACKGROUND_ALERT_NON_PRICE_PERSISTENCE_COMMAND_V0_1.md)
+now adds receipt-idempotent, full-state compare-and-set persistence commands for explicitly reviewed
+non-price families without weakening the price-specific PR #372 boundary. The first supported family
+is paper-position stop/target: reviewed namespaces, trigger evidence, generic transport intents and
+audit event/reason combinations are revalidated, unrelated price/other-family episodes must remain
+unchanged, and each new delivery intent must bind one planned-delivery audit in the same atomic
+command. It remains source-only and side-effect free; no hosted database adapter, scheduler or
+notification provider is activated while the NIVEDGE Development database connector is uninspectable.
+
 
 ## Stage 9 — Crypto workspace
 
