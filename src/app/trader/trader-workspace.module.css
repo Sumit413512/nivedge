@@ -427,6 +427,58 @@
   grid-column: 1 / -1;
 }
 
+.shortcutGuide {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+  padding-top: 9px;
+  border-top: 1px solid var(--trader-line);
+}
+
+.shortcutGuide > span {
+  flex: 0 0 auto;
+  color: var(--trader-muted);
+  font-size: .62rem;
+  font-weight: 760;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.shortcutGuide > div {
+  display: flex;
+  gap: 7px 12px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.shortcutGuide > div > span {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.shortcutGuide kbd {
+  padding: 3px 6px;
+  border: 1px solid var(--trader-line);
+  border-bottom-color: var(--trader-line-strong);
+  border-radius: 6px;
+  background: var(--trader-bg);
+  color: var(--trader-ink);
+  font-family: inherit;
+  font-size: .62rem;
+  font-weight: 680;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.shortcutGuide small {
+  color: var(--trader-muted);
+  font-size: .62rem;
+  white-space: nowrap;
+}
+
 .workspaceGrid {
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) minmax(320px, .55fr);
@@ -1641,6 +1693,10 @@
   .actionBar {
     position: static;
     grid-template-columns: 1fr;
+  }
+
+  .shortcutGuide {
+    display: none;
   }
 
   .quickActions {
