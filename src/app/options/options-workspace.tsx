@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
 import { instrumentHref, type OptionSide } from "@/modules/options/instrument-context";
 import { InstrumentContextBar } from "@/components/instrument-context-bar";
 
@@ -9,6 +10,10 @@ import type {
   OptionsWorkspaceReadModel
 } from "@/modules/options/option-chain-read-model";
 import { createDisconnectedOptionsSnapshot, selectOptionsWorkspaceUnderlying } from "@/modules/options/workspace-selection";
+import {
+  defaultOptionChainVisibleRows,
+  selectOptionChainPresentationWindow
+} from "@/modules/options/option-chain-presentation";
 import styles from "./options-workspace.module.css";
 
 interface OptionsWorkspaceProps {
@@ -75,12 +80,28 @@ export function OptionsWorkspace({
   brokerPath = "/brokers"
 }: OptionsWorkspaceProps) {
 
+  const [showAllStrikes, setShowAllStrikes] = useState(false);
   const activeModel = selectOptionsWorkspaceUnderlying(model, underlying);
   const snapshot = activeModel.snapshot;
   const expiryMismatch = Boolean(requestedExpiry && snapshot.expiry !== requestedExpiry);
   const activeSnapshot = expiryMismatch ? createDisconnectedOptionsSnapshot(underlying) : snapshot;
   const paperHref = instrumentHref(traderPath, underlying, requestedExpiry ?? snapshot.expiry ?? undefined, "#paper-trade", requestedStrike, requestedOptionSide);
   const strategyHref = instrumentHref("/strategies", underlying, requestedExpiry ?? snapshot.expiry ?? undefined, "", requestedStrike, requestedOptionSide);
+
+  useEffect(() => {
+    setShowAllStrikes(false);
+  }, [underlying, requestedExpiry, snapshot.expiry]);
+
+  const chainPresentation = useMemo(
+    () =>
+      selectOptionChainPresentationWindow(activeSnapshot.strikes, {
+        expanded: showAllStrikes,
+        preferredStrike: requestedStrike,
+      }),
+    [activeSnapshot.strikes, requestedStrike, showAllStrikes],
+  );
+  const chainNeedsWindowControl =
+    chainPresentation.totalRows > defaultOptionChainVisibleRows;
 
   return (
     <div className={styles.workspace}>
@@ -199,13 +220,33 @@ export function OptionsWorkspace({
           <span>PUTS</span>
         </div>
 
+        {chainNeedsWindowControl ? (
+          <div className={styles.chainWindowControl}>
+            <p aria-live="polite">
+              {chainPresentation.expanded
+                ? `Showing all ${chainPresentation.totalRows} validated strikes.`
+                : `Showing ${chainPresentation.rows.length} of ${chainPresentation.totalRows} validated strikes around ${requestedStrike ? "the selected strike" : "ATM"}${chainPresentation.focusStrike === null ? "" : ` (${formatMetric(chainPresentation.focusStrike)})`}.`}
+            </p>
+            <button
+              type="button"
+              aria-controls="option-chain-table"
+              aria-expanded={chainPresentation.expanded}
+              onClick={() => setShowAllStrikes((current) => !current)}
+            >
+              {chainPresentation.expanded
+                ? "Focus near selected strike / ATM"
+                : `Show all ${chainPresentation.totalRows} strikes`}
+            </button>
+          </div>
+        ) : null}
+
         <div
           className={styles.tableViewport}
           role="region"
           aria-label="Option Chain table"
           tabIndex={0}
         >
-          <table className={styles.chainTable} aria-label={`${underlying} option chain`}>
+          <table id="option-chain-table" className={styles.chainTable} aria-label={`${underlying} option chain`}>
             <thead>
               <tr>
                 {chainColumns.map(([column, accessibleName]) => (
@@ -221,7 +262,7 @@ export function OptionsWorkspace({
               </tr>
             </thead>
             <tbody>
-              {activeSnapshot.strikes.map((row) => (
+              {chainPresentation.rows.map((row) => (
                 <tr key={row.strike}>
                   <td>{formatMetric(row.call.openInterest)}</td>
                   <td>{formatMetric(row.call.changeInOpenInterest)}</td>

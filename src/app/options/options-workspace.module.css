@@ -243,6 +243,45 @@
   letter-spacing: .07em;
 }
 
+.chainWindowControl {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--options-line);
+  background: var(--options-panel-muted);
+}
+
+.chainWindowControl p {
+  margin: 0;
+  color: var(--options-muted);
+  font-size: .75rem;
+  line-height: 1.4;
+}
+
+.chainWindowControl button {
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 7px 11px;
+  border: 1px solid var(--options-line-strong);
+  border-radius: 8px;
+  background: var(--options-panel);
+  color: var(--options-accent);
+  font-size: .72rem;
+  font-weight: 760;
+  cursor: pointer;
+}
+
+.chainWindowControl button:hover {
+  border-color: var(--options-accent);
+}
+
+.chainWindowControl button:focus-visible {
+  outline: 3px solid #c8784d;
+  outline-offset: 2px;
+}
+
 .tableViewport {
   overflow-x: auto;
 }
@@ -443,7 +482,8 @@
   }
 
   .chainHeader,
-  .chainFoot {
+  .chainFoot,
+  .chainWindowControl {
     align-items: flex-start;
     flex-direction: column;
   }
