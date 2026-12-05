@@ -1,0 +1,30 @@
+{
+  "project_ref": "pnnnujpxugsuiqmcatcz",
+  "function": "broker-zerodha",
+  "production_approved": false,
+  "reviewed_source": {
+    "repository_commit": "95dc381af6505c78540406fc7366c8ccf1971bff",
+    "files": {
+      "supabase/functions/broker-zerodha/index.ts": {
+        "git_blob_sha": "8920e3cafe2120a4286ac930547eb5ad916c7420"
+      },
+      "supabase/functions/broker-zerodha/core.ts": {
+        "git_blob_sha": "a2187d3adf22e142b082fff87382dda508d4928a"
+      },
+      "supabase/functions/broker-zerodha/deno.json": {
+        "git_blob_sha": "cccf4d1bb6bf6759712220a66046f8040fa34f30"
+      }
+    }
+  },
+  "hosted_observation": {
+    "observed_on": "2026-12-06",
+    "version": 6,
+    "bundle_sha256": "c44fbd63b5cac7a1af03aaee46feb36a6511c4f449ffd2c807799ff397943842",
+    "exact_source_match": false,
+    "difference": "Hosted index.ts and core.ts differ from reviewed repository source; deno.json matches."
+  },
+  "deployment_gate": {
+    "state": "blocked",
+    "reason": "Restore database inspection access and verify hosted schema, grants, RLS and broker runtime prerequisites before controlled source-parity deployment."
+  }
+}
