@@ -1,4 +1,6 @@
-.page { width: min(calc(100% - 40px), 1240px); margin: clamp(24px, 4vw, 64px) auto 88px; color: #291821; }
+.page { --security-page-text: #291821; --security-page-surface: #fffaf5; --security-page-border: #d9c8ce; --security-page-muted: #75626b; --security-page-accent: #6a233e; width: min(calc(100% - 40px), 1240px); margin: clamp(24px, 4vw, 64px) auto 88px; color: var(--security-page-text); }
+.page[data-theme="dark"] { --security-page-text: #f3eaee; --security-page-surface: #21151b; --security-page-border: #4a3540; --security-page-muted: #baa7af; --security-page-accent: #e7a9c2; color-scheme: dark; }
+@media (prefers-color-scheme: dark) { .page[data-theme="system"] { --security-page-text: #f3eaee; --security-page-surface: #21151b; --security-page-border: #4a3540; --security-page-muted: #baa7af; --security-page-accent: #e7a9c2; color-scheme: dark; } }
 .hero { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, .65fr); gap: clamp(36px, 7vw, 92px); align-items: end; padding: clamp(36px, 6vw, 72px); border-radius: 18px; color: #fff8f1; background: radial-gradient(circle at 88% 8%, #b1685a33, transparent 30%), linear-gradient(135deg, #241820, #4c1a2e 62%, #6f2942); box-shadow: 0 24px 68px #3c15221c; }
 .eyebrow { margin: 0 0 16px; color: #e7b18a; font-size: .78rem; font-weight: 760; letter-spacing: .11em; text-transform: uppercase; }
 .hero h1 { max-width: 13ch; margin: 0; font-size: clamp(2.5rem, 6vw, 5rem); font-weight: 520; line-height: .99; letter-spacing: -.06em; }
@@ -10,9 +12,9 @@
 .identity div:last-child { padding-bottom: 0; }
 .identity dt { color: #d6bec7; font-size: .75rem; letter-spacing: .07em; text-transform: uppercase; }
 .identity dd { margin: 0; overflow-wrap: anywhere; font-weight: 680; }
-.boundary { display: grid; grid-template-columns: minmax(180px, .35fr) minmax(0, 1fr); gap: 28px; align-items: start; margin-top: 16px; padding: 22px 26px; border: 1px solid #d9c8ce; border-radius: 14px; background: #fffaf5; }
-.boundary strong { color: #6a233e; }
-.boundary p { max-width: 75ch; margin: 0; color: #75626b; line-height: 1.6; }
+.boundary { display: grid; grid-template-columns: minmax(180px, .35fr) minmax(0, 1fr); gap: 28px; align-items: start; margin-top: 16px; padding: 22px 26px; border: 1px solid var(--security-page-border); border-radius: 14px; background: var(--security-page-surface); }
+.boundary strong { color: var(--security-page-accent); }
+.boundary p { max-width: 75ch; margin: 0; color: var(--security-page-muted); line-height: 1.6; }
 .page :focus-visible { outline: 3px solid #a6633d; outline-offset: 4px; }
 @media (max-width: 760px) {
   .page { width: min(calc(100% - 24px), 1240px); margin-top: 12px; }
