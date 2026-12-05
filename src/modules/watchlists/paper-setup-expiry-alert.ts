@@ -121,7 +121,6 @@ function snapshotFingerprint(snapshot: PaperSetupSnapshot): string {
     snapshot.executionMode,
     snapshot.publishedAt ?? "not-published",
     snapshot.validUntil ?? "no-expiry",
-    snapshot.capturedAt,
     sourceIdentity,
   ]);
 }
@@ -146,6 +145,7 @@ function alertDefinitionReference(input: {
   readonly snapshot: PaperSetupSnapshot;
   readonly kind: PaperSetupExpiryAlertKind;
   readonly reminderLeadSeconds: number;
+  readonly policyReference: string;
 }): string {
   return `nivedge-paper-setup-expiry-definition-v1:${hashParts(
     "nivedge-paper-setup-expiry-definition-v1",
@@ -155,7 +155,7 @@ function alertDefinitionReference(input: {
       snapshotFingerprint(input.snapshot),
       input.snapshot.validUntil ?? "no-expiry",
       input.kind === "expiry_reminder"
-        ? String(input.reminderLeadSeconds)
+        ? `${input.policyReference}:${String(input.reminderLeadSeconds)}`
         : "not-applicable",
     ],
   )}`;
@@ -309,6 +309,7 @@ export function evaluatePaperSetupExpiryAlerts(input: {
       snapshot: setupSnapshot,
       kind,
       reminderLeadSeconds: policy.reminderLeadSeconds,
+      policyReference: policy.policyReference,
     });
 
     let condition: BackgroundDomainAlertCondition;
