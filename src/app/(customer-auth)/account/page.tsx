@@ -36,6 +36,7 @@ export default async function AccountPage({
       id="main-content"
       className={styles.accountPage}
       data-time-zone={preferences.timeZone}
+      data-theme={preferences.theme}
     >
       <section className={styles.accountHero} aria-labelledby="account-title">
         <div>
