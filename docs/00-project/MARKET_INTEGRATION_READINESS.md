@@ -1,0 +1,149 @@
+# NIVEDGE Market Integration Readiness
+
+Last reviewed: 2026-12-06 IST  
+Scope: market-data and broker-market integration readiness. Live-order authorization is a separate legal/execution gate.
+
+## Executive position
+
+NIVEDGE already has substantial market-integration architecture and development evidence, but the public Indian market surface is **not production-activated**.
+
+Current market lanes must remain separate:
+
+| Lane | Current state | Production boundary |
+|---|---|---|
+| Public crypto spot | Integrated using Kraken public market data | Ongoing runtime/provider acceptance |
+| Public crypto perpetual context | Integrated using Kraken public derivatives context | Ongoing runtime/provider acceptance |
+| FX reference | Integrated using ECB daily reference data | Reference data only, not executable FX quotes |
+| Indian public equities/options | Provider-gated / unavailable | Requires exchange-authorized or licensed platform data rights |
+| User-scoped Indian broker data | Zerodha development read-only flow is implemented | Requires production broker approval, credentials and production environment acceptance |
+| External chart context | TradingView mapping integrated | Context only; never treated as NIVEDGE quote/depth/fill evidence |
+| Live broker execution | Disabled | Legal/compliance, broker approval and production execution acceptance remain open |
+
+## 1. Public Indian market-data readiness
+
+### Internally implemented
+
+- canonical provider-neutral market quote and Option Chain domain contracts;
+- instrument identity validation;
+- freshness, stale and future-data rejection;
+- explicit unavailable states rather than fabricated values;
+- Option Chain capability and completeness evidence;
+- completeness-gated PCR and Max Pain;
+- provider registration and explicit registry selection;
+- no implicit provider fallback;
+- public Options route separated from user-scoped Zerodha development data;
+- bounded Option Chain payload/rendering strategy from PR #398;
+- market-data entitlement contract from PR #399, once merged, requiring platform redistribution rights for public usage.
+
+### Still required before activation
+
+1. Select the production Indian market-data source/vendor.
+2. Obtain written rights for NIVEDGE's exact display/redistribution model.
+3. Confirm product/segment coverage: NSE/BSE cash, NFO/BFO options/futures, depth, OI, Greeks and any VIX/index fields actually displayed.
+4. Implement the reviewed vendor transport adapter behind the existing provider-neutral contracts.
+5. Provision production credentials only in the approved server-side secret boundary.
+6. Define vendor rate-limit, reconnect, cache and outage behavior without silent provenance changes.
+7. Run production freshness/completeness/instrument-identity acceptance against real provider responses.
+8. Run production-domain browser, security, privacy and operational acceptance.
+9. Update public capability statements only after the above evidence exists.
+
+A technically available broker API is not sufficient for this lane unless its commercial/data rights explicitly allow platform redistribution.
+
+## 2. User-scoped broker market-data readiness
+
+### Zerodha development foundation already present
+
+- broker-hosted authorization flow;
+- server-side request-token exchange;
+- encrypted server-side broker token handling;
+- fresh TOTP/step-up boundary;
+- connection/disconnection/revocation lifecycle;
+- account binding;
+- read-only profile/holdings/positions;
+- on-demand quote and 5-level depth;
+- live stream development gateway;
+- instrument-master metadata;
+- user-scoped Option Chain development preview;
+- paper-planning handoff;
+- provider-neutral safety/reconciliation contracts;
+- live order submission remains disabled.
+
+### Production requirements
+
+1. Confirm the initial production broker.
+2. Obtain the broker's production app/partner/business approval.
+3. Review current static-IP, algo-registration and order/API requirements for the approved operating model.
+4. Provision production credentials and encryption material.
+5. Verify redirect domains and production session lifecycle.
+6. Run production read-only account/quote/stream/Option Chain acceptance.
+7. Keep broker market data private to the owning verified account unless separate redistribution rights exist.
+8. Only then evaluate live order transport under issues #6 and #7.
+
+## 3. Persistence and background market processing
+
+### Internally implemented
+
+- dedicated NIVEDGE Development project separation;
+- RLS/recovery/change-control foundations;
+- durable market-monitoring migration in source;
+- account-synced watchlists/price alerts;
+- deterministic alert evaluation;
+- non-price alert families;
+- alert evaluation/transport persistence command contracts;
+- retry/deduplication/audit semantics.
+
+### Current blocker
+
+Database-level inspection of NIVEDGE Development through the connected Supabase tooling still returns PostgreSQL `28P01` for both migration and read-only SQL paths.
+
+Therefore NIVEDGE must not claim that the December 3 market-monitoring migration or newer alert persistence contracts are hosted until connector/database authentication is restored and exact hosted state is inspected.
+
+### Remaining hosted work
+
+- restore database connector authentication;
+- verify migration receipts and exact schema;
+- inspect RLS/grants/advisors;
+- activate/review persistence adapters transactionally;
+- add bounded scheduler/event ingestion only after persistence is verified;
+- activate real notification delivery as a separate reviewed boundary;
+- designate and verify the production Auth/persistence project under issue #16.
+
+## 4. Public market-data activation sequence
+
+The production order is intentionally strict:
+
+1. rights/commercial approval;
+2. provider registration with `platform_redistribution` scope;
+3. reviewed provider adapter;
+4. secret provisioning;
+5. development/preview real-provider acceptance;
+6. production environment designation;
+7. production provider activation;
+8. production browser/security/operational verification;
+9. public capability statement update.
+
+NIVEDGE must not skip directly from a development broker snapshot to a public market-data claim.
+
+## 5. Remaining market-integration gates
+
+The highest-impact unresolved gates are:
+
+- **M1 — Indian public data rights:** exchange-authorized/licensed source and display/redistribution agreement.
+- **M2 — Indian public provider transport:** production adapter, credentials, rate/reconnect/cache/outage handling.
+- **M3 — Production broker approval:** initial broker agreement/app credentials and any static-IP/algo-registration requirements.
+- **M4 — Hosted NIVEDGE persistence:** restore Supabase DB inspection, verify migrations/RLS and designate production persistence.
+- **M5 — Production operational acceptance:** domain, rollback, monitoring/incident ownership, security/browser tests.
+- **M6 — Legal/execution approval:** issue #6 before live-order activation.
+
+These gates, not missing UI mockups, are now the critical path to a genuine Indian-market production launch.
+
+## 6. Authoritative tracking
+
+- Product roadmap: `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`
+- Development tracker: `docs/00-project/NIVEDGE_DEVELOPMENT_TRACKER.md`
+- External integration gate: GitHub issue #7
+- Legal/execution gate: GitHub issue #6
+- Production persistence gate: GitHub issue #16
+- Repository protection gate: GitHub issue #8
+
+This document records readiness; it does not itself authorize a vendor, broker, paid service, production credential or live trade.
