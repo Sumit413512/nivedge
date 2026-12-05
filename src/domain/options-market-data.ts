@@ -21,6 +21,8 @@ export const indianOptionsUnderlyings = [
 export type IndianOptionsUnderlying =
   (typeof indianOptionsUnderlyings)[number];
 
+export const maxOptionChainStrikes = 1024;
+
 export interface OptionChainLegObservation {
   readonly ltp: number | null;
   readonly bid: number | null;
@@ -236,6 +238,11 @@ export function validateOptionChainObservation(
   if (input.strikes.length === 0) {
     throw new TypeError(
       "strikes must contain at least one option strike."
+    );
+  }
+  if (input.strikes.length > maxOptionChainStrikes) {
+    throw new RangeError(
+      `strikes exceeds the bounded option-chain limit of ${maxOptionChainStrikes}.`
     );
   }
 
