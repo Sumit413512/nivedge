@@ -257,6 +257,26 @@ export function evaluatePaperPositionBoundaryAlerts(input: {
       position,
       kind: definition.kind,
     });
+    const existing = state.episodes.find(
+      (item) => item.alertId === currentAlertId,
+    );
+    if (
+      existing !== undefined &&
+      existing.alertDefinitionReference !== definitionReference
+    ) {
+      throw new TypeError(
+        "Existing paper boundary episode does not match the current position definition.",
+      );
+    }
+    if (
+      existing !== undefined &&
+      iso8601TimestampMs(existing.lastEvaluatedAt, "episode.lastEvaluatedAt") >
+        iso8601TimestampMs(evaluatedAt, "evaluatedAt")
+    ) {
+      throw new TypeError(
+        "evaluatedAt cannot precede existing paper boundary episode chronology.",
+      );
+    }
 
     let condition: BackgroundDomainAlertCondition;
     if (!definition.configured) {
