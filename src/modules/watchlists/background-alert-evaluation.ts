@@ -26,6 +26,7 @@ export interface BackgroundAlertTriggerEpisode {
   readonly firstTriggeredAt: string;
   readonly lastEvaluatedAt: string;
   readonly deliveryState: BackgroundAlertEpisodeDeliveryState;
+  readonly triggerEvidenceReference?: string;
   readonly deliveryIntentReference?: string;
   readonly plannedAt?: string;
 }
@@ -266,7 +267,7 @@ function createObservationReference(
   )}`;
 }
 
-function auditEnvelope(input: {
+export function createBackgroundAlertEvaluationAuditEnvelope(input: {
   readonly cycleReference: string;
   readonly eventType: BackgroundAlertEvaluationAuditEventType;
   readonly occurredAt: string;
@@ -391,6 +392,13 @@ function validateEpisode(
     episode.episodeReference,
     "episode.episodeReference",
   );
+  const triggerEvidenceReference =
+    episode.triggerEvidenceReference === undefined
+      ? undefined
+      : requireNonEmptyText(
+          episode.triggerEvidenceReference,
+          "episode.triggerEvidenceReference",
+        );
   if (episode.deliveryState === "planned") {
     if (
       episode.deliveryIntentReference === undefined ||
@@ -431,6 +439,9 @@ function validateEpisode(
     firstTriggeredAt,
     lastEvaluatedAt,
     deliveryState: episode.deliveryState,
+    ...(triggerEvidenceReference === undefined
+      ? {}
+      : { triggerEvidenceReference }),
     ...(episode.deliveryIntentReference === undefined
       ? {}
       : { deliveryIntentReference: episode.deliveryIntentReference }),
@@ -614,7 +625,7 @@ export function evaluateBackgroundPriceAlerts(input: {
     if (!alertIds.has(episode.alertId)) {
       episodes.delete(episode.alertId);
       audit.push(
-        auditEnvelope({
+        createBackgroundAlertEvaluationAuditEnvelope({
           cycleReference,
           eventType: "alert_rearmed",
           occurredAt: evaluatedAt,
@@ -633,7 +644,7 @@ export function evaluateBackgroundPriceAlerts(input: {
   for (const alert of normalizedAlerts.slice(policy.maxAlertsPerCycle)) {
     deferredAlertIds.push(alert.id);
     audit.push(
-      auditEnvelope({
+      createBackgroundAlertEvaluationAuditEnvelope({
         cycleReference,
         eventType: "alert_evaluation_deferred_capacity",
         occurredAt: evaluatedAt,
@@ -679,7 +690,7 @@ export function evaluateBackgroundPriceAlerts(input: {
       if (existing !== undefined) {
         episodes.delete(alert.id);
         audit.push(
-          auditEnvelope({
+          createBackgroundAlertEvaluationAuditEnvelope({
             cycleReference,
             eventType: "alert_rearmed",
             occurredAt: evaluatedAt,
@@ -694,7 +705,7 @@ export function evaluateBackgroundPriceAlerts(input: {
         );
       } else {
         audit.push(
-          auditEnvelope({
+          createBackgroundAlertEvaluationAuditEnvelope({
             cycleReference,
             eventType: "alert_disabled",
             occurredAt: evaluatedAt,
@@ -718,7 +729,7 @@ export function evaluateBackgroundPriceAlerts(input: {
     });
     if (!availability.available) {
       audit.push(
-        auditEnvelope({
+        createBackgroundAlertEvaluationAuditEnvelope({
           cycleReference,
           eventType: "alert_unavailable",
           occurredAt: evaluatedAt,
@@ -749,7 +760,7 @@ export function evaluateBackgroundPriceAlerts(input: {
       if (existing !== undefined) {
         episodes.delete(alert.id);
         audit.push(
-          auditEnvelope({
+          createBackgroundAlertEvaluationAuditEnvelope({
             cycleReference,
             eventType: "alert_rearmed",
             occurredAt: evaluatedAt,
@@ -765,7 +776,7 @@ export function evaluateBackgroundPriceAlerts(input: {
         );
       } else {
         audit.push(
-          auditEnvelope({
+          createBackgroundAlertEvaluationAuditEnvelope({
             cycleReference,
             eventType: "alert_waiting",
             occurredAt: evaluatedAt,
@@ -811,7 +822,7 @@ export function evaluateBackgroundPriceAlerts(input: {
       });
       episodes.set(alert.id, episode);
       audit.push(
-        auditEnvelope({
+        createBackgroundAlertEvaluationAuditEnvelope({
           cycleReference,
           eventType: "alert_trigger_started",
           occurredAt: evaluatedAt,
@@ -837,7 +848,7 @@ export function evaluateBackgroundPriceAlerts(input: {
       const wasExisting = existing !== undefined;
       if (wasExisting) {
         audit.push(
-          auditEnvelope({
+          createBackgroundAlertEvaluationAuditEnvelope({
             cycleReference,
             eventType: "alert_trigger_deduplicated",
             occurredAt: evaluatedAt,
@@ -862,7 +873,7 @@ export function evaluateBackgroundPriceAlerts(input: {
       });
       episodes.set(alert.id, nextEpisode);
       audit.push(
-        auditEnvelope({
+        createBackgroundAlertEvaluationAuditEnvelope({
           cycleReference,
           eventType: "alert_delivery_deferred_intent",
           occurredAt: evaluatedAt,
@@ -885,7 +896,7 @@ export function evaluateBackgroundPriceAlerts(input: {
       });
       episodes.set(alert.id, nextEpisode);
       audit.push(
-        auditEnvelope({
+        createBackgroundAlertEvaluationAuditEnvelope({
           cycleReference,
           eventType: "alert_delivery_deferred_rate",
           occurredAt: evaluatedAt,
@@ -934,7 +945,7 @@ export function evaluateBackgroundPriceAlerts(input: {
         }),
       );
       audit.push(
-        auditEnvelope({
+        createBackgroundAlertEvaluationAuditEnvelope({
           cycleReference,
           eventType: "alert_delivery_planned",
           occurredAt: evaluatedAt,
