@@ -126,6 +126,8 @@ A future broker-attention source adapter must:
 4. enforce account ownership before evaluation;
 5. never expose broker credentials or raw provider responses to the alert contract.
 
+The reviewed non-price persistence command now includes an explicit `broker_connection_attention` family validator. It reuses the exact shared evaluation-state CAS fingerprint, validates broker alert/definition/episode/evidence/delivery namespaces, allowlists the evaluator's audit reasons, preserves unrelated alert families and remains receipt-idempotent. It does not reconstruct connection state or create an alert from a raw broker status.
+
 The hosted NIVEDGE Development database connector remains blocked by PostgreSQL `28P01`; this source contract is not hosted monitoring evidence.
 
 ## Verification
@@ -149,3 +151,5 @@ The hosted NIVEDGE Development database connector remains blocked by PostgreSQL 
 - generic transport-lifecycle reuse;
 - secret/destination-free serialization;
 - source guards against database/network/scheduler/notification/broker/order side effects.
+
+`scripts/test-background-alert-broker-attention-persistence.mjs` separately verifies broker-family persistence, shared-state CAS, cross-family isolation, intentional disconnect suppression, unexpected-disruption delivery persistence, audit/intent binding and source-only safety.
