@@ -147,16 +147,16 @@ NIVEDGE must not skip directly from a development broker snapshot to a public ma
 
 ## 5. Remaining market-integration gates
 
-The highest-impact unresolved gates are:
+| Gate | Status on 2026-12-06 | Remaining closure evidence |
+|---|---|---|
+| **M1 — Indian public data rights** | IN PROGRESS externally | Written exchange-authorized/licensed platform display/redistribution + simulation rights. Inquiries sent to NSE Data, Global Datafeeds and TrueData. |
+| **M2 — Indian public provider transport** | INTERNAL SEAM READY; PROVIDER PENDING | #399/#401 entitlement/runtime path is merged. Actual vendor adapter, credentials, reconnect/rate/cache/outage behavior and real-provider acceptance wait on M1/provider choice. |
+| **M3 — Production broker approval** | IN PROGRESS externally | Initial broker agreement/app/partner approval, credentials and current static-IP/algo/rate requirements. Inquiries sent to Zerodha and DhanHQ. |
+| **M4 — Hosted NIVEDGE persistence** | BLOCKED | Restore Supabase DB connector authentication, verify hosted migrations/RLS/grants/advisors, then designate/accept production persistence under #16. |
+| **M5 — Production operational acceptance** | PENDING external environment | Final production domain, rollback, monitoring/incident ownership, provider health, browser/security/privacy and recovery acceptance. |
+| **M6 — Legal/execution approval** | BLOCKED for live orders | Qualified Indian securities counsel/compliance sign-off under #6 before live-order activation. |
 
-- **M1 — Indian public data rights:** exchange-authorized/licensed source and display/redistribution agreement.
-- **M2 — Indian public provider transport:** production adapter, credentials, rate/reconnect/cache/outage handling.
-- **M3 — Production broker approval:** initial broker agreement/app credentials and any static-IP/algo-registration requirements.
-- **M4 — Hosted NIVEDGE persistence:** restore Supabase DB inspection, verify migrations/RLS and designate production persistence.
-- **M5 — Production operational acceptance:** domain, rollback, monitoring/incident ownership, security/browser tests.
-- **M6 — Legal/execution approval:** issue #6 before live-order activation.
-
-These gates, not missing UI mockups, are now the critical path to a genuine Indian-market production launch. Issue #7 contains the current vendor/broker review notes and outbound-contact record.
+These six gates, not missing UI mockups, are now the critical path to a genuine Indian-market production launch. Issue #7 contains the current vendor/broker review notes and outbound-contact record.
 
 ## 6. Authoritative tracking
 
