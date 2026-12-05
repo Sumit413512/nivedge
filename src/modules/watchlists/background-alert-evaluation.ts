@@ -1,5 +1,4 @@
 /// <reference types="node" />
-import { createHash } from "node:crypto";
 import {
   evaluatePriceAlert,
   readPriceAlertTarget,
@@ -8,6 +7,7 @@ import {
   type PriceAlertDirection,
   type WatchInstrumentKey,
 } from "./browser-market-monitoring";
+import { hashParts } from "./background-alert-invariants";
 import {
   iso8601TimestampMs,
   requireIso8601Timestamp,
@@ -108,16 +108,6 @@ export interface BackgroundAlertEvaluationCycleResult {
 
 const maxDurableAlerts = 100;
 const maxAlertIdLength = 80;
-
-function hashParts(namespace: string, parts: readonly string[]): string {
-  const hash = createHash("sha256");
-  hash.update(namespace, "utf8");
-  for (const part of parts) {
-    hash.update("\u0000", "utf8");
-    hash.update(part, "utf8");
-  }
-  return hash.digest("hex");
-}
 
 function requirePositiveSafeInteger(value: number, name: string): number {
   if (!Number.isSafeInteger(value) || value <= 0) {
