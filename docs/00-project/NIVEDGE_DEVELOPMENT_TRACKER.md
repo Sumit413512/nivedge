@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-05 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current verified main: `a72dfc4ce70da120db141e0f7a9d3445573b5125` (merged PR #385; post-merge CI, customer Auth/Chromium, Cloudflare Development and product rehearsal all green).
+Current verified main: `3874997cf2e138f688906cc773e8ac48a71d9485` (merged PR #388; post-merge CI, customer Auth/Chromium, Cloudflare Development and product rehearsal all green).
 
 ## 1. Executive development count
 
@@ -12,7 +12,7 @@ The master product rebuild roadmap has **15 stages**.
 - **10 stages partially complete / actively being hardened**: Stages 5-14.
 - **1 stage release-blocked**: Stage 15.
 - **4 explicit production-blocking GitHub issues remain open**: #6, #7, #8, #16.
-- **0 NIVEDGE feature-reconciliation pull requests are currently unfinished**. Remaining open PRs are dependency-maintenance PRs, not active roadmap feature work.
+- **1 active NIVEDGE roadmap feature pull request is currently unfinished**: #389, the explicit broker-attention non-price persistence validator. Other open PRs are dependency-maintenance PRs.
 
 This count is deliberately conservative. A stage is not called complete merely because a route or component exists; its backend, safety boundaries, persistence, tests and required acceptance must also be present.
 
@@ -381,6 +381,54 @@ Green again on merged `main`:
 
 The hosted NIVEDGE Development database connector remains independently blocked by PostgreSQL `28P01`; #383/#385 are source-level persistence semantics, not hosted persistence evidence.
 
+### PR #388 — broker connection attention alert contract
+
+Status: **MERGED AND POST-MERGE VERIFIED** on 2026-12-05 IST.
+
+Merged main: `3874997cf2e138f688906cc773e8ac48a71d9485`.
+
+Final verified PR head: `cf9e1a245f0c0ed8ab0745dbeab169c49756f044`.
+
+Delivered:
+- the remaining broker-connection attention evaluator consumes only a timestamped, source-referenced current `BrokerConnectionSummary` snapshot; public provider-readiness configuration is explicitly not accepted as customer connection evidence;
+- connection status, capabilities, reauthorization flag, successful-sync chronology and bounded source provenance are revalidated;
+- one prioritized attention condition is selected from fresh evidence: reauthorization, degraded, missing/stale sync, or unexpected disconnected/revoked state;
+- intentional/user-driven disconnected or revoked state remains non-alerting unless separate bounded unexpected-disruption evidence matches the status and chronology;
+- stale/future connection snapshots cannot trigger delivery and preserve active episodes through temporary monitoring gaps;
+- the evaluator reuses the shared domain-alert episode/evidence/audit/notification-intent/transport model and preserves unrelated price/paper/setup episodes;
+- sustained issues deduplicate; recovery or issue changes re-arm the prior episode;
+- no database read/write, provider poll, broker mutation, scheduler, queue, notification send or order execution is activated.
+
+QA found two issues before merge and did not waive either:
+- the first CI failure was a missing-sync test-fixture bug where JavaScript default-parameter behavior accidentally restored a successful-sync timestamp; the fixture was corrected and the evaluator remained unchanged;
+- architecture audit then caught that raw `disconnected`/`revoked` status alone could represent intentional user action, so explicit matching unexpected-disruption evidence became mandatory for those alerts.
+
+Green before merge on the final hardened head:
+- CI pull-request run `47541774792`;
+- Cloudflare Preview run `47541774874`;
+- Isolated Product Browser Rehearsal run `47541774759`.
+
+Green again on merged `main`:
+- CI push run `47542233880`, including customer Auth / OTP / Chromium acceptance;
+- Cloudflare Development push run `47542233850`;
+- Isolated Product Browser Rehearsal push run `47542233868`.
+
+### Active PR #389 — broker attention non-price persistence validator
+
+Status: **IN VERIFICATION**.
+
+Current branch: `feature/broker-connection-attention-persistence`.
+
+Scope:
+- adds only the explicit `broker_connection_attention` family to the reviewed non-price persistence contract;
+- reuses the exact shared full-state CAS and receipt-idempotent command semantics;
+- validates broker-specific alert/definition/episode/evidence/delivery namespaces and audit-reason allowlists;
+- protects price, paper-position and setup-expiry episodes as unrelated state;
+- proves intentional disconnect produces no persisted delivery intent while unexpected-disruption evidence can produce one;
+- remains source-only with no database adapter or notification provider activation.
+
+Do not mark #389 complete until its exact head passes CI, Cloudflare Preview and Isolated Product Browser Rehearsal and merged-main verification succeeds.
+
 ## 3. Roadmap status by stage
 
 | Stage | Area | Status | Evidence / remaining boundary |
@@ -392,7 +440,7 @@ The hosted NIVEDGE Development database connector remains independently blocked 
 | 5 | Broker connections | PARTIAL | Zerodha read-only/control-plane and connection lifecycle exist; production broker approval/credentials and provider rollout are external-gated under #7. |
 | 6 | Live execution review flow | PARTIAL | Provider-neutral safety, intent, confirmation, submission/reconciliation and fail-closed domain contracts are extensive; production live transport/order submission is intentionally not activated. |
 | 7 | Strategy and basket workspace | PARTIAL | Paper-only multi-leg Options Strategy Lab exists; broader basket execution/provider mapping remains. |
-| 8 | Alerts and watchlists | PARTIAL / ACTIVE | Browser/account-backed watchlists/price alerts, foreground delivery (#361), account intent gating (#367), background evaluation (#371), price persistence (#372), transport lifecycle/persistence (#374/#376), generic transport intent (#378), paper stop/target (#379), family-scoped non-price persistence (#383), setup expiry reminder/expired evaluation (#384), and setup expiry persistence (#385) are verified. Remaining internal family work is broker-connection attention plus current opportunity-state alerts only after a validated current-state source exists. Hosted schema/adapter activation, active scheduler/ingestion and real notification-provider delivery remain separate blocked/reviewed boundaries. |
+| 8 | Alerts and watchlists | PARTIAL / ACTIVE | Browser/account-backed watchlists/price alerts, foreground delivery (#361), account intent gating (#367), background evaluation (#371), price persistence (#372), transport lifecycle/persistence (#374/#376), generic transport intent (#378), paper stop/target (#379), family-scoped non-price persistence (#383), setup expiry reminder/expired evaluation/persistence (#384/#385), and broker-connection attention evaluation (#388) are verified. Broker-attention persistence is active in #389. Current opportunity-state alerts remain pending a validated current-state source. Hosted schema/adapter activation, active scheduler/ingestion and real notification-provider delivery remain separate blocked/reviewed boundaries. |
 | 9 | Crypto workspace | PARTIAL | Spot/perpetual market surfaces and public market context exist; exchange-connection/live-trading production scope remains gated. |
 | 10 | Forex workspace | PARTIAL | Pair-centric FX reference and paper-risk workspace exist; licensed event/provider and broker production scope remains. |
 | 11 | Equity swing workspace | PARTIAL | NSE/BSE Equity Swing workspace exists; licensed corporate/event context and longer-horizon production monitoring remain. |
@@ -424,7 +472,8 @@ The current `main` includes the recent sequence:
 - #379 authoritative paper-position stop/target alert episodes with retained trigger evidence, notification-intent deferral/resume, sustained deduplication, re-arm and generic transport reuse without automatic paper closing;
 - #383 family-scoped non-price evaluation persistence with shared full-state CAS, paper namespace/evidence/audit validation and cross-family isolation;
 - #384 validated setup expiry reminder + separate expired-state alerts using the shared domain-alert transition primitive and generic transport lifecycle;
-- #385 explicit `paper_setup_expiry` non-price persistence with reminder→expired atomic semantics and price/paper cross-family protection.
+- #385 explicit `paper_setup_expiry` non-price persistence with reminder→expired atomic semantics and price/paper cross-family protection;
+- #388 validated broker-connection attention episodes with fresh current-state evidence, reauthorization/degraded/sync-health alerts, explicit unexpected-disruption evidence for disconnected/revoked alerts, shared transport reuse and no broker mutation.
 
 Use these merged features as foundations. Do not create duplicate pages, duplicate services or parallel persistence models unless an explicit migration/replacement plan exists.
 
@@ -441,7 +490,7 @@ The December 3 durable market-monitoring migration exists in source:
 
 Current hosted-inspection blocker:
 - project metadata reports the NIVEDGE Development project as healthy;
-- database inspection through the connected Supabase database tool was retried again after PR #379 on 2026-12-05 and still fails with PostgreSQL `28P01` password authentication failure on both migration (`postgres`) and table/read (`supabase_read_only_user`) connector paths;
+- database inspection through the connected Supabase database tool was retried again after PR #388 on 2026-12-05 and still fails with PostgreSQL `28P01` password authentication failure on both migration (`postgres`) and table/read (`supabase_read_only_user`) connector paths;
 - therefore hosted application of/inspection for the December 3 market-monitoring migration must **not** be claimed complete.
 
 Next database action: restore connector/database authentication, then inspect hosted migration receipts, tables, RLS/grants and advisors before any promotion statement.
@@ -462,14 +511,13 @@ Dedicated development isolation is done. Remaining scope is explicit production 
 
 ## 7. Ordered continuation queue
 
-1. **Restore NIVEDGE Development database connector access** and verify the hosted market-monitoring migration state before making any hosted-persistence claim. The latest 2026-12-05 retry still returns PostgreSQL `28P01` even though project metadata is `ACTIVE_HEALTHY`.
-2. **Implement broker-connection attention alerts from validated provider-neutral connection state** — degraded/reauthorization-required user-attention conditions should reuse the shared domain-alert episode/evidence/audit/transport model. Do not treat intentional disconnect/revocation as an alert without explicit failure evidence.
-3. **Add broker-attention persistence only through an explicit non-price family validator** after the evaluator is verified. The non-price persistence contract currently reviews `paper_position_boundary` and `paper_setup_expiry`; do not add a generic accept-anything path.
-4. **Current opportunity-state alerts remain pending a validated current-state source** — setup expiry is complete, but withdrawn/suspended/compliance-review state must not be inferred from immutable historical `PaperSetupSnapshot` data.
-5. **Only after the hosted NIVEDGE database is inspectable**, design/review the actual persistence adapter/schema for the evaluation and transport persistence contracts; keep scheduler/ingestion and notification-provider activation as separately reviewed boundaries.
-6. **Close remaining internal Stage 12/13/14 evidence gaps** — site-wide preference consumption where justified, operational observability/recovery evidence, and explicitly verified mobile/performance items.
-7. **Prepare but do not fake Stage 15** — production release checklist, rollback/runbook, privacy/retention/support flows and launch evidence remain blocked wherever external approvals or production resources are absent.
-8. **External/admin closure** — #8 repository protection; #6 qualified legal sign-off; #7 licensed data/broker/hosting acceptance; #16 production Auth/persistence acceptance.
+1. **Restore NIVEDGE Development database connector access** and verify the hosted market-monitoring migration state before making any hosted-persistence claim. The latest post-#388 retry on 2026-12-05 still returns PostgreSQL `28P01` even though project metadata is `ACTIVE_HEALTHY`.
+2. **Finish and verify PR #389 — broker-attention persistence** through the explicit `broker_connection_attention` family validator. Do not replace the reviewed family allowlist with a generic accept-anything path.
+3. **Current opportunity-state alerts remain pending a validated current-state source** — setup expiry is complete, but withdrawn/suspended/compliance-review state must not be inferred from immutable historical `PaperSetupSnapshot` data.
+4. **Only after the hosted NIVEDGE database is inspectable**, design/review the actual persistence adapter/schema for the evaluation and transport persistence contracts; keep scheduler/ingestion and notification-provider activation as separately reviewed boundaries.
+5. **Close remaining internal Stage 12/13/14 evidence gaps** — site-wide preference consumption where justified, operational observability/recovery evidence, and explicitly verified mobile/performance items.
+6. **Prepare but do not fake Stage 15** — production release checklist, rollback/runbook, privacy/retention/support flows and launch evidence remain blocked wherever external approvals or production resources are absent.
+7. **External/admin closure** — #8 repository protection; #6 qualified legal sign-off; #7 licensed data/broker/hosting acceptance; #16 production Auth/persistence acceptance.
 
 ## 8. Rules for all future NIVEDGE work
 
