@@ -1,8 +1,8 @@
 # NIVEDGE Development Tracker
 
-Last reviewed: 2026-12-05 IST
+Last reviewed: 2026-12-06 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current verified main: `a76bdc570d8e8844fe19fce58ad53aa3852b41f8` (merged PR #396; post-merge CI/customer Auth, Cloudflare Development and Isolated Product Browser Rehearsal all green).
+Current verified main: `cf1ea8e1381f251deb8090069897ece102baa130` (merged PR #402; post-merge CI/customer Auth, Cloudflare Development and Isolated Product Browser Rehearsal all green).
 
 ## 1. Executive development count
 
@@ -535,13 +535,127 @@ Green again on merged `main`:
 - Cloudflare Development push run `47549071507`;
 - Isolated Product Browser Rehearsal push run `47549071523`.
 
+
+### PR #398 — bounded large Option Chain payloads and rendering
+
+Status: **MERGED AND POST-MERGE VERIFIED** on 2026-12-06 IST.
+
+Merged main: `3f4719e879f7ed97977b73b2cbfafbb93430b94a`.
+
+Final verified PR head: `cb1cf0381f60eb53e80604254790c8e26e05a981`.
+
+Delivered:
+- canonical Option Chain snapshots reject more than 1,024 strikes before projection;
+- the browser initially renders at most 81 validated strikes around the explicitly selected strike, otherwise ATM;
+- edge windows clamp without losing the requested context;
+- users can explicitly expand to all validated strikes and refocus again;
+- expansion resets when underlying/expiry context changes;
+- PCR, Max Pain, ATM IV and completeness evidence continue to use the complete validated snapshot rather than the presentation window;
+- dedicated regression covers strike ceiling, contextual windowing, edge clamping and full expansion.
+
+Green before merge:
+- CI pull-request run `47554972892`;
+- Cloudflare Preview run `47554972881`;
+- Isolated Product Browser Rehearsal run `47554972875`.
+
+Green again on merged `main`:
+- CI push run `47555464998`;
+- Cloudflare Development push run `47555465005`;
+- Isolated Product Browser Rehearsal push run `47555465014`.
+
+### PR #399 — Option Chain market-data entitlement boundary
+
+Status: **MERGED AND POST-MERGE VERIFIED** on 2026-12-06 IST.
+
+Merged main: `2edb328746bb1cc7522e87daf7ea2d5c131cd960`.
+
+Final verified PR head: `2eb1262d58f1c7a99428258a2d1aebbf3b5686cc`.
+
+Delivered:
+- reviewed Option Chain provider registrations now declare `platform_redistribution` or `account_private_only` rights;
+- runtime selections declare `public_product` or `verified_account_private`;
+- public-product binding fails before provider I/O unless the registration has platform redistribution rights;
+- user/account-private broker data can remain valid for the owning account without becoming a public NIVEDGE feed;
+- registered reads retain market-data rights and compliance-review provenance;
+- explicit provider selection, environment gating and no-fallback semantics are preserved;
+- `docs/00-project/MARKET_INTEGRATION_READINESS.md` was added as the durable market/broker launch-gate map.
+
+Green before merge:
+- CI pull-request run `47555584147`;
+- Cloudflare Preview run `47555584110`;
+- Isolated Product Browser Rehearsal run `47555584161`.
+
+Green again on merged `main`:
+- CI push run `47556108312`;
+- Cloudflare Development push run `47556108326`;
+- Isolated Product Browser Rehearsal push run `47556108345`.
+
+### PR #401 — public Option Chain entitlement runtime
+
+Status: **MERGED AND POST-MERGE VERIFIED** on 2026-12-06 IST.
+
+Merged main: `9cdad3deab4ef269689531c201ac4ec098234bd9`.
+
+Final verified PR head: `7f7b0fe8dd7b5b71bc979fbe3a07e12e12825a01`.
+
+Delivered:
+- public `/options` now routes through a dedicated public market-data runtime instead of directly calling the legacy disconnected read model;
+- the runtime hard-codes `public_product`, so account-private broker rights cannot be selected by the route;
+- current default runtime remains deliberately unconfigured under issue #7 and therefore returns a disconnected workspace with no fabricated Indian market data;
+- configured reads must pass the reviewed provider registry/entitlement boundary before I/O;
+- unavailable, stale and future provider observations fail closed to a disconnected model;
+- fresh platform-entitled observations reuse the existing validated Option Chain projection;
+- provider errors do not silently switch provider provenance or fallback;
+- the public route imports neither the Zerodha edge adapter nor the user-scoped Zerodha Options adapter.
+
+The first PR head exposed a TypeScript narrowing failure in Cloudflare Preview. The product gate was not bypassed: the runtime status handling was rewritten as an exhaustive `unavailable/stale/future/fresh` switch so only the fresh branch reaches the fresh-snapshot projector.
+
+Green before merge on the corrected head:
+- CI pull-request run `47556662463`, including customer Auth / OTP / Chromium acceptance;
+- Cloudflare Preview run `47556662203`;
+- Isolated Product Browser Rehearsal run `47556662160`.
+
+Green again on merged `main`:
+- CI push run `47557140768`;
+- Cloudflare Development push run `47557140836`;
+- Isolated Product Browser Rehearsal push run `47557140838`.
+
+### PR #402 — bounded Paper Trades market-quote concurrency
+
+Status: **MERGED AND POST-MERGE VERIFIED** on 2026-12-06 IST.
+
+Merged main: `cf1ea8e1381f251deb8090069897ece102baa130`.
+
+Final verified PR head: `b717a7bdf7319b0f8871be3f1ce48fe59788e0d7`.
+
+Delivered:
+- the Paper Trades portfolio no longer awaits every open-position market quote serially;
+- the complete stored aggregate snapshot validates/classifies before any provider I/O;
+- independent open-position quote reads use a hard maximum of four concurrent workers;
+- exactly one existing freshness-validated quote read is performed per open position;
+- draft/awaiting/cancelled/expired/closed records perform no quote read;
+- provider exceptions still propagate without hidden retry or fallback;
+- concurrent read results are reduced deterministically, preserving newest-first output, freshness counts, option identity, gross/net accounting and stop/target projections;
+- the regression creates nine open positions and proves nine total reads, maximum four simultaneous reads and zero reads when a later aggregate in the supplied snapshot is invalid.
+
+Green before merge:
+- CI pull-request run `47557094660`;
+- Cloudflare Preview run `47557094648`;
+- Isolated Product Browser Rehearsal run `47557094643`.
+
+Green again on merged `main`:
+- CI push run `47557546992`, including customer Auth / OTP / Chromium acceptance;
+- Cloudflare Development push run `47557547006`;
+- Isolated Product Browser Rehearsal push run `47557546979`, including database recovery/failure-recovery and the real Auth/public product journey.
+
+
 ## 3. Roadmap status by stage
 
 | Stage | Area | Status | Evidence / remaining boundary |
 |---|---|---|---|
 | 1 | Product shell, language, navigation | COMPLETE (internal) | Product shell/navigation and responsive foundation are established and continuously regression-tested. |
 | 2 | Core trader workspace | COMPLETE (internal) | Trader workflow, market context, paper planning, research continuity and structured unavailable states are implemented. |
-| 3 | Indian Options workspace | COMPLETE (internal) | Options workspace, chain semantics, metrics, contract identity, paper handoff and accessibility hardening are implemented; licensed production feed remains a separate Stage 15/external dependency. |
+| 3 | Indian Options workspace | COMPLETE (internal) | Options workspace, chain semantics, metrics, contract identity, paper handoff, accessibility hardening, bounded large-chain presentation (#398), executable market-data entitlement (#399) and a fail-closed public activation runtime (#401) are implemented. The public Indian feed remains unavailable until issue #7 yields written platform redistribution rights, an approved provider adapter/credentials and production acceptance. |
 | 4 | Paper trading engine | COMPLETE (internal) | Durable development paper lifecycle, fills, positions, portfolio accounting, journal, audit/review analytics and recovery tests are present. |
 | 5 | Broker connections | PARTIAL | Zerodha read-only/control-plane and connection lifecycle exist; production broker approval/credentials and provider rollout are external-gated under #7. |
 | 6 | Live execution review flow | PARTIAL | Provider-neutral safety, intent, confirmation, submission/reconciliation and fail-closed domain contracts are extensive; production live transport/order submission is intentionally not activated. |
@@ -552,7 +666,7 @@ Green again on merged `main`:
 | 11 | Equity swing workspace | PARTIAL | NSE/BSE Equity Swing workspace exists; licensed corporate/event context and longer-horizon production monitoring remain. |
 | 12 | Accounts, preferences, onboarding | PARTIAL / ADVANCED | Account security, preference/onboarding foundation, explicit planner/watchlist defaults (#363), price-alert notification-intent consumption (#367), bounded protected-Account timezone presentation (#391), and scoped saved-theme consumption on Account/Preferences/Security (#393) are verified. Broader public/global theme architecture, wider timezone presentation and any future channel-specific notification settings remain only where a reviewed route need exists. |
 | 13 | Backend hardening and data platform | PARTIAL | Dedicated development isolation, RLS, recovery, maintenance, correlation, runtime diagnostics and security controls are substantial; production environment, observability/incident ownership, hosted recovery and some rate-limit activation remain. |
-| 14 | Performance and mobile quality | PARTIAL / ADVANCED | Runtime/public-asset budgets, low-bandwidth chart behavior, mobile Trader improvements and verified navigation-only desktop Trader shortcuts (#396) exist. Remaining virtualization, fast-search/cache and reduced-JS work must be driven by measured list/search/runtime evidence rather than added speculatively. |
+| 14 | Performance and mobile quality | PARTIAL / ADVANCED | Runtime/public-asset budgets, low-bandwidth chart behavior, mobile Trader improvements and navigation-only desktop Trader shortcuts (#396) exist. Measured large Option Chain rendering is bounded (#398), and durable Paper Trades quote projection now caps independent open-position reads at four concurrent requests (#402). Remaining virtualization/search/cache/reduced-JS work must continue only from measured evidence. |
 | 15 | Release readiness | BLOCKED | Requires production environment acceptance plus legal, broker/data licensing, repository protection and final production-domain operational acceptance. |
 
 ## 4. Recently completed work that must not be redone
@@ -581,7 +695,13 @@ The current `main` includes the recent sequence:
 - #385 explicit `paper_setup_expiry` non-price persistence with reminder→expired atomic semantics and price/paper cross-family protection;
 - #388 validated broker-connection attention episodes with fresh current-state evidence, reauthorization/degraded/sync-health alerts, explicit unexpected-disruption evidence for disconnected/revoked alerts, shared transport reuse and no broker mutation;
 - #389 explicit `broker_connection_attention` non-price persistence with shared full-state CAS, broker namespace/audit/intent validation, intentional-disconnect suppression evidence and cross-family protection;
-- #391 bounded saved-timezone consumption for the protected Account creation timestamp, with deterministic formatting, semantic raw ISO evidence and public-route/Auth isolation;\n- #393 scoped saved-theme consumption across protected Account/Preferences/Security, including nested dark-palette hardening and customer-auth Chromium verification while keeping the public root layout Auth-independent;\n- #396 navigation-only Trader desktop shortcuts with editable-target suppression, global-command separation, accessibility metadata and real Product Browser focus verification.
+- #391 bounded saved-timezone consumption for the protected Account creation timestamp, with deterministic formatting, semantic raw ISO evidence and public-route/Auth isolation;
+- #393 scoped saved-theme consumption across protected Account/Preferences/Security, including nested dark-palette hardening and customer-auth Chromium verification while keeping the public root layout Auth-independent;
+- #396 navigation-only Trader desktop shortcuts with editable-target suppression, global-command separation, accessibility metadata and real Product Browser focus verification.
+- #398 bounded Option Chain provider payloads to 1,024 strikes and initial browser rendering to an 81-row selected-strike/ATM window without changing full-chain metrics;
+- #399 explicit Option Chain market-data rights/usage surfaces preventing account-private broker data from becoming a public NIVEDGE feed;
+- #401 fail-closed public `/options` activation runtime hard-bound to `public_product` entitlement and explicit unconfigured/stale/future/unavailable states;
+- #402 bounded Paper Trades open-position quote projection with full-snapshot pre-I/O validation and a four-read concurrency ceiling.
 
 Use these merged features as foundations. Do not create duplicate pages, duplicate services or parallel persistence models unless an explicit migration/replacement plan exists.
 
@@ -598,7 +718,7 @@ The December 3 durable market-monitoring migration exists in source:
 
 Current hosted-inspection blocker:
 - project metadata reports the NIVEDGE Development project as healthy;
-- database inspection through the connected Supabase database tool was retried again during the #393 acceptance sequence on 2026-12-05; project metadata remained `ACTIVE_HEALTHY`, while migration listing still failed with PostgreSQL `28P01` for `postgres` and table inspection still failed with `28P01` for `supabase_read_only_user`;
+- database inspection through the connected Supabase database tool was retried again on 2026-12-06 during the market-integration batch; project metadata remained `ACTIVE_HEALTHY`, while migration listing still failed with PostgreSQL `28P01` for `postgres` and table inspection still failed with `28P01` for `supabase_read_only_user`;
 - therefore hosted application of/inspection for the December 3 market-monitoring migration must **not** be claimed complete.
 
 Next database action: restore connector/database authentication, then inspect hosted migration receipts, tables, RLS/grants and advisors before any promotion statement.
@@ -609,7 +729,7 @@ Next database action: restore connector/database authentication, then inspect ho
 Requires qualified Indian securities legal/compliance sign-off for the operating model, research/expert taxonomy, execution agency boundary, performance claims and mapped obligations.
 
 ### #7 — Broker, market-data and production deployment approval
-Requires approved broker/API path, production credentials/terms, licensed/authorized market-data rights and explicit production hosting/environment acceptance.
+Requires approved broker/API path, production credentials/terms, licensed/authorized market-data rights and explicit production hosting/environment acceptance. The internal public-feed entitlement/runtime seam is now implemented (#399/#401). On 2026-12-06, platform/data-rights inquiries were sent to NSE Data & Analytics, Global Financial Datafeeds and TrueData; broker-platform/onboarding inquiries were sent to Zerodha Kite Connect business/compliance and DhanHQ. These contacts are active evidence-gathering only, not approvals.
 
 ### #8 — GitHub-enforced main protection
 `main` is not protected by a repository ruleset. Required checks/review, force-push/deletion protection and least-privilege bypass must be configured with repository administration permission.
@@ -619,14 +739,13 @@ Dedicated development isolation is done. Remaining scope is explicit production 
 
 ## 7. Ordered continuation queue
 
-1. **Restore NIVEDGE Development database connector access** and verify the hosted market-monitoring migration state before making any hosted-persistence claim. The latest retry during #393 on 2026-12-05 still returns PostgreSQL `28P01` on both migration and read-only SQL paths even though project metadata is `ACTIVE_HEALTHY`.
-2. **Measure the next Stage 14 list/search/runtime gap before implementing it** — inspect current symbol-search data sizes, filtering complexity, large-list rendering and read-model reuse. Add virtualization, fast-search indexing/cache or reduced-JS work only where the current code/profile demonstrates an actual bounded need.
-3. **Current opportunity-state alerts remain pending a validated current-state source** — setup expiry and broker-attention families are complete internally, but withdrawn/suspended/compliance-review state must not be inferred from immutable historical `PaperSetupSnapshot` data.
-4. **Reassess remaining Stage 12 preference propagation only where there is a reviewed route need** — broader theme/timezone or future notification-channel settings must not make public routes Auth-dependent or convert user metadata into authorization.
-5. **Only after the hosted NIVEDGE database is inspectable**, design/review the actual persistence adapter/schema for the evaluation and transport persistence contracts; keep scheduler/ingestion and notification-provider activation as separately reviewed boundaries.
-6. **Continue Stage 13/14 gaps from evidence** — do not duplicate the existing observability/incident/rollback/recovery runbooks; prioritize missing executable quality evidence, measured search/list performance, cache boundaries or reduced-JS work only when the code/profile demonstrates need.
-7. **Prepare but do not fake Stage 15** — production release checklist, rollback/runbook, privacy/retention/support flows and launch evidence remain blocked wherever external approvals or production resources are absent.
-8. **External/admin closure** — #8 repository protection; #6 qualified legal sign-off; #7 licensed data/broker/hosting acceptance; #16 production Auth/persistence acceptance.
+1. **Restore NIVEDGE Development database connector access** and verify the hosted market-monitoring migration state before any hosted-persistence claim. The latest 2026-12-06 retry still returns PostgreSQL `28P01` on migration and read-only SQL paths while project metadata is `ACTIVE_HEALTHY`.
+2. **Advance Gate #7 from written external evidence** — monitor/respond to NSE Data, Global Datafeeds and TrueData for platform redistribution/simulation rights; monitor/respond to Zerodha and DhanHQ for multi-user broker onboarding. Select providers only after actual written rights, compliance requirements and commercial terms are available.
+3. **After a public Indian market-data provider is approved**, implement its real server-side adapter behind the existing #399/#401 rights/runtime seam, provision only reviewed server-side credentials, and verify freshness, completeness, canonical instrument identity, reconnect/rate-limit/outage behavior and public browser acceptance before production activation.
+4. **After a production broker is approved**, provision credentials in the production secret boundary and run account-private authorization/profile/portfolio/quote/stream/Option Chain/reconciliation acceptance before evaluating live-order transport under issues #6/#7.
+5. **Current opportunity-state alerts remain pending a trustworthy current-state source** — do not infer withdrawn/suspended/compliance-review state from immutable historical `PaperSetupSnapshot` data.
+6. **Continue Stage 13/14 only from measured evidence** — #398 closed large Option Chain rendering and #402 closes serial Paper Trades quote latency; do not add virtualization/search/cache/reduced-JS work without a demonstrated bounded need.
+7. **Prepare but do not fake Stage 15** — issue #8 repository protection, issue #6 legal/execution sign-off, issue #7 provider/broker/hosting acceptance and issue #16 production Auth/persistence remain explicit launch gates.
 
 ## 8. Rules for all future NIVEDGE work
 

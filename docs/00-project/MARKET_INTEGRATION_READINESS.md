@@ -33,11 +33,23 @@ Current market lanes must remain separate:
 - no implicit provider fallback;
 - public Options route separated from user-scoped Zerodha development data;
 - bounded Option Chain payload/rendering strategy from PR #398;
-- market-data entitlement contract from PR #399, once merged, requiring platform redistribution rights for public usage.
+- market-data entitlement contract from PR #399 requiring `platform_redistribution` rights for public usage;
+- public `/options` activation runtime from PR #401, hard-coded to `public_product`, with fail-closed unconfigured/stale/future/unavailable states;
+- large Option Chain payload/render protection from PR #398: maximum 1,024 validated strikes per snapshot and an 81-row contextual initial render window.
+
+### External outreach in progress
+
+On 2026-12-06, platform/data-rights inquiries were sent from the connected founder mailbox to:
+
+- NSE Data & Analytics — `marketdata@nse.co.in`;
+- Global Financial Datafeeds — `sales@globaldatafeeds.in`;
+- TrueData — `contact@truedata.in`.
+
+The inquiries ask specifically for multi-user web/mobile display/redistribution, NSE/BSE cash and derivatives coverage, Option Chain prices/OI/volume/bid-ask/IV/Greeks where licensed, server-side REST/WebSocket ingestion, controlled caching, alerts, paper/simulated trading and development/preview usage. No provider is considered approved until written rights/commercial terms exist.
 
 ### Still required before activation
 
-1. Select the production Indian market-data source/vendor.
+1. Select the production Indian market-data source/vendor after written rights/commercial responses are reviewed.
 2. Obtain written rights for NIVEDGE's exact display/redistribution model.
 3. Confirm product/segment coverage: NSE/BSE cash, NFO/BFO options/futures, depth, OI, Greeks and any VIX/index fields actually displayed.
 4. Implement the reviewed vendor transport adapter behind the existing provider-neutral contracts.
@@ -68,9 +80,18 @@ A technically available broker API is not sufficient for this lane unless its co
 - provider-neutral safety/reconciliation contracts;
 - live order submission remains disabled.
 
+### External broker onboarding in progress
+
+On 2026-12-06, production platform/onboarding inquiries were sent to:
+
+- Zerodha Kite Connect business/compliance — `kiteconnect@zerodha.com`;
+- DhanHQ API/partnership — `apihelp@dhan.co`.
+
+Both inquiries explicitly keep customer broker data account-private and separate from NIVEDGE's public market-data feed. They request the multi-user platform/partner approval route, production credentials, redirect/postback requirements, static-IP/algo-registration/rate-limit obligations and user-confirmed order workflow requirements.
+
 ### Production requirements
 
-1. Confirm the initial production broker.
+1. Confirm the initial production broker after written onboarding/compliance responses are reviewed.
 2. Obtain the broker's production app/partner/business approval.
 3. Review current static-IP, algo-registration and order/API requirements for the approved operating model.
 4. Provision production credentials and encryption material.
@@ -126,16 +147,16 @@ NIVEDGE must not skip directly from a development broker snapshot to a public ma
 
 ## 5. Remaining market-integration gates
 
-The highest-impact unresolved gates are:
+| Gate | Status on 2026-12-06 | Remaining closure evidence |
+|---|---|---|
+| **M1 — Indian public data rights** | IN PROGRESS externally | Written exchange-authorized/licensed platform display/redistribution + simulation rights. Inquiries sent to NSE Data, Global Datafeeds and TrueData. |
+| **M2 — Indian public provider transport** | INTERNAL SEAM READY; PROVIDER PENDING | #399/#401 entitlement/runtime path is merged. Actual vendor adapter, credentials, reconnect/rate/cache/outage behavior and real-provider acceptance wait on M1/provider choice. |
+| **M3 — Production broker approval** | IN PROGRESS externally | Initial broker agreement/app/partner approval, credentials and current static-IP/algo/rate requirements. Inquiries sent to Zerodha and DhanHQ. |
+| **M4 — Hosted NIVEDGE persistence** | BLOCKED | Restore Supabase DB connector authentication, verify hosted migrations/RLS/grants/advisors, then designate/accept production persistence under #16. |
+| **M5 — Production operational acceptance** | PENDING external environment | Final production domain, rollback, monitoring/incident ownership, provider health, browser/security/privacy and recovery acceptance. |
+| **M6 — Legal/execution approval** | BLOCKED for live orders | Qualified Indian securities counsel/compliance sign-off under #6 before live-order activation. |
 
-- **M1 — Indian public data rights:** exchange-authorized/licensed source and display/redistribution agreement.
-- **M2 — Indian public provider transport:** production adapter, credentials, rate/reconnect/cache/outage handling.
-- **M3 — Production broker approval:** initial broker agreement/app credentials and any static-IP/algo-registration requirements.
-- **M4 — Hosted NIVEDGE persistence:** restore Supabase DB inspection, verify migrations/RLS and designate production persistence.
-- **M5 — Production operational acceptance:** domain, rollback, monitoring/incident ownership, security/browser tests.
-- **M6 — Legal/execution approval:** issue #6 before live-order activation.
-
-These gates, not missing UI mockups, are now the critical path to a genuine Indian-market production launch.
+These six gates, not missing UI mockups, are now the critical path to a genuine Indian-market production launch. Issue #7 contains the current vendor/broker review notes and outbound-contact record.
 
 ## 6. Authoritative tracking
 
