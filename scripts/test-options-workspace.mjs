@@ -27,11 +27,18 @@ const presentation = readFileSync(
   "src/modules/options/option-chain-presentation.ts",
   "utf8"
 );
+const publicRuntime = readFileSync(
+  "src/modules/options/public-options-runtime.ts",
+  "utf8"
+);
 
 assert(
-  page.includes("readOptionsWorkspace") &&
-    page.includes("<OptionsWorkspace model={model}"),
-  "Options route must render from the controlled options read model."
+  page.includes("createPublicOptionsRuntime") &&
+    page.includes("readPublicOptionsWorkspace") &&
+    page.includes("<OptionsWorkspace model={model}") &&
+    publicRuntime.includes('usageSurface: "public_product"') &&
+    publicRuntime.includes("platform_redistribution"),
+  "Options route must render through the entitlement-gated public market runtime."
 );
 
 for (const underlying of ["NIFTY", "BANKNIFTY", "FINNIFTY"]) {
