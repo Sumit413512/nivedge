@@ -126,57 +126,57 @@ export async function readPublicOptionsWorkspace(
     runtime.freshnessPolicy,
   );
 
-  if (registered.read.status === "unavailable") {
-    return unavailable({
-      status: "market_data_unavailable",
-      reasonReference:
-        "public-options/provider-read-unavailable",
-      underlying: request.underlying,
-    });
-  }
+  switch (registered.read.status) {
+    case "unavailable":
+      return unavailable({
+        status: "market_data_unavailable",
+        reasonReference:
+          "public-options/provider-read-unavailable",
+        underlying: request.underlying,
+      });
 
-  if (registered.read.status === "stale") {
-    return unavailable({
-      status: "market_data_stale",
-      reasonReference:
-        "public-options/provider-read-stale",
-      underlying: request.underlying,
-    });
-  }
+    case "stale":
+      return unavailable({
+        status: "market_data_stale",
+        reasonReference:
+          "public-options/provider-read-stale",
+        underlying: request.underlying,
+      });
 
-  if (registered.read.status === "future") {
-    return unavailable({
-      status: "market_data_future",
-      reasonReference:
-        "public-options/provider-read-future",
-      underlying: request.underlying,
-    });
-  }
+    case "future":
+      return unavailable({
+        status: "market_data_future",
+        reasonReference:
+          "public-options/provider-read-future",
+        underlying: request.underlying,
+      });
 
-  if (registered.marketDataRightsScope !== "platform_redistribution") {
-    throw new TypeError(
-      "Public Option Chain runtime requires platform redistribution rights.",
-    );
-  }
-  if (registered.usageSurface !== "public_product") {
-    throw new TypeError(
-      "Public Option Chain runtime returned a non-public usage surface.",
-    );
-  }
+    case "fresh":
+      if (registered.marketDataRightsScope !== "platform_redistribution") {
+        throw new TypeError(
+          "Public Option Chain runtime requires platform redistribution rights.",
+        );
+      }
+      if (registered.usageSurface !== "public_product") {
+        throw new TypeError(
+          "Public Option Chain runtime returned a non-public usage surface.",
+        );
+      }
 
-  return Object.freeze({
-    status: "fresh" as const,
-    registryReference: registered.registryReference,
-    registrationReference: registered.registrationReference,
-    providerReference: registered.providerReference,
-    environment: registered.environment,
-    marketDataRightsReference: registered.marketDataRightsReference,
-    complianceReviewReference: registered.complianceReviewReference,
-    model: createOptionsWorkspaceFromFreshSnapshot(
-      registered.read,
-      false,
-    ),
-  });
+      return Object.freeze({
+        status: "fresh" as const,
+        registryReference: registered.registryReference,
+        registrationReference: registered.registrationReference,
+        providerReference: registered.providerReference,
+        environment: registered.environment,
+        marketDataRightsReference: registered.marketDataRightsReference,
+        complianceReviewReference: registered.complianceReviewReference,
+        model: createOptionsWorkspaceFromFreshSnapshot(
+          registered.read,
+          false,
+        ),
+      });
+  }
 }
 
 /**
