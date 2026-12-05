@@ -525,8 +525,9 @@ export function TraderWorkspace({
           ? event.target
           : null;
       const editableTarget =
-        target?.closest(
-          "input, textarea, select, [contenteditable='true'], [contenteditable='plaintext-only']"
+        target !== null &&
+        target.closest(
+          "input, textarea, select, [contenteditable]:not([contenteditable='false'])"
         ) !== null;
 
       const action = resolveTraderKeyboardShortcut({
