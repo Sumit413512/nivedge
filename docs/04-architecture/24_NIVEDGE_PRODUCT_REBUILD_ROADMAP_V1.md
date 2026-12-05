@@ -526,6 +526,14 @@ Deliver:
 - Web Vitals budget;
 - reduced JavaScript where possible.
 
+The first desktop-shortcut slice uses one bounded navigation-only contract in the Trader workspace.
+It assigns non-conflicting `Alt+Shift` shortcuts to search, Trade Ideas, Setup details, Paper Trade,
+Paper positions and Journal. Editable controls, key repeats, IME composition, Ctrl/Meta chords and
+already-prevented events suppress shortcut handling. The global `/` command palette remains
+unchanged. Shortcut actions only focus/scroll existing controls and sections; they cannot save a
+paper draft, create a position, call a broker or submit an order. The shortcut guide is hidden from
+the mobile action layout, and the product browser rehearsal verifies real desktop keyboard focus.
+
 ## Stage 15 — Release readiness
 
 Check:
