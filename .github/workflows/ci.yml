@@ -21,6 +21,7 @@ jobs:
       - run: npm run verify:foundation
       - run: npm run check:secrets
       - run: npm run check:dependency-coherence
+      - run: npm run check:background-alert-invariants
       - name: Audit dependency graph for high/critical vulnerabilities
         run: node scripts/check-dependency-audit.mjs
       - run: npm run test:cloudflare-tooling-audit

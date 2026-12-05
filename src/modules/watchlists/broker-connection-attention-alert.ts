@@ -1,5 +1,4 @@
 /// <reference types="node" />
-import { createHash } from "node:crypto";
 import {
   brokerCapabilities,
   brokerConnectionStatuses,
@@ -10,8 +9,8 @@ import {
 import {
   iso8601TimestampMs,
   requireIso8601Timestamp,
-  requireNonEmptyText,
 } from "../../domain/validation";
+import { hashParts, requireOpaqueReference } from "./background-alert-invariants";
 import {
   validateBackgroundAlertEvaluationState,
   type BackgroundAlertEvaluationAuditEnvelope,
@@ -68,30 +67,8 @@ export interface BrokerConnectionAttentionEvaluationResult {
   readonly availability: "fresh" | "stale" | "future";
 }
 
-const maxReferenceLength = 256;
 const maxSnapshotAgeSecondsLimit = 24 * 60 * 60;
 const maxActiveSyncAgeSecondsLimit = 30 * 24 * 60 * 60;
-
-function hashParts(namespace: string, parts: readonly string[]): string {
-  const hash = createHash("sha256");
-  hash.update(namespace, "utf8");
-  for (const part of parts) {
-    hash.update("\u0000", "utf8");
-    hash.update(part, "utf8");
-  }
-  return hash.digest("hex");
-}
-
-function requireOpaqueReference(value: string, name: string): string {
-  const normalized = requireNonEmptyText(value, name);
-  if (
-    normalized.length > maxReferenceLength ||
-    /[\u0000-\u001f\u007f]/.test(normalized)
-  ) {
-    throw new TypeError(`${name} is invalid.`);
-  }
-  return normalized;
-}
 
 function requireBoundedPositiveInteger(
   value: number,
