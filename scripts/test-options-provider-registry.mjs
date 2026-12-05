@@ -140,6 +140,7 @@ try {
       state: "enabled",
       activationReference: "activation/fixture-primary/dev-preview/v1",
       marketDataRightsReference: "rights/fixture-primary/v1",
+      marketDataRightsScope: "platform_redistribution",
       complianceReviewReference: "compliance/fixture-primary/v1",
       environments: ["development", "preview"]
     }
@@ -153,6 +154,7 @@ try {
       state: "enabled",
       activationReference: "activation/fixture-secondary/dev/v1",
       marketDataRightsReference: "rights/fixture-secondary/v1",
+      marketDataRightsScope: "platform_redistribution",
       complianceReviewReference: "compliance/fixture-secondary/v1",
       environments: ["development"]
     }
@@ -234,7 +236,8 @@ try {
     providers,
     {
       providerReference: "fixture-primary-adapter-v1",
-      environment: "development"
+      environment: "development",
+      usageSurface: "public_product"
     },
     { underlying: "NIFTY", expiry: "2026-10-22" },
     "2026-10-16T07:00:00+00:00",
@@ -245,6 +248,10 @@ try {
       freshRead.registrationReference === "registration/fixture-primary/v1" &&
       freshRead.providerReference === "fixture-primary-adapter-v1" &&
       freshRead.environment === "development" &&
+      freshRead.usageSurface === "public_product" &&
+      freshRead.marketDataRightsScope === "platform_redistribution" &&
+      freshRead.marketDataRightsReference === "rights/fixture-primary/v1" &&
+      freshRead.complianceReviewReference === "compliance/fixture-primary/v1" &&
       freshRead.read.status === "fresh" &&
       primaryReads === 1 &&
       secondaryReads === 0,
@@ -257,7 +264,8 @@ try {
     providers,
     {
       providerReference: "fixture-primary-adapter-v1",
-      environment: "development"
+      environment: "development",
+      usageSurface: "public_product"
     },
     { underlying: "NIFTY", expiry: "2026-10-22" },
     "2026-10-16T07:00:00+00:00",
@@ -278,7 +286,8 @@ try {
         providers,
         {
           providerReference: "unregistered-adapter",
-          environment: "development"
+          environment: "development",
+          usageSurface: "public_product"
         }
       )
     ),
@@ -291,7 +300,8 @@ try {
         [secondaryProvider],
         {
           providerReference: "fixture-primary-adapter-v1",
-          environment: "development"
+          environment: "development",
+          usageSurface: "public_product"
         }
       )
     ),
@@ -304,7 +314,8 @@ try {
         providers,
         {
           providerReference: "fixture-primary-adapter-v1",
-          environment: "production"
+          environment: "production",
+          usageSurface: "public_product"
         }
       )
     ),
@@ -334,18 +345,75 @@ try {
         [primaryProvider],
         {
           providerReference: "fixture-primary-adapter-v1",
-          environment: "development"
+          environment: "development",
+          usageSurface: "public_product"
         }
       )
     ),
     /registration is disabled/
   );
 
+  const privateOnlyRegistry = {
+    ...registry,
+    registryReference: "registry/options/private-only-v2",
+    registrations: [
+      {
+        ...primaryRegistration,
+        registrationReference: "registration/fixture-primary-private/v2",
+        activation: {
+          ...primaryRegistration.activation,
+          activationReference: "activation/fixture-primary/private-dev/v2",
+          marketDataRightsReference: "rights/fixture-primary/private-v1",
+          marketDataRightsScope: "account_private_only",
+          complianceReviewReference: "compliance/fixture-primary/private-v1",
+          environments: ["development"]
+        }
+      }
+    ]
+  };
+
+  const readsBeforeRightsFailure = primaryReads + secondaryReads;
+  await assertTypeError(
+    () => Promise.resolve(
+      resolveActiveOptionChainProviderFromRegistry(
+        privateOnlyRegistry,
+        [primaryProvider],
+        {
+          providerReference: "fixture-primary-adapter-v1",
+          environment: "development",
+          usageSurface: "public_product"
+        }
+      )
+    ),
+    /requires platform redistribution/
+  );
+  assert(
+    primaryReads + secondaryReads === readsBeforeRightsFailure,
+    "Private-only rights must reject public registry resolution before provider I/O."
+  );
+
+  const privateResolved = resolveActiveOptionChainProviderFromRegistry(
+    privateOnlyRegistry,
+    [primaryProvider],
+    {
+      providerReference: "fixture-primary-adapter-v1",
+      environment: "development",
+      usageSurface: "verified_account_private"
+    }
+  );
+  assert(
+    privateResolved.binding.usageSurface === "verified_account_private" &&
+      privateResolved.binding.marketDataRightsScope === "account_private_only" &&
+      privateResolved.binding.marketDataRightsReference ===
+        "rights/fixture-primary/private-v1",
+    "Verified account-private selection must preserve private-only market-data rights."
+  );
+
   for (const [mutate, expected] of [
     [
       (base) => ({
         ...base,
-        contractVersion: "nivedge-option-chain-provider-registry/v2"
+        contractVersion: "nivedge-option-chain-provider-registry/v3"
       }),
       /registry contract version is not supported/
     ],
@@ -399,7 +467,8 @@ try {
         [primaryProvider, { ...primaryProvider }],
         {
           providerReference: "fixture-primary-adapter-v1",
-          environment: "development"
+          environment: "development",
+          usageSurface: "public_product"
         }
       )
     ),
@@ -417,7 +486,8 @@ try {
         [],
         {
           providerReference: "fixture-primary-adapter-v1",
-          environment: "development"
+          environment: "development",
+          usageSurface: "public_product"
         }
       )
     ),
@@ -447,7 +517,7 @@ try {
   }
 
   console.log(
-    "Option Chain provider registry tests passed: explicit selection, ambiguity rejection, disabled/environment fail-before-read behavior, exact-provider reads and no-fallback semantics verified."
+    "Option Chain provider registry tests passed: explicit selection, public-vs-private market-data rights gating, ambiguity rejection, disabled/environment fail-before-read behavior, exact-provider reads and no-fallback semantics verified."
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });
