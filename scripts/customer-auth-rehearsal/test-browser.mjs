@@ -96,6 +96,19 @@ async function checkAccountPreferences(page) {
   await page.waitForURL(base + "/account/preferences?saved=1");
   await page.getByRole("status").filter({ hasText: "Preferences saved to your signed-in account." }).waitFor();
   await page.getByText("Saved", { exact: true }).waitFor();
+  assert.equal(
+    await page.locator('main[data-theme="dark"]').count(),
+    1,
+    "Saved dark theme must apply to the protected Preferences surface."
+  );
+  const darkTradingSection = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "How you usually plan." })
+  }).first();
+  assert.equal(
+    await darkTradingSection.evaluate((element) => getComputedStyle(element).backgroundColor),
+    "rgb(33, 21, 27)",
+    "Protected Preferences must render the reviewed dark surface for an explicit dark preference."
+  );
   assert.equal(await page.getByLabel("Trading style").inputValue(), "swing");
   assert.equal(await page.getByLabel("Default quantity").inputValue(), "25");
   assert.equal(await page.getByLabel("Risk per paper trade (%)").inputValue(), "1.25");
@@ -145,10 +158,44 @@ async function checkAccountPreferences(page) {
     1,
     "Saved timezone must be consumed on the protected Account surface."
   );
+  assert.equal(
+    await page.locator('main[data-theme="dark"]').count(),
+    1,
+    "Protected Account must apply the saved dark theme."
+  );
+  assert.equal(
+    await page.locator('main[data-theme="dark"]').evaluate((element) => getComputedStyle(element).color),
+    "rgb(243, 234, 238)",
+    "Protected Account dark theme must use the reviewed dark text palette."
+  );
   await page.getByText(/Account created · display timezone/).waitFor();
   await page.locator("time").filter({ hasText: "· UTC" }).waitFor();
 
-  await page.getByRole("link", { name: /Manage preferences/ }).click();
+  await page.goto(base + "/account/security");
+  await page.getByRole("heading", { name: "Protect access to your research workspace." }).waitFor();
+  assert.equal(
+    await page.locator('main[data-theme="dark"]').count(),
+    1,
+    "Protected Security must apply the saved dark theme."
+  );
+  const darkSecurityManager = page
+    .locator('div[data-theme="dark"]')
+    .filter({ has: page.getByRole("heading", { name: "Login and device security" }) })
+    .first();
+  assert.equal(
+    await darkSecurityManager.count(),
+    1,
+    "Security manager must receive the same saved theme scope."
+  );
+  assert.equal(
+    await darkSecurityManager.locator("section").first().evaluate(
+      (element) => getComputedStyle(element).backgroundColor
+    ),
+    "rgb(33, 21, 27)",
+    "Nested Security controls must render the reviewed dark surface, not a light-only panel."
+  );
+
+  await page.goto(base + "/account/preferences");
   await page.getByRole("button", { name: "Reset preferences" }).click();
   await page.waitForURL(base + "/account/preferences?reset=1");
   await page.getByRole("status").filter({ hasText: "Preferences reset to NIVEDGE defaults." }).waitFor();
@@ -166,6 +213,11 @@ async function checkAccountPreferences(page) {
     await page.locator('main[data-time-zone="Asia/Kolkata"]').count(),
     1,
     "Reset preferences must restore the default Account display timezone."
+  );
+  assert.equal(
+    await page.locator('main[data-theme="system"]').count(),
+    1,
+    "Reset preferences must restore the system theme scope."
   );
   await page.locator("time").filter({ hasText: "· Asia/Kolkata" }).waitFor();
 }

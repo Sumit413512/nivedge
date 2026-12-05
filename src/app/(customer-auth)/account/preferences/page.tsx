@@ -64,7 +64,11 @@ export default async function AccountPreferencesPage({
   const params = await searchParams;
 
   return (
-    <main id="main-content" className={styles.page}>
+    <main
+      id="main-content"
+      className={styles.page}
+      data-theme={preferences.theme}
+    >
       <header className={styles.hero}>
         <div>
           <p className={styles.eyebrow}>Account · Preferences</p>
@@ -235,8 +239,8 @@ export default async function AccountPreferencesPage({
                 ))}
               </select>
               <small>
-                Stored preference only. The current global design system still
-                follows its existing theme behavior.
+                Applied to protected Account, Preferences and Security surfaces.
+                The public product shell keeps its existing theme behavior.
               </small>
             </label>
           </div>

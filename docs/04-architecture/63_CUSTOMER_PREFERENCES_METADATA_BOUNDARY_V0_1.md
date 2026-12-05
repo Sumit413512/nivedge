@@ -89,7 +89,9 @@ This first active timezone use deliberately does **not**:
 - change persistence timestamps;
 - affect authorization or execution.
 
-The global visual system still does not consume the saved theme override, and broader timezone presentation remains pending route-by-route review. The Preferences UI states the narrower active boundary instead of claiming a site-wide override.
+The saved theme is now consumed only by already-authenticated Account, Preferences and Security surfaces. Explicit `dark` applies the reviewed dark account palette, explicit `light` retains the light account palette even when the operating system prefers dark, and `system` follows the operating-system color-scheme preference for those protected surfaces.
+
+This scoped theme activation deliberately does **not** make the public root layout, Markets, Trader, Options or other public product routes read Auth/session state. Header/footer and public product theme behavior remain unchanged. Broader timezone presentation and any future global-theme architecture remain pending route-by-route review.
 
 ## Explicit downstream planning defaults
 

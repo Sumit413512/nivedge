@@ -11,6 +11,7 @@ import {
   verifyCustomerTotp,
   type CustomerSecuritySnapshot
 } from "./actions";
+import type { CustomerThemePreference } from "@/modules/identity/customer-preferences";
 import styles from "./customer-security-manager.module.css";
 
 interface Enrollment { factorId: string; secret: string }
@@ -30,7 +31,13 @@ function actionError(error: "invalid" | "failed" | "verify_required" | "last_fac
   return "The security action could not be completed. Refresh security status before retrying.";
 }
 
-export function CustomerSecurityManager({ initial }: { initial: CustomerSecuritySnapshot }) {
+export function CustomerSecurityManager({
+  initial,
+  theme,
+}: {
+  initial: CustomerSecuritySnapshot;
+  theme: CustomerThemePreference;
+}) {
   const [snapshot, setSnapshot] = useState(initial);
   const [friendlyName, setFriendlyName] = useState("Nivedge authenticator");
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
@@ -152,7 +159,7 @@ export function CustomerSecurityManager({ initial }: { initial: CustomerSecurity
   }
 
   return (
-    <div className={styles.manager}>
+    <div className={styles.manager} data-theme={theme}>
       <section className={styles.summary} aria-labelledby="security-summary">
         <div className={styles.summaryHead}>
           <div><p className={styles.eyebrow}>Current protection</p><h2 id="security-summary">Login and device security</h2></div>
