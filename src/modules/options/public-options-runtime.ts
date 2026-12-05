@@ -16,6 +16,10 @@ import type {
   IdentifiedOptionChainSnapshotProvider,
   OptionChainRuntimeEnvironment,
 } from "./provider-registration";
+import {
+  requireOptionChainProductionLaunchReadiness,
+  type ReviewedOptionChainProductionLaunchReadiness,
+} from "./provider-launch-readiness";
 import { createDisconnectedOptionsSnapshot } from "./workspace-selection";
 
 export type PublicOptionsRuntimeUnavailableReason =
@@ -36,6 +40,7 @@ export interface PublicOptionsRuntimeConfigured {
   readonly providerReference: string;
   readonly environment: OptionChainRuntimeEnvironment;
   readonly freshnessPolicy: MarketDataFreshnessPolicy;
+  readonly productionLaunchReadiness?: ReviewedOptionChainProductionLaunchReadiness;
   readonly now: () => string;
 }
 
@@ -113,6 +118,20 @@ export async function readPublicOptionsWorkspace(
   }
 
   const evaluatedAt = runtime.now();
+  if (runtime.environment === "production") {
+    if (runtime.productionLaunchReadiness === undefined) {
+      throw new TypeError(
+        "Production public Option Chain runtime requires reviewed launch-readiness evidence.",
+      );
+    }
+    requireOptionChainProductionLaunchReadiness({
+      registry: runtime.registry,
+      providerReference: runtime.providerReference,
+      readiness: runtime.productionLaunchReadiness,
+      evaluatedAt,
+    });
+  }
+
   const registered = await readFreshOptionChainSnapshotFromRegistry(
     runtime.registry,
     runtime.providers,
