@@ -15,7 +15,7 @@ Production hosting has not been explicitly selected or accepted. Vercel may be e
 - Stable Cloudflare workers.dev development route is verified through the deployment workflow.
 - PR previews use immutable Cloudflare Preview URLs.
 - Development/preview hosts are not production acceptance.
-- The user has acquired the Nivedge brand domain separately, but production DNS/canonical-host acceptance remains a distinct controlled step.
+- Domain acquisition is not currently verified in the repository/infrastructure audit. Buying a domain is independent of production activation; DNS must remain unpointed to development/preview until production acceptance.
 - `NEXT_PUBLIC_SITE_URL` must remain a validated clean origin appropriate to the selected environment.
 
 ## Future custom-domain process
