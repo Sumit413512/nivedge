@@ -6,7 +6,7 @@ Project separation: NIVEDGE's dedicated development database only.
 
 ## December 6 — market integration and measured runtime hardening
 
-Latest main at this checkpoint: `cf1ea8e1381f251deb8090069897ece102baa130` (merged PR #402; merged-main push verification was still running when this documentation branch was first prepared). Last fully post-merge-verified main before #402 was `9cdad3deab4ef269689531c201ac4ec098234bd9` (PR #401).
+Exact verified main at this checkpoint: `cf1ea8e1381f251deb8090069897ece102baa130` (merged PR #402). Post-merge CI/customer Auth, Cloudflare Development and Isolated Product Browser Rehearsal are all green.
 
 - PR #398 closed the measured large Option Chain rendering gap. Provider snapshots are capped at 1,024 strikes and the browser initially renders a contextual 81-row window around the selected strike or ATM. Full validated snapshots still drive chain-wide metrics.
 - PR #399 made market-data rights executable in the provider registry. Public product usage requires `platform_redistribution`; `account_private_only` broker data cannot be bound to the public Options surface.
@@ -20,12 +20,11 @@ Latest main at this checkpoint: `cf1ea8e1381f251deb8090069897ece102baa130` (merg
 
 ### Next internal/external work
 
-1. Complete merged-main verification for PR #402 and advance the canonical development tracker to that exact verified SHA.
-2. Respond to/compare the five market-data and broker outreach threads when replies arrive; select providers only from written rights/onboarding evidence.
-3. Restore NIVEDGE Development database connector access and inspect exact hosted migrations/RLS/grants/advisors.
-4. After a public Indian market-data provider is approved, implement its actual server-side adapter behind the #399/#401 registration/runtime seam, then run development/preview freshness, completeness, identity, outage and rate-limit acceptance before any production activation.
-5. After a production broker is approved, provision its credentials in the production secret boundary and run account-private read/stream/reconciliation acceptance before evaluating any live-order transport under #6/#7.
-6. Continue Stage 13/14 work only from measured runtime evidence; do not duplicate existing alert, options, paper-trading, recovery or provider abstractions.
+1. Respond to/compare the five market-data and broker outreach threads when replies arrive; select providers only from written rights/onboarding evidence.
+2. Restore NIVEDGE Development database connector access and inspect exact hosted migrations/RLS/grants/advisors.
+3. After a public Indian market-data provider is approved, implement its actual server-side adapter behind the #399/#401 registration/runtime seam, then run development/preview freshness, completeness, identity, outage and rate-limit acceptance before any production activation.
+4. After a production broker is approved, provision its credentials in the production secret boundary and run account-private read/stream/reconciliation acceptance before evaluating any live-order transport under #6/#7.
+5. Continue Stage 13/14 work only from measured runtime evidence; do not duplicate existing alert, options, paper-trading, recovery or provider abstractions.
 
 ## December 4 — active launch slice
 
