@@ -22,7 +22,10 @@ const docs = {
   productionAcceptance: read("docs/07-operations/05_PRODUCTION_ACCEPTANCE_CHECKLIST_V0_1.md"),
   deployment: read("docs/10-deployment/01_DEPLOYMENT_PLAN_BASELINE.md"),
   dns: read("docs/10-deployment/13_DNS_VERCEL_PLAN.md"),
-  cicd: read("docs/10-deployment/14_CI_CD_PLAN_V0_1.md")
+  cicd: read("docs/10-deployment/14_CI_CD_PLAN_V0_1.md"),
+  supersededVercelAdr: read("docs/04-architecture/adrs/ADR-006_VERCEL_ONLY_DEPLOYMENT.md"),
+  currentHostingAdr: read("docs/04-architecture/adrs/ADR-007_CLOUDFLARE_DEVELOPMENT_PRODUCTION_UNDESIGNATED.md"),
+  riskRegister: read("docs/00-project/03_RISK_REGISTER.md")
 };
 
 for (const [name, text] of Object.entries(docs)) {
@@ -86,8 +89,29 @@ assert(
 
 assert(
   docs.dns.includes("Historical filename retained for documentation-matrix compatibility") &&
-    docs.dns.includes("Production hosting has not been explicitly selected or accepted"),
-  "Legacy DNS/Vercel filename must explicitly state its non-canonical status."
+    docs.dns.includes("Production hosting has not been explicitly selected or accepted") &&
+    docs.dns.includes("Domain acquisition is not currently verified"),
+  "Legacy DNS/Vercel filename must state its non-canonical status and must not falsely claim that the custom domain has been acquired."
+);
+
+assert(
+  docs.supersededVercelAdr.includes("Status: SUPERSEDED") &&
+    docs.supersededVercelAdr.includes("See ADR-007"),
+  "Historical ADR-006 must remain explicitly superseded by the current hosting decision."
+);
+
+assert(
+  docs.currentHostingAdr.includes("Status: ACCEPTED") &&
+    docs.currentHostingAdr.includes("Cloudflare Workers is the canonical **development and PR-preview** hosting path") &&
+    docs.currentHostingAdr.includes("No provider is designated as NIVEDGE production hosting"),
+  "Current hosting ADR must preserve Cloudflare development/preview and an undesignated production target."
+);
+
+assert(
+  docs.riskRegister.includes("Historical Vercel/Cloudflare decisions cause duplicate or contradictory deployment architecture") &&
+    docs.riskRegister.includes("Hosted Supabase broker Edge Function differs from reviewed repository source") &&
+    docs.riskRegister.includes("NIVEDGE Development database cannot be independently inspected"),
+  "Risk register must retain the current pre-launch deployment, hosted-source parity and database-inspection risks."
 );
 
 assert(
