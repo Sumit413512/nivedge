@@ -437,9 +437,10 @@ Hosted activation remains separate and blocked while the development database is
 The remaining broker-connection attention family is documented in
 [Broker Connection Attention Alert v0.1](./BROKER_CONNECTION_ATTENTION_ALERT_V0_1.md).
 It consumes only a validated timestamped current `BrokerConnectionSummary` snapshot,
-selects one prioritized attention condition (revoked, disconnected, reauthorization,
-degraded, missing sync or stale sync), preserves active episodes through stale/future
-connection evidence, and reuses the shared episode/audit/transport stack. Public provider
+selects one prioritized attention condition (unexpected revoked/disconnected only with
+explicit matching disruption evidence, reauthorization, degraded, missing sync or stale
+sync), preserves active episodes through stale/future connection evidence, and reuses the
+shared episode/audit/transport stack. Intentional disconnect/revocation remains non-alerting. Public provider
 readiness is explicitly not accepted as customer connection evidence. No broker poll,
 credential mutation, scheduler or notification transport is activated by this source contract.
 
