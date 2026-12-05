@@ -23,11 +23,22 @@ const optionsMarketData = readFileSync(
 );
 const selection = readFileSync("src/modules/options/workspace-selection.ts", "utf8");
 const instrumentContext = readFileSync("src/modules/options/instrument-context.ts", "utf8");
+const presentation = readFileSync(
+  "src/modules/options/option-chain-presentation.ts",
+  "utf8"
+);
+const publicRuntime = readFileSync(
+  "src/modules/options/public-options-runtime.ts",
+  "utf8"
+);
 
 assert(
-  page.includes("readOptionsWorkspace") &&
-    page.includes("<OptionsWorkspace model={model}"),
-  "Options route must render from the controlled options read model."
+  page.includes("createPublicOptionsRuntime") &&
+    page.includes("readPublicOptionsWorkspace") &&
+    page.includes("<OptionsWorkspace model={model}") &&
+    publicRuntime.includes('usageSurface: "public_product"') &&
+    publicRuntime.includes("platform_redistribution"),
+  "Options route must render through the entitlement-gated public market runtime."
 );
 
 for (const underlying of ["NIFTY", "BANKNIFTY", "FINNIFTY"]) {
@@ -89,6 +100,16 @@ assert(
     workspace.includes("Market data unavailable") &&
     workspace.includes("Not connected"),
   "Options UI must expose honest disconnected states without fake market or broker data."
+);
+
+assert(
+  optionsMarketData.includes("export const maxOptionChainStrikes = 1024") &&
+    presentation.includes("defaultOptionChainVisibleRows = 81") &&
+    workspace.includes("selectOptionChainPresentationWindow") &&
+    workspace.includes("chainPresentation.rows.map") &&
+    workspace.includes("Show all") &&
+    workspace.includes('aria-controls="option-chain-table"'),
+  "Option Chain must bound provider payloads and render large chains through an explicit contextual presentation window with a user-controlled full expansion."
 );
 
 assert(
