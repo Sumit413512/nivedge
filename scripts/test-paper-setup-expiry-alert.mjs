@@ -225,6 +225,40 @@ try {
     ),
   );
 
+  const recapturedSnapshot = setupDomain.createPaperSetupSnapshot({
+    ...snapshot,
+    capturedAt: "2026-12-05T09:20:00+05:30",
+  });
+  const recapturedSustained = evaluate({
+    evaluatedAt: "2026-12-05T15:02:00+05:30",
+    setupSnapshot: recapturedSnapshot,
+    currentState: reminderSustained.state,
+  });
+  assert.equal(recapturedSustained.deliveryIntents.length, 0);
+  assert.equal(
+    recapturedSustained.state.episodes.find((item) =>
+      item.alertId.startsWith("setup-reminder:"),
+    )?.episodeReference,
+    reminderSustained.state.episodes.find((item) =>
+      item.alertId.startsWith("setup-reminder:"),
+    )?.episodeReference,
+    "Recapturing the same opportunity version must not manufacture definition drift or a duplicate reminder.",
+  );
+
+  assert.throws(
+    () =>
+      evaluate({
+        evaluatedAt: "2026-12-05T15:04:00+05:30",
+        currentState: reminderSustained.state,
+        currentPolicy: {
+          ...policy,
+          policyReference: "setup-expiry-alert:test-v2",
+        },
+      }),
+    /does not match the current definition/,
+    "Changing the reminder policy reference during an active episode must fail closed.",
+  );
+
   assert.throws(
     () =>
       evaluate({
