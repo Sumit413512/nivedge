@@ -64,7 +64,11 @@ export default async function AccountPreferencesPage({
   const params = await searchParams;
 
   return (
-    <main id="main-content" className={styles.page}>
+    <main
+      id="main-content"
+      className={styles.page}
+      data-theme={preferences.theme}
+    >
       <header className={styles.hero}>
         <div>
           <p className={styles.eyebrow}>Account · Preferences</p>
