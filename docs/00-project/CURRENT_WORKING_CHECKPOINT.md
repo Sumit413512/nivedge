@@ -4,6 +4,35 @@ Date: 2026-12-06 (IST)
 Gate: 4 — Development Foundation / In Progress
 Project separation: NIVEDGE's dedicated development database only.
 
+## December 6 — pre-launch engineering audit and launch hardening
+
+Checkpoint main: `8b25941515755570a45dab648a9ac66e405de272` (merged PR #409). PR #409 passed CI/customer Auth `47564239667`, Cloudflare Preview `47564239620` and Isolated Product Browser Rehearsal `47564239790` before merge. Post-merge verification is running as CI `47564703037`, Cloudflare Development `47564702999` and Isolated Product Browser Rehearsal `47564703052`.
+
+- **Codebase duplication audit:** the recursive Git tree found only two exact duplicate blobs, both intentional Supabase migration/review mirrors. The meaningful repeated alert/watchlist invariant code was removed in PR #406 and is now protected by `check:background-alert-invariants`.
+- **PR #406:** centralized background-alert hashing/canonicalization/opaque-reference validation without changing domain semantics. Pre-merge CI/Preview/Browser and merged-main CI/Cloudflare Development/Browser are green.
+- **PR #407:** corrected deployment governance. Historical Vercel-only ADR-006 is superseded by ADR-007; Cloudflare is canonical development/preview, production hosting remains undesignated, and the false claim that a custom domain had already been acquired was removed. Current deployment/risk documentation is CI-guarded.
+- **PR #408:** added reviewed source-parity change control for the Supabase `broker-zerodha` Edge Function. Hosted version 6 is known not to exactly match repository `index.ts`/`core.ts`; the manifest keeps deployment blocked and `production_approved: false`. No Edge redeployment occurred.
+- **PR #409:** added an explicit publication-readiness gate. Public indexing, production hosting, legal publication, production Auth/persistence and custom-domain DNS remain false. CI now requires noindex/nofollow + robots fail-closed and prevents Cloudflare development/preview from activating publisher configuration while those gates are open.
+- **Public route audit:** all 47 Next.js page routes were scanned for obvious unfinished markers (`TODO`, `FIXME`, “coming soon”, “not implemented”, `href="#"`, permanently disabled controls); none were found. Primary header, footer and global-command route targets map to existing routes.
+- **GitHub release governance:** repository rulesets API returns an empty list. The connected GitHub App cannot read/administer branch protection, so issue #8 remains a real production gate.
+- **Supabase state:** control-plane metadata reports NIVEDGE Development `ACTIVE_HEALTHY`, while database SQL still fails PostgreSQL `28P01` and security/performance/health checks simultaneously report the internal project as hibernated. One non-destructive restore attempt was rejected because Supabase says the project is already active. No hosted migration/RLS/advisor/source-parity promotion is claimed.
+- **Broker Edge security boundary:** the inspected hosted route design intentionally keeps platform `verify_jwt=false` to support the OAuth callback, while protected account actions explicitly validate identity, sensitive actions require fresh AAL2, and streaming requires exact origin plus an authenticated stream token. No live-order route was found. Source parity still remains blocked on database inspection.
+- **Cloudflare:** merged-main development deployments continue to build and pass stable health/privacy/origin/WebSocket probes. This remains development evidence, not production acceptance.
+- **Vercel:** the historical project exists but repository Git deployment is disabled and Vercel is not a current production dependency.
+- **Render:** the connector exposes more than one workspace and requires explicit user selection. No NIVEDGE Render service is asserted or modified by inference.
+- **Legal/publication:** final site-wide Terms, Privacy Notice, Trading/Securities Risk Disclosure and Grievance surfaces remain required under issue #6. Current architecture notes are not final legal copy and were not published as such.
+- **Domain position:** purchasing/holding a domain is not blocked. Public DNS activation is blocked until the production target, production Auth/persistence, legal publication, repository protection and operational acceptance gates are satisfied.
+
+### Next internal/external work
+
+1. Resolve the Supabase control-plane/database-tool inconsistency and then inspect exact hosted migrations, tables, RLS, grants, advisors and broker runtime prerequisites.
+2. Configure enforceable GitHub `main` rules/protection under issue #8 using repository administration access.
+3. Keep PR #409 publication readiness fail-closed; do not activate public indexing, publisher config or custom-domain DNS against development/preview.
+4. Continue #7 provider/broker evaluation only from substantive written rights/onboarding/commercial evidence.
+5. Publish final legal surfaces only after qualified approval of the actual NIVEDGE operating model.
+6. Inspect Render only after the correct workspace is explicitly selected.
+7. Do not duplicate existing Options, alert, paper-trading, provider, recovery or deployment abstractions.
+
 ## December 6 — market integration and measured runtime hardening
 
 Exact verified main at this checkpoint: `dec72da94c2ebe8a6ff736b6734fe60b7e2439bf` (merged PR #404). Post-merge CI/customer Auth `47559230016`, Cloudflare Development `47559230008` and Isolated Product Browser Rehearsal `47559230002` are all green.
