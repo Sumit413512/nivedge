@@ -424,6 +424,29 @@ try {
   }
 
   assert.ok(
+    accountStyles.includes(
+      "border-bottom: 1px solid var(--account-theme-border-soft) !important"
+    ) &&
+      !accountStyles.includes(
+        "border-bottom: 1px solid #e3d5d8 !important"
+      ),
+    "Mobile Account dividers must follow the saved theme instead of leaking the light border."
+  );
+
+  for (const required of [
+    "--security-danger-surface: #2d171a",
+    "--security-warning-surface: #33231d",
+    "--security-error-surface: #351c18",
+    "--security-notice-surface: #32241e",
+    "border-bottom: 1px solid var(--security-border-soft)"
+  ]) {
+    assert.ok(
+      securityManagerStyles.includes(required),
+      `Protected Security dark theme is missing nested palette coverage: ${required}`
+    );
+  }
+
+  assert.ok(
     !rootLayout.includes("readCustomerPreferences") &&
       !rootLayout.includes("createSupabaseServerClient") &&
       !rootLayout.includes("data-theme"),
