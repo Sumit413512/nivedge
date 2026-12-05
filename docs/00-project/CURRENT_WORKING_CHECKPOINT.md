@@ -1,28 +1,29 @@
 # NIVEDGE Current Working Checkpoint
 
-Date: 2026-12-04 (IST)
+Date: 2026-12-06 (IST)
 Gate: 4 — Development Foundation / In Progress
 Project separation: NIVEDGE's dedicated development database only.
 
 ## December 6 — market integration and measured runtime hardening
 
-Exact verified main at this checkpoint: `cf1ea8e1381f251deb8090069897ece102baa130` (merged PR #402). Post-merge CI/customer Auth, Cloudflare Development and Isolated Product Browser Rehearsal are all green.
+Exact verified main at this checkpoint: `dec72da94c2ebe8a6ff736b6734fe60b7e2439bf` (merged PR #404). Post-merge CI/customer Auth `47559230016`, Cloudflare Development `47559230008` and Isolated Product Browser Rehearsal `47559230002` are all green.
 
 - PR #398 closed the measured large Option Chain rendering gap. Provider snapshots are capped at 1,024 strikes and the browser initially renders a contextual 81-row window around the selected strike or ATM. Full validated snapshots still drive chain-wide metrics.
 - PR #399 made market-data rights executable in the provider registry. Public product usage requires `platform_redistribution`; `account_private_only` broker data cannot be bound to the public Options surface.
 - PR #401 routed public `/options` through a fail-closed activation runtime. The route is still unconfigured today, so no Indian public quote/chain values are fabricated. Any future configured read is hard-bound to `public_product` rights and the reviewed provider registry.
 - PR #402 replaced serial per-open-position Paper Trades quote reads with a maximum four-read worker pool. The complete stored aggregate snapshot validates before provider I/O; freshness/accounting semantics and deterministic newest-first projection are preserved.
+- PR #404 hardened the production public Option Chain activation seam. A production read now fails before provider I/O unless exact reviewed launch evidence binds the selected registry/provider/registration, platform-redistribution rights, capability/compliance review, production environment, transport review, server-side credential binding, rate/reconnect/cache/outage policy, instrument/freshness acceptance, browser acceptance, operations ownership and rollback. The default public runtime remains unconfigured; no vendor or feed was activated.
 - `docs/00-project/MARKET_INTEGRATION_READINESS.md` is now the durable market/broker integration gate map.
-- Production public Indian market activation remains external-gated. Licensing/platform-use inquiries were sent to NSE Data & Analytics, Global Financial Datafeeds and TrueData. Broker-platform inquiries were sent to Zerodha Kite Connect business/compliance and DhanHQ. No vendor or broker is approved until a written rights/onboarding path and credentials exist.
+- Production public Indian market activation remains external-gated. Licensing/platform-use inquiries were sent to NSE Data & Analytics, Global Financial Datafeeds and TrueData. Broker-platform inquiries were sent to Zerodha Kite Connect business/compliance and DhanHQ. TrueData has acknowledged receipt only; DhanHQ has acknowledged the API inquiry and says it is under review. No substantive response from NSE Data, Global Datafeeds or Zerodha was present at the latest mailbox check. None of these acknowledgements is an approval.
 - The public feed and broker feed remain separate trust lanes: exchange-authorized/licensed platform data for NIVEDGE-wide surfaces; user-scoped broker data only inside the owning verified account.
 - The dedicated NIVEDGE Supabase project still reports healthy metadata, but database-level connector inspection still fails PostgreSQL `28P01` for migration and read-only paths. No hosted market-monitoring promotion is claimed.
 - Live broker order submission remains disabled. Issues #6, #7, #8 and #16 remain authoritative for legal/execution, external provider/hosting, repository protection and production Auth/persistence closure.
 
 ### Next internal/external work
 
-1. Respond to/compare the five market-data and broker outreach threads when replies arrive; select providers only from written rights/onboarding evidence.
-2. Restore NIVEDGE Development database connector access and inspect exact hosted migrations/RLS/grants/advisors.
-3. After a public Indian market-data provider is approved, implement its actual server-side adapter behind the #399/#401 registration/runtime seam, then run development/preview freshness, completeness, identity, outage and rate-limit acceptance before any production activation.
+1. Review/respond to substantive provider/broker replies. TrueData and DhanHQ are currently acknowledgement-only; do not select or activate them until written rights/onboarding/commercial evidence exists.
+2. Restore NIVEDGE Development database connector access and inspect exact hosted migrations/RLS/grants/advisors; the latest direct connector retry still returns PostgreSQL `28P01`.
+3. After a public Indian market-data provider is approved, implement its actual server-side adapter behind the #399/#401/#404 entitlement/runtime/readiness seam, provision only approved server-side credentials, then run development/preview real-provider freshness, completeness, identity, rate/reconnect/cache/outage and browser acceptance before production activation.
 4. After a production broker is approved, provision its credentials in the production secret boundary and run account-private read/stream/reconciliation acceptance before evaluating any live-order transport under #6/#7.
 5. Continue Stage 13/14 work only from measured runtime evidence; do not duplicate existing alert, options, paper-trading, recovery or provider abstractions.
 
