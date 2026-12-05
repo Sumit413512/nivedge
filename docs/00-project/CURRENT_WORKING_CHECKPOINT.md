@@ -6,7 +6,7 @@ Project separation: NIVEDGE's dedicated development database only.
 
 ## December 6 — pre-launch engineering audit and launch hardening
 
-Checkpoint main: `8b25941515755570a45dab648a9ac66e405de272` (merged PR #409). PR #409 passed CI/customer Auth `47564239667`, Cloudflare Preview `47564239620` and Isolated Product Browser Rehearsal `47564239790` before merge. Post-merge verification is running as CI `47564703037`, Cloudflare Development `47564702999` and Isolated Product Browser Rehearsal `47564703052`.
+Checkpoint main: `8b25941515755570a45dab648a9ac66e405de272` (merged PR #409). PR #409 passed CI/customer Auth `47564239667`, Cloudflare Preview `47564239620` and Isolated Product Browser Rehearsal `47564239790` before merge. Post-merge CI `47564703037`, Cloudflare Development `47564702999` and Isolated Product Browser Rehearsal `47564703052` are all green.
 
 - **Codebase duplication audit:** the recursive Git tree found only two exact duplicate blobs, both intentional Supabase migration/review mirrors. The meaningful repeated alert/watchlist invariant code was removed in PR #406 and is now protected by `check:background-alert-invariants`.
 - **PR #406:** centralized background-alert hashing/canonicalization/opaque-reference validation without changing domain semantics. Pre-merge CI/Preview/Browser and merged-main CI/Cloudflare Development/Browser are green.
