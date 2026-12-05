@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-05 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current verified main: `9f85be64c2a38c33a4e1d8c32aa11f8362900e8c` (merged PR #389; post-merge CI, customer Auth/Chromium, Cloudflare Development and product rehearsal all green).
+Current verified main: `2566dc5bbeb677df1abdac92b05996b70a28c759` (merged PR #391; post-merge CI, customer Auth/Chromium, Cloudflare Development and product rehearsal all green).
 
 ## 1. Executive development count
 
@@ -12,7 +12,7 @@ The master product rebuild roadmap has **15 stages**.
 - **10 stages partially complete / actively being hardened**: Stages 5-14.
 - **1 stage release-blocked**: Stage 15.
 - **4 explicit production-blocking GitHub issues remain open**: #6, #7, #8, #16.
-- **1 active NIVEDGE roadmap feature pull request is currently unfinished**: #391, bounded protected-Account timezone preference consumption. Other open PRs are dependency-maintenance PRs.
+- **1 active NIVEDGE roadmap feature pull request is currently unfinished**: #393, scoped saved-theme consumption on protected Account surfaces. Other open PRs are dependency-maintenance PRs.
 
 This count is deliberately conservative. A stage is not called complete merely because a route or component exists; its backend, safety boundaries, persistence, tests and required acceptance must also be present.
 
@@ -443,21 +443,50 @@ Green again on merged `main`:
 
 This completes the currently source-verifiable broker-connection attention evaluator + persistence family. Current opportunity-state alerts remain blocked until a trustworthy current-state source exists.
 
-### Active PR #391 — protected Account timezone preference consumption
+### PR #391 — protected Account timezone preference consumption
+
+Status: **MERGED AND POST-MERGE VERIFIED** on 2026-12-05 IST.
+
+Merged main: `2566dc5bbeb677df1abdac92b05996b70a28c759`.
+
+Final verified PR head: `48da052d9b92cf69b104b37ff3544b5a09a83d12`.
+
+Delivered:
+- activates the first bounded downstream use of the saved customer timezone preference;
+- formats the real Supabase account-creation timestamp on the already-authenticated Account page using a deterministic presentation helper;
+- preserves the original ISO timestamp in semantic `<time dateTime>` evidence;
+- saved `UTC` is exercised in the real signed-in browser lifecycle and reset restores `Asia/Kolkata`;
+- market/source timestamps, freshness calculations, trading-session policy, persistence and authorization remain unchanged;
+- public Markets/Trader/Options routes and the root layout remain independent of customer Auth merely to display this preference.
+
+QA caught one test-harness wiring error before merge: the regression required the new presentation module but its temporary TypeScript compile list had not emitted that file. The compile list was corrected; no production behavior was weakened.
+
+Green before merge on the corrected head:
+- CI pull-request run `47543782033`;
+- Cloudflare Preview run `47543782044`;
+- Isolated Product Browser Rehearsal run `47543782035`.
+
+Green again on merged `main`:
+- CI push run `47544217459`, including customer Auth / OTP / Chromium acceptance;
+- Cloudflare Development push run `47544217435`;
+- Isolated Product Browser Rehearsal push run `47544217403`.
+
+### Active PR #393 — protected saved-theme consumption
 
 Status: **IN VERIFICATION**.
 
-Current branch: `feature/account-timezone-preference-presentation`.
+Current branch: `feature/account-theme-preference-presentation`.
 
 Scope:
-- activates the first bounded downstream use of the existing saved timezone preference;
-- formats the real Supabase account-creation timestamp on the already-authenticated Account page;
-- keeps the raw ISO timestamp in semantic `<time dateTime>` evidence;
-- does not change market/source timestamps, freshness/session calculations, persistence or authorization;
-- avoids making public Markets/Trader/Options routes dependent on a signed-in session;
-- leaves global saved-theme activation as a separate visual/QA slice.
+- consumes the saved `system | light | dark` preference on already-authenticated Account, Preferences and Security surfaces;
+- explicit dark uses a reviewed protected-account dark palette;
+- explicit light stays light instead of being overridden by an OS dark preference on the protected Preferences surface;
+- system follows OS color-scheme preference for the protected surfaces;
+- passes the same saved theme into the client security manager;
+- keeps the public root layout, header/footer and public trading routes independent of Auth/user-metadata reads;
+- remains presentation-only and cannot affect authorization, broker capability, market freshness or execution.
 
-Do not mark #391 complete until its exact head passes CI, Cloudflare Preview and Isolated Product Browser Rehearsal and merged-main verification succeeds.
+Do not mark #393 complete until its exact head passes CI, Cloudflare Preview and Isolated Product Browser Rehearsal and merged-main verification succeeds.
 
 ## 3. Roadmap status by stage
 
@@ -474,7 +503,7 @@ Do not mark #391 complete until its exact head passes CI, Cloudflare Preview and
 | 9 | Crypto workspace | PARTIAL | Spot/perpetual market surfaces and public market context exist; exchange-connection/live-trading production scope remains gated. |
 | 10 | Forex workspace | PARTIAL | Pair-centric FX reference and paper-risk workspace exist; licensed event/provider and broker production scope remains. |
 | 11 | Equity swing workspace | PARTIAL | NSE/BSE Equity Swing workspace exists; licensed corporate/event context and longer-horizon production monitoring remain. |
-| 12 | Accounts, preferences, onboarding | PARTIAL / ACTIVE | Account security, preference/onboarding foundation, explicit planner/watchlist defaults (#363), and price-alert notification-intent consumption (#367) are verified. PR #391 is activating bounded timezone presentation on protected Account timestamps without making public routes Auth-dependent. Global theme consumption, broader timezone presentation and any future channel-specific notification settings remain. |
+| 12 | Accounts, preferences, onboarding | PARTIAL / ACTIVE | Account security, preference/onboarding foundation, explicit planner/watchlist defaults (#363), price-alert notification-intent consumption (#367), and bounded protected-Account timezone presentation (#391) are verified. PR #393 is activating the saved theme only on protected Account/Preferences/Security surfaces while keeping the public shell Auth-independent. Broader public/global theme architecture, broader timezone presentation and any future channel-specific notification settings remain. |
 | 13 | Backend hardening and data platform | PARTIAL | Dedicated development isolation, RLS, recovery, maintenance, correlation, runtime diagnostics and security controls are substantial; production environment, observability/incident ownership, hosted recovery and some rate-limit activation remain. |
 | 14 | Performance and mobile quality | PARTIAL / ADVANCED | Runtime/public-asset budgets, low-bandwidth chart behavior and mobile Trader improvements exist; remaining roadmap items should be closed only with explicit evidence rather than inferred from existing optimizations. |
 | 15 | Release readiness | BLOCKED | Requires production environment acceptance plus legal, broker/data licensing, repository protection and final production-domain operational acceptance. |
@@ -504,7 +533,8 @@ The current `main` includes the recent sequence:
 - #384 validated setup expiry reminder + separate expired-state alerts using the shared domain-alert transition primitive and generic transport lifecycle;
 - #385 explicit `paper_setup_expiry` non-price persistence with reminder→expired atomic semantics and price/paper cross-family protection;
 - #388 validated broker-connection attention episodes with fresh current-state evidence, reauthorization/degraded/sync-health alerts, explicit unexpected-disruption evidence for disconnected/revoked alerts, shared transport reuse and no broker mutation;
-- #389 explicit `broker_connection_attention` non-price persistence with shared full-state CAS, broker namespace/audit/intent validation, intentional-disconnect suppression evidence and cross-family protection.
+- #389 explicit `broker_connection_attention` non-price persistence with shared full-state CAS, broker namespace/audit/intent validation, intentional-disconnect suppression evidence and cross-family protection;
+- #391 bounded saved-timezone consumption for the protected Account creation timestamp, with deterministic formatting, semantic raw ISO evidence and public-route/Auth isolation.
 
 Use these merged features as foundations. Do not create duplicate pages, duplicate services or parallel persistence models unless an explicit migration/replacement plan exists.
 
@@ -543,9 +573,9 @@ Dedicated development isolation is done. Remaining scope is explicit production 
 ## 7. Ordered continuation queue
 
 1. **Restore NIVEDGE Development database connector access** and verify the hosted market-monitoring migration state before making any hosted-persistence claim. The latest post-#388 retry on 2026-12-05 still returns PostgreSQL `28P01` even though project metadata is `ACTIVE_HEALTHY`.
-2. **Finish and verify PR #391 — protected Account timezone consumption** as the next bounded Stage 12 preference use. Keep public market/source timestamps, freshness/session policy and authorization outside this preference.
+2. **Finish and verify PR #393 — protected saved-theme consumption**. Keep the public root layout and public trading routes Auth/session-independent; treat theme as presentation metadata only.
 3. **Current opportunity-state alerts remain pending a validated current-state source** — setup expiry and broker-attention families are complete internally, but withdrawn/suspended/compliance-review state must not be inferred from immutable historical `PaperSetupSnapshot` data.
-4. **Review the next Stage 12 preference gap after #391** — saved theme activation should be a separately verified visual slice; do not make the public root layout Auth/session-dependent merely to consume the theme.
+4. **After #393, reassess the remaining Stage 12 preference gap** — broader timezone/theme propagation or channel-specific notification settings should be added only where a route has a reviewed need and without turning untrusted metadata into authorization.
 5. **Only after the hosted NIVEDGE database is inspectable**, design/review the actual persistence adapter/schema for the evaluation and transport persistence contracts; keep scheduler/ingestion and notification-provider activation as separately reviewed boundaries.
 6. **Close remaining internal Stage 13/14 evidence gaps** — operational observability/recovery evidence and explicitly verified mobile/performance items only where actual profiling/evidence warrants them.
 7. **Prepare but do not fake Stage 15** — production release checklist, rollback/runbook, privacy/retention/support flows and launch evidence remain blocked wherever external approvals or production resources are absent.
