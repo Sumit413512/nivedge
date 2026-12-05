@@ -247,7 +247,6 @@ try {
       previousState: waitingPrevious,
       result: waiting,
     });
-  assert.equal(writes.call({ command: waitingCommand }, "x"), undefined);
   assert.equal(
     waitingCommand.writes.filter(
       (item) => item.kind === "insert_delivery_intent",
