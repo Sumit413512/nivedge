@@ -76,6 +76,7 @@ try {
     status = "active",
     requiresReauthorization = false,
     lastSuccessfulSyncAt = "2026-12-05T10:00:00+05:30",
+    includeLastSuccessfulSyncAt = true,
     observedAt = "2026-12-05T10:01:00+05:30",
     sourceReference = "fixture:broker-connection:1",
     capabilities = ["read_positions", "read_holdings"],
@@ -88,9 +89,9 @@ try {
         brokerCode: "zerodha_kite",
         status,
         capabilities,
-        ...(lastSuccessfulSyncAt === undefined
-          ? {}
-          : { lastSuccessfulSyncAt }),
+        ...(includeLastSuccessfulSyncAt
+          ? { lastSuccessfulSyncAt }
+          : {}),
         requiresReauthorization,
       },
       observedAt,
@@ -120,7 +121,7 @@ try {
   const pending = evaluate({
     currentSnapshot: snapshot({
       status: "pending_authorization",
-      lastSuccessfulSyncAt: undefined,
+      includeLastSuccessfulSyncAt: false,
     }),
   });
   assert.equal(pending.attentionKind, null);
@@ -153,7 +154,7 @@ try {
     notificationIntent: false,
     currentSnapshot: snapshot({
       observedAt: "2026-12-05T10:02:00+05:30",
-      lastSuccessfulSyncAt: undefined,
+      includeLastSuccessfulSyncAt: false,
       sourceReference: "fixture:broker:sync-missing",
     }),
     state: unrelatedState,
@@ -178,7 +179,7 @@ try {
     notificationIntent: true,
     currentSnapshot: snapshot({
       observedAt: "2026-12-05T10:02:15+05:30",
-      lastSuccessfulSyncAt: undefined,
+      includeLastSuccessfulSyncAt: false,
       sourceReference: "fixture:broker:sync-missing-sustained",
     }),
     state: missingDeferred.state,
@@ -226,7 +227,7 @@ try {
     evaluatedAt: "2026-12-05T10:02:35+05:30",
     currentSnapshot: snapshot({
       observedAt: "2026-12-05T10:02:30+05:30",
-      lastSuccessfulSyncAt: undefined,
+      includeLastSuccessfulSyncAt: false,
       sourceReference: "fixture:broker:sync-missing-still",
     }),
     state: missingEnabled.state,
