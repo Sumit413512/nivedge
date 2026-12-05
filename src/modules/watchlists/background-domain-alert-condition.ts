@@ -1,8 +1,8 @@
 import {
   iso8601TimestampMs,
   requireIso8601Timestamp,
-  requireNonEmptyText,
 } from "../../domain/validation";
+import { requireOpaqueReference } from "./background-alert-invariants";
 import {
   createBackgroundAlertEvaluationAuditEnvelope,
   validateBackgroundAlertEvaluationState,
@@ -51,19 +51,6 @@ export interface BackgroundDomainAlertTransitionResult {
   readonly state: BackgroundAlertEvaluationState;
   readonly deliveryIntent?: BackgroundAlertTransportIntent;
   readonly audit: readonly BackgroundAlertEvaluationAuditEnvelope[];
-}
-
-const maxReferenceLength = 256;
-
-function requireOpaqueReference(value: string, name: string): string {
-  const normalized = requireNonEmptyText(value, name);
-  if (
-    normalized.length > maxReferenceLength ||
-    /[\u0000-\u001f\u007f]/.test(normalized)
-  ) {
-    throw new TypeError(`${name} is invalid.`);
-  }
-  return normalized;
 }
 
 function normalizedReason(value: string, name: string): string {
