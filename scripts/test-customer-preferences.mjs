@@ -41,6 +41,9 @@ try {
   const preferences = require(
     join(temp, "modules/identity/customer-preferences.js")
   );
+  const presentation = require(
+    join(temp, "modules/identity/customer-preference-presentation.js")
+  );
 
   const defaults = preferences.readCustomerPreferences({});
   assert.equal(defaults.version, 1);
@@ -54,6 +57,33 @@ try {
   assert.equal(defaults.productUpdateIntent, false);
   assert.equal(defaults.theme, "system");
   assert.equal(preferences.hasCustomerPreferencesMetadata({}), false);
+
+  const utcPresentation = presentation.formatCustomerPreferenceTimestamp(
+    "2026-12-05T10:00:00.000Z",
+    "UTC"
+  );
+  const indiaPresentation = presentation.formatCustomerPreferenceTimestamp(
+    "2026-12-05T10:00:00.000Z",
+    "Asia/Kolkata"
+  );
+  assert.deepEqual(utcPresentation, {
+    isoTimestamp: "2026-12-05T10:00:00.000Z",
+    timeZone: "UTC",
+    label: "05 Dec 2026 · 10:00 · UTC"
+  });
+  assert.deepEqual(indiaPresentation, {
+    isoTimestamp: "2026-12-05T10:00:00.000Z",
+    timeZone: "Asia/Kolkata",
+    label: "05 Dec 2026 · 15:30 · Asia/Kolkata"
+  });
+  assert.throws(
+    () =>
+      presentation.formatCustomerPreferenceTimestamp(
+        "not-a-timestamp",
+        "UTC"
+      ),
+    /customer timestamp/
+  );
 
   const parsed = preferences.parseCustomerPreferenceInput({
     tradingStyle: "swing",
@@ -252,6 +282,10 @@ try {
     "src/app/(customer-auth)/account/page.tsx",
     "utf8"
   );
+  const presentationSource = readFileSync(
+    "src/modules/identity/customer-preference-presentation.ts",
+    "utf8"
+  );
   const browser = readFileSync(
     "scripts/customer-auth-rehearsal/test-browser.mjs",
     "utf8"
@@ -316,6 +350,28 @@ try {
       account.includes("Account-scoped planning defaults"),
     "Account overview must expose preference state and management."
   );
+
+  assert.ok(
+    account.includes("readCustomerPreferences(data.user.user_metadata)") &&
+      account.includes("formatCustomerPreferenceTimestamp(") &&
+      account.includes("data-time-zone={preferences.timeZone}") &&
+      account.includes("dateTime={accountCreated.isoTimestamp}"),
+    "Protected Account must consume the saved timezone for account timestamp presentation."
+  );
+
+  for (const forbidden of [
+    "Date.now(",
+    "new Date()",
+    "fetch(",
+    "createSupabase",
+    "submitOrder(",
+    "placeOrder("
+  ]) {
+    assert.ok(
+      !presentationSource.includes(forbidden),
+      `Timezone presentation helper must stay pure and display-only: ${forbidden}`
+    );
+  }
 
   assert.ok(
     browser.includes("checkAccountPreferences") &&
