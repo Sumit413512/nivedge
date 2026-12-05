@@ -434,6 +434,16 @@ so reminder and reminder→expired transitions have source-level atomic CAS/rece
 Hosted activation remains separate and blocked while the development database is uninspectable.
 
 
+The remaining broker-connection attention family is documented in
+[Broker Connection Attention Alert v0.1](./BROKER_CONNECTION_ATTENTION_ALERT_V0_1.md).
+It consumes only a validated timestamped current `BrokerConnectionSummary` snapshot,
+selects one prioritized attention condition (revoked, disconnected, reauthorization,
+degraded, missing sync or stale sync), preserves active episodes through stale/future
+connection evidence, and reuses the shared episode/audit/transport stack. Public provider
+readiness is explicitly not accepted as customer connection evidence. No broker poll,
+credential mutation, scheduler or notification transport is activated by this source contract.
+
+
 ## Stage 9 — Crypto workspace
 
 Goal: adapt the core shell without forcing Indian-market assumptions onto crypto.
