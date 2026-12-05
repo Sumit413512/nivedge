@@ -86,8 +86,43 @@ function normalizePolicy(
 }
 
 function snapshotFingerprint(snapshot: PaperSetupSnapshot): string {
+  const sourceIdentity =
+    "developmentExpertApplicationId" in snapshot.source
+      ? `development:${requireOpaqueReference(
+          snapshot.source.developmentExpertApplicationId,
+          "setupSnapshot.source.developmentExpertApplicationId",
+        )}`
+      : `profile:${requireOpaqueReference(
+          snapshot.source.expertProfileId,
+          "setupSnapshot.source.expertProfileId",
+        )}:${requireOpaqueReference(
+          snapshot.source.registrationNumber,
+          "setupSnapshot.source.registrationNumber",
+        )}`;
+
   return hashParts("nivedge-paper-setup-snapshot-alert-fingerprint-v1", [
-    JSON.stringify(snapshot),
+    snapshot.snapshotVersion,
+    requireOpaqueReference(snapshot.opportunityId, "setupSnapshot.opportunityId"),
+    requireOpaqueReference(
+      snapshot.opportunityVersionId,
+      "setupSnapshot.opportunityVersionId",
+    ),
+    String(snapshot.opportunityVersionNumber),
+    requireOpaqueReference(
+      snapshot.instrument.instrumentId,
+      "setupSnapshot.instrument.instrumentId",
+    ),
+    requireOpaqueReference(
+      snapshot.instrument.symbol,
+      "setupSnapshot.instrument.symbol",
+    ),
+    snapshot.instrument.market,
+    snapshot.direction,
+    snapshot.executionMode,
+    snapshot.publishedAt ?? "not-published",
+    snapshot.validUntil ?? "no-expiry",
+    snapshot.capturedAt,
+    sourceIdentity,
   ]);
 }
 
