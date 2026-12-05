@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-05 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current verified main: `2566dc5bbeb677df1abdac92b05996b70a28c759` (merged PR #391; post-merge CI, customer Auth/Chromium, Cloudflare Development and product rehearsal all green).
+Current verified main: `cd8ceb840ecefa0895962708d74474f029526e0a` (merged PR #393; post-merge CI including customer Auth/Chromium and Cloudflare Development both green).
 
 ## 1. Executive development count
 
@@ -12,7 +12,7 @@ The master product rebuild roadmap has **15 stages**.
 - **10 stages partially complete / actively being hardened**: Stages 5-14.
 - **1 stage release-blocked**: Stage 15.
 - **4 explicit production-blocking GitHub issues remain open**: #6, #7, #8, #16.
-- **1 active NIVEDGE roadmap feature pull request is currently unfinished**: #393, scoped saved-theme consumption on protected Account surfaces. Other open PRs are dependency-maintenance PRs.
+- **0 active NIVEDGE roadmap feature pull requests are currently unfinished**. Remaining open PRs are dependency-maintenance PRs; the next internal slice should start only from this verified main.
 
 This count is deliberately conservative. A stage is not called complete merely because a route or component exists; its backend, safety boundaries, persistence, tests and required acceptance must also be present.
 
@@ -471,22 +471,39 @@ Green again on merged `main`:
 - Cloudflare Development push run `47544217435`;
 - Isolated Product Browser Rehearsal push run `47544217403`.
 
-### Active PR #393 — protected saved-theme consumption
+### PR #393 — protected saved-theme consumption
 
-Status: **IN VERIFICATION**.
+Status: **MERGED AND POST-MERGE VERIFIED** on 2026-12-05 IST.
 
-Current branch: `feature/account-theme-preference-presentation`.
+Merged main: `cd8ceb840ecefa0895962708d74474f029526e0a`.
 
-Scope:
+Final verified PR head: `944f7c3f2c8bbbfbef18b6ceee3a06703fd7ffea`.
+
+Delivered:
 - consumes the saved `system | light | dark` preference on already-authenticated Account, Preferences and Security surfaces;
-- explicit dark uses a reviewed protected-account dark palette;
-- explicit light stays light instead of being overridden by an OS dark preference on the protected Preferences surface;
-- system follows OS color-scheme preference for the protected surfaces;
-- passes the same saved theme into the client security manager;
+- explicit dark uses the reviewed protected-account dark palette;
+- explicit light remains light on the protected surfaces rather than being silently replaced by OS dark preference;
+- `system` follows the OS color-scheme preference for those protected surfaces;
+- passes the same saved theme into the client Security manager;
 - keeps the public root layout, header/footer and public trading routes independent of Auth/user-metadata reads;
-- remains presentation-only and cannot affect authorization, broker capability, market freshness or execution.
+- remains presentation-only and cannot affect authorization, broker capability, market freshness, paper planning or execution.
 
-Do not mark #393 complete until its exact head passes CI, Cloudflare Preview and Isolated Product Browser Rehearsal and merged-main verification succeeds.
+Manual QA after the first green source pass found real nested dark-theme leaks rather than accepting a top-level `data-theme` attribute as sufficient evidence:
+- the mobile Account status-grid divider still used the light-only `#e3d5d8` border;
+- nested Security controls still carried light-only danger/warning/error/notice surfaces and mobile dividers.
+
+The final head replaced those leaks with scoped theme variables and added source regression plus a real customer-auth Chromium assertion that the nested Security summary renders the reviewed dark surface. No public root/Auth dependency was introduced.
+
+Green before merge on the final head:
+- CI pull-request run `47546782759`, including full verify/build and the customer Auth / OTP / Chromium lifecycle;
+- Cloudflare Preview run `47546782748`.
+
+The standalone Isolated Product Browser Rehearsal is intentionally path-scoped away from `/account/**`; for this slice the reusable customer-auth Chromium lifecycle inside CI is the authoritative browser acceptance gate.
+
+Green again on merged `main`:
+- CI push run `47547146401`, including customer Auth / OTP / Chromium acceptance;
+- Cloudflare Development push run `47547146339`.
+
 
 ## 3. Roadmap status by stage
 
@@ -503,9 +520,9 @@ Do not mark #393 complete until its exact head passes CI, Cloudflare Preview and
 | 9 | Crypto workspace | PARTIAL | Spot/perpetual market surfaces and public market context exist; exchange-connection/live-trading production scope remains gated. |
 | 10 | Forex workspace | PARTIAL | Pair-centric FX reference and paper-risk workspace exist; licensed event/provider and broker production scope remains. |
 | 11 | Equity swing workspace | PARTIAL | NSE/BSE Equity Swing workspace exists; licensed corporate/event context and longer-horizon production monitoring remain. |
-| 12 | Accounts, preferences, onboarding | PARTIAL / ACTIVE | Account security, preference/onboarding foundation, explicit planner/watchlist defaults (#363), price-alert notification-intent consumption (#367), and bounded protected-Account timezone presentation (#391) are verified. PR #393 is activating the saved theme only on protected Account/Preferences/Security surfaces while keeping the public shell Auth-independent. Broader public/global theme architecture, broader timezone presentation and any future channel-specific notification settings remain. |
+| 12 | Accounts, preferences, onboarding | PARTIAL / ADVANCED | Account security, preference/onboarding foundation, explicit planner/watchlist defaults (#363), price-alert notification-intent consumption (#367), bounded protected-Account timezone presentation (#391), and scoped saved-theme consumption on Account/Preferences/Security (#393) are verified. Broader public/global theme architecture, wider timezone presentation and any future channel-specific notification settings remain only where a reviewed route need exists. |
 | 13 | Backend hardening and data platform | PARTIAL | Dedicated development isolation, RLS, recovery, maintenance, correlation, runtime diagnostics and security controls are substantial; production environment, observability/incident ownership, hosted recovery and some rate-limit activation remain. |
-| 14 | Performance and mobile quality | PARTIAL / ADVANCED | Runtime/public-asset budgets, low-bandwidth chart behavior and mobile Trader improvements exist; remaining roadmap items should be closed only with explicit evidence rather than inferred from existing optimizations. |
+| 14 | Performance and mobile quality | PARTIAL / ADVANCED | Runtime/public-asset budgets, low-bandwidth chart behavior and mobile Trader improvements exist. Repository review found no existing Trader desktop keyboard-shortcut layer under the current code/search terms; a navigation-only shortcut slice is the next source-verifiable Stage 14 candidate. Virtualization, fast-search/cache and reduced-JS work must still be justified by measured need rather than added speculatively. |
 | 15 | Release readiness | BLOCKED | Requires production environment acceptance plus legal, broker/data licensing, repository protection and final production-domain operational acceptance. |
 
 ## 4. Recently completed work that must not be redone
@@ -534,7 +551,7 @@ The current `main` includes the recent sequence:
 - #385 explicit `paper_setup_expiry` non-price persistence with reminder→expired atomic semantics and price/paper cross-family protection;
 - #388 validated broker-connection attention episodes with fresh current-state evidence, reauthorization/degraded/sync-health alerts, explicit unexpected-disruption evidence for disconnected/revoked alerts, shared transport reuse and no broker mutation;
 - #389 explicit `broker_connection_attention` non-price persistence with shared full-state CAS, broker namespace/audit/intent validation, intentional-disconnect suppression evidence and cross-family protection;
-- #391 bounded saved-timezone consumption for the protected Account creation timestamp, with deterministic formatting, semantic raw ISO evidence and public-route/Auth isolation.
+- #391 bounded saved-timezone consumption for the protected Account creation timestamp, with deterministic formatting, semantic raw ISO evidence and public-route/Auth isolation;\n- #393 scoped saved-theme consumption across protected Account/Preferences/Security, including nested dark-palette hardening and customer-auth Chromium verification while keeping the public root layout Auth-independent.
 
 Use these merged features as foundations. Do not create duplicate pages, duplicate services or parallel persistence models unless an explicit migration/replacement plan exists.
 
@@ -551,7 +568,7 @@ The December 3 durable market-monitoring migration exists in source:
 
 Current hosted-inspection blocker:
 - project metadata reports the NIVEDGE Development project as healthy;
-- database inspection through the connected Supabase database tool was retried again after PR #388 on 2026-12-05 and still fails with PostgreSQL `28P01` password authentication failure on both migration (`postgres`) and table/read (`supabase_read_only_user`) connector paths;
+- database inspection through the connected Supabase database tool was retried again during the #393 acceptance sequence on 2026-12-05; project metadata remained `ACTIVE_HEALTHY`, while migration listing still failed with PostgreSQL `28P01` for `postgres` and table inspection still failed with `28P01` for `supabase_read_only_user`;
 - therefore hosted application of/inspection for the December 3 market-monitoring migration must **not** be claimed complete.
 
 Next database action: restore connector/database authentication, then inspect hosted migration receipts, tables, RLS/grants and advisors before any promotion statement.
@@ -572,12 +589,12 @@ Dedicated development isolation is done. Remaining scope is explicit production 
 
 ## 7. Ordered continuation queue
 
-1. **Restore NIVEDGE Development database connector access** and verify the hosted market-monitoring migration state before making any hosted-persistence claim. The latest post-#388 retry on 2026-12-05 still returns PostgreSQL `28P01` even though project metadata is `ACTIVE_HEALTHY`.
-2. **Finish and verify PR #393 — protected saved-theme consumption**. Keep the public root layout and public trading routes Auth/session-independent; treat theme as presentation metadata only.
+1. **Restore NIVEDGE Development database connector access** and verify the hosted market-monitoring migration state before making any hosted-persistence claim. The latest retry during #393 on 2026-12-05 still returns PostgreSQL `28P01` on both migration and read-only SQL paths even though project metadata is `ACTIVE_HEALTHY`.
+2. **Implement and verify the Stage 14 desktop Trader navigation-shortcut slice** — reuse the existing Trader search and section refs; shortcuts may focus/search or navigate Ideas/Setup details/Paper/Positions/Journal only. They must ignore editable targets and must never save a paper draft, create a position, call a broker or submit an order.
 3. **Current opportunity-state alerts remain pending a validated current-state source** — setup expiry and broker-attention families are complete internally, but withdrawn/suspended/compliance-review state must not be inferred from immutable historical `PaperSetupSnapshot` data.
-4. **After #393, reassess the remaining Stage 12 preference gap** — broader timezone/theme propagation or channel-specific notification settings should be added only where a route has a reviewed need and without turning untrusted metadata into authorization.
+4. **Reassess remaining Stage 12 preference propagation only where there is a reviewed route need** — broader theme/timezone or future notification-channel settings must not make public routes Auth-dependent or convert user metadata into authorization.
 5. **Only after the hosted NIVEDGE database is inspectable**, design/review the actual persistence adapter/schema for the evaluation and transport persistence contracts; keep scheduler/ingestion and notification-provider activation as separately reviewed boundaries.
-6. **Close remaining internal Stage 13/14 evidence gaps** — operational observability/recovery evidence and explicitly verified mobile/performance items only where actual profiling/evidence warrants them.
+6. **Continue Stage 13/14 gaps from evidence** — do not duplicate the existing observability/incident/rollback/recovery runbooks; prioritize missing executable quality evidence, measured search/list performance, cache boundaries or reduced-JS work only when the code/profile demonstrates need.
 7. **Prepare but do not fake Stage 15** — production release checklist, rollback/runbook, privacy/retention/support flows and launch evidence remain blocked wherever external approvals or production resources are absent.
 8. **External/admin closure** — #8 repository protection; #6 qualified legal sign-off; #7 licensed data/broker/hosting acceptance; #16 production Auth/persistence acceptance.
 
