@@ -1,6 +1,9 @@
 /// <reference types="node" />
 import { createHash } from "node:crypto";
-import type { BackgroundAlertDeliveryIntent } from "./background-alert-evaluation";
+import {
+  validateBackgroundAlertTransportIntent,
+  type BackgroundAlertTransportIntent,
+} from "./background-alert-transport-intent";
 import {
   iso8601TimestampMs,
   requireIso8601Timestamp,
@@ -235,57 +238,14 @@ function createPolicySnapshotReference(
 }
 
 function validateIntent(
-  intent: BackgroundAlertDeliveryIntent,
-): BackgroundAlertDeliveryIntent {
-  const accountScopeReference = requireOpaqueReference(
-    intent.accountScopeReference,
-    "intent.accountScopeReference",
-  );
-  const deliveryIntentReference = requireOpaqueReference(
-    intent.deliveryIntentReference,
-    "intent.deliveryIntentReference",
-  );
-  const episodeReference = requireOpaqueReference(
-    intent.episodeReference,
-    "intent.episodeReference",
-  );
-  requireOpaqueReference(intent.alertId, "intent.alertId");
-  requireOpaqueReference(intent.sourceReference, "intent.sourceReference");
-  const observedAt = requireIso8601Timestamp(
-    intent.observedAt,
-    "intent.observedAt",
-  );
-  const evaluatedAt = requireIso8601Timestamp(
-    intent.evaluatedAt,
-    "intent.evaluatedAt",
-  );
-  if (
-    iso8601TimestampMs(evaluatedAt, "intent.evaluatedAt") <
-    iso8601TimestampMs(observedAt, "intent.observedAt")
-  ) {
-    throw new TypeError(
-      "intent.evaluatedAt cannot precede intent.observedAt.",
-    );
-  }
-  if (
-    !Number.isFinite(intent.target) ||
-    intent.target <= 0 ||
-    !Number.isFinite(intent.currentPrice) ||
-    intent.currentPrice <= 0
-  ) {
-    throw new TypeError("intent price fields are invalid.");
-  }
-  return Object.freeze({
-    ...intent,
-    accountScopeReference,
-    deliveryIntentReference,
-    episodeReference,
-  });
+  intent: BackgroundAlertTransportIntent,
+): BackgroundAlertTransportIntent {
+  return validateBackgroundAlertTransportIntent(intent);
 }
 
 function validatePermit(input: {
   readonly permit: BackgroundAlertChannelPermit;
-  readonly intent: BackgroundAlertDeliveryIntent;
+  readonly intent: BackgroundAlertTransportIntent;
   readonly plannedAt: string;
 }): BackgroundAlertChannelPermit {
   const permit = input.permit;
@@ -583,7 +543,7 @@ export function validateBackgroundAlertTransportLifecycleState(
 
 function bindStateToIntent(input: {
   readonly state: BackgroundAlertTransportLifecycleState;
-  readonly intent: BackgroundAlertDeliveryIntent;
+  readonly intent: BackgroundAlertTransportIntent;
 }): void {
   if (
     input.state.accountScopeReference !== input.intent.accountScopeReference ||
@@ -671,7 +631,7 @@ function auditEnvelope(input: {
 }
 
 export function createBackgroundAlertTransportLifecycleState(
-  rawIntent: BackgroundAlertDeliveryIntent,
+  rawIntent: BackgroundAlertTransportIntent,
 ): BackgroundAlertTransportLifecycleState {
   const intent = validateIntent(rawIntent);
   return Object.freeze({
@@ -687,7 +647,7 @@ export function createBackgroundAlertTransportLifecycleState(
 }
 
 export function planBackgroundAlertTransportAttempt(input: {
-  readonly intent: BackgroundAlertDeliveryIntent;
+  readonly intent: BackgroundAlertTransportIntent;
   readonly state: BackgroundAlertTransportLifecycleState;
   readonly permit: BackgroundAlertChannelPermit;
   readonly policy: BackgroundAlertTransportPolicy;
@@ -886,7 +846,7 @@ function validateObservation(
 }
 
 export function applyBackgroundAlertTransportObservation(input: {
-  readonly intent: BackgroundAlertDeliveryIntent;
+  readonly intent: BackgroundAlertTransportIntent;
   readonly state: BackgroundAlertTransportLifecycleState;
   readonly plan: BackgroundAlertTransportAttemptPlan;
   readonly observation: BackgroundAlertTransportObservation;
