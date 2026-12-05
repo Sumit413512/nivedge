@@ -115,9 +115,9 @@ The evaluator only answers what should happen when an authoritative caller suppl
 
 The generic transport intent can enter the verified channel-permit/retry/transport-persistence stack.
 
-The evaluation-persistence command from PR #372 remains price-intent-specific. This setup-family slice therefore makes no hosted/durable evaluation-persistence claim until that source contract is generalized separately.
+The separate [Non-Price Alert Evaluation Persistence Command v0.1](./BACKGROUND_ALERT_NON_PRICE_PERSISTENCE_COMMAND_V0_1.md) now includes an explicit `paper_setup_expiry` validator. Reminder and reminder→expired transitions therefore have source-level atomic, receipt-idempotent, full-state compare-and-set persistence semantics while price-alert and paper-position episodes remain protected as unrelated state.
 
-The NIVEDGE Development database connector also remains blocked by PostgreSQL `28P01`; no hosted migration or adapter activation is claimed.
+This is still a persistence **contract**, not hosted persistence. The NIVEDGE Development database connector remains blocked by PostgreSQL `28P01`; no hosted migration, database adapter, scheduler or notification-provider activation is claimed.
 
 ## Verification
 
