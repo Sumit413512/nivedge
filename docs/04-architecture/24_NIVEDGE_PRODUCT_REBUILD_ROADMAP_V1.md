@@ -534,6 +534,18 @@ unchanged. Shortcut actions only focus/scroll existing controls and sections; th
 paper draft, create a position, call a broker or submit an order. The shortcut guide is hidden from
 the mobile action layout, and the product browser rehearsal verifies real desktop keyboard focus.
 
+
+### Bounded Option Chain rendering
+
+The Indian Options workspace now treats large licensed-provider chains as a measured Stage 14
+runtime boundary. The canonical domain rejects more than 1,024 strikes in one snapshot before
+projection, preventing an unbounded provider payload from becoming an application memory/rendering
+problem. The browser initially renders at most 81 validated strikes centered on an explicitly
+selected strike when present, otherwise on ATM. Full-chain metrics still use the complete validated
+snapshot, so presentation windowing never changes PCR/Max Pain/ATM calculations or provider
+completeness evidence. Users can explicitly expand to every validated strike, and the presentation
+window automatically resets when the underlying/expiry context changes.
+
 ## Stage 15 — Release readiness
 
 Check:
