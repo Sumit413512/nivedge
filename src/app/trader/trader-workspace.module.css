@@ -466,7 +466,10 @@
   border-radius: 6px;
   background: var(--trader-bg);
   color: var(--trader-ink);
-  font: 680 .62rem/1.2 inherit;
+  font-family: inherit;
+  font-size: .62rem;
+  font-weight: 680;
+  line-height: 1.2;
   white-space: nowrap;
 }
 
