@@ -177,6 +177,56 @@ try{
   await page.waitForURL(base + "/trader?symbol=BANKNIFTY#paper-trade");
   await page.getByText("Saved Ideas", { exact: true }).first().waitFor();
   assert.equal(await page.getByText("Watchlist", { exact: true }).count(), 0, "Trader must not reuse the market Watchlist label for session-local research ideas.");
+
+  const traderActionBar = page.getByRole("region", { name: "Trader action bar" });
+  const traderSearch = traderActionBar.getByRole("searchbox", {
+    name: "Search symbol or source",
+  });
+  await page.getByLabel("Trader keyboard shortcuts").waitFor();
+  assert.equal(
+    await traderSearch.getAttribute("aria-keyshortcuts"),
+    "Alt+Shift+F",
+    "Trader search must expose its reviewed desktop keyboard shortcut.",
+  );
+  assert.equal(
+    await traderActionBar.getByRole("button", { name: "Paper Trade" }).getAttribute("aria-keyshortcuts"),
+    "Alt+Shift+P",
+    "Paper Trade navigation control must expose its reviewed shortcut.",
+  );
+
+  await page.keyboard.press("Alt+Shift+F");
+  assert.ok(
+    await traderSearch.evaluate((element) => document.activeElement === element),
+    "Alt+Shift+F must focus Trader search.",
+  );
+  await page.keyboard.press("Alt+Shift+P");
+  assert.ok(
+    await traderSearch.evaluate((element) => document.activeElement === element),
+    "Trader shortcut must stay suppressed while search is editable",
+  );
+
+  await page.locator("#setups").focus();
+  for (const [shortcut, targetId] of [
+    ["Alt+Shift+I", "setups"],
+    ["Alt+Shift+D", "setup-details"],
+    ["Alt+Shift+P", "paper-trade"],
+    ["Alt+Shift+O", "paper-positions"],
+    ["Alt+Shift+J", "journal"],
+  ]) {
+    await page.keyboard.press(shortcut);
+    assert.equal(
+      await page.evaluate(() => document.activeElement?.id ?? ""),
+      targetId,
+      `${shortcut} must focus #${targetId} without creating trading state.`,
+    );
+  }
+  await page.keyboard.press("Alt+Shift+P");
+  assert.equal(
+    await page.evaluate(() => document.activeElement?.id ?? ""),
+    "paper-trade",
+    "Trader shortcut navigation must return to the paper planning section.",
+  );
+
   const calculator = page.getByRole("region", { name: "BANKNIFTY paper risk calculator" });
   for (const [name, value] of [["Quantity", "2"], ["Entry (₹)", "100"], ["Stop loss (₹)", "90"], ["Target (₹)", "130"], ["Total fees (₹)", "5"]]) {
     await calculator.getByRole("spinbutton", { name, exact: true }).fill(value);
