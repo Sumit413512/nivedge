@@ -113,6 +113,8 @@ jobs:
       - run: npm run test:product-shell
       - run: npm run test:india-language
       - run: npm run test:options-workspace
+      - run: npm run test:options-chain-presentation
+      - run: npm run test:public-options-runtime
       - run: npm run test:options-underlying-selection
       - run: npm run test:manual-draft-backup
       - run: npm run test:manual-draft-reference-evidence
