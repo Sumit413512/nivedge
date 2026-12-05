@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import {
+  useCallback,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -28,6 +30,11 @@ import { InstrumentContextBar } from "@/components/instrument-context-bar";
 import { BrokerInstrumentContextBar } from "@/components/broker-instrument-context-bar";
 import { TradingViewAdvancedChart } from "@/components/market/tradingview-advanced-chart";
 import { resolveTradingViewSymbol } from "@/modules/market-data/tradingview-symbol";
+import {
+  resolveTraderKeyboardShortcut,
+  traderKeyboardShortcutAria,
+  traderKeyboardShortcutBindings,
+} from "@/modules/trader/keyboard-shortcuts";
 import styles from "./trader-workspace.module.css";
 
 type WorkspaceFilter = "all" | "evidence" | "expert" | "paper" | "saved";
@@ -278,6 +285,7 @@ export function TraderWorkspace({
   const [paperDrafts, setPaperDrafts] =
     useState<readonly SessionPaperDraft[]>([]);
 
+  const searchRef = useRef<HTMLInputElement>(null);
   const opportunitiesRef = useRef<HTMLElement>(null);
   const evidenceRef = useRef<HTMLElement>(null);
   const paperRef = useRef<HTMLElement>(null);
@@ -495,9 +503,9 @@ export function TraderWorkspace({
     );
   }
 
-  function scrollTo(
+  const scrollTo = useCallback((
     ref: RefObject<HTMLElement | null>
-  ) {
+  ) => {
     const section = ref.current;
     if (!section) return;
 
@@ -508,7 +516,66 @@ export function TraderWorkspace({
         : "smooth",
       block: "start"
     });
-  }
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target =
+        event.target instanceof Element
+          ? event.target
+          : null;
+      const editableTarget =
+        target?.closest(
+          "input, textarea, select, [contenteditable='true'], [contenteditable='plaintext-only']"
+        ) !== null;
+
+      const action = resolveTraderKeyboardShortcut({
+        key: event.key,
+        altKey: event.altKey,
+        shiftKey: event.shiftKey,
+        ctrlKey: event.ctrlKey,
+        metaKey: event.metaKey,
+        repeat: event.repeat,
+        isComposing: event.isComposing,
+        defaultPrevented: event.defaultPrevented,
+        editableTarget
+      });
+      if (action === null) return;
+
+      event.preventDefault();
+
+      switch (action) {
+        case "focus_search":
+          searchRef.current?.focus({ preventScroll: true });
+          searchRef.current?.scrollIntoView({
+            behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+              ? "auto"
+              : "smooth",
+            block: "center"
+          });
+          return;
+        case "show_trade_ideas":
+          setFilter("all");
+          scrollTo(opportunitiesRef);
+          return;
+        case "show_setup_details":
+          scrollTo(evidenceRef);
+          return;
+        case "show_paper_trade":
+          scrollTo(paperRef);
+          return;
+        case "show_paper_positions":
+          scrollTo(positionsRef);
+          return;
+        case "show_journal":
+          scrollTo(timelineRef);
+          return;
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [scrollTo]);
 
   return (
     <div className={styles.workspace}>
@@ -616,11 +683,13 @@ export function TraderWorkspace({
         <label className={styles.searchControl}>
           <span>Search symbol or source</span>
           <input
+            ref={searchRef}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="INFY, expert, registration ID…"
             type="search"
             autoComplete="off"
+            aria-keyshortcuts={traderKeyboardShortcutAria("focus_search")}
           />
         </label>
 
@@ -628,12 +697,14 @@ export function TraderWorkspace({
           <button
             className={styles.paperAction}
             type="button"
+            aria-keyshortcuts={traderKeyboardShortcutAria("show_paper_trade")}
             onClick={() => scrollTo(paperRef)}
           >
             Paper Trade
           </button>
           <button
             type="button"
+            aria-keyshortcuts={traderKeyboardShortcutAria("show_trade_ideas")}
             onClick={() => {
               setFilter("all");
               scrollTo(opportunitiesRef);
@@ -652,18 +723,21 @@ export function TraderWorkspace({
           </button>
           <button
             type="button"
+            aria-keyshortcuts={traderKeyboardShortcutAria("show_setup_details")}
             onClick={() => scrollTo(evidenceRef)}
           >
             Setup details
           </button>
           <button
             type="button"
+            aria-keyshortcuts={traderKeyboardShortcutAria("show_paper_positions")}
             onClick={() => scrollTo(positionsRef)}
           >
             Paper positions
           </button>
           <button
             type="button"
+            aria-keyshortcuts={traderKeyboardShortcutAria("show_journal")}
             onClick={() => scrollTo(timelineRef)}
           >
             Journal / Timeline
@@ -674,6 +748,21 @@ export function TraderWorkspace({
           <span>Saved Ideas</span>
           <strong>{savedIdeaIds.size}</strong>
           <small>page session only</small>
+        </div>
+
+        <div
+          className={styles.shortcutGuide}
+          aria-label="Trader keyboard shortcuts"
+        >
+          <span>Desktop shortcuts</span>
+          <div>
+            {traderKeyboardShortcutBindings.map((binding) => (
+              <span key={binding.action}>
+                <kbd>{binding.display}</kbd>
+                <small>{binding.label}</small>
+              </span>
+            ))}
+          </div>
         </div>
       </section>
 
