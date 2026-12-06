@@ -124,8 +124,9 @@ try {
       header.includes("encodeURIComponent(authReturnTo)") &&
       header.includes("Create account") &&
       header.includes('fetch("/api/account/session"') &&
+      header.includes("customerAuthEnabled") &&
       header.includes('process.env.NEXT_PUBLIC_APP_ENV === "nivedge-product-rehearsal"') &&
-      header.includes("if (isolatedProductRehearsal) return;") &&
+      header.includes("if (!customerAuthEnabled || isolatedProductRehearsal) return;") &&
       header.includes("signedIn ? (") &&
       header.includes('className="register-link">Account</Link>'),
     "Site header must preserve product context and render mutually exclusive signed-in/signed-out account navigation."
