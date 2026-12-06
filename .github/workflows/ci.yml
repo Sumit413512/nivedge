@@ -20,6 +20,7 @@ jobs:
         run: npm ci --ignore-scripts
       - run: npm run verify:foundation
       - run: npm run check:secrets
+      - run: npm run check:project-isolation-boundary
       - run: npm run check:dependency-coherence
       - run: npm run check:background-alert-invariants
       - run: npm run check:broker-edge-source-manifest

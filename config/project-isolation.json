@@ -1,0 +1,21 @@
+{
+  "schema": "nivedge-project-isolation/v1",
+  "product": "NIVEDGE",
+  "repository": "Sumit413512/nivedge",
+  "canonical_domain": "nivedge.net",
+  "vercel_project_id": "prj_x0QScw5btvZenZn0Nd5iCFpUM16s",
+  "development_supabase_project_ref": "pnnnujpxugsuiqmcatcz",
+  "forbidden_supabase_project_refs": [
+    "cnpsvfpcxbrygynihlxs"
+  ],
+  "runtime_source_allowlist_for_external_project_markers": [
+    "src/lib/config/env.ts"
+  ],
+  "policy": {
+    "allow_cross_project_database_reuse": false,
+    "allow_cross_project_secret_reuse": false,
+    "allow_cross_project_domain_reuse": false,
+    "allow_cross_project_deployment_reuse": false,
+    "production_requires_distinct_supabase_project": true
+  }
+}

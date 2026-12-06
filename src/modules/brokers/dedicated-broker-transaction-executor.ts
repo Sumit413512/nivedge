@@ -4,7 +4,7 @@ type Rows=readonly Record<string,unknown>[];
 /** Driver bridge: connect only to the dedicated development database using a
  * separate least-privilege login and verified TLS. The factory is trusted and
  * must not use a browser API, admin/service_role credentials, or a shared
- * PlaceAI connection. No connection string or credential is exposed here.
+ * another product's connection. No connection string or credential is exposed here.
  * close() must destroy the physical connection, not return it to a pool.
  */
 export interface DedicatedBrokerConnection{

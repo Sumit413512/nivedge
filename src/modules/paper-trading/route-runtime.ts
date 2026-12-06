@@ -6,7 +6,7 @@ import type { PaperTradeReadSource } from "./read-loader";
  *
  * Durable NIVEDGE Paper Trade persistence is still blocked until a dedicated,
  * isolated NIVEDGE persistence/Auth environment is verified. This source must
- * never be pointed at the known PlaceAI-associated Supabase project.
+ * never be pointed at another product's Supabase project.
  */
 const currentPaperTradeReadSource: PaperTradeReadSource = Object.freeze({
   status: "persistence_unavailable",
