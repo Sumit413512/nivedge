@@ -84,6 +84,7 @@ try {
   );
   const header = readFileSync("src/components/site-header.tsx", "utf8");
   const sessionRoute = readFileSync("src/app/api/account/session/route.ts", "utf8");
+  const proxy = readFileSync("src/proxy.ts", "utf8");
 
   for (const required of [
     "parseCustomerReturnPath(returnTo)",
@@ -130,6 +131,12 @@ try {
       `Session-status endpoint missing private auth boundary: ${required}`
     );
   }
+  assert.ok(
+    proxy.includes("hasSupabasePublicConfig()") &&
+      proxy.includes("if (!hasSupabasePublicConfig()) return NextResponse.next({ request });"),
+    "Proxy must avoid turning an undesignated Supabase environment into a site-wide runtime error."
+  );
+
   for (const forbidden of ["data.user.email", "access_token", "refresh_token", "console."]) {
     assert.ok(
       !sessionRoute.includes(forbidden),
