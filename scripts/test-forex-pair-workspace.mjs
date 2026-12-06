@@ -150,7 +150,7 @@ try {
   const planner = readFileSync("src/app/markets/fx/fx-risk-planner.tsx", "utf8");
   const pageStyles = readFileSync("src/app/markets/fx/fx.module.css", "utf8");
   const plannerStyles = readFileSync("src/app/markets/fx/fx-risk-planner.module.css", "utf8");
-  const command = readFileSync("src/components/global-command.tsx", "utf8");
+  const command = readFileSync("src/components/global-command-dialog.tsx", "utf8");
   const marketNav = readFileSync("src/components/market/market-mode-nav.tsx", "utf8");
   const browser = readFileSync("scripts/product-rehearsal/test-browser.mjs", "utf8");
   const pkg = readFileSync("package.json", "utf8");
