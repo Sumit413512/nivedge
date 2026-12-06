@@ -40,8 +40,9 @@ assert(
 
 assert(
   performanceSmoke.includes('NIVEDGE_CUSTOMER_AUTH_ENABLED: "false"') &&
+    performanceSmoke.includes("sessionProbeRequests: 0") &&
     performanceSmoke.includes('url.pathname === "/api/account/session"') &&
-    performanceSmoke.includes("sessionProbeRequests") &&
+    performanceSmoke.includes("metrics.sessionProbeRequests = sessionProbeRequests") &&
     performanceSmoke.includes("must not request /api/account/session when customer Auth is disabled"),
   "Production-browser performance acceptance must prove that Auth-disabled public routes make zero session-status requests."
 );
