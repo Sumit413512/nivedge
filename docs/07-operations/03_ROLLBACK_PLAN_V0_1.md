@@ -4,7 +4,7 @@ Last updated: 2026-12-01
 
 ## Application rollback
 
-The current verified hosted path is Cloudflare Workers for PR preview and stable development. Production hosting has not yet been explicitly designated.
+The current verified development path is Cloudflare Workers for PR preview and stable development. Vercel is the protected pre-launch host for `nivedge.net` and production-hosting candidate, but production acceptance has not yet been granted.
 
 For a bad development application deployment:
 1. stop additional promotion;
@@ -15,7 +15,7 @@ For a bad development application deployment:
 6. verify security/privacy headers and stable route behavior;
 7. record incident/redeployment evidence.
 
-Before production launch, document and exercise the rollback/promote mechanism of the **selected production hosting target**. Do not assume a Vercel- or Cloudflare-specific rollback command until that target is approved.
+Before production launch, exercise the Vercel candidate rollback/promotion mechanism against the exact production candidate revision. Keep automatic custom-domain assignment disabled; rollback or promotion must be explicit and must not remove pre-launch access protection until production acceptance.
 
 ## Database rollback philosophy
 Prefer additive migrations and forward-fix over blind down migrations. Data-loss risk takes priority over cosmetic rollback speed.
