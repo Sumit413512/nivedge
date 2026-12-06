@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { updateSupabaseSession } from "@/lib/supabase/proxy";
+import { hasSupabasePublicConfig } from "@/lib/config/env";
 import { NextResponse } from "next/server";
 import { isDevelopmentAuthEnabled } from "@/modules/identity/development-auth-server";
 import { getCustomerAuthConfigForHost } from "@/modules/identity/customer-auth-server";
@@ -35,7 +36,15 @@ export async function proxy(request: NextRequest) {
       ? updateSupabaseSession(request, true)
       : NextResponse.next({ request });
   }
-  if ((request.nextUrl.pathname.startsWith("/development") || request.nextUrl.pathname.startsWith("/api/development")) && !isDevelopmentAuthEnabled()) return NextResponse.next({ request });
+  if ((request.nextUrl.pathname.startsWith("/development") || request.nextUrl.pathname.startsWith("/api/development")) && !isDevelopmentAuthEnabled()) {
+    return NextResponse.next({ request });
+  }
+
+  // Session refresh is not an authorization decision. When an environment has
+  // no approved Supabase binding, handlers keep their own fail-closed states
+  // instead of turning an optional refresh into a site-wide runtime error.
+  if (!hasSupabasePublicConfig()) return NextResponse.next({ request });
+
   return updateSupabaseSession(request);
 }
 
