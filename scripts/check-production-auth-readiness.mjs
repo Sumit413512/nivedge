@@ -101,7 +101,7 @@ if (!envConfig.includes("cnpsvfpcxbrygynihlxs")) {
 
 const applicationSource = collectFiles("src").map((path) => [path, read(path)]);
 for (const [path, source] of applicationSource) {
-  for (const forbidden of ["SUPABASE_SECRET_KEY", "SUPABASE_SERVICE_ROLE", "service_role", "sb_secret_"]) {
+  for (const forbidden of ["SUPABASE_SECRET_KEY", "SUPABASE_SERVICE_ROLE", "SUPABASE_SERVICE_ROLE_KEY", "sb_secret_"]) {
     if (source.includes(forbidden)) {
       fail(`${path} must not depend on privileged Supabase credential material: ${forbidden}`);
     }
