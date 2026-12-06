@@ -29,7 +29,8 @@ Last updated: 2026-12-01
 - Fail-closed maintenance mode blocks protected unsafe mutations before normal Auth/database handling while preserving safe reads and liveness; malformed non-empty activation values also fail closed.
 - A coarse Cloudflare edge request-budget hook exists for selected private development surfaces but is explicitly disabled by tracked stable/preview configuration until entitlement, bindings, thresholds and monitoring are separately approved.
 - Development production-runtime performance smoke is a regression guard only. It does not establish production capacity, geographic latency, provider latency or SLA.
-- Cloudflare Workers is the verified current development and PR-preview hosting path. Production hosting/environment acceptance remains a separate gate.
+- Cloudflare Workers is the verified current development and PR-preview hosting path.
+- Vercel is the protected pre-launch host for the acquired `nivedge.net` domain and the current production-hosting candidate. Deployment protection covers all targets; automatic preview/custom-domain promotion is disabled. This is containment, not production acceptance.
 - M001 and subsequent reviewed development migrations have been exercised only under NIVEDGE-specific change control; production migration acceptance remains separate.
 - Broker evidence, execution and paper-follow domains remain separated; no live provider HTTP submission path, licensed production market feed or production broker credential is activated.
 - Durable option-contract identity is carried through the paper lifecycle where stored, and exact Paper Trades filtering never infers legacy identity from symbols or URL state.
@@ -63,7 +64,7 @@ The PlaceAI-associated Supabase ref `cnpsvfpcxbrygynihlxs` remains forbidden for
 
 Dedicated NIVEDGE Development `pnnnujpxugsuiqmcatcz` is now the isolated development environment and has reviewed development migration/Auth/paper/restricted-runtime evidence. That supersedes the older statement that NIVEDGE had no dedicated development project.
 
-Cloudflare Workers is the verified development/preview hosting path. Vercel references in older historical documents are not current release dependencies unless Vercel is explicitly selected again.
+Cloudflare Workers remains the verified development/preview hosting path. Vercel is now explicitly selected only as the protected pre-launch custom-domain host and production-hosting candidate under ADR-008; final production acceptance is still blocked.
 
 The remaining production blockers are not missing development infrastructure. They are the unresolved release gates: qualified legal/compliance operating-model approval, licensed market-data and approved broker/API rights, explicit production hosting/environment acceptance, GitHub `main` protection/ruleset, and explicit production Auth/persistence/migration/RLS/secret/recovery acceptance.
 
