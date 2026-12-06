@@ -4,6 +4,69 @@ Date: 2026-12-07 (IST)
 Gate: 4 — Development Foundation / In Progress
 Project separation: NIVEDGE's dedicated development database only.
 
+## December 7 — NIVEDGE-only project isolation contract and live promotion
+
+Checkpoint main: `ce5c2f2215daaa8333b33ddb1790c4eaa1dfe735` (merged PR #436).
+
+The project-separation rule is now executable rather than conversational:
+- NIVEDGE repository identity is pinned to `Sumit413512/nivedge`;
+- NIVEDGE Vercel identity is pinned to `prj_x0QScw5btvZenZn0Nd5iCFpUM16s`;
+- canonical domain is pinned to `nivedge.net`;
+- dedicated development Supabase is pinned to `pnnnujpxugsuiqmcatcz`;
+- cross-project database, secrets, domains and deployment reuse are explicitly forbidden;
+- a future production Supabase project must be distinct from development and every forbidden external project;
+- CI runs the isolation boundary on every PR/push.
+
+Final PR verification on `befa3b1fc6a09fa7b55232d6cb3b6d808913f014`:
+- CI/customer Auth `47695614248`;
+- Cloudflare Preview `47695614176`;
+- Isolated Product Browser Rehearsal `47695614101`.
+
+Merged-main verification:
+- CI/customer Auth `47696154366`;
+- Cloudflare Development `47696154318`;
+- Isolated Product Browser Rehearsal `47696154352`.
+
+Live protected Vercel deployment:
+- `dpl_C1vJ7aSdKxqFSsVsz2hPArR3dhmA`, READY from exact Git SHA `ce5c2f2215daaa8333b33ddb1790c4eaa1dfe735`;
+- `nivedge.net` and its `www` redirect point to this deployment;
+- SSO protects all deployment targets;
+- automatic custom-domain assignment remains disabled;
+- health/home/Markets/Options/Research/sign-in/register checks passed;
+- no foreign-product marker was present on checked live pages;
+- `/admin` remains 404 while production customer Auth is disabled;
+- no recent Vercel runtime errors were observed after candidate verification.
+
+## December 7 — NIVEDGE violet brand and administrator boundary
+
+Checkpoint main: `d07870d73954c90152e9ea60476ed81ca31323ec` (merged PR #435).
+
+PR #435:
+- applies the current NIVEDGE violet/lavender brand system across the public product and protected account surfaces;
+- preserves semantic market colors rather than recoloring gains/losses/warnings;
+- adds a server-side administrator allowlist with `sumit@nivedge.net` configured in the NIVEDGE Vercel project only;
+- adds `/admin`, which requires enabled production Auth + verified user + server allowlist and grants no implicit broker/execution/compliance privilege;
+- leaves production customer Auth disabled under issue #16.
+
+Final PR verification:
+- CI/customer Auth `47693535980`;
+- Cloudflare Preview `47693535989`;
+- Isolated Product Browser Rehearsal `47693536000`.
+
+Merged-main verification:
+- CI/customer Auth `47694199968`;
+- Cloudflare Development `47694200005`;
+- Isolated Product Browser Rehearsal `47694199980`.
+
+### Next work
+
+1. Keep the NIVEDGE-only isolation contract mandatory for every future change.
+2. Create/designate a **new distinct NIVEDGE Production Supabase/Auth project** before production Auth can be activated; never reuse NIVEDGE Development or another product's project.
+3. Complete #16 RLS/grants, advisors, backup/restore, production Turnstile, OTP delivery, secret custody, protected-domain browser acceptance and rollback evidence.
+4. Keep `sumit@nivedge.net` as the server-authorized NIVEDGE administrator identity once production Auth is accepted.
+5. Continue provider/broker and legal gates independently; administrator identity must not bypass those capabilities.
+6. Keep exact-SHA Vercel promotion and all current pre-launch protection controls.
+
 ## December 7 — Trader conditional planner lazy loading and protected candidate
 
 Checkpoint main: `b6acb7e1bda71002205c606fa0abf8d76c4474ee` (merged PR #433).

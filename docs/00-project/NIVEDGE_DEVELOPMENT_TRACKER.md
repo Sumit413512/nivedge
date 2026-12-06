@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-07 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current checkpoint main: `b6acb7e1bda71002205c606fa0abf8d76c4474ee` (merged PR #433). Final PR #433 head passed CI/customer Auth `47689126597`, Cloudflare Preview `47689126574` and Isolated Product Browser Rehearsal `47689126576`; merged-main CI/customer Auth `47689653765`, Cloudflare Development `47689654169` and Isolated Product Browser Rehearsal `47689653830` are all green. The protected `nivedge.net` candidate now points to READY Vercel deployment `dpl_GkLcWZZBkAT3Ljz8ht8zxvZypCii` from this exact commit, with SSO protection retained, automatic custom-domain assignment disabled, site-wide noindex preserved and production customer Auth still disabled.
+Current checkpoint main: `ce5c2f2215daaa8333b33ddb1790c4eaa1dfe735` (merged PR #436). PR #436 final head passed CI/customer Auth `47695614248`, Cloudflare Preview `47695614176` and Isolated Product Browser Rehearsal `47695614101`; merged-main CI/customer Auth `47696154366`, Cloudflare Development `47696154318` and Isolated Product Browser Rehearsal `47696154352` are all green. The protected `nivedge.net` surface now points to READY Vercel deployment `dpl_C1vJ7aSdKxqFSsVsz2hPArR3dhmA` from this exact commit. SSO remains enabled for all targets, automatic custom-domain assignment remains disabled, production customer Auth remains fail-closed, and the repository now carries a CI-enforced NIVEDGE-only project-isolation contract.
 
 ## 1. Executive development count
 
@@ -12,7 +12,7 @@ The master product rebuild roadmap has **15 stages**.
 - **10 stages partially complete / actively being hardened**: Stages 5-14.
 - **1 stage release-blocked**: Stage 15.
 - **4 explicit production-blocking GitHub issues remain open**: #6, #7, #8, #16.
-- **All implementation/hardening/release-safety PRs through #433 are merged**. Stage 14 now includes measured lazy loading of the global Find payload, a zero-request Auth-disabled header boundary and conditional Trader paper-planner code splitting. Cold `/trader` same-origin JavaScript is **172,449 bytes** under the tightened **185,000-byte** ceiling, with local LCP about **140 ms**, Find open-to-ready about **839 ms** and **0** disabled-Auth session probes. Production customer Auth remains fail-closed; `nivedge.net` remains protected/noindex; the active external work is provider/broker qualification and the remaining #6/#7/#8/#16 acceptance evidence.
+- **All implementation/hardening/release-safety PRs through #436 are merged**. Stage 14 now includes measured lazy loading of the global Find payload, a zero-request Auth-disabled header boundary and conditional Trader paper-planner code splitting. Cold `/trader` same-origin JavaScript is **172,449 bytes** under the tightened **185,000-byte** ceiling, with local LCP about **140 ms**, Find open-to-ready about **839 ms** and **0** disabled-Auth session probes. Production customer Auth remains fail-closed; `nivedge.net` remains protected/noindex; the active external work is provider/broker qualification and the remaining #6/#7/#8/#16 acceptance evidence.
 
 This count is deliberately conservative. A stage is not called complete merely because a route or component exists; its backend, safety boundaries, persistence, tests and required acceptance must also be present.
 
@@ -27,6 +27,83 @@ The Indian public-market path must be measured in two separate layers:
 This distinction prevents internal architecture progress from being mistaken for market-data licensing or production readiness.
 
 ## 2. Current continuation point
+
+### PR #436 — NIVEDGE-only project isolation contract
+
+Status: **MERGED, POST-MERGE VERIFIED AND LIVE PROTECTED DEPLOYMENT PROMOTED** on 2026-12-07 IST.
+
+Merged main: `ce5c2f2215daaa8333b33ddb1790c4eaa1dfe735`.
+
+Delivered:
+- added `config/project-isolation.json` as the machine-readable NIVEDGE project identity and isolation contract;
+- binds the NIVEDGE repository, `nivedge.net`, Vercel project `prj_x0QScw5btvZenZn0Nd5iCFpUM16s` and dedicated NIVEDGE Development Supabase ref `pnnnujpxugsuiqmcatcz`;
+- explicitly forbids cross-project database, secret, domain and deployment reuse;
+- production Supabase, when designated, must be distinct from NIVEDGE Development and every forbidden external project;
+- CI now runs `check:project-isolation-boundary` on every PR/push and the normal `verify` chain;
+- runtime isolation tests derive forbidden external Supabase projects from the contract instead of a one-off hard-coded test;
+- project-specific prose was removed from runtime modules so cross-product identities are not coupled into implementation comments;
+- the checker blocks foreign **technical identifiers/configuration**, while allowing harmless explanatory documentation.
+
+QA findings corrected before merge:
+- the first guard correctly caught two existing runtime comments containing another product's name; wording was made product-neutral;
+- the first technical-marker refinement contained an invalid regular-expression escape; CI rejected it and the regex was corrected rather than weakening the guard;
+- final live route audit on `/`, `/markets`, `/options`, `/research`, `/trader`, `/paper-trades`, `/sign-in` and `/register` found NIVEDGE branding and no foreign-product marker.
+
+Green on final PR head `befa3b1fc6a09fa7b55232d6cb3b6d808913f014`:
+- CI/customer Auth `47695614248`;
+- Cloudflare Preview `47695614176`;
+- Isolated Product Browser Rehearsal `47695614101`.
+
+Green again on merged `main`:
+- CI/customer Auth `47696154366`;
+- Cloudflare Development `47696154318`;
+- Isolated Product Browser Rehearsal `47696154352`.
+
+Protected Vercel deployment:
+- deployment `dpl_C1vJ7aSdKxqFSsVsz2hPArR3dhmA`;
+- exact Git SHA `ce5c2f2215daaa8333b33ddb1790c4eaa1dfe735`;
+- `nivedge.net` points to this exact deployment;
+- `www.nivedge.net` redirects to the apex;
+- SSO remains enabled for all targets;
+- automatic custom-domain assignment was reasserted disabled before promotion;
+- candidate and final apex checks returned 200 for health/home/core public/Auth-entry routes;
+- `/admin` remains 404 while production customer Auth is disabled;
+- post-candidate runtime error scan found no recent errors.
+
+This is now an executable release rule: NIVEDGE work must remain NIVEDGE-only. It does not authorize touching another project's repository, database, secrets, domain or deployment.
+
+### PR #435 — NIVEDGE violet brand system and fail-closed admin console
+
+Status: **MERGED, POST-MERGE VERIFIED AND LIVE PROTECTED DEPLOYMENT PROMOTED** on 2026-12-07 IST.
+
+Merged main: `d07870d73954c90152e9ea60476ed81ca31323ec`.
+
+Delivered:
+- migrated the global shell, homepage, Markets, Options, Research, Trader, Paper Trades, Watchlist, Brokers, Experts, Opportunities, chart/context and protected account surfaces from the retired maroon/cream brand treatment to the current NIVEDGE violet/lavender system;
+- retained green/red/amber only for market/status semantics instead of decorative branding;
+- browser theme color now uses NIVEDGE purple `#5e0195`;
+- added a server-only normalized administrator email allowlist and configured production `NIVEDGE_ADMIN_EMAILS` for `sumit@nivedge.net`;
+- added a fail-closed `/admin` console requiring production customer Auth, a verified Supabase user and the server allowlist;
+- administrator status does not grant broker, execution, compliance or publication capability;
+- account navigation exposes the admin console only after verified server-side authorization.
+
+Green on final PR head `b41b8cf147c2f1a2b92c9b0d383f90d87a98751b`:
+- CI/customer Auth `47693535980`;
+- Cloudflare Preview `47693535989`;
+- Isolated Product Browser Rehearsal `47693536000`.
+
+Green again on merged `main`:
+- CI/customer Auth `47694199968`;
+- Cloudflare Development `47694200005`;
+- Isolated Product Browser Rehearsal `47694199980`.
+
+Initial protected deployment after #435:
+- Vercel deployment `dpl_4H8zxfex42hRh6rtPYiPoYRP1r9Z`;
+- exact Git SHA `d07870d73954c90152e9ea60476ed81ca31323ec`;
+- homepage/sign-in/register returned 200 with the new logo/theme;
+- `/admin` remained fail-closed because production customer Auth is still unapproved.
+
+Production Auth remains blocked under issue #16 until one distinct NIVEDGE Production Supabase/Auth project and all required RLS, backup/restore, Turnstile, email, secret-custody, protected-domain browser and rollback evidence are accepted.
 
 ### PR #433 — conditional Trader planner lazy loading
 
