@@ -221,10 +221,10 @@
   font-variant-numeric: tabular-nums;
 }
 
-.workflowRail { display: grid; grid-template-columns: repeat(3,1fr); border-bottom: 1px solid var(--options-line); background: #fffaf0; }
+.workflowRail { display: grid; grid-template-columns: repeat(3,1fr); border-bottom: 1px solid var(--options-line); background: #faf6fd; }
 .workflowRail span { padding: .75rem 1rem; color: var(--options-soft); font-size: .84rem; }
 .workflowRail span + span { border-left: 1px solid var(--options-line); }
-.workflowRail strong { display: block; color: #5b213d; font-size: .76rem; letter-spacing: .06em; text-transform: uppercase; }
+.workflowRail strong { display: block; color: #481f5d; font-size: .76rem; letter-spacing: .06em; text-transform: uppercase; }
 
 .chainLegend {
   display: grid;
@@ -338,8 +338,8 @@
   font-size: .68rem;
 }
 
-.contractLink { display: inline-flex; min-width: 70px; flex-direction: column; align-items: flex-end; gap: 2px; color: #5f213f; font-weight: 800; text-decoration: none; }
-.contractLink small { color: #875068; font-size: .66rem; font-weight: 750; text-transform: uppercase; letter-spacing: .03em; }
+.contractLink { display: inline-flex; min-width: 70px; flex-direction: column; align-items: flex-end; gap: 2px; color: #4b1f61; font-weight: 800; text-decoration: none; }
+.contractLink small { color: #754e89; font-size: .66rem; font-weight: 750; text-transform: uppercase; letter-spacing: .03em; }
 .contractLink:hover small { text-decoration: underline; text-underline-offset: 3px; }
 .contractLink:focus-visible { border-radius: 3px; outline: 3px solid #c8784d; outline-offset: 3px; }
 
@@ -428,16 +428,16 @@
 
 @media (prefers-color-scheme: dark) {
   .workspace {
-    --options-bg: #1c141a;
-    --options-panel: #251b22;
-    --options-panel-muted: #2d2129;
-    --options-ink: #f5e9ed;
-    --options-soft: #ddc7d0;
-    --options-muted: #b39aa8;
-    --options-line: #49323e;
-    --options-line-strong: #785365;
-    --options-accent: #efadca;
-    --options-accent-soft: #4c273e;
+    --options-bg: #1e002f;
+    --options-panel: #26013e;
+    --options-panel-muted: #2d0648;
+    --options-ink: #f1e9f5;
+    --options-soft: #d6c6de;
+    --options-muted: #ac97b6;
+    --options-line: #42314a;
+    --options-line-strong: #6c5279;
+    --options-accent: #daaaf2;
+    --options-accent-soft: #40264d;
     --options-warning: #dec177;
     --options-warning-soft: #342c19;
   }
@@ -513,15 +513,15 @@
 }
 
 .topbar {
-  background: linear-gradient(115deg, #37162b, #632740);
-  border-color: #86556e;
-  color: #fff7ef;
+  background: linear-gradient(115deg, #2c1538, #502565);
+  border-color: #765388;
+  color: #faf6fd;
 }
 .topbar .eyebrow { color: #f1c4a5; }
-.topbar p:last-child { color: #ead1dc; }
-.topActions a:hover { border-color: #b98398; background: #f5e1e9; }
-.chainLegend span:first-child { color: #6a2143; background: #f4e3e9; }
-.chainLegend span:last-child { color: #7b3b35; background: #f5eae6; }
+.topbar p:last-child { color: #e2d0eb; }
+.topActions a:hover { border-color: #a881bb; background: #efe0f6; }
+.chainLegend span:first-child { color: #531e6d; background: #efe2f5; }
+.chainLegend span:last-child { color: #7b3b35; background: #f4eef8; }
 
 .underlyingTabs a { display: grid; place-items: center; text-decoration: none; padding: 4px; }
 .chainTable .strikeColumn a { color: inherit; text-underline-offset: 3px; }
