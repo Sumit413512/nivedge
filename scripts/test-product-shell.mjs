@@ -19,6 +19,7 @@ const brokerReadiness = readFileSync("src/modules/brokers/public-provider-readin
 const security = readFileSync("src/app/security/page.tsx", "utf8");
 const layout = readFileSync("src/app/layout.tsx", "utf8");
 const footer = readFileSync("src/components/site-footer.tsx", "utf8");
+const layout = readFileSync("src/app/layout.tsx", "utf8");
 const publicBoundary = readFileSync("src/modules/market-data/public-market-boundary.ts", "utf8");
 const roadmap = readFileSync(
   "docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md",
@@ -35,6 +36,15 @@ assert(
     home.includes("United States") &&
     home.includes("Data-gated"),
   "Homepage must express global ambition while preserving honest active-market boundaries."
+);
+
+assert(
+  header.includes('src="/nivedge-logo.jpg"') &&
+    footer.includes('src="/nivedge-logo.jpg"') &&
+    layout.includes('icon: "/nivedge-mark.jpg"') &&
+    !header.includes("/nivedge-mark.png") &&
+    !footer.includes("/nivedge-mark.png"),
+  "Product shell must use the approved uploaded NIVEDGE wordmark and matching compact site icon."
 );
 
 assert(
