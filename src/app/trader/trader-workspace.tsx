@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   useCallback,
@@ -23,8 +24,6 @@ import type { IndianOptionsUnderlying } from "@/domain/options-market-data";
 import { brokerQuoteHref, brokerWorkflowHref, type BrokerWorkflowInstrument } from "@/modules/brokers/workflow-context";
 import { instrumentHref, type OptionSide } from "@/modules/options/instrument-context";
 import type { OptionPaperPlanReference } from "@/modules/options/option-paper-plan-reference";
-import { ManualPaperPlan } from "./manual-paper-plan";
-import { BrokerManualPaperPlan } from "./broker-manual-paper-plan";
 import { brokerManualDraftSupported } from "@/modules/paper-trading/broker-manual-drafts";
 import { InstrumentContextBar } from "@/components/instrument-context-bar";
 import { BrokerInstrumentContextBar } from "@/components/broker-instrument-context-bar";
@@ -36,6 +35,16 @@ import {
   traderKeyboardShortcutBindings,
 } from "@/modules/trader/keyboard-shortcuts";
 import styles from "./trader-workspace.module.css";
+
+const ManualPaperPlan = dynamic(
+  () => import("./manual-paper-plan").then((module) => module.ManualPaperPlan)
+);
+const BrokerManualPaperPlan = dynamic(
+  () =>
+    import("./broker-manual-paper-plan").then(
+      (module) => module.BrokerManualPaperPlan
+    )
+);
 
 type WorkspaceFilter = "all" | "evidence" | "expert" | "paper" | "saved";
 
