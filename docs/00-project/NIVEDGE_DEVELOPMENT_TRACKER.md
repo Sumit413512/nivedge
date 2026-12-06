@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-06 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current checkpoint main: `d89b053d6c3161f531bda064ffad1124f3b7902e` (merged PR #429). Final PR #429 head passed CI/customer Auth `47664399661`, Cloudflare Preview `47664399665` and Isolated Product Browser Rehearsal `47664399613`; merged-main CI/customer Auth `47664870918`, Cloudflare Development `47664870987` and Isolated Product Browser Rehearsal `47664870916` are all green. The protected `nivedge.net` candidate now points to READY Vercel deployment `dpl_EWasSB1eXtB4ELfBs51wDNEJ6ijc` from this exact commit, with SSO protection retained, site-wide noindex preserved and production customer Auth still disabled.
+Current checkpoint main: `9bd228a662e9c3b46c8033a481e59303f0e71f82` (merged PR #431). Final PR #431 head passed CI/customer Auth `47680626271`, Cloudflare Preview `47680626210` and Isolated Product Browser Rehearsal `47680626262`; merged-main CI/customer Auth `47681110439`, Cloudflare Development `47681110533` and Isolated Product Browser Rehearsal `47681110746` are all green. The protected `nivedge.net` candidate now points to READY Vercel deployment `dpl_F3gvWA3GSwWBw9Zpk3mTYgZto6MR` from this exact commit, with SSO protection retained, automatic custom-domain assignment disabled, site-wide noindex preserved and production customer Auth still disabled.
 
 ## 1. Executive development count
 
@@ -12,7 +12,7 @@ The master product rebuild roadmap has **15 stages**.
 - **10 stages partially complete / actively being hardened**: Stages 5-14.
 - **1 stage release-blocked**: Stage 15.
 - **4 explicit production-blocking GitHub issues remain open**: #6, #7, #8, #16.
-- **All implementation/hardening PRs through #429 are merged**. Stage 14 now includes measured lazy loading of the global Find payload and a zero-request Auth-disabled header boundary: every measured public route makes **0** `/api/account/session` probes when customer Auth is disabled, while the enabled-Auth Chromium lifecycle remains green. Production customer Auth remains fail-closed; `nivedge.net` remains protected/noindex; the active external work is provider/broker qualification and the remaining #6/#7/#8/#16 acceptance evidence.
+- **All implementation/hardening/release-safety PRs through #431 are merged**. Stage 14 now includes measured lazy loading of the global Find payload and a zero-request Auth-disabled header boundary: every measured public route makes **0** `/api/account/session` probes when customer Auth is disabled, while the enabled-Auth Chromium lifecycle remains green. Production customer Auth remains fail-closed; `nivedge.net` remains protected/noindex; the active external work is provider/broker qualification and the remaining #6/#7/#8/#16 acceptance evidence.
 
 This count is deliberately conservative. A stage is not called complete merely because a route or component exists; its backend, safety boundaries, persistence, tests and required acceptance must also be present.
 
@@ -27,6 +27,51 @@ The Indian public-market path must be measured in two separate layers:
 This distinction prevents internal architecture progress from being mistaken for market-data licensing or production readiness.
 
 ## 2. Current continuation point
+
+### PR #431 — stale Vercel promotion guard
+
+Status: **MERGED, POST-MERGE VERIFIED AND PROTECTED-CANDIDATE PROMOTED** on 2026-12-06 IST.
+
+Merged main: `9bd228a662e9c3b46c8033a481e59303f0e71f82`.
+
+Delivered:
+- executable pre-promotion validation for a reviewed Vercel deployment Git SHA;
+- candidate must be `READY`, Vercel SSO/deployment protection must cover `all` targets and automatic custom-domain assignment must remain disabled;
+- exact-current-main deployment SHAs pass;
+- an older candidate may pass only when it is an ancestor of current `main` and **every** intervening path is limited to `docs/**` or `PROJECT_STATUS.md`;
+- any application, configuration, workflow, package or other runtime-affecting drift blocks promotion;
+- unrelated/rewritten candidates fail closed;
+- publication-readiness, CI, ADR-008 and the release checklist now carry the same policy.
+
+Why this was added:
+- a real asynchronous Vercel promotion demonstrated that a stale reviewed deployment can move the protected custom domain backward after GitHub `main` has advanced;
+- the domain was restored to the newer reviewed candidate before the new guard was implemented;
+- PR #431 now converts that operational lesson into an executable source policy.
+
+Green on final PR head `f2609a184e61d15677681c7e9b0185f9bc3b79f9`:
+- CI/customer Auth `47680626271`;
+- Cloudflare Preview `47680626210`;
+- Isolated Product Browser Rehearsal `47680626262`.
+
+Green again on merged `main`:
+- CI/customer Auth `47681110439`;
+- Cloudflare Development `47681110533`;
+- Isolated Product Browser Rehearsal `47681110746`.
+
+Protected Vercel candidate:
+- exact reviewed deployment: `dpl_F3gvWA3GSwWBw9Zpk3mTYgZto6MR`;
+- exact Git SHA: `9bd228a662e9c3b46c8033a481e59303f0e71f82`;
+- `nivedge.net` and the `www` 308 redirect point to this deployment;
+- Vercel SSO protection remains enabled for all targets;
+- automatic custom-domain assignment remains disabled;
+- production customer Auth remains disabled and publication/indexing remains fail-closed.
+
+External/hosted gate recheck after #431:
+- issue #7 was refreshed to the current Vercel/Cloudflare/provider topology without closing the gate;
+- no new substantive TrueData/Dhan/Zerodha/NSE Data/Global Datafeeds approval was found in the connected mailbox;
+- NIVEDGE Development still reports `ACTIVE_HEALTHY` while security/performance/health checks say hibernated and migrations, table inspection and read-only SQL fail PostgreSQL `28P01`; hosted DB/Edge promotion remains blocked.
+
+This PR changes release safety only. It does not enable anonymous publication, production Auth, a licensed Indian public feed, production broker execution or hosted Supabase changes.
 
 ### PR #429 — skip disabled customer-Auth session probes
 
@@ -1227,10 +1272,10 @@ Dedicated development isolation and the application-side production Auth boundar
 
 ## 7. Ordered continuation queue
 
-1. **Resolve NIVEDGE Development database inspection access** — metadata is `ACTIVE_HEALTHY`, advisor checks simultaneously report hibernation, and direct SQL/migration listing remains `28P01`. Do not apply/redeploy hosted database or broker Edge changes until migrations, RLS, grants, advisors and runtime prerequisites can be inspected.
+1. **Resolve NIVEDGE Development database inspection access** — rechecked after #431: metadata is still `ACTIVE_HEALTHY`, security/performance/health checks simultaneously report hibernation, and migration listing, table inspection and read-only SQL still fail `28P01`. Do not apply/redeploy hosted database or broker Edge changes until migrations, RLS, grants, advisors and runtime prerequisites can be inspected.
 2. **Create/accept the isolated production Auth/persistence environment under #16** only when its ownership, cost/credentials, backup/recovery, RLS and secret custody are explicitly approved. #413/#414 are application readiness, not production database evidence.
 3. **Configure enforceable GitHub `main` protection/ruleset under #8** — repository rulesets remain empty and the connected GitHub App cannot administer branch protection. Do not remove Vercel pre-launch protection before this release-control gate closes.
-4. **Keep `nivedge.net` protected and publication fail-closed** — the manually promoted protected candidate is now exact main `d89b053d6c3161f531bda064ffad1124f3b7902e` / Vercel `dpl_EWasSB1eXtB4ELfBs51wDNEJ6ijc`. SSO protection remains on all targets, `www` redirects to the apex, automatic custom-domain assignment remains disabled and production customer Auth remains false. Do not make the domain anonymously public or indexable until #6/#7/#8/#16 and production acceptance pass.
+4. **Keep `nivedge.net` protected and publication fail-closed** — the protected candidate is exact main `9bd228a662e9c3b46c8033a481e59303f0e71f82` / Vercel `dpl_F3gvWA3GSwWBw9Zpk3mTYgZto6MR`. SSO protection remains on all targets, `www` redirects to the apex, automatic custom-domain assignment remains disabled and production customer Auth remains false. Run the #431 stale-promotion preflight before every future protected-domain promotion. Do not make the domain anonymously public or indexable until #6/#7/#8/#16 and production acceptance pass.
 5. **Complete TrueData qualification only through the enterprise/platform rights lane** — submit the API requirement form with explicit multi-user public display/redistribution and paper/simulation usage; do not buy/activate a standard single-subscriber API plan for NIVEDGE.
 6. **Advance Dhan through the Fintech Partnership application + discussion** and obtain written production API/KYC/sandbox/commercial/compliance terms before provisioning credentials.
 7. **Review Zerodha ticket 599756 when the substantive response arrives**; treat the acknowledgement as no authorization.
