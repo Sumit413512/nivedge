@@ -2,7 +2,13 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 
-const mailUrl = "http://127.0.0.1:55534";
+const mailUrl =
+  process.env.NIVEDGE_AUTH_REHEARSAL_MAIL_URL ?? "http://127.0.0.1:55534";
+assert.match(
+  mailUrl,
+  /^http:\/\/127\.0\.0\.1:\d{1,5}$/,
+  "Mailpit rehearsal URL must stay loopback-only."
+);
 const sentMailIds = new Set();
 export const newEmail = () => `nivedge-${randomUUID()}@example.test`;
 

@@ -52,8 +52,13 @@ jobs:
         if: steps.scope.outputs.run == 'true'
         run: |
           mkdir -p "$AUTH_REHEARSAL_DIR/supabase/migrations"
-          cp scripts/customer-auth-rehearsal/{config.toml,email-code.html} "$AUTH_REHEARSAL_DIR/supabase/"
+          cp scripts/customer-auth-rehearsal/email-code.html "$AUTH_REHEARSAL_DIR/supabase/"
           cp supabase/migrations/20261203194456_durable_market_monitoring.sql "$AUTH_REHEARSAL_DIR/supabase/migrations/"
+          node scripts/customer-auth-rehearsal/prepare.mjs "$AUTH_REHEARSAL_DIR/supabase/config.toml" > "$AUTH_REHEARSAL_DIR/ports.env"
+          cat "$AUTH_REHEARSAL_DIR/ports.env" >> "$GITHUB_ENV"
+          set -a
+          source "$AUTH_REHEARSAL_DIR/ports.env"
+          set +a
           cd "$AUTH_REHEARSAL_DIR"
           if ! supabase start -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > start.log 2>&1; then
             cat start.log
@@ -70,15 +75,15 @@ jobs:
         env:
           NEXT_TELEMETRY_DISABLED: "1"
           NEXT_PUBLIC_APP_ENV: nivedge-auth-rehearsal
-          NEXT_PUBLIC_SITE_URL: http://127.0.0.1:55535
-          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:55531
           NIVEDGE_CUSTOMER_AUTH_ENABLED: "true"
           NIVEDGE_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
         run: |
           status="$(cd "$AUTH_REHEARSAL_DIR" && supabase status -o json)"
           export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$(jq -er '.PUBLISHABLE_KEY' <<< "$status")"
+          export NEXT_PUBLIC_SITE_URL="$NIVEDGE_AUTH_REHEARSAL_APP_URL"
+          export NEXT_PUBLIC_SUPABASE_URL="$NIVEDGE_AUTH_REHEARSAL_API_URL"
           export NIVEDGE_REHEARSAL_BROWSER_TOOLS="$AUTH_REHEARSAL_DIR/browser"
-          node node_modules/next/dist/bin/next dev --hostname 127.0.0.1 --port 55535 > "$AUTH_REHEARSAL_DIR/browser-app.log" 2>&1 &
+          node node_modules/next/dist/bin/next dev --hostname 127.0.0.1 --port "$NIVEDGE_AUTH_APP_PORT" > "$AUTH_REHEARSAL_DIR/browser-app.log" 2>&1 &
           web_pid=$!
           trap 'kill "$web_pid" 2>/dev/null || true' EXIT
           if ! node scripts/customer-auth-rehearsal/test-browser.mjs; then

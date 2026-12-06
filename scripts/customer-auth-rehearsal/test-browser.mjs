@@ -5,7 +5,13 @@ import { isAbsolute } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { getCode, newEmail } from "./mailbox.mjs";
 
-const base = "http://127.0.0.1:55535";
+const base =
+  process.env.NIVEDGE_AUTH_REHEARSAL_APP_URL ?? "http://127.0.0.1:55535";
+assert.match(
+  base,
+  /^http:\/\/127\.0\.0\.1:\d{1,5}$/,
+  "Auth rehearsal app URL must stay loopback-only."
+);
 const toolsDirectory = process.env.NIVEDGE_REHEARSAL_BROWSER_TOOLS;
 assert.ok(toolsDirectory && isAbsolute(toolsDirectory), "Provide the isolated browser tools directory");
 const { chromium } = createRequire(toolsDirectory + "/package.json")("playwright");
