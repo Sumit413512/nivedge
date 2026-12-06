@@ -2,7 +2,7 @@
   position: relative;
   min-width: 0;
   min-height: 430px;
-  background: #fffaf5;
+  background: #fbf8ff;
 }
 
 .widget {
@@ -16,8 +16,8 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  color: #765a66;
-  background: linear-gradient(135deg, #fffaf5, #f8ece5);
+  color: #6e557b;
+  background: linear-gradient(135deg, #fbf8ff, #f5eef9);
   font-size: .82rem;
 }
 
@@ -30,7 +30,7 @@
 }
 
 .statusStack strong {
-  color: #512034;
+  color: #411e53;
   font-size: .9rem;
 }
 
@@ -43,9 +43,9 @@
   min-height: 42px;
   margin-top: 4px;
   padding: 8px 13px;
-  border: 1px solid #6d2546;
+  border: 1px solid #562270;
   border-radius: 8px;
-  background: #6d2546;
+  background: #562270;
   color: #fff8f2;
   font: inherit;
   font-size: .76rem;
@@ -54,11 +54,11 @@
 }
 
 .statusAction:hover {
-  background: #55203a;
+  background: #441e57;
 }
 
 .statusAction:focus-visible {
-  outline: 3px solid #a44870;
+  outline: 3px solid #8744a8;
   outline-offset: 3px;
 }
 
@@ -69,14 +69,14 @@
   gap: 16px;
   align-items: center;
   padding: 6px 10px;
-  border-top: 1px solid #e2d6da;
-  color: #76636c;
-  background: #fffaf5;
+  border-top: 1px solid #ded6e2;
+  color: #735980;
+  background: #fbf8ff;
   font-size: .64rem;
 }
 
 .caption span:first-child {
-  color: #65213c;
+  color: #4f1e68;
   font-weight: 760;
 }
 
