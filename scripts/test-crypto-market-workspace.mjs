@@ -11,7 +11,7 @@ const marketAdapter = readFileSync("src/modules/market-data/crypto-market.ts", "
 const perpetualAdapter = readFileSync("src/modules/market-data/crypto-perpetual.ts", "utf8");
 const productBrowser = readFileSync("scripts/product-rehearsal/test-browser.mjs", "utf8");
 const futuresContract = readFileSync("docs/04-architecture/60_KRAKEN_FUTURES_PUBLIC_DATA_V0_1.md", "utf8");
-const command = readFileSync("src/components/global-command.tsx", "utf8");
+const command = readFileSync("src/components/global-command-dialog.tsx", "utf8");
 const brokers = readFileSync("src/modules/brokers/public-provider-readiness.ts", "utf8");
 
 assert(page.includes("LiveCryptoStream") && page.includes("TradingViewAdvancedChart") &&
