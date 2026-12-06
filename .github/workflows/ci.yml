@@ -132,6 +132,7 @@ jobs:
       - run: npm run test:account-readiness-workspace
       - run: npm run test:customer-auth-turnstile
       - run: npm run test:customer-auth-entry
+      - run: npm run test:customer-auth-rehearsal-ports
       - run: npm run test:customer-account-security
       - run: npm run test:customer-preferences
       - run: npm run test:preference-planning-defaults
