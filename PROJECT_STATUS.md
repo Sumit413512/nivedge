@@ -1,13 +1,19 @@
 # Nivedge Project Status
 
-Version: 1.0.59 — stale Vercel promotion guard
-Date: 2026-12-06
+Version: 1.0.60 — Trader conditional planner lazy loading
+Date: 2026-12-07
 
 For the exact verified commit, deployment evidence and current branch, start with [the current working checkpoint](docs/00-project/CURRENT_WORKING_CHECKPOINT.md). Older dated implementation records retain their historical scope.
 
 For the current roadmap count, completed/remaining work register and resume queue, use [the canonical NIVEDGE development tracker](docs/00-project/NIVEDGE_DEVELOPMENT_TRACKER.md).
 
 ## Current verified main
+- Current verified main: `b6acb7e1bda71002205c606fa0abf8d76c4474ee` (merged PR #433). Final PR CI/customer Auth `47689126597`, Cloudflare Preview `47689126574` and Isolated Product Browser Rehearsal `47689126576` passed; merged-main CI/customer Auth `47689653765`, Cloudflare Development `47689654169` and browser rehearsal `47689653830` are all green.
+- PR #433 lazy-loads the two conditional Trader manual paper planners without changing their paper-only behavior. Cold `/trader` same-origin JavaScript is now **172,449 bytes** under a tightened **185,000-byte** ceiling; merged-main local LCP is about **140 ms**, Find ready about **839 ms**, and disabled-Auth session probes remain **0**.
+- QA added real broker-linked `NSE:INFY` lazy-chunk browser coverage and fixed an ambiguous duplicate `₹55.00` locator by asserting the semantic Target scenario row; no acceptance boundary was weakened.
+- Protected live candidate: `nivedge.net` and its `www` 308 redirect point to READY Vercel deployment `dpl_GkLcWZZBkAT3Ljz8ht8zxvZypCii`, exact commit `b6acb7e1bda71002205c606fa0abf8d76c4474ee`. SSO remains enabled for all targets; automatic custom-domain assignment, production customer Auth and public indexing remain disabled.
+- Release-safety evidence: a previously requested asynchronous promotion later moved the apex backward to older #422 deployment `dpl_BeHC85LtfR1YhZ12HxUdYhyMfg7F`; it was restored to verified #431, and #433 was promoted only after exact-main/READY/green-gates/SSO/manual-domain checks with post-request alias confirmation. This validates the need for the #431 stale-candidate guard.
+- Latest provider mailbox recheck found no newer substantive production authorization. NIVEDGE Development remains `ACTIVE_HEALTHY` in metadata while advisor checks say hibernated and migration listing fails `28P01`; hosted DB/Edge promotion remains blocked. Repository rulesets remain empty, so #8 remains open.
 - Current verified main: `9bd228a662e9c3b46c8033a481e59303f0e71f82` (merged PR #431). Final PR CI/customer Auth `47680626271`, Cloudflare Preview `47680626210` and Isolated Product Browser Rehearsal `47680626262` passed; merged-main CI/customer Auth `47681110439`, Cloudflare Development `47681110533` and browser rehearsal `47681110746` are all green.
 - PR #431 adds a fail-closed Vercel promotion preflight: candidate must be READY, SSO-protected on all targets, auto-domain assignment off, and its Git SHA must equal current main or be behind only by `docs/**` / `PROJECT_STATUS.md`. Runtime/config/workflow drift blocks promotion.
 - Protected live candidate: `nivedge.net` and its `www` 308 redirect point to READY Vercel deployment `dpl_F3gvWA3GSwWBw9Zpk3mTYgZto6MR`, exact commit `9bd228a662e9c3b46c8033a481e59303f0e71f82`. SSO remains enabled for all targets; automatic custom-domain assignment and production customer Auth remain disabled; indexing/publication remains fail-closed.
