@@ -8,6 +8,14 @@ Before enabling public registration, configure a dedicated production Supabase p
 
 Create a Turnstile widget for the canonical host. Configure its secret in that Supabase project's Auth protection settings so Supabase validates the challenge. Configure the production website with its origin, Supabase URL and publishable key, `NEXT_PUBLIC_APP_ENV=nivedge-production`, and the public widget key in `NIVEDGE_TURNSTILE_SITE_KEY`. Enable `NIVEDGE_CUSTOMER_AUTH_ENABLED=true` after checking the sender, account privacy terms, and abuse controls. Keep the flag off on previews. The development Supabase project is excluded.
 
+## Entry and recovery behavior
+
+Authentication entry points may carry a local `next` destination so a customer can return to the NIVEDGE surface they were using. The destination is normalized server-side and must remain a same-site relative path; external URLs, protocol-relative URLs, API/development routes and authentication-loop destinations fail closed to `/account`.
+
+The email-code step supports an in-place resend. Every resend requires a fresh Turnstile challenge and remains subject to Supabase email rate limits. Choosing **Use another email** resets the entry flow without persisting the previous address in browser storage.
+
+The public header reads only a boolean session state from `/api/account/session`. That response is `private, no-store`, varies by cookie and never returns the customer email or Auth tokens. Signed-out visitors see Sign in / Create account; signed-in visitors keep the Account entry without duplicate auth calls-to-action.
+
 ## Acceptance
 
 The **Customer Auth Rehearsal** GitHub workflow starts a disposable Supabase stack and Mailpit on the runner. It uses Cloudflare's official test credentials and captures synthetic email in the local mailbox. The workflow covers first-time registration, existing-account sign-in, incorrect and expired codes, replay protection, resend, session cookies and sign-out.
