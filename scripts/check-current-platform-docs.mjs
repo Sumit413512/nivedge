@@ -68,7 +68,7 @@ assert(
 assert(
   docs.architecture.includes("Cloudflare Worker/OpenNext + Next.js App Router") &&
     docs.architecture.includes("Vercel is now the protected pre-launch host for the acquired `nivedge.net` domain") &&
-    docs.architecture.includes("not production-accepted"),
+    docs.architecture.includes("It is **not** production-accepted"),
   "System architecture must distinguish Cloudflare development from the protected-but-unaccepted Vercel candidate."
 );
 
@@ -90,7 +90,7 @@ assert(
 assert(
   docs.deployment.includes("Cloudflare Workers is the verified NIVEDGE **development and PR-preview** hosting path") &&
     docs.deployment.includes("Vercel is now the protected pre-launch host for the acquired `nivedge.net` custom domain") &&
-    docs.deployment.includes("not production-accepted"),
+    docs.deployment.includes("It is **not production-accepted**"),
   "Deployment baseline must keep Cloudflare development and protected Vercel production candidacy distinct from production acceptance."
 );
 
