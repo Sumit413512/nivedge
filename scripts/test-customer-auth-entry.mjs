@@ -53,7 +53,10 @@ try {
     "/sign-in",
     "/register?next=%2Fmarkets",
     "/api/private",
-    "/development"
+    "/development",
+    "/%2Fevil.example",
+    "/%5Cevil.example",
+    "/markets%0d%0aLocation:%20https://evil.example"
   ]) {
     assert.equal(
       parseCustomerReturnPath(unsafe),
@@ -85,6 +88,12 @@ try {
   const header = readFileSync("src/components/site-header.tsx", "utf8");
   const sessionRoute = readFileSync("src/app/api/account/session/route.ts", "utf8");
   const proxy = readFileSync("src/proxy.ts", "utf8");
+
+  assert.ok(
+    !entry.includes("nivedge.net") &&
+      entry.includes("Account access is not enabled on this environment yet."),
+    "Auth fallback must not claim an unverified production domain."
+  );
 
   for (const required of [
     "parseCustomerReturnPath(returnTo)",
