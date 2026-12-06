@@ -24,7 +24,7 @@ export function parseCustomerReturnPath(
     candidate.startsWith("//") ||
     candidate.includes("\\") ||
     /[\u0000-\u001f\u007f]/.test(candidate) ||
-    /%(?:2f|5c)/i.test(candidate)
+    /%(?:0[0-9a-f]|1[0-9a-f]|7f|2f|5c)/i.test(candidate)
   ) {
     return defaultCustomerReturnPath;
   }
