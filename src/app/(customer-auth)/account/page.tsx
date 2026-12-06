@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isVerifiedCustomer } from "@/modules/identity/customer-auth";
 import { getCustomerAuthConfig } from "@/modules/identity/customer-auth-server";
+import { isConfiguredNivedgeAdminEmail } from "@/modules/identity/admin-access-server";
 import { signOutCustomer } from "../actions";
 import { publicMarketBoundary } from "@/modules/market-data/public-market-boundary";
 import {
@@ -22,6 +23,8 @@ export default async function AccountPage({
   const client = await createSupabaseServerClient({ httpOnly: true });
   const { data, error } = await client.auth.getUser();
   if (error || !data.user || !isVerifiedCustomer(data.user)) redirect("/sign-in");
+
+  const isAdmin = isConfiguredNivedgeAdminEmail(data.user.email);
 
   const params = await searchParams;
   const preferencesSaved = hasCustomerPreferencesMetadata(data.user.user_metadata);
@@ -130,6 +133,14 @@ export default async function AccountPage({
             <span>Inspect supported plans, simulated positions and recorded outcomes.</span>
             <b aria-hidden="true">→</b>
           </Link>
+          {isAdmin ? (
+            <Link href="/admin">
+              <span className={styles.toolIndex}>Admin · Restricted</span>
+              <strong>Admin console</strong>
+              <span>Review NIVEDGE operational readiness from the verified administrator account.</span>
+              <b aria-hidden="true">→</b>
+            </Link>
+          ) : null}
         </nav>
       </section>
 
