@@ -4,6 +4,56 @@ Date: 2026-12-06 (IST)
 Gate: 4 — Development Foundation / In Progress
 Project separation: NIVEDGE's dedicated development database only.
 
+## December 6 — Stage 14 Auth-disabled header network hardening
+
+Checkpoint main: `d89b053d6c3161f531bda064ffad1124f3b7902e` (merged PR #429).
+
+PR #429 removes a guaranteed no-op customer session-status request from every public route when customer Auth is explicitly disabled. The global header still renders **Sign in** and **Create account**, but it does not request `/api/account/session` unless the server-side Auth-enable gate is true.
+
+The change is performance-only:
+- the server root layout passes a non-secret boolean from `NIVEDGE_CUSTOMER_AUTH_ENABLED`;
+- the existing private session endpoint remains authoritative whenever Auth is enabled;
+- no `NEXT_PUBLIC_*` enablement flag was added;
+- no authorization, Supabase, Turnstile, provider, broker, DNS, publication or execution behavior was enabled.
+
+QA and measured acceptance:
+- `test:public-header-auth-network` guards the server/client boundary;
+- CI caught one stale Auth-entry assertion and it was updated to require the stronger disabled-Auth guard without removing the real session fetch;
+- the enabled-Auth OTP/session lifecycle and Chromium registration/sign-in rehearsal passed;
+- production-browser performance now records `sessionProbeRequests: 0` as a hard budget;
+- **all 11 measured public routes report zero session probes**;
+- the 190 KB cold-script ceiling remains green; merged-main Trader is about 176.9 KB;
+- Find open-to-ready remains about 840-861 ms; existing FCP/LCP/CLS budgets remain green.
+
+Final PR verification:
+- CI/customer Auth `47664399661`;
+- Cloudflare Preview `47664399665`;
+- Isolated Product Browser Rehearsal `47664399613`.
+
+Merged-main verification:
+- CI/customer Auth `47664870918`;
+- Cloudflare Development `47664870987`;
+- Isolated Product Browser Rehearsal `47664870916`.
+
+Protected Vercel candidate:
+- deployment `dpl_EWasSB1eXtB4ELfBs51wDNEJ6ijc` — READY from exact Git SHA `d89b053d6c3161f531bda064ffad1124f3b7902e`;
+- protected candidate and apex health are 200 with no-store/security headers;
+- root remains `noindex, nofollow`; `robots.txt` remains `Disallow: /`;
+- sign-in remains fail-closed because production customer Auth is still disabled;
+- direct `/api/account/session` remains private/no-store and fail-closed;
+- `nivedge.net` points to this deployment;
+- `www.nivedge.net` remains HTTP 308 to the apex;
+- Vercel SSO protection remains enabled for all targets;
+- no recent Vercel runtime errors were found after promotion.
+
+### Next work
+
+1. Keep the protected custom-domain candidate noindex and production customer Auth disabled.
+2. Continue provider qualification: TrueData enterprise/platform rights, Dhan Fintech Partnership, Zerodha ticket 599756.
+3. Resolve the NIVEDGE Development Supabase `ACTIVE_HEALTHY` / advisor-hibernation / PostgreSQL `28P01` inspection inconsistency before hosted DB/Edge promotion.
+4. Configure enforceable GitHub main protection under #8 with repository administration access.
+5. Continue Stage 14 only from another measured bottleneck; do not add client/server complexity without runtime evidence.
+
 ## December 6 — Stage 14 lazy global Find payload
 
 Checkpoint main: `3c791ae25bc5dc42bba579a753f1067be14eeb76` (merged PR #427).
