@@ -6,11 +6,10 @@ import { EvidenceTag } from "@/components/evidence";
 import { InstrumentContextBar } from "@/components/instrument-context-bar";
 import { EvidenceCoverage, RegistrationIdentity } from "@/components/trust";
 import { evidenceTagKindFor } from "@/modules/marketplace/evidence-presentation";
-import { createPublicMarketplaceReadModel } from "@/modules/marketplace/public-read-model";
+import { findPublicExpertBySlug } from "@/modules/marketplace/public-read-model-cache";
 import { instrumentHref, readInstrumentContext } from "@/modules/options/instrument-context";
 import styles from "./evidence-passport-page.module.css";
 
-const readModel = createPublicMarketplaceReadModel();
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -19,13 +18,13 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const record = await readModel.findExpertBySlug(slug);
+  const record = await findPublicExpertBySlug(slug);
   return record ? { title: `${record.expert.displayName} · Expert Details` } : { title: "Expert not found" };
 }
 
 export default async function ExpertEvidencePassportPage({ params, searchParams }: Props) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
-  const record = await readModel.findExpertBySlug(slug);
+  const record = await findPublicExpertBySlug(slug);
   if (!record) notFound();
 
   const { expert, evidence } = record;

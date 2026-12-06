@@ -4,6 +4,11 @@ Date: 2026-12-06 (IST)
 Gate: 4 — Development Foundation / In Progress
 Project separation: NIVEDGE's dedicated development database only.
 
+Active internal slice: **PR #425 — request-cached public marketplace read models**.
+
+PR #425 is based on current repository main `468eceb23eedfbaf9730c11d6c284c73c990fd0b` after reconciling PR #424. It adds request-scoped React server caching only to the already-public Experts/Trade Ideas/Research read model and explicitly excludes persistent caching, Auth/session, account/broker data and live market prices. The cache regression is wired as a dedicated CI step.
+
+
 ## December 6 — approved live branding + Stage 14 low-bandwidth hardening
 
 Checkpoint main: `cbdb9ccc5c55742985447d63ef4e90225154bdb8` (merged PR #422).

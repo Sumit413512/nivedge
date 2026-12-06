@@ -3,11 +3,10 @@ import { notFound } from "next/navigation";
 
 import { InstrumentContextBar } from "@/components/instrument-context-bar";
 import { StressScenarioTable } from "@/components/trust";
-import { createPublicMarketplaceReadModel } from "@/modules/marketplace/public-read-model";
+import { findPublicOpportunityVersion } from "@/modules/marketplace/public-read-model-cache";
 import { instrumentHref, readInstrumentContext, readUnderlying } from "@/modules/options/instrument-context";
 import styles from "../opportunity-detail.module.css";
 
-const readModel = createPublicMarketplaceReadModel();
 type Props = {
   params: Promise<{ versionId: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -15,7 +14,7 @@ type Props = {
 
 export default async function StressLabPage({ params, searchParams }: Props) {
   const [{ versionId }, query] = await Promise.all([params, searchParams]);
-  const record = await readModel.findOpportunityVersion(versionId);
+  const record = await findPublicOpportunityVersion(versionId);
   if (!record) notFound();
 
   const requested = readInstrumentContext(query);

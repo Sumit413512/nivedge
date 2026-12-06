@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { createPublicMarketplaceReadModel } from "@/modules/marketplace/public-read-model";
+import { listPublicExperts, listPublicOpportunities } from "@/modules/marketplace/public-read-model-cache";
 import { researchPaperPlanHref } from "@/modules/marketplace/research-navigation";
 import { InstrumentContextBar } from "@/components/instrument-context-bar";
 import { BrokerInstrumentContextBar } from "@/components/broker-instrument-context-bar";
@@ -20,11 +20,10 @@ const formatTime = (value?: string) => value
 export default async function ResearchPage({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const readModel = createPublicMarketplaceReadModel();
   const [params, published, approvedExperts] = await Promise.all([
     searchParams,
-    readModel.listOpportunities(),
-    readModel.listExperts()
+    listPublicOpportunities(),
+    listPublicExperts()
   ]);
   const brokerInstrument = readBrokerWorkflowInstrument(params.broker);
   const optionContext = brokerInstrument

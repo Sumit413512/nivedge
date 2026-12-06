@@ -28,6 +28,22 @@ This distinction prevents internal architecture progress from being mistaken for
 
 ## 2. Current continuation point
 
+### PR #425 — request-cached public marketplace read models
+
+Status: **IN REVIEW** on 2026-12-06 IST.
+
+Base repository checkpoint: PR #424 / `468eceb23eedfbaf9730c11d6c284c73c990fd0b` (documentation-only checkpoint on top of functional/live code main `cbdb9ccc5c55742985447d63ef4e90225154bdb8`).
+
+Scope:
+- server-only React request caching for public Experts, Trade Ideas and Research read models;
+- exact-key deduplication for repeated metadata + page detail lookups;
+- no persistent cross-request cache and no `unstable_cache`;
+- explicit exclusion of Auth/session, account/broker and live-market-price state;
+- dedicated CI regression wired into the enumerated GitHub Actions verify job.
+
+This slice does not activate persistence, providers, brokers, customer Auth, indexing or live execution.
+
+
 ### PR #422 — Data Saver-aware live crypto streaming
 
 Status: **MERGED, POST-MERGE VERIFIED AND PROTECTED-CANDIDATE PROMOTED** on 2026-12-06 IST.

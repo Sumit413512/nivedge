@@ -1,6 +1,6 @@
 # Nivedge Project Status
 
-Version: 1.0.55 — approved live branding and Data Saver hardening
+Version: 1.0.56 — Stage 14 public read-model request caching
 Date: 2026-12-06
 
 For the exact verified commit, deployment evidence and current branch, start with [the current working checkpoint](docs/00-project/CURRENT_WORKING_CHECKPOINT.md). Older dated implementation records retain their historical scope.
@@ -8,6 +8,7 @@ For the exact verified commit, deployment evidence and current branch, start wit
 For the current roadmap count, completed/remaining work register and resume queue, use [the canonical NIVEDGE development tracker](docs/00-project/NIVEDGE_DEVELOPMENT_TRACKER.md).
 
 ## Current verified main
+- Active PR #425 request-caches only public Experts/Trade Ideas/Research read models within one React server request. It uses a `server-only` module + React `cache()`, avoids persistent `unstable_cache`, and excludes customer Auth/session, broker/account and live-price state. The dedicated regression is explicitly wired into CI.
 - Checkpoint main: `cbdb9ccc5c55742985447d63ef4e90225154bdb8` (merged PR #422). Final PR checks were CI/customer Auth `47657760962`, Cloudflare Preview `47657760882` and Isolated Product Browser Rehearsal `47657760908`; merged-main CI/customer Auth `47658195001`, Cloudflare Development `47658194988` and browser rehearsal `47658195007` are all green.
 - Protected live candidate: `nivedge.net` and its `www` redirect are on Vercel deployment `dpl_BeHC85LtfR1YhZ12HxUdYhyMfg7F`, exact commit `cbdb9ccc5c55742985447d63ef4e90225154bdb8`. Vercel SSO protection still covers all targets, automatic custom-domain assignment remains disabled and production customer Auth remains false.
 - PR #423 merged `4dceb47b652e21de29c24c196624df634f72147d`: the exact uploaded NIVEDGE wordmark is now used in the global header/footer with the matching uploaded symbol as site icon. Final PR CI `47656552778`, Preview `47656552840`, browser rehearsal `47656552824`; merged-main CI `47657050482`, Cloudflare Development `47657050454`, browser rehearsal `47657050455` all passed. QA corrected one stale old-PNG favicon assertion before merge.

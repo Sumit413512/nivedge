@@ -587,6 +587,17 @@ carry that override forward, and the choice is not persisted. Isolated rehearsal
 streaming block. See [Live Crypto Stream Low-Bandwidth Policy v0.1](./67_LIVE_CRYPTO_STREAM_LOW_BANDWIDTH_V0_1.md).
 
 
+### Request-cached public marketplace read models
+
+Experts, Trade Ideas and Research now consume a server-only React request cache around the public
+marketplace read model. The cache deduplicates repeated reads during one server-render request,
+including the same expert/opportunity lookup used by metadata and page rendering. It does not use
+persistent Next.js caching, does not retain records across visitors, and does not cache Auth,
+account/broker state or live market prices. The underlying public repositories remain empty by
+default and fail closed until approved persistence adapters exist. See
+[Public Marketplace Request Cache v0.1](./68_PUBLIC_MARKETPLACE_REQUEST_CACHE_V0_1.md).
+
+
 ## Stage 15 — Release readiness
 
 Check:
