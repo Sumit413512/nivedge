@@ -9,13 +9,13 @@
   padding: clamp(1.25rem, 3vw, 2rem);
   border: 1px solid #d9c1b5;
   border-radius: 1rem;
-  background: #fffaf1;
-  color: #2d1a27;
+  background: #fbf8ff;
+  color: #27192e;
 }
 
 .eyebrow {
   margin: 0;
-  color: #7a2f4b;
+  color: #622c7d;
   font-size: .75rem;
   font-weight: 760;
   letter-spacing: .08em;
@@ -34,19 +34,19 @@
 .copy {
   max-width: 66ch;
   margin: 0;
-  color: #66505b;
+  color: #604b6b;
   font-size: .94rem;
   line-height: 1.6;
 }
 
 .statusGrid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .65rem; margin-top: .35rem; }
 .statusGrid > div { display: grid; gap: .3rem; border: 1px solid #e1cfc5; border-radius: .75rem; padding: .8rem; background: #fbf1e6; }
-.statusGrid span { color: #806974; font-size: .7rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.statusGrid span { color: #7b6089; font-size: .7rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
 .statusGrid strong { font-size: .82rem; }
 
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; margin-top: .35rem; }
-.actions a { display: inline-flex; min-height: 2.7rem; align-items: center; justify-content: center; border: 1px solid #682844; border-radius: .7rem; padding: .6rem .85rem; color: #5b233f; font-size: .84rem; font-weight: 850; text-decoration: none; }
-.actions .primaryAction { background: #5b233f; color: #fff8ec; }
+.actions a { display: inline-flex; min-height: 2.7rem; align-items: center; justify-content: center; border: 1px solid #54256b; border-radius: .7rem; padding: .6rem .85rem; color: #49215d; font-size: .84rem; font-weight: 850; text-decoration: none; }
+.actions .primaryAction { background: #49215d; color: #fbf7ff; }
 .actions a:focus-visible { outline: 3px solid #c8784d; outline-offset: 2px; }
 
 .boundary {
