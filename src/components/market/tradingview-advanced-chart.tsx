@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { browserSaveDataEnabled } from "@/modules/market-data/browser-network-preference";
 import {
   decideExternalChartLoad,
   type ExternalChartLoadDecision
@@ -11,18 +12,6 @@ const loaderId = "nivedge-tradingview-advanced-chart-loader";
 const widgetModule =
   "https://widgets.tradingview-widget.com/w/en/tv-advanced-chart.js";
 const widgetTag = "tv-advanced-chart";
-
-type NetworkInformationLike = {
-  readonly saveData?: boolean;
-};
-
-function browserSaveDataEnabled(): boolean {
-  if (typeof navigator === "undefined") return false;
-  return Boolean(
-    (navigator as Navigator & { readonly connection?: NetworkInformationLike })
-      .connection?.saveData
-  );
-}
 
 function ensureTradingViewModule(): HTMLScriptElement {
   const existing = document.getElementById(loaderId);
@@ -79,7 +68,7 @@ export function TradingViewAdvancedChart({
   useEffect(() => {
     if (isolatedRehearsal) return;
 
-    setSaveData(browserSaveDataEnabled());
+    setSaveData(browserSaveDataEnabled(navigator));
     setClientPolicyReady(true);
 
     const node = host.current;
