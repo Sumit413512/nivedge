@@ -4,6 +4,43 @@ Date: 2026-12-06 (IST)
 Gate: 4 — Development Foundation / In Progress
 Project separation: NIVEDGE's dedicated development database only.
 
+## December 6 — production Auth readiness and provider qualification
+
+Checkpoint main: `0309bfe770b5a3250bcd50253cab2343d5b764f9` (merged PR #417). PR #417 passed CI/customer Auth `47647689085`, Cloudflare Preview `47647688993` and Isolated Product Browser Rehearsal `47647688988` before merge. Post-merge CI/customer Auth `47648106820`, Cloudflare Development `47648106791` and Isolated Product Browser Rehearsal `47648106738` are running.
+
+### Production customer Auth acceptance
+
+PR #417 converts issue #16 from a prose/environment-variable gate into an executable acceptance contract:
+
+- production Auth remains disabled by default;
+- production Supabase must be a distinct project, not NIVEDGE Development and not the PlaceAI-associated project;
+- production approval requires exact migration, RLS/grants, security/performance/health, backup/restore, production Turnstile, OTP/email, secret custody, protected-domain browser acceptance and rollback evidence;
+- application source cannot depend on concrete privileged Supabase credential identifiers;
+- the server-only Turnstile secret is documented separately from the public site key and browser-exposed secret aliases are rejected;
+- Vercel production currently has no production Supabase URL/publishable key and the legacy unused `SUPABASE_SECRET_KEY` was removed from the production target without decrypting its value.
+
+No production Supabase project was created and customer Auth was not enabled.
+
+### Provider qualification
+
+The provider/broker gate now has substantive onboarding paths rather than acknowledgement-only status:
+
+- TrueData requires its Market Data API requirement form and an enterprise/platform rights discussion for NIVEDGE's multi-user public display/redistribution + paper/simulation use case. A normal single-subscriber API plan is not treated as production entitlement.
+- DhanHQ requires its Fintech Partnership application and a discussion covering production API access, KYC, revenue sharing, sandbox and partnership structure.
+- Zerodha ticket **599756** is acknowledged but still awaits substantive business/compliance terms.
+- NSE Data & Analytics and Global Datafeeds remain without substantive connected-mailbox responses at the latest check.
+
+`docs/07-operations/13_PROVIDER_QUALIFICATION_EVIDENCE_2026-12-06.md` records the exact questions and selection rules. No provider is selected.
+
+### Current remaining gates
+
+1. Restore/repair Supabase database inspection access and verify hosted state.
+2. Designate and accept an isolated production Supabase/Auth environment only after the #417 evidence contract can be satisfied.
+3. Configure enforceable GitHub main/release protection under #8.
+4. Keep `nivedge.net` protected/noindex and Vercel custom-domain promotion manual.
+5. Complete TrueData/Dhan qualification and wait for Zerodha ticket 599756; no retail API shortcut.
+6. Obtain qualified legal/publication approval under #6.
+
 ## December 6 — customer Auth completion, protected domain and provider onboarding
 
 Checkpoint main: `078cc1fc01487176bc75a2d4d3623f167ed313f1` (merged PR #415). PR #415 passed CI/customer Auth `47646600653` and Cloudflare Preview `47646600689` before merge. Post-merge CI/customer Auth `47646762829` and Cloudflare Development `47646762824` are both green.
