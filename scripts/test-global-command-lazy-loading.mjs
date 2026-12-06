@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 const launcher = readFileSync("src/components/global-command.tsx", "utf8");
 const dialog = readFileSync("src/components/global-command-dialog.tsx", "utf8");
 const symbolSearch = readFileSync("src/modules/market-data/market-symbol-search.ts", "utf8");
+const browserPerformance = readFileSync("scripts/smoke-browser-performance.mjs", "utf8");
 
 assert.match(
   launcher,
@@ -31,5 +32,12 @@ assert.match(dialog, /aria-modal="true"/);
 assert.match(dialog, /autoFocus/);
 assert.match(dialog, /No matching Nivedge destination or reviewed instrument/);
 assert.match(symbolSearch, /marketSymbolSearchCatalog/);
+
+assert.ok(
+  browserPerformance.includes("scriptTransferBytes: 190_000") &&
+    browserPerformance.includes("const commandOpenStartedAt") &&
+    browserPerformance.includes("performance.now() - startedAt"),
+  "Mobile performance acceptance must protect the measured cold-JS reduction and measure Find readiness from the user open action."
+);
 
 console.log("Global Find lazy-payload checks passed.");
