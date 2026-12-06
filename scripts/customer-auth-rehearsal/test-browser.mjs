@@ -112,8 +112,8 @@ async function checkAccountPreferences(page) {
   }).first();
   assert.equal(
     await darkTradingSection.evaluate((element) => getComputedStyle(element).backgroundColor),
-    "rgb(33, 21, 27)",
-    "Protected Preferences must render the reviewed dark surface for an explicit dark preference."
+    "rgb(33, 0, 56)",
+    "Protected Preferences must render the reviewed NIVEDGE violet dark surface for an explicit dark preference."
   );
   assert.equal(await page.getByLabel("Trading style").inputValue(), "swing");
   assert.equal(await page.getByLabel("Default quantity").inputValue(), "25");
@@ -197,8 +197,8 @@ async function checkAccountPreferences(page) {
     await darkSecurityManager.locator("section").first().evaluate(
       (element) => getComputedStyle(element).backgroundColor
     ),
-    "rgb(33, 21, 27)",
-    "Nested Security controls must render the reviewed dark surface, not a light-only panel."
+    "rgb(33, 0, 56)",
+    "Nested Security controls must render the reviewed NIVEDGE violet dark surface, not a light-only panel."
   );
 
   await page.goto(base + "/account/preferences");
