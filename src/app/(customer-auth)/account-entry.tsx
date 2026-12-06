@@ -9,6 +9,7 @@ import { EmailCodeForm } from "./email-code-form";
 export async function AccountEntry({ intent }: { intent: EmailCodeIntent }) {
   const config = await getCustomerAuthConfig();
   const registering = intent === "register";
+
   if (config) {
     const client = await createSupabaseServerClient({ httpOnly: true });
     const { data, error } = await client.auth.getUser();
@@ -18,42 +19,81 @@ export async function AccountEntry({ intent }: { intent: EmailCodeIntent }) {
   return (
     <main id="main-content" className={styles.entry}>
       <div className={styles.entryGrid}>
-      <section className={styles.introduction} aria-labelledby="account-introduction">
-        <Link href="/markets" className={styles.backLink}>Back to Markets</Link>
-        <p className={styles.eyebrow}>Nivedge / Your research workspace</p>
-        <h2 id="account-introduction">A considered trade<br />starts with <em>a clear plan.</em></h2>
-        <p>Bring your market research, paper plans and evidence into a more deliberate trading routine.</p>
-        <ul className={styles.workflow}>
-          <li><strong>Find your instrument</strong><span>Start with Markets and keep the symbol in view.</span></li>
-          <li><strong>Understand the risk</strong><span>Review your entry, stop, costs and assumptions.</span></li>
-          <li><strong>Keep a paper record</strong><span>Save supported plans and review your journal.</span></li>
-        </ul>
-        <p className={styles.boundary}>Paper trading only. Signing in does not activate a live feed or authorize a broker order.</p>
-      </section>
-      <section className={`${styles.page} ${styles.entryCard}`} aria-labelledby="account-title">
-      <p className={styles.cardLabel}>Account access</p>
-      <h1 id="account-title">{registering ? "Create your NIVEDGE account" : "Sign in to NIVEDGE"}</h1>
-      {config ? (
-        <>
-          <p>{registering ? "Verify your email to create an account." : "Enter the email you registered with."} We’ll send you a one-time code.</p>
-          <EmailCodeForm intent={intent} siteKey={config.turnstileSiteKey} />
-          <p className={styles.help}>No password to remember. We use your email to verify your account and Cloudflare Turnstile to protect this form.</p>
-          <p>{registering ? "Already registered? " : "New to NIVEDGE? "}
-            <Link href={registering ? "/sign-in" : "/register"}>{registering ? "Sign in" : "Register"}</Link>
+        <section className={styles.introduction} aria-labelledby="account-introduction">
+          <Link href="/" className={styles.backLink}>← Back to NIVEDGE</Link>
+          <p className={styles.eyebrow}>Secure workspace access</p>
+          <h2 id="account-introduction">One account for your research, paper plans and market workflow.</h2>
+          <p className={styles.introCopy}>
+            Keep your NIVEDGE activity tied to a verified identity without creating another password to remember.
           </p>
-        </>
-      ) : (
-        <>
-          <p className={styles.availability}>Public {registering ? "registration" : "sign-in"} is not available yet.</p>
-          <p>Account access will open after email verification is ready. You can explore Markets and calculate hypothetical paper risk now.</p>
-          <Link className={styles.continueLink} href="/markets">Open Markets</Link>
-          <p><Link href="/learn">Browse the trading guides</Link></p>
-        </>
-      )}
-      <div className={styles.trustLinks}><Link href="/methodology">Methodology and limitations</Link><Link href="/paper-trades">Paper Trades</Link></div>
-      </section>
+
+          <ol className={styles.workflow}>
+            <li>
+              <span className={styles.workflowIndex}>01</span>
+              <div><strong>Verify your email</strong><span>We send a six-digit one-time code to the address you control.</span></div>
+            </li>
+            <li>
+              <span className={styles.workflowIndex}>02</span>
+              <div><strong>Open your workspace</strong><span>Your verified session is managed securely on the server.</span></div>
+            </li>
+            <li>
+              <span className={styles.workflowIndex}>03</span>
+              <div><strong>Stay in control</strong><span>Signing in never authorizes a broker order or enables live execution.</span></div>
+            </li>
+          </ol>
+
+          <p className={styles.boundary}>
+            NIVEDGE will never ask for your broker password, OTP or trading PIN on this account screen.
+          </p>
+        </section>
+
+        <section className={styles.page + " " + styles.entryCard} aria-labelledby="account-title">
+          <nav className={styles.authSwitch} aria-label="Account access">
+            <Link href="/sign-in" aria-current={!registering ? "page" : undefined}>Sign in</Link>
+            <Link href="/register" aria-current={registering ? "page" : undefined}>Create account</Link>
+          </nav>
+
+          <p className={styles.stepLabel}>Email verification · 2-step access</p>
+          <h1 id="account-title">{registering ? "Create your NIVEDGE account" : "Welcome back"}</h1>
+          <p className={styles.entryLead}>
+            {registering
+              ? "Use your email to create a verified NIVEDGE account. We’ll send a one-time code."
+              : "Enter the email linked to your NIVEDGE account. We’ll send a one-time code to sign you in."}
+          </p>
+
+          {config ? (
+            <>
+              <EmailCodeForm intent={intent} siteKey={config.turnstileSiteKey} />
+              <div className={styles.trustStack} aria-label="Account security">
+                <span>Passwordless email code</span>
+                <span>Cloudflare bot protection</span>
+                <span>Server-managed session</span>
+              </div>
+              <p className={styles.help}>
+                No password is stored by NIVEDGE for this flow. Your account session does not grant broker permissions or live-trading authority.
+              </p>
+            </>
+          ) : (
+            <div className={styles.availabilityCard}>
+              <span className={styles.availabilityBadge}>Secure activation in progress</span>
+              <p>
+                Account access is being activated for <strong>nivedge.net</strong>. The trading and research pages remain available while the verified email service is finalized.
+              </p>
+              <Link className={styles.continueLink} href="/markets">Continue to Markets</Link>
+            </div>
+          )}
+
+          <p className={styles.switchPrompt}>
+            {registering ? "Already have an account? " : "New to NIVEDGE? "}
+            <Link href={registering ? "/sign-in" : "/register"}>{registering ? "Sign in" : "Create account"}</Link>
+          </p>
+
+          <div className={styles.trustLinks}>
+            <Link href="/methodology">How NIVEDGE works</Link>
+            <Link href="/learn/privacy">Privacy</Link>
+          </div>
+        </section>
       </div>
     </main>
   );
 }
-
