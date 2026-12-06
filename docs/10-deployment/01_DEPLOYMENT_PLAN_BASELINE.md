@@ -9,9 +9,9 @@ Cloudflare Workers is the verified NIVEDGE **development and PR-preview** hostin
 Current path:
 local → CI → Cloudflare Preview when applicable → stable Cloudflare Development → separately approved staging/production environment when required.
 
-Production hosting is not yet explicitly designated. A successful development/preview deployment must not be relabelled as production acceptance.
+Vercel is now the protected pre-launch host for the acquired `nivedge.net` custom domain and the current production-hosting candidate. It is **not production-accepted**. A successful Cloudflare development/preview deployment or Vercel candidate deployment must not be relabelled as production acceptance.
 
-Vercel is historical/optional. It is not a current release dependency unless explicitly selected again.
+The custom domain remains access-protected; automatic Vercel preview deployment and custom-domain assignment are disabled.
 
 ## Pre-deploy gate
 
@@ -42,8 +42,8 @@ Cloudflare development success proves only that development deployment path.
 
 ## Future production gate
 
-Before a first production deployment:
-1. explicitly approve the hosting target;
+Before a first public production promotion:
+1. explicitly approve Vercel as the production hosting target;
 2. designate the production Auth/persistence environment;
 3. verify production secret custody and recovery;
 4. verify broker/API and market-data contractual rights;
@@ -51,6 +51,9 @@ Before a first production deployment:
 6. document target-specific rollback/promote behavior;
 7. deploy the approved source SHA;
 8. verify live routes, health/security boundaries, provider behavior, responsive/accessibility behavior and runtime observability;
-9. record formal production acceptance.
+9. explicitly select/promote the reviewed Vercel deployment revision;
+10. verify `nivedge.net` and `www` TLS/redirect/security behavior while still protected;
+11. record formal production acceptance;
+12. only then narrow/remove pre-launch Vercel protection for public access.
 
 No hosting-provider status alone constitutes product or production acceptance.
