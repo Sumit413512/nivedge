@@ -8,7 +8,7 @@ For the exact verified commit, deployment evidence and current branch, start wit
 For the current roadmap count, completed/remaining work register and resume queue, use [the canonical NIVEDGE development tracker](docs/00-project/NIVEDGE_DEVELOPMENT_TRACKER.md).
 
 ## Current verified main
-- Checkpoint main: `078cc1fc01487176bc75a2d4d3623f167ed313f1` (merged PR #415). PR #415 passed CI/customer Auth `47646600653` and Cloudflare Preview `47646600689` before merge; post-merge CI `47646762829` and Cloudflare Development `47646762824` are running at this checkpoint.
+- Checkpoint main: `078cc1fc01487176bc75a2d4d3623f167ed313f1` (merged PR #415). PR #415 passed CI/customer Auth `47646600653` and Cloudflare Preview `47646600689` before merge; post-merge CI/customer Auth `47646762829` and Cloudflare Development `47646762824` are both green.
 - PR #411 upgraded the passwordless registration/sign-in experience without weakening Supabase/Turnstile boundaries; merged-main CI `47640972030` and Cloudflare Development `47640972051` passed.
 - PR #413 added production-only server-side Cloudflare Turnstile Siteverify, hostname/action binding, production secret gating and enumeration-resistant sign-in while keeping production Auth disabled; merged-main CI `47643550067`, Cloudflare Development `47643550026` and browser rehearsal `47643550035` passed.
 - PR #414 completed safe same-site Auth continuation, fresh-challenge OTP resend/recovery, private session status and session-aware navigation. Final merged-main CI `47645901098`, Cloudflare Development `47645901089` and browser rehearsal `47645901006` passed.
