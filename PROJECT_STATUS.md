@@ -1,6 +1,6 @@
 # Nivedge Project Status
 
-Version: 1.0.53 — customer Auth completion and protected custom-domain controls
+Version: 1.0.54 — production Auth readiness and provider qualification
 Date: 2026-12-06
 
 For the exact verified commit, deployment evidence and current branch, start with [the current working checkpoint](docs/00-project/CURRENT_WORKING_CHECKPOINT.md). Older dated implementation records retain their historical scope.
@@ -8,6 +8,10 @@ For the exact verified commit, deployment evidence and current branch, start wit
 For the current roadmap count, completed/remaining work register and resume queue, use [the canonical NIVEDGE development tracker](docs/00-project/NIVEDGE_DEVELOPMENT_TRACKER.md).
 
 ## Current verified main
+- Checkpoint main: `0309bfe770b5a3250bcd50253cab2343d5b764f9` (merged PR #417). Pre-merge CI/customer Auth `47647689085`, Cloudflare Preview `47647688993` and Isolated Product Browser Rehearsal `47647688988` passed; merged-main CI `47648106820`, Cloudflare Development `47648106791` and browser rehearsal `47648106738` are running.
+- PR #417 makes production customer Auth fail-closed until a distinct production Supabase/Auth project plus migrations/RLS/advisors, backup/recovery, production Turnstile/email, secret custody, protected-domain browser acceptance and rollback evidence are all verified. No production Auth activation occurred.
+- Vercel production customer Auth remains disabled, no production Supabase URL/publishable key is configured, and the legacy unused privileged Supabase variable was removed from the production target without reading its value.
+- Provider qualification is now explicit: TrueData requires enterprise/platform-rights review for NIVEDGE's exact multi-user/simulation use; Dhan requires its Fintech Partnership path; Zerodha ticket 599756 remains pending; no provider is selected.
 - Checkpoint main: `078cc1fc01487176bc75a2d4d3623f167ed313f1` (merged PR #415). PR #415 passed CI/customer Auth `47646600653` and Cloudflare Preview `47646600689` before merge; post-merge CI/customer Auth `47646762829` and Cloudflare Development `47646762824` are both green.
 - PR #411 upgraded the passwordless registration/sign-in experience without weakening Supabase/Turnstile boundaries; merged-main CI `47640972030` and Cloudflare Development `47640972051` passed.
 - PR #413 added production-only server-side Cloudflare Turnstile Siteverify, hostname/action binding, production secret gating and enumeration-resistant sign-in while keeping production Auth disabled; merged-main CI `47643550067`, Cloudflare Development `47643550026` and browser rehearsal `47643550035` passed.
