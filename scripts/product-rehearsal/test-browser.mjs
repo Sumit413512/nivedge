@@ -315,6 +315,46 @@ try{
   await page.getByRole("heading", { name: "Compare two saved versions" }).waitFor();
   await fit(page);
   if (screenshots) await page.screenshot({path: `${screenshots}/after-research.png`});
+
+  await page.goto(base + "/trader?broker=NSE%3AINFY");
+  const brokerPlanner = page.getByRole("region", {
+    name: "NSE:INFY manual cash paper risk calculator",
+  });
+  await brokerPlanner.getByText("Manual broker-linked cash planner", { exact: true }).waitFor();
+  for (const [name, value] of [
+    ["Share quantity", "2"],
+    ["Entry (₹)", "100"],
+    ["Stop loss (₹)", "90"],
+    ["Target (₹)", "130"],
+    ["Total fees (₹)", "5"],
+    ["Slippage per share (₹)", "0"],
+  ]) {
+    await brokerPlanner.getByRole("spinbutton", { name, exact: true }).fill(value);
+  }
+  await brokerPlanner.getByRole("button", { name: "Calculate paper risk" }).click();
+  await brokerPlanner.getByText("₹25.00", { exact: true }).waitFor();
+  const brokerScenarios = brokerPlanner.getByRole("region", {
+    name: "Broker-linked hypothetical outcomes",
+  });
+  assert.match(
+    await brokerScenarios.getByRole("row", { name: /Target/ }).textContent(),
+    /₹55\.00/,
+    "Broker-linked lazy planner must calculate the reviewed target scenario."
+  );
+  await brokerPlanner.getByRole("textbox", { name: "Journal note" }).fill("Manual cash planner lazy chunk");
+  await brokerPlanner.getByRole("button", { name: "Save manual broker draft" }).click();
+  await brokerPlanner.getByText(
+    "Manual broker-linked draft saved to this browser tab. No market price, fill, broker order or account position was created.",
+    { exact: true }
+  ).waitFor();
+  await page.reload();
+  await brokerPlanner.getByText("Manual broker-linked cash planner", { exact: true }).waitFor();
+  assert.equal(
+    await brokerPlanner.getByRole("textbox", { name: "Journal note" }).inputValue(),
+    "Manual cash planner lazy chunk",
+    "Broker-linked planner lazy chunk must restore its session-only draft after reload."
+  );
+  await fit(page);
   await page.goto(base + "/research?symbol=BANKNIFTY&expiry=2026-12-31&strike=60000&option=call");
   const instrumentWorkflow = page.getByRole("navigation", { name: "BANKNIFTY workflow" });
   await instrumentWorkflow.getByRole("link", { name: /Research/ }).waitFor();

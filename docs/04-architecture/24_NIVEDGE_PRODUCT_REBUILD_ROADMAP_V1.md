@@ -610,6 +610,17 @@ default and fail closed until approved persistence adapters exist. See
 [Public Marketplace Request Cache v0.1](./68_PUBLIC_MARKETPLACE_REQUEST_CACHE_V0_1.md).
 
 
+### Conditional Trader planner payloads
+
+Measured mobile production-browser evidence identified `/trader` as the heaviest cold route at about
+176.9 KB of same-origin JavaScript. The option manual planner and broker-linked manual cash planner are
+now loaded as separate dynamic chunks because the default `/trader` route renders neither planner.
+Their existing components, validation, session-only draft semantics and PAPER-only boundaries are
+unchanged when the exact symbol/broker context requires them. On the exact reviewed PR head, cold
+`/trader` script transfer fell to **172,449 bytes** while LCP remained about 168 ms, Find open-to-ready
+about 837 ms and disabled-Auth session probes stayed at zero. The global cold-script regression ceiling
+is tightened from 190 KB to **185 KB** so the measured saving cannot silently regress.
+
 ## Stage 15 — Release readiness
 
 Check:
