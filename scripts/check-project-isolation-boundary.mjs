@@ -109,7 +109,7 @@ if (productionAuth.production_supabase_project_ref !== null) {
 const runtimeAllowlist = new Set(
   manifest.runtime_source_allowlist_for_external_project_markers ?? []
 );
-const foreignTechnicalMarker = /(?:https?:\\/\\/[^"'\\s`]*placeai|placeai\\.(?:in|com|net)|placeai[-_]rxpp)/i;
+const foreignTechnicalMarker = /(?:https?:\/\/[^"'\s\`]*placeai|placeai\.(?:in|com|net)|placeai[-_]rxpp)/i;
 for (const path of collectCodeFiles("src")) {
   const normalizedPath = path.replaceAll("\\", "/");
   const source = read(path);
