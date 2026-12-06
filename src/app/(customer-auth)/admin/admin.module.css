@@ -1,0 +1,109 @@
+.adminPage {
+  width: min(calc(100% - 40px), 1180px);
+  margin: clamp(28px, 5vw, 72px) auto 96px;
+  color: var(--ink);
+}
+.hero {
+  padding: clamp(34px, 6vw, 72px);
+  border: 1px solid #8e64a8;
+  border-radius: 22px;
+  color: #fbf8ff;
+  background:
+    radial-gradient(circle at 84% 10%, #920ad655 0, transparent 34%),
+    linear-gradient(135deg, #2a0149 0%, #4c037a 52%, #7401b4 100%);
+  box-shadow: 0 26px 72px #2a014924;
+}
+.eyebrow {
+  margin: 0 0 14px;
+  color: #dec2f1;
+  font-size: .76rem;
+  font-weight: 760;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.hero h1 {
+  margin: 0;
+  font-size: clamp(2.6rem, 6vw, 5.4rem);
+  font-weight: 560;
+  line-height: .96;
+  letter-spacing: -.06em;
+}
+.hero > p:not(.eyebrow) {
+  max-width: 72ch;
+  margin: 24px 0 0;
+  color: #e9dff2;
+  line-height: 1.7;
+}
+.identity {
+  display: grid;
+  gap: 5px;
+  margin-top: 28px;
+  padding: 16px 18px;
+  border: 1px solid #c8a9db66;
+  border-radius: 12px;
+  background: #ffffff0d;
+}
+.identity span {
+  color: #ceb8da;
+  font-size: .72rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.identity strong { overflow-wrap: anywhere; }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 28px;
+}
+.grid article {
+  min-height: 190px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+}
+.grid span {
+  color: var(--muted);
+  font-size: .72rem;
+  font-weight: 720;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+.grid strong {
+  display: block;
+  margin-top: 18px;
+  color: var(--accent);
+  font-size: 1.08rem;
+}
+.grid p {
+  margin: 10px 0 0;
+  color: var(--ink-soft);
+  font-size: .86rem;
+  line-height: 1.6;
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 28px;
+}
+.links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 14px;
+  border: 1px solid var(--accent);
+  border-radius: 9px;
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+.links a:hover { background: var(--accent-soft); }
+@media (max-width: 820px) {
+  .grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 560px) {
+  .adminPage { width: min(calc(100% - 24px), 1180px); }
+  .grid { grid-template-columns: 1fr; }
+}
