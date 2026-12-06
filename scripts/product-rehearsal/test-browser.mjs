@@ -338,6 +338,17 @@ try{
   await fit(page);
   if (screenshots) await page.screenshot({path: `${screenshots}/after-experts.png`});
 
+  await page.goto(base + "/markets/crypto?symbol=BTCUSD");
+  await page.getByRole("heading", { level: 1, name: "Crypto market desk" }).waitFor();
+  const liveStreamPanel = page.getByRole("region", { name: "BTCUSD real-time tape" });
+  await liveStreamPanel.getByText("Streaming disabled in isolated rehearsal.", { exact: true }).waitFor();
+  assert.equal(
+    await liveStreamPanel.getByRole("button", { name: "Start live stream", exact: true }).count(),
+    0,
+    "Isolated rehearsal must remain stronger than the Data Saver live-stream override."
+  );
+  await fit(page);
+
   await page.goto(base + "/markets/crypto?symbol=BTCUSD&view=perpetual");
   await page.getByRole("heading", { level: 1, name: "Crypto market desk" }).waitFor();
   const cryptoSegment = page.getByRole("navigation", { name: "Crypto market segment" });
