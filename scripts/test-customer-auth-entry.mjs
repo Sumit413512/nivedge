@@ -115,8 +115,9 @@ try {
       header.includes("encodeURIComponent(authReturnTo)") &&
       header.includes("Create account") &&
       header.includes('fetch("/api/account/session"') &&
-      header.includes("!signedIn"),
-    "Site header must preserve product context and collapse signed-in auth links."
+      header.includes("signedIn ? (") &&
+      header.includes('className="register-link">Account</Link>'),
+    "Site header must preserve product context and render mutually exclusive signed-in/signed-out account navigation."
   );
 
   for (const required of [
