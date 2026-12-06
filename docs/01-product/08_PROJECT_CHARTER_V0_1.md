@@ -56,8 +56,8 @@ Create a trusted decision layer between market research and any future broker ex
 - Cloudflare Workers: verified PR-preview and stable development hosting path.
 - Supabase: dedicated NIVEDGE Development PostgreSQL/Auth backend; production environment still requires explicit designation.
 - Gmail: human/business operations only unless a transactional provider decision changes this.
-- Vercel: historical/optional, not a current release dependency unless explicitly selected again.
-- Production hosting, licensed market-data source and production broker/API path: not yet accepted.
+- Vercel: protected pre-launch host for the acquired `nivedge.net` custom domain and current production-hosting candidate; not production-accepted.
+- Production hosting acceptance, licensed market-data source, production Auth/persistence and production broker/API path: not yet accepted.
 
 ## Quality bar
 No release is complete at compile, push, deployment or page-load success. Production acceptance requires live-route testing, console/network/runtime review, responsive/accessibility inspection, security verification, provider/data rights, recovery evidence, regression and documented acceptance tied to the exact production environment.
