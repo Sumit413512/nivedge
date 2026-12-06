@@ -14,6 +14,10 @@ const navItems = [
 
 export function SiteHeader() {
   const path = usePathname();
+  const authReturnTo = path && path !== "/" && !path.startsWith("/sign-in") && !path.startsWith("/register")
+    ? path
+    : null;
+  const authSuffix = authReturnTo ? `?next=${encodeURIComponent(authReturnTo)}` : "";
   return (
     <header className="site-header">
       <div className="site-header-inner">
@@ -28,8 +32,8 @@ export function SiteHeader() {
         </nav>
         <GlobalCommand />
         <nav className="account-nav" aria-label="Account">
-          <Link href="/sign-in" prefetch={false}>Sign in</Link>
-          <Link href="/register" prefetch={false} className="auth-register-link">Register</Link>
+          <Link href={`/sign-in${authSuffix}`} prefetch={false}>Sign in</Link>
+          <Link href={`/register${authSuffix}`} prefetch={false} className="auth-register-link">Create account</Link>
           <Link href="/account" prefetch={false} className="register-link">Account</Link>
         </nav>
       </div>
