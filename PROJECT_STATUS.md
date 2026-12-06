@@ -1,6 +1,6 @@
 # Nivedge Project Status
 
-Version: 1.0.60 — Trader conditional planner lazy loading
+Version: 1.0.62 — NIVEDGE violet brand + project isolation
 Date: 2026-12-07
 
 For the exact verified commit, deployment evidence and current branch, start with [the current working checkpoint](docs/00-project/CURRENT_WORKING_CHECKPOINT.md). Older dated implementation records retain their historical scope.
@@ -8,6 +8,13 @@ For the exact verified commit, deployment evidence and current branch, start wit
 For the current roadmap count, completed/remaining work register and resume queue, use [the canonical NIVEDGE development tracker](docs/00-project/NIVEDGE_DEVELOPMENT_TRACKER.md).
 
 ## Current verified main
+- Current verified main: `ce5c2f2215daaa8333b33ddb1790c4eaa1dfe735` (merged PR #436). Final PR CI/customer Auth `47695614248`, Cloudflare Preview `47695614176` and Isolated Product Browser Rehearsal `47695614101` passed; merged-main CI/customer Auth `47696154366`, Cloudflare Development `47696154318` and browser rehearsal `47696154352` are all green.
+- PR #436 makes NIVEDGE project separation executable: repository, Vercel project, canonical domain and dedicated development Supabase identities are pinned; cross-project database/secret/domain/deployment reuse is forbidden; future production Supabase must be distinct; the isolation contract runs in CI.
+- Live protected deployment: `dpl_C1vJ7aSdKxqFSsVsz2hPArR3dhmA` from exact SHA `ce5c2f2215daaa8333b33ddb1790c4eaa1dfe735` now owns `nivedge.net`; `www` redirects to the apex, SSO protects all targets and automatic custom-domain assignment remains disabled.
+- Live smoke passed for health, home, Markets, Options, Research, sign-in and register. No foreign-product marker appeared on checked routes. `/admin` remains fail-closed while production customer Auth is disabled. No recent Vercel runtime errors were found.
+- PR #435 merged `d07870d73954c90152e9ea60476ed81ca31323ec`: current NIVEDGE violet/lavender theme is applied across public/product/account surfaces; semantic market colors are preserved. A server-side admin allowlist is configured for `sumit@nivedge.net`, but it does not grant broker/execution/compliance capabilities.
+- Production Auth remains blocked under #16 until a new distinct NIVEDGE Production Supabase/Auth project and all RLS/recovery/Turnstile/OTP/secret-custody/domain-browser/rollback acceptance are complete. NIVEDGE Development and any other product's database remain forbidden for production.
+
 - Current verified main: `b6acb7e1bda71002205c606fa0abf8d76c4474ee` (merged PR #433). Final PR CI/customer Auth `47689126597`, Cloudflare Preview `47689126574` and Isolated Product Browser Rehearsal `47689126576` passed; merged-main CI/customer Auth `47689653765`, Cloudflare Development `47689654169` and browser rehearsal `47689653830` are all green.
 - PR #433 lazy-loads the two conditional Trader manual paper planners without changing their paper-only behavior. Cold `/trader` same-origin JavaScript is now **172,449 bytes** under a tightened **185,000-byte** ceiling; merged-main local LCP is about **140 ms**, Find ready about **839 ms**, and disabled-Auth session probes remain **0**.
 - QA added real broker-linked `NSE:INFY` lazy-chunk browser coverage and fixed an ambiguous duplicate `₹55.00` locator by asserting the semantic Target scenario row; no acceptance boundary was weakened.
