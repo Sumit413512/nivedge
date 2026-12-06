@@ -2,12 +2,14 @@
 
 import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
+import { customerAuthTurnstileAction } from "@/modules/identity/turnstile-contract";
 
 type TurnstileApi = {
   render: (container: HTMLDivElement, options: {
     sitekey: string;
     size: "flexible";
-    callback: () => void;
+    action: string;
+    callback: (token: string) => void;
     "error-callback": () => void;
     "expired-callback": () => void;
   }) => string;
@@ -25,6 +27,7 @@ export function Turnstile({ siteKey, onReady }: { siteKey: string; onReady: (val
     const widget = api.render(container.current, {
       sitekey: siteKey,
       size: "flexible",
+      action: customerAuthTurnstileAction,
       callback: () => { setFailed(false); onReady(true); },
       "error-callback": () => { setFailed(true); onReady(false); },
       "expired-callback": () => onReady(false),
@@ -34,8 +37,11 @@ export function Turnstile({ siteKey, onReady }: { siteKey: string; onReady: (val
 
   return (
     <>
-      <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
-        onReady={() => setLoaded(true)} onError={() => setFailed(true)} />
+      <Script
+        src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
+        onReady={() => setLoaded(true)}
+        onError={() => { setFailed(true); onReady(false); }}
+      />
       <div ref={container} />
       {failed && <p role="alert">The security check could not load. Reload this page and try again.</p>}
     </>
