@@ -6,7 +6,7 @@ Project separation: NIVEDGE's dedicated development database only.
 
 ## December 6 — customer Auth completion, protected domain and provider onboarding
 
-Checkpoint main: `078cc1fc01487176bc75a2d4d3623f167ed313f1` (merged PR #415). PR #415 passed CI/customer Auth `47646600653` and Cloudflare Preview `47646600689` before merge. Post-merge CI `47646762829` and Cloudflare Development `47646762824` are running at this checkpoint.
+Checkpoint main: `078cc1fc01487176bc75a2d4d3623f167ed313f1` (merged PR #415). PR #415 passed CI/customer Auth `47646600653` and Cloudflare Preview `47646600689` before merge. Post-merge CI/customer Auth `47646762829` and Cloudflare Development `47646762824` are both green.
 
 ### Customer Auth
 
