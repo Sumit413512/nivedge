@@ -28,6 +28,7 @@ const docs = {
   currentHostingAdr: read("docs/04-architecture/adrs/ADR-008_PROTECTED_VERCEL_PRELAUNCH_DOMAIN.md"),
   publicationReadiness: read("config/publication-readiness.json"),
   vercelConfig: read("vercel.json"),
+  vercelPrelaunch: read("config/vercel-prelaunch-control.json"),
   riskRegister: read("docs/00-project/03_RISK_REGISTER.md")
 };
 
@@ -153,9 +154,17 @@ assert(
 );
 
 assert(
-  docs.productionAcceptance.includes("Production hosting target explicitly approved") &&
+  docs.productionAcceptance.includes("Vercel production-hosting candidate explicitly approved as the production target") &&
     docs.productionAcceptance.includes("Development CI performance-smoke numbers are not used as production capacity/SLA evidence"),
-  "Production acceptance must require explicit environment selection and real production performance evidence."
+  "Production acceptance must require explicit Vercel target acceptance and real production performance evidence."
+);
+
+assert(
+  docs.vercelPrelaunch.includes('"sso_protection_scope": "all"') &&
+    docs.vercelPrelaunch.includes('"preview_deployments_disabled": true') &&
+    docs.vercelPrelaunch.includes('"auto_assign_custom_domains": false') &&
+    docs.vercelPrelaunch.includes('"production_accepted": false'),
+  "Vercel pre-launch control record must retain protected remote expectations until production acceptance."
 );
 
 console.log(
