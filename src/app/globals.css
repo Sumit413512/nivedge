@@ -1,16 +1,16 @@
 :root {
-  --paper: #f8f2ed;
-  --paper-deep: #f0e4dd;
-  --ink: #271821;
-  --ink-soft: #4c3642;
-  --muted: #6b505e;
-  --line: #e1cfd2;
-  --line-strong: #b894a0;
+  --paper: #fbf8ff;
+  --paper-deep: #f4edfb;
+  --ink: #2a0149;
+  --ink-soft: #4e2f67;
+  --muted: #755d86;
+  --line: #e2d5eb;
+  --line-strong: #bea7d0;
   --panel: #fff;
-  --accent: #762444;
-  --accent-soft: #f4e3e9;
-  --signal: #651d3d;
-  --focus: #a44870;
+  --accent: #5e0195;
+  --accent-soft: #f2e8fb;
+  --signal: #7401b4;
+  --focus: #920ad6;
   --max: 1380px;
   --radius: 8px;
 }
@@ -205,7 +205,7 @@ button, input, textarea, select { font: inherit; }
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 
-.site-header { background: #fffaf5; }
+.site-header { background: #ffffff; }
 .site-header-inner { min-height: 70px; }
 .wordmark { display: inline-flex; align-items: center; justify-self: start; text-decoration: none; }
 .brand-logo { display: block; flex: none; object-fit: contain; background: #fff; border-radius: 5px; }
@@ -214,11 +214,11 @@ button, input, textarea, select { font: inherit; }
 .brand-logo-footer { width: 176px; height: auto; }
 .primary-nav { gap: clamp(9px, 1.25vw, 20px); }
 .primary-nav a { padding: .44rem .53rem; border-radius: 6px; white-space: nowrap; }
-.primary-nav a[aria-current="page"] { background: #f4e3e9; color: #6a2143; font-weight: 720; }
+.primary-nav a[aria-current="page"] { background: #f2e8fb; color: #5e0195; font-weight: 720; }
 .account-nav a:not(.register-link) { text-decoration: none; }
 .account-nav a:not(.register-link):hover { text-decoration: underline; }
-.account-nav .register-link { background: #651d3d; border-color: #651d3d; color: #fff; }
-.site-footer { background: #f1e5de; }
+.account-nav .register-link { background: #5e0195; border-color: #5e0195; color: #fff; }
+.site-footer { background: #f6f0fb; }
 @media (max-width: 960px) {
   .site-header-inner { gap: 11px; padding-block: 12px; }
   .primary-nav { padding-top: 7px; }
@@ -231,8 +231,8 @@ button, input, textarea, select { font: inherit; }
 }
 
 .terminal-page { padding-block: clamp(26px, 5vw, 64px); }
-.terminal-heading { padding: clamp(22px, 4vw, 42px); border-radius: 14px; background: linear-gradient(115deg, #321c2b, #641e40); color: #fff6ee; }
-.terminal-heading .kicker { color: #efc098; }
+.terminal-heading { padding: clamp(22px, 4vw, 42px); border-radius: 14px; background: linear-gradient(115deg, #2a0149, #5e0195 58%, #7401b4); color: #fbf8ff; }
+.terminal-heading .kicker { color: #dec2f1; }
 .terminal-heading h1 { margin: .15em 0; font-size: clamp(2rem, 5vw, 3.7rem); line-height: 1.05; }
 .terminal-heading > p:last-child { margin-bottom: 0; }
 .terminal-grid { display: grid; grid-template-columns: minmax(240px, .85fr) minmax(0, 1.55fr); gap: 14px; margin-top: 14px; }
