@@ -81,7 +81,7 @@ export function EmailCodeForm({
           </button>
         </form>
 
-        <section className={styles.recoveryPanel} aria-label="Email code recovery">
+        <section className={styles.recoveryPanel} aria-label="Code recovery options">
           <div>
             <strong>Didn’t receive the code?</strong>
             <p>
