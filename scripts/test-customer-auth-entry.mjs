@@ -15,6 +15,7 @@ try {
   );
   const compiled = spawnSync(tsc, [
     "src/modules/identity/customer-auth-return.ts",
+    "src/modules/identity/admin-access.ts",
     "--target", "ES2022",
     "--module", "commonjs",
     "--rootDir", "src",
@@ -44,6 +45,26 @@ try {
     parseCustomerReturnPath,
     customerAuthHref
   } = require(join(temp, "modules/identity/customer-auth-return.js"));
+  const {
+    parseNivedgeAdminEmails,
+    isNivedgeAdminEmail
+  } = require(join(temp, "modules/identity/admin-access.js"));
+
+  assert.deepEqual(
+    parseNivedgeAdminEmails(" sumit@nivedge.net, SUMIT@nivedge.net ,invalid "),
+    ["sumit@nivedge.net"],
+    "Admin allowlist must normalize, validate and deduplicate configured emails."
+  );
+  assert.equal(
+    isNivedgeAdminEmail("SUMIT@NIVEDGE.NET", "sumit@nivedge.net"),
+    true,
+    "Configured verified admin email must match case-insensitively."
+  );
+  assert.equal(
+    isNivedgeAdminEmail("other@nivedge.net", "sumit@nivedge.net"),
+    false,
+    "Unconfigured customer email must never receive admin entry."
+  );
 
   assert.equal(defaultCustomerReturnPath, "/account");
   for (const unsafe of [
@@ -88,6 +109,9 @@ try {
   const header = readFileSync("src/components/site-header.tsx", "utf8");
   const sessionRoute = readFileSync("src/app/api/account/session/route.ts", "utf8");
   const proxy = readFileSync("src/proxy.ts", "utf8");
+  const adminPage = readFileSync("src/app/(customer-auth)/admin/page.tsx", "utf8");
+  const adminServer = readFileSync("src/modules/identity/admin-access-server.ts", "utf8");
+  const accountPage = readFileSync("src/app/(customer-auth)/account/page.tsx", "utf8");
 
   assert.ok(
     !entry.includes("nivedge.net") &&
@@ -156,6 +180,18 @@ try {
       `Session-status endpoint must not expose private identity material: ${forbidden}`
     );
   }
+
+  assert.ok(
+    adminServer.includes("process.env.NIVEDGE_ADMIN_EMAILS") &&
+      adminPage.includes("getCustomerAuthConfig()") &&
+      adminPage.includes("client.auth.getUser()") &&
+      adminPage.includes("isVerifiedCustomer(data.user)") &&
+      adminPage.includes("isConfiguredNivedgeAdminEmail(data.user.email)") &&
+      adminPage.includes('redirect("/sign-in?next=%2Fadmin")') &&
+      accountPage.includes('href="/admin"') &&
+      accountPage.includes("isAdmin ? ("),
+    "Admin console must be server-authorized, fail closed and visible only to the configured verified administrator."
+  );
 
   console.log(
     "Customer auth entry tests passed: safe return routing, intent preservation, fresh CAPTCHA resend and recovery controls verified."
