@@ -90,6 +90,9 @@ async function measureRoute(browser, path) {
     assert.equal(response?.status(), 200, `${path} must return HTTP 200.`);
     assert.equal(page.url(), origin + path, `${path} must render without a redirect.`);
     await page.waitForFunction(() => performance.getEntriesByName("first-contentful-paint").length > 0);
+    await page.waitForFunction(
+      () => window.__nivedgeLocalVitals?.largestContentfulPaintMs !== null
+    );
     await page.evaluate(async () => {
       if (document.fonts?.ready) await document.fonts.ready;
       await new Promise((resolve) =>
