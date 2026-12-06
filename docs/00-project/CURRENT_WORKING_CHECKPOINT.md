@@ -4,6 +4,68 @@ Date: 2026-12-06 (IST)
 Gate: 4 — Development Foundation / In Progress
 Project separation: NIVEDGE's dedicated development database only.
 
+## December 6 — customer Auth completion, protected domain and provider onboarding
+
+Checkpoint main: `078cc1fc01487176bc75a2d4d3623f167ed313f1` (merged PR #415). PR #415 passed CI/customer Auth `47646600653` and Cloudflare Preview `47646600689` before merge. Post-merge CI `47646762829` and Cloudflare Development `47646762824` are running at this checkpoint.
+
+### Customer Auth
+
+- PR #411 merged `b5fc5f361abbb594cbd5081b141f1f1df102ea3e`: upgraded passwordless Sign in/Create account interface, verification states and responsive/accessibility behavior without weakening Supabase/Turnstile boundaries. Merged-main CI `47640972030` and Cloudflare Development `47640972051` passed.
+- PR #413 merged `612d0c7115b7146787776c70d77f5a7d7b186e51`: production activation now requires server-side Cloudflare Turnstile Siteverify with timeout, hostname/action binding and production secret gating; sign-in stays enumeration resistant; production Auth remains disabled. Merged-main CI `47643550067`, Cloudflare Development `47643550026` and Isolated Product Browser Rehearsal `47643550035` passed.
+- PR #414 merged `c5de3b3c6490d0dd64c08bc1b222c4967bc4ae80`: safe same-site return handling, fresh-Turnstile resend/recovery, private no-store session status, session-aware header navigation and fail-safe proxy behavior. QA caught encoded CR/LF redirect handling before merge; final merged-main CI `47645901098`, Cloudflare Development `47645901089` and Isolated Product Browser Rehearsal `47645901006` passed.
+- Production customer Auth is still **disabled**. The application seam is ready; a dedicated production Supabase/Auth environment plus approved production Turnstile/email configuration remain issue #16 work.
+
+### Custom domain / hosting topology
+
+Infrastructure inspection corrected an earlier assumption:
+
+- `nivedge.net` is already externally registered and verified on the Vercel NIVEDGE project.
+- `www.nivedge.net` redirects to the apex with HTTP 308.
+- authoritative DNS is external to Vercel; unrelated DNS/email records must not be changed as a side effect of web hosting.
+- Vercel had continued creating Git previews and a `main` production deployment even though source already had `git.deploymentEnabled: false`.
+
+Pre-launch controls were applied before PR #415:
+- Vercel Deployment Protection / SSO scoped to **all** targets, including custom domains;
+- Vercel project preview deployments disabled; Cloudflare remains the reviewed PR-preview path;
+- automatic Vercel custom-domain assignment disabled;
+- the custom domains remain attached/verified; no DNS or domain deletion occurred.
+
+PR #415 then merged the source/governance controls:
+- `git.deploymentEnabled: false` plus compatibility `github.enabled: false`;
+- machine-readable `nivedge.net` acquired/configured/protected state;
+- machine-readable expected Vercel pre-launch controls;
+- ADR-008: Cloudflare = development/PR-preview; Vercel = protected pre-launch custom-domain host/current production-hosting candidate, **not production-accepted**;
+- updated architecture, security, environment, rollback, release, DNS, CI/CD, acceptance and risk controls.
+
+After the controls were applied, neither the #414 merge nor #415 PR produced a new automatic Vercel deployment. The domain remained protected and pinned to the earlier candidate deployment. Public indexing, anonymous public access, production hosting approval, legal publication, production Auth/persistence and custom-domain publication approval remain fail-closed.
+
+### Provider / broker evidence
+
+Connected Hostinger mailbox review found substantive next steps, but no approvals:
+
+- **TrueData:** asks NIVEDGE to complete its Market Data API inquiry form. The standard single-subscriber API path is not sufficient for NIVEDGE multi-user public display/redistribution and paper/simulation; explicit platform/enterprise rights plus applicable exchange/regulatory approval remain necessary.
+- **DhanHQ:** asks NIVEDGE to use the **Fintech Partnership** application and book a discussion covering production API access, KYC, revenue sharing, sandbox and partnership structure. This is a real onboarding lane, not production approval.
+- **Zerodha:** inquiry acknowledged as ticket **599756**; substantive response still pending.
+- No new substantive Global Datafeeds response was present in the latest connected-mailbox search.
+
+Issue #7 remains open. No provider credentials or market-data/live-execution activation follows from these messages.
+
+### Persistence / release blockers
+
+- NIVEDGE Development still reports `ACTIVE_HEALTHY`, but migration listing and direct SQL remain PostgreSQL `28P01`; project advisor checks simultaneously report hibernation. No hosted migration/RLS/advisor/broker-Edge promotion is claimed.
+- GitHub repository rulesets remain absent; issue #8 remains open and was escalated in light of the acquired custom domain.
+- Final legal/publication surfaces and operating-model approval remain issue #6.
+- Render remains uninspected because multiple workspaces are exposed and the correct workspace has not been explicitly selected.
+
+### Next work
+
+1. Resolve Supabase database inspection access and verify hosted migrations/RLS/grants/advisors/runtime prerequisites.
+2. Designate/accept an isolated production Supabase/Auth environment only with explicit ownership, secret custody, backup/recovery and RLS acceptance.
+3. Configure enforceable GitHub main/release protection before Vercel pre-launch protection is removed.
+4. Keep `nivedge.net` protected/noindex and Vercel custom-domain promotion manual until production acceptance.
+5. Complete TrueData's enterprise/platform requirement form, Dhan's Fintech Partnership path and review Zerodha ticket 599756 when answered.
+6. Publish final legal pages only from qualified approved wording.
+
 ## December 6 — pre-launch engineering audit and launch hardening
 
 Checkpoint main: `8b25941515755570a45dab648a9ac66e405de272` (merged PR #409). PR #409 passed CI/customer Auth `47564239667`, Cloudflare Preview `47564239620` and Isolated Product Browser Rehearsal `47564239790` before merge. Post-merge CI `47564703037`, Cloudflare Development `47564702999` and Isolated Product Browser Rehearsal `47564703052` are all green.
