@@ -8,6 +8,7 @@ import {
   isVerifiedCustomer, parseAccountEmail, parseEmailCode,
   type EmailCodeIntent, type EmailCodeState,
 } from "@/modules/identity/customer-auth";
+import { parseCustomerReturnPath } from "@/modules/identity/customer-auth-return";
 import { requireCustomerAuthAction } from "@/modules/identity/customer-auth-server";
 
 export async function sendEmailCode(
