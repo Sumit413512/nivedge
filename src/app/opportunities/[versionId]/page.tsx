@@ -12,7 +12,6 @@ import { researchPaperPlanHref } from "@/modules/marketplace/research-navigation
 import { instrumentHref, readInstrumentContext, readUnderlying } from "@/modules/options/instrument-context";
 import styles from "./opportunity-detail.module.css";
 
-const readModel = createPublicMarketplaceReadModel();
 type Props = {
   params: Promise<{ versionId: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
