@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -12,6 +12,9 @@ const tempDir = mkdtempSync(join(tmpdir(), "nivedge-project-isolation-"));
 const originalUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const originalKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const originalSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+
+const isolation = JSON.parse(readFileSync("config/project-isolation.json", "utf8"));
+const forbiddenSupabaseProjectRefs = isolation.forbidden_supabase_project_refs;
 
 try {
   const tscBinary = resolve(
@@ -55,25 +58,38 @@ try {
     hasSupabasePublicConfig
   } = require(join(tempDir, "env.js"));
 
-  process.env.NEXT_PUBLIC_SUPABASE_URL = "https://cnpsvfpcxbrygynihlxs.supabase.co";
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_blocked_project_test";
+  assert(
+    Array.isArray(forbiddenSupabaseProjectRefs) && forbiddenSupabaseProjectRefs.length > 0,
+    "NIVEDGE isolation contract must list explicitly forbidden external Supabase projects."
+  );
 
-  let blocked = false;
-  try {
-    getSupabasePublicConfig();
-  } catch (error) {
-    blocked = /contains PlaceAI data/.test(String(error));
-  }
-  assert(blocked, "Nivedge must reject the known PlaceAI Supabase project.");
-  assert(hasSupabasePublicConfig() === false, "Blocked PlaceAI Supabase config must never be reported as usable.");
+  for (const projectRef of forbiddenSupabaseProjectRefs) {
+    process.env.NEXT_PUBLIC_SUPABASE_URL = `https://${projectRef}.supabase.co`;
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_blocked_project_test";
 
-  let publicEnvBlocked = false;
-  try {
-    getPublicEnv();
-  } catch (error) {
-    publicEnvBlocked = /blocked Supabase project/.test(String(error));
+    let blocked = false;
+    try {
+      getSupabasePublicConfig();
+    } catch (error) {
+      blocked = /must never be used by Nivedge/.test(String(error));
+    }
+    assert(blocked, `Nivedge must reject forbidden external Supabase project ${projectRef}.`);
+    assert(
+      hasSupabasePublicConfig() === false,
+      `Forbidden external Supabase project ${projectRef} must never be reported as usable.`
+    );
+
+    let publicEnvBlocked = false;
+    try {
+      getPublicEnv();
+    } catch (error) {
+      publicEnvBlocked = /blocked Supabase project/.test(String(error));
+    }
+    assert(
+      publicEnvBlocked,
+      `Public env access must also reject forbidden external Supabase project ${projectRef}.`
+    );
   }
-  assert(publicEnvBlocked, "Public env access must also reject the known PlaceAI Supabase project.");
 
   process.env.NEXT_PUBLIC_SUPABASE_URL = "https://nivedgeisolatedexample.supabase.co";
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_nivedge_isolation_test";
@@ -154,7 +170,7 @@ try {
     assert(rejected, `Nivedge must reject NEXT_PUBLIC_SITE_URL containing ${label}.`);
   }
 
-  console.log("Environment boundary tests passed: PlaceAI Supabase is blocked, Supabase/site URLs fail closed on unsafe shapes, and clean production/local origins remain eligible.");
+  console.log("Environment boundary tests passed: every forbidden external Supabase project is blocked, Supabase/site URLs fail closed on unsafe shapes, and clean NIVEDGE production/local origins remain eligible.");
 } finally {
   if (originalUrl === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL;
   else process.env.NEXT_PUBLIC_SUPABASE_URL = originalUrl;
