@@ -20,7 +20,7 @@ export async function AccountEntry({ intent }: { intent: EmailCodeIntent }) {
     <main id="main-content" className={styles.entry}>
       <div className={styles.entryGrid}>
         <section className={styles.introduction} aria-labelledby="account-introduction">
-          <Link href="/markets" className={styles.backLink}>← Back to Markets</Link>
+          <Link href="/markets" className={styles.backLink}>Back to Markets</Link>
           <p className={styles.eyebrow}>Secure workspace access</p>
           <h2 id="account-introduction">One account for your research, paper plans and market workflow.</h2>
           <p className={styles.introCopy}>
