@@ -240,6 +240,15 @@ assert(
 );
 
 assert(
+  workspace.includes('import dynamic from "next/dynamic"') &&
+    workspace.includes('import("./manual-paper-plan")') &&
+    workspace.includes('import("./broker-manual-paper-plan")') &&
+    !workspace.includes('import { ManualPaperPlan } from "./manual-paper-plan"') &&
+    !workspace.includes('import { BrokerManualPaperPlan } from "./broker-manual-paper-plan"'),
+  "Conditional manual paper planners must stay behind separate lazy chunks so default Trader does not eagerly load their client code."
+);
+
+assert(
   workspace.includes("BrokerManualPaperPlan") &&
     workspace.includes("brokerManualDraftSupported") &&
     workspace.includes("will not invent research, direction, entry, stop or target") &&
