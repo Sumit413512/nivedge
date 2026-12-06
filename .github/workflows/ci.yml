@@ -24,6 +24,7 @@ jobs:
       - run: npm run check:background-alert-invariants
       - run: npm run check:broker-edge-source-manifest
       - run: npm run check:publication-readiness
+      - run: npm run check:production-auth-readiness
       - name: Audit dependency graph for high/critical vulnerabilities
         run: node scripts/check-dependency-audit.mjs
       - run: npm run test:cloudflare-tooling-audit

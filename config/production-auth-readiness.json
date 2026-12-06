@@ -1,0 +1,31 @@
+{
+  "schema": "nivedge-production-auth-readiness/v1",
+  "issue": "#16",
+  "last_reviewed": "2026-12-06",
+  "production_auth_approved": false,
+  "production_supabase_designated": false,
+  "production_supabase_project_ref": null,
+  "production_supabase_region": null,
+  "schema_migrations_verified": false,
+  "rls_and_grants_verified": false,
+  "security_advisors_verified": false,
+  "performance_advisors_verified": false,
+  "health_checks_verified": false,
+  "backup_restore_verified": false,
+  "turnstile_production_verified": false,
+  "email_otp_delivery_verified": false,
+  "domain_browser_acceptance_verified": false,
+  "secret_custody_verified": false,
+  "incident_rollback_verified": false,
+  "observed_vercel_production_state": {
+    "customer_auth_enabled": false,
+    "supabase_url_configured": false,
+    "supabase_publishable_key_configured": false,
+    "privileged_supabase_key_configured": false,
+    "observed_on": "2026-12-06"
+  },
+  "forbidden_project_refs": [
+    "pnnnujpxugsuiqmcatcz",
+    "cnpsvfpcxbrygynihlxs"
+  ]
+}
