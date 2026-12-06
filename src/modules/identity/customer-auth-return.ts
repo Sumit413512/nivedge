@@ -19,7 +19,13 @@ export function parseCustomerReturnPath(
 ): string {
   if (typeof value !== "string") return defaultCustomerReturnPath;
   const candidate = value.trim();
-  if (!candidate.startsWith("/") || candidate.startsWith("//") || candidate.includes("\\")) {
+  if (
+    !candidate.startsWith("/") ||
+    candidate.startsWith("//") ||
+    candidate.includes("\\") ||
+    /[\u0000-\u001f\u007f]/.test(candidate) ||
+    /%(?:2f|5c)/i.test(candidate)
+  ) {
     return defaultCustomerReturnPath;
   }
 
