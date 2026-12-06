@@ -54,13 +54,14 @@ export function SiteHeader() {
         </nav>
         <GlobalCommand />
         <nav className="account-nav" aria-label="Account">
-          {!signedIn ? (
+          {signedIn ? (
+            <Link href="/account" prefetch={false} className="register-link">Account</Link>
+          ) : (
             <>
               <Link href={`/sign-in${authSuffix}`} prefetch={false}>Sign in</Link>
               <Link href={`/register${authSuffix}`} prefetch={false} className="auth-register-link">Create account</Link>
             </>
-          ) : null}
-          <Link href="/account" prefetch={false} className="register-link">Account</Link>
+          )}
         </nav>
       </div>
     </header>
