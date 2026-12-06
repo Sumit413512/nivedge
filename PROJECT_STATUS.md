@@ -1,6 +1,6 @@
 # Nivedge Project Status
 
-Version: 1.0.52 — pre-launch engineering hardening and publication controls
+Version: 1.0.53 — customer Auth completion and protected custom-domain controls
 Date: 2026-12-06
 
 For the exact verified commit, deployment evidence and current branch, start with [the current working checkpoint](docs/00-project/CURRENT_WORKING_CHECKPOINT.md). Older dated implementation records retain their historical scope.
@@ -8,6 +8,12 @@ For the exact verified commit, deployment evidence and current branch, start wit
 For the current roadmap count, completed/remaining work register and resume queue, use [the canonical NIVEDGE development tracker](docs/00-project/NIVEDGE_DEVELOPMENT_TRACKER.md).
 
 ## Current verified main
+- Checkpoint main: `078cc1fc01487176bc75a2d4d3623f167ed313f1` (merged PR #415). PR #415 passed CI/customer Auth `47646600653` and Cloudflare Preview `47646600689` before merge; post-merge CI/customer Auth `47646762829` and Cloudflare Development `47646762824` are both green.
+- PR #411 upgraded the passwordless registration/sign-in experience without weakening Supabase/Turnstile boundaries; merged-main CI `47640972030` and Cloudflare Development `47640972051` passed.
+- PR #413 added production-only server-side Cloudflare Turnstile Siteverify, hostname/action binding, production secret gating and enumeration-resistant sign-in while keeping production Auth disabled; merged-main CI `47643550067`, Cloudflare Development `47643550026` and browser rehearsal `47643550035` passed.
+- PR #414 completed safe same-site Auth continuation, fresh-challenge OTP resend/recovery, private session status and session-aware navigation. Final merged-main CI `47645901098`, Cloudflare Development `47645901089` and browser rehearsal `47645901006` passed.
+- PR #415 records the actual custom-domain topology: `nivedge.net` is acquired/configured on Vercel, `www` redirects to the apex, Cloudflare remains development/PR-preview, and Vercel is only the protected production-hosting candidate. Vercel protection covers all targets; project previews and automatic custom-domain assignment are disabled; source Git deployment is fail-closed. Public release/indexing remains blocked.
+- Provider evidence advanced but did not close #7: TrueData requires an API requirement form and explicit platform/enterprise rights for NIVEDGE's use case; Dhan routes NIVEDGE through its Fintech Partnership application/discussion; Zerodha ticket 599756 is awaiting substantive response.
 - PR #406 removed repeated background-alert/watchlist hash/canonical/reference-validation implementations and added a CI regression guard; merged-main CI `47563272995`, Cloudflare Development `47563272963` and Isolated Product Browser Rehearsal `47563272965` passed.
 - PR #407 reconciled hosting/domain governance: historical Vercel-only ADR-006 is superseded, Cloudflare is the canonical development/preview path, production hosting remains undesignated, the false domain-acquired claim was removed, and current platform/risk documentation is CI-guarded. Merged-main CI `47563625259` and Cloudflare Development `47563625195` passed.
 - PR #408 records the observed hosted `broker-zerodha` Edge Function source drift and pins reviewed source identity in a CI-enforced promotion manifest. It does not redeploy the function or claim remote parity. Merged-main CI `47564169601`, Cloudflare Development `47564169667` and Isolated Product Browser Rehearsal `47564169604` passed.
@@ -28,9 +34,9 @@ For the current roadmap count, completed/remaining work register and resume queu
 - PR #289 added bounded development server runtime-log safety after the completed browser sequence: the captured Next log is capped at 5 MiB, checked for selected fatal/unhandled markers and exact disposable rehearsal DB/admin secret exposure, and never printed or uploaded. This remains development redaction/runtime evidence rather than production telemetry, retention or alerting acceptance. Merged as `909cf15dd4746c14a6d97538204c54452d27332b`.
 - PR #282/#283 continue to provide executable local database rebuild/data-restore and intentional failed-migration recovery evidence.
 - PR #276's fail-closed maintenance write control, PR #278's bounded performance regression, PR #285's accessibility/reflow smoke, PR #286's request correlation, PR #287's browser runtime diagnostics and PR #289's server runtime-log safety are verified development controls, not production acceptance evidence.
-- Cloudflare Workers is the verified PR-preview/stable-development path; production hosting is still not explicitly designated.
+- Cloudflare Workers is the verified PR-preview/stable-development path. Vercel is the protected pre-launch host for `nivedge.net` and current production-hosting candidate, but final production hosting acceptance remains open.
 - Dedicated NIVEDGE Development `pnnnujpxugsuiqmcatcz` is the approved development persistence/Auth environment; the PlaceAI-associated project remains forbidden.
-- Vercel is historical/optional unless explicitly selected again.
+- Vercel is no longer historical-only: ADR-008 selects it as the protected pre-launch custom-domain host and production-hosting candidate. Automatic previews/domain promotion remain disabled and anonymous public release is not accepted.
 - PR #275's coarse Cloudflare request-budget hook remains explicitly inactive by default; no rate-limit binding or paid/provider commitment has been activated.
 - Durable option-contract identity and exact Paper Trades history filtering remain authoritative only where the contract identity was actually stored; legacy/unclassified records are never inferred from symbol or URL text.
 - Repository visibility is currently public, but `main` remains unprotected and no repository ruleset exists; issue #8 tracks the required GitHub-admin hardening.
