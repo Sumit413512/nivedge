@@ -569,6 +569,15 @@ and mobile Trader checks. Layout shifts with recent user input are excluded and 
 This is deterministic CI regression evidence only: it does not claim field p75 Core Web Vitals or
 production INP. See [Local Browser Web Vitals Regression v0.1](./65_LOCAL_BROWSER_WEB_VITALS_REGRESSION_V0_1.md).
 
+### Fast reviewed symbol search
+
+The global Find dialog now searches reviewed instrument identities as well as product destinations.
+The bounded client-side catalog covers NIFTY/BANKNIFTY/FINNIFTY, the supported Kraken spot symbols
+and the existing FX pair catalog. Exact symbols rank first, result count is capped, and navigation
+only opens existing market routes. Arbitrary NSE/BSE cash symbols are intentionally excluded until
+NIVEDGE owns an authoritative cash-equity directory. The search performs no provider, broker or
+database I/O. See [Global Market Symbol Search v0.1](./66_GLOBAL_MARKET_SYMBOL_SEARCH_V0_1.md).
+
 
 ## Stage 15 — Release readiness
 
