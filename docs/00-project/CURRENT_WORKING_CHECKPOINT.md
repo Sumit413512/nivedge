@@ -4,37 +4,84 @@ Date: 2026-12-06 (IST)
 Gate: 4 — Development Foundation / In Progress
 Project separation: NIVEDGE's dedicated development database only.
 
-## December 6 — live brand alignment, low-bandwidth stream and Stage 14 request cache
+Active internal slice: **PR #425 — request-cached public marketplace read models**.
 
-Verified main: `cbdb9ccc5c55742985447d63ef4e90225154bdb8` (merged PR #422).
+PR #425 is based on current repository main `468eceb23eedfbaf9730c11d6c284c73c990fd0b` after reconciling PR #424. It adds request-scoped React server caching only to the already-public Experts/Trade Ideas/Research read model and explicitly excludes persistent caching, Auth/session, account/broker data and live market prices. The cache regression is wired as a dedicated CI step.
+
+
+## December 6 — approved live branding + Stage 14 low-bandwidth hardening
+
+Checkpoint main: `cbdb9ccc5c55742985447d63ef4e90225154bdb8` (merged PR #422).
+
+Exact merged-main evidence:
+- CI/customer Auth `47658195001` — green;
+- Cloudflare Development `47658194988` — green;
+- Isolated Product Browser Rehearsal `47658195007` — green;
+- protected Vercel candidate `dpl_BeHC85LtfR1YhZ12HxUdYhyMfg7F` — READY, exact GitHub commit `cbdb9ccc5c55742985447d63ef4e90225154bdb8`.
+
+### Approved NIVEDGE branding
+
+PR #423 merged `4dceb47b652e21de29c24c196624df634f72147d` and replaced the old mark/text treatment with the exact uploaded NIVEDGE horizontal wordmark in the header/footer plus the matching uploaded compact symbol as site icon. Web processing only removed empty margin/compressed the supplied image; the artwork was not redesigned.
+
+Final PR #423 verification:
+- CI/customer Auth `47656552778`;
+- Cloudflare Preview `47656552840`;
+- Isolated Product Browser Rehearsal `47656552824`.
 
 Merged-main verification:
-- CI/customer Auth: `47658195001` — green;
-- Cloudflare Development: `47658194988` — green;
-- Isolated Product Browser Rehearsal: `47658195007` — green.
+- CI/customer Auth `47657050482`;
+- Cloudflare Development `47657050454`;
+- Isolated Product Browser Rehearsal `47657050455`.
 
-Protected custom-domain host:
-- Vercel deployment `dpl_BeHC85LtfR1YhZ12HxUdYhyMfg7F` is READY from exact Git SHA `cbdb9ccc5c55742985447d63ef4e90225154bdb8`;
-- `nivedge.net` remains behind Vercel SSO protection for all targets;
-- public indexing, production Auth/persistence, provider activation and live execution remain fail-closed.
+QA caught an obsolete browser assertion that still expected the old PNG favicon. It was corrected and the final browser journey explicitly verifies both the new wordmark and the new compact symbol.
 
-Recent internal hardening:
-- PR #419 added deterministic local mobile LCP/CLS budgets;
-- PR #420 added bounded reviewed instrument search;
-- PR #421 made isolated Auth rehearsal ports collision-safe;
-- PR #423 deployed the approved NIVEDGE wordmark/site icon without changing product logic;
-- PR #422 added Data Saver-aware live crypto streaming with a non-persistent, current-symbol-only manual override.
+The logo was promoted first to protected Vercel deployment `dpl_HfNGMHWievydSfumqGc1P1o38QCZ`, then retained by the later #422 deployment.
 
-Active PR #425 adds server-only React request caching to public Experts/Trade Ideas/Research read models. It deliberately avoids persistent cross-request caching and excludes Auth, account/broker and live market-price state.
+### Data Saver-aware live crypto streaming
 
-### Remaining release blockers
+PR #422 was the unfinished Stage 14 slice and was reconciled onto the live-logo main before merge. Its final reviewed head was `fbd4df630fbfaea22db4950c3e828f4450239794`.
 
-1. Restore/repair hosted Supabase inspection access and verify migrations/RLS/advisors.
-2. Accept a distinct production Supabase/Auth environment only under issue #16 evidence.
-3. Configure enforceable GitHub main/release protection under issue #8.
-4. Complete TrueData/Dhan/Zerodha provider/broker qualification under issue #7.
-5. Obtain qualified legal/publication approval under issue #6.
-6. Keep `nivedge.net` protected/noindex until the release gates above close.
+Delivered:
+- shared strict browser Data Saver detection for TradingView and live crypto;
+- automatic continuous WebSocket streaming is paused under Data Saver while the REST snapshot remains available;
+- a visible **Start live stream** action can explicitly override Data Saver for the current symbol only;
+- product/environment disable and isolated rehearsal remain stronger than the user override;
+- browser network preference changes can stop/cancel automatic streaming/reconnect;
+- no override persistence in localStorage, sessionStorage or cookies;
+- existing Kraken stream/CRC32/freshness/retry boundaries remain unchanged.
+
+Code review found one additional bug before merge: a manual BTC override could survive a symbol change and become active again if the same mounted component later returned to BTC. The override now resets on symbol/environment context changes, making the action genuinely one-time/current-symbol scoped.
+
+Final PR checks:
+- CI/customer Auth `47657760962`;
+- Cloudflare Preview `47657760882`;
+- Isolated Product Browser Rehearsal `47657760908`.
+
+### Other work after the prior #417 checkpoint
+
+- #418 merged `11e3f7e9210a95add62f91706cc56088f484ba12`: reconciled provider qualification and production Auth checkpoint.
+- #419 merged `b233494f84a562b539be8908a644311a5950fb0c`: local mobile LCP <= 2.5s and CLS <= 0.1 regression budgets; not production p75 CWV evidence.
+- #420 merged `eb73ebc7e2f6b14c1589fdd4ff85914a63a651ea`: fast bounded reviewed index/crypto/FX symbol search in global Find with transport-free client catalogs.
+- #421 merged `170bfad578591a9d7da84e15264dddb8e8f4254b`: collision-safe disposable customer Auth rehearsal ports; production Auth unchanged.
+
+### Protected live candidate state
+
+- `nivedge.net` -> Vercel `dpl_BeHC85LtfR1YhZ12HxUdYhyMfg7F`;
+- `www.nivedge.net` -> HTTP 308 to apex, same deployment;
+- Vercel Deployment Protection / SSO remains enabled for **all** targets;
+- automatic custom-domain assignment remains disabled;
+- production `NIVEDGE_CUSTOMER_AUTH_ENABLED=false`;
+- no production Supabase URL/publishable key is configured;
+- public indexing/anonymous publication remains fail-closed.
+
+### Remaining external/release gates
+
+1. Supabase NIVEDGE Development inspection still has the `ACTIVE_HEALTHY` vs advisor-hibernation / PostgreSQL `28P01` inconsistency; do not promote hosted DB/Edge state until inspection works.
+2. Production Auth/persistence under #16 remains unselected and disabled.
+3. GitHub enforceable main protection under #8 still needs repository administration permission.
+4. TrueData still requires its requirement form/platform-rights review; Dhan requires the Fintech Partnership application/discussion; Zerodha ticket 599756 remains pending. No provider is approved.
+5. Final legal/publication approval under #6 remains required.
+6. Keep the protected domain/noindex posture until #6/#7/#8/#16 and production acceptance pass.
 
 ## December 6 — production Auth readiness and provider qualification
 
