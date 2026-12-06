@@ -19,7 +19,6 @@ const brokerReadiness = readFileSync("src/modules/brokers/public-provider-readin
 const security = readFileSync("src/app/security/page.tsx", "utf8");
 const layout = readFileSync("src/app/layout.tsx", "utf8");
 const footer = readFileSync("src/components/site-footer.tsx", "utf8");
-const layout = readFileSync("src/app/layout.tsx", "utf8");
 const publicBoundary = readFileSync("src/modules/market-data/public-market-boundary.ts", "utf8");
 const roadmap = readFileSync(
   "docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md",
