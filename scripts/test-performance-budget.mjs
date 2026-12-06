@@ -151,6 +151,7 @@ try {
     'type: "layout-shift"',
     "!entry.hadRecentInput",
     "Chromium did not expose the required LCP/CLS performance observers.",
+    "largestContentfulPaintMs !== null",
     "nivedge-local-production-browser-performance-v2"
   ]) {
     assert.ok(
