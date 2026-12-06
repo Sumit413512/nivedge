@@ -130,7 +130,7 @@ try {
   const workspace = readFileSync("src/app/watchlist/watchlist-workspace.tsx", "utf8");
   const styles = readFileSync("src/app/watchlist/watchlist-workspace.module.css", "utf8");
   const markets = readFileSync("src/app/markets/market-discovery.tsx", "utf8");
-  const command = readFileSync("src/components/global-command.tsx", "utf8");
+  const command = readFileSync("src/components/global-command-dialog.tsx", "utf8");
   const browser = readFileSync("scripts/product-rehearsal/test-browser.mjs", "utf8");
   const pkg = readFileSync("package.json", "utf8");
   const ci = readFileSync(".github/workflows/ci.yml", "utf8");
