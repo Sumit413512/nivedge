@@ -10,7 +10,7 @@ export function GlobalCommand() {
 
   const close = useCallback(() => {
     setOpen(false);
-    requestAnimationFrame(() => triggerRef.current?.focus());
+    triggerRef.current?.focus();
   }, []);
 
   useEffect(() => {
