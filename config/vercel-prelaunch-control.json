@@ -15,5 +15,16 @@
     "github_enabled": false
   },
   "release_state": "protected_prelaunch",
-  "production_accepted": false
+  "production_accepted": false,
+  "promotion_policy": {
+    "reviewed_deployment_git_sha_required": true,
+    "candidate_ready_state": "READY",
+    "candidate_sha_rule": "exact_main_or_docs_only_ancestor",
+    "docs_only_paths": [
+      "PROJECT_STATUS.md",
+      "docs/**"
+    ],
+    "require_sso_protection_scope": "all",
+    "require_auto_assign_custom_domains": false
+  }
 }
