@@ -57,6 +57,7 @@ When applicable:
 - [ ] Vercel candidate deployment is **not** claimed as production acceptance while publication readiness remains fail-closed.
 - [ ] `nivedge.net` remains protected from anonymous public access until final release acceptance.
 - [ ] Automatic Vercel preview/custom-domain promotion remains disabled before release.
+- [ ] Protected Vercel candidate passes `npm run check:vercel-promotion-candidate -- --deployment-sha <vercel-git-sha> --main-sha <current-main-sha> --ready-state READY --sso-scope all --auto-assign-custom-domains false`; stale candidates with runtime/config/workflow drift are rejected.
 - [ ] Production deployment is **not** claimed until Vercel hosting plus the production Auth/persistence environment are explicitly accepted.
 - [ ] Vercel rollback/promotion, secrets and health/security verification are documented and exercised before public release.
 
