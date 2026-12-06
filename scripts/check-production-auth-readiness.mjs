@@ -79,6 +79,12 @@ if (!Array.isArray(readiness.forbidden_project_refs) ||
 if (!envExample.includes("NIVEDGE_CUSTOMER_AUTH_ENABLED=false")) {
   fail("Source environment example must keep customer Auth disabled by default.");
 }
+if (!envExample.includes("NIVEDGE_TURNSTILE_SITE_KEY=") ||
+    !envExample.includes("NIVEDGE_TURNSTILE_SECRET_KEY=") ||
+    envExample.includes("NEXT_PUBLIC_TURNSTILE_SECRET") ||
+    envExample.includes("NEXT_PUBLIC_NIVEDGE_TURNSTILE_SECRET")) {
+  fail("Environment example must document the server-only Turnstile secret without any browser-exposed secret alias.");
+}
 
 for (const required of [
   'config.appEnv !== "nivedge-production"',
