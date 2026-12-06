@@ -17,7 +17,7 @@ const routes = [
 ];
 const budgets = {
   documentTransferBytes: 20_000,
-  scriptTransferBytes: 190_000,
+  scriptTransferBytes: 185_000,
   stylesheetTransferBytes: 40_000,
   firstContentfulPaintMs: 1_000,
   largestContentfulPaintMs: 2_500,
