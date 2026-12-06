@@ -56,6 +56,13 @@ async function measureRoute(browser, path) {
     );
     const page = await context.newPage();
     page.setDefaultTimeout(5_000);
+    let sessionProbeRequests = 0;
+    page.on("request", (request) => {
+      const url = new URL(request.url());
+      if (url.origin === origin && url.pathname === "/api/account/session") {
+        sessionProbeRequests += 1;
+      }
+    });
     await page.addInitScript(() => {
       window.__nivedgeLocalVitals = {
         largestContentfulPaintMs: null,
@@ -143,6 +150,12 @@ async function measureRoute(browser, path) {
     );
     await page.keyboard.press("Escape");
     await command.waitFor({ state: "hidden" });
+    await page.waitForTimeout(50);
+    assert.equal(
+      sessionProbeRequests,
+      0,
+      `${path} must not request /api/account/session when customer Auth is disabled.`
+    );
 
     if (path === "/trader") {
       const actions = page.getByRole("region", { name: "Trader action bar" });
@@ -172,7 +185,11 @@ const server = spawn(
   process.execPath,
   ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", String(port)],
   {
-    env: { ...process.env, NIVEDGE_EXTERNAL_MARKET_DATA_DISABLED: "true" },
+    env: {
+      ...process.env,
+      NIVEDGE_EXTERNAL_MARKET_DATA_DISABLED: "true",
+      NIVEDGE_CUSTOMER_AUTH_ENABLED: "false"
+    },
     stdio: ["ignore", "inherit", "inherit"]
   }
 );
