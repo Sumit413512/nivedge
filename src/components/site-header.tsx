@@ -13,7 +13,7 @@ const navItems = [
   ["Research", "/research"]
 ] as const;
 
-export function SiteHeader() {
+export function SiteHeader({ customerAuthEnabled }: { customerAuthEnabled: boolean }) {
   const path = usePathname();
   const authReturnTo = path && path !== "/" && !path.startsWith("/sign-in") && !path.startsWith("/register")
     ? path
@@ -24,7 +24,7 @@ export function SiteHeader() {
     process.env.NEXT_PUBLIC_APP_ENV === "nivedge-product-rehearsal";
 
   useEffect(() => {
-    if (isolatedProductRehearsal) return;
+    if (!customerAuthEnabled || isolatedProductRehearsal) return;
     const controller = new AbortController();
     fetch("/api/account/session", {
       cache: "no-store",
@@ -41,7 +41,7 @@ export function SiteHeader() {
         }
       });
     return () => controller.abort();
-  }, [isolatedProductRehearsal, path]);
+  }, [customerAuthEnabled, isolatedProductRehearsal, path]);
 
   return (
     <header className="site-header">
