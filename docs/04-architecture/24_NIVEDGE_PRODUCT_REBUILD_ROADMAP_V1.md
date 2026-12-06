@@ -560,6 +560,15 @@ concurrent requests. This replaces serial N-position latency without introducing
 and retain existing freshness, accounting, stop/target and newest-first ordering semantics.
 See [Paper Portfolio Quote Concurrency v0.1](./PAPER_PORTFOLIO_QUOTE_CONCURRENCY_V0_1.md).
 
+### Local browser Web Vitals regression
+
+The Stage 14 local-production mobile Chromium smoke now records buffered Largest Contentful Paint
+and Cumulative Layout Shift from before navigation. Every measured route must keep LCP at or below
+2.5 seconds and CLS at or below 0.1 while retaining the existing cold-transfer, FCP, command-readiness
+and mobile Trader checks. Layout shifts with recent user input are excluded and CLS 0 is accepted.
+This is deterministic CI regression evidence only: it does not claim field p75 Core Web Vitals or
+production INP. See [Local Browser Web Vitals Regression v0.1](./65_LOCAL_BROWSER_WEB_VITALS_REGRESSION_V0_1.md).
+
 
 ## Stage 15 — Release readiness
 
