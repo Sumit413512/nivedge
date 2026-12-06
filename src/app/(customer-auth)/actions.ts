@@ -8,6 +8,7 @@ import {
   isVerifiedCustomer, parseAccountEmail, parseEmailCode,
   type EmailCodeIntent, type EmailCodeState,
 } from "@/modules/identity/customer-auth";
+import { parseCustomerReturnPath } from "@/modules/identity/customer-auth-return";
 import { requireCustomerAuthAction } from "@/modules/identity/customer-auth-server";
 import { verifyCustomerTurnstile } from "@/modules/identity/turnstile-server";
 
@@ -84,7 +85,7 @@ export async function verifyEmailCode(_previous: EmailCodeState, form: FormData)
     if (data.session) await client.auth.signOut({ scope: "local" });
     return { step: "code", email, error: "That code could not be verified. Check it or request a new one." };
   }
-  redirect("/account");
+  redirect(parseCustomerReturnPath(form.get("next")));
 }
 
 export async function signOutCustomer() {
