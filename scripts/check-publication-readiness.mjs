@@ -85,6 +85,20 @@ if (prelaunch) {
     fail("Pre-launch Vercel remote-control expectations must remain fail-closed.");
   }
 
+  const promotionPolicy = vercelPrelaunch.promotion_policy;
+  if (
+    promotionPolicy?.reviewed_deployment_git_sha_required !== true ||
+    promotionPolicy?.candidate_ready_state !== "READY" ||
+    promotionPolicy?.candidate_sha_rule !== "exact_main_or_docs_only_ancestor" ||
+    !Array.isArray(promotionPolicy?.docs_only_paths) ||
+    !promotionPolicy.docs_only_paths.includes("PROJECT_STATUS.md") ||
+    !promotionPolicy.docs_only_paths.includes("docs/**") ||
+    promotionPolicy?.require_sso_protection_scope !== "all" ||
+    promotionPolicy?.require_auto_assign_custom_domains !== false
+  ) {
+    fail("Pre-launch Vercel promotion policy must reject stale runtime candidates and preserve protected remote controls.");
+  }
+
   if (!layout.includes("robots: { index: false, follow: false }")) {
     fail("Pre-launch root metadata must remain noindex/nofollow.");
   }
