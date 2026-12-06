@@ -95,6 +95,10 @@ This gate must never be described as:
 
 Those require separate browser and production observability.
 
+The separate mobile Chromium smoke now adds deterministic local-production LCP and CLS regression
+budgets under [Local Browser Web Vitals Regression v0.1](./65_LOCAL_BROWSER_WEB_VITALS_REGRESSION_V0_1.md).
+Those browser metrics remain synthetic CI evidence and still do not establish production field CWV.
+
 ## Regression protection
 
 Release acceptance requires:

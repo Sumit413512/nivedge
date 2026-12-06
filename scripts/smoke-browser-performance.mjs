@@ -20,6 +20,8 @@ const budgets = {
   scriptTransferBytes: 225_000,
   stylesheetTransferBytes: 40_000,
   firstContentfulPaintMs: 1_000,
+  largestContentfulPaintMs: 2_500,
+  cumulativeLayoutShift: 0.1,
   commandReadyMs: 1_800
 };
 
@@ -54,10 +56,49 @@ async function measureRoute(browser, path) {
     );
     const page = await context.newPage();
     page.setDefaultTimeout(5_000);
+    await page.addInitScript(() => {
+      window.__nivedgeLocalVitals = {
+        largestContentfulPaintMs: null,
+        cumulativeLayoutShift: 0,
+        lcpSupported: false,
+        clsSupported: false
+      };
+
+      try {
+        const lcpObserver = new PerformanceObserver((list) => {
+          const entries = list.getEntries();
+          const last = entries[entries.length - 1];
+          if (last) window.__nivedgeLocalVitals.largestContentfulPaintMs = last.startTime;
+        });
+        lcpObserver.observe({ type: "largest-contentful-paint", buffered: true });
+        window.__nivedgeLocalVitals.lcpSupported = true;
+      } catch {}
+
+      try {
+        const clsObserver = new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) {
+            if (!entry.hadRecentInput) {
+              window.__nivedgeLocalVitals.cumulativeLayoutShift += entry.value;
+            }
+          }
+        });
+        clsObserver.observe({ type: "layout-shift", buffered: true });
+        window.__nivedgeLocalVitals.clsSupported = true;
+      } catch {}
+    });
     const response = await page.goto(origin + path, { waitUntil: "load" });
     assert.equal(response?.status(), 200, `${path} must return HTTP 200.`);
     assert.equal(page.url(), origin + path, `${path} must render without a redirect.`);
     await page.waitForFunction(() => performance.getEntriesByName("first-contentful-paint").length > 0);
+    await page.waitForFunction(
+      () => window.__nivedgeLocalVitals?.largestContentfulPaintMs !== null
+    );
+    await page.evaluate(async () => {
+      if (document.fonts?.ready) await document.fonts.ready;
+      await new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve))
+      );
+    });
 
     const metrics = await page.evaluate(() => {
       const navigation = performance.getEntriesByType("navigation")[0];
@@ -69,15 +110,26 @@ async function measureRoute(browser, path) {
         .filter((entry) => new URL(entry.name).pathname.endsWith(extension))
         .reduce((bytes, entry) => bytes + entry.transferSize, 0);
 
+      const localVitals = window.__nivedgeLocalVitals;
+      if (!localVitals?.lcpSupported || !localVitals?.clsSupported) {
+        throw new Error("Chromium did not expose the required LCP/CLS performance observers.");
+      }
+
       return {
         documentTransferBytes: navigation.transferSize,
         scriptTransferBytes: transferred(".js"),
         stylesheetTransferBytes: transferred(".css"),
-        firstContentfulPaintMs: performance.getEntriesByName("first-contentful-paint")[0].startTime
+        firstContentfulPaintMs: performance.getEntriesByName("first-contentful-paint")[0].startTime,
+        largestContentfulPaintMs: localVitals.largestContentfulPaintMs,
+        cumulativeLayoutShift: localVitals.cumulativeLayoutShift
       };
     });
     for (const [name, value] of Object.entries(metrics)) {
-      assert.ok(Number.isFinite(value) && value > 0, `${path} did not produce valid ${name}.`);
+      const lowerBound = name === "cumulativeLayoutShift" ? 0 : Number.EPSILON;
+      assert.ok(
+        Number.isFinite(value) && value >= lowerBound,
+        `${path} did not produce valid ${name}.`
+      );
     }
 
     const find = page.getByRole("button", { name: /^Find/ });
@@ -136,7 +188,7 @@ try {
     }
 
     console.log(JSON.stringify({
-      kind: "nivedge-local-production-browser-performance",
+      kind: "nivedge-local-production-browser-performance-v2",
       viewportWidth: 360,
       budgets,
       routes: observed
