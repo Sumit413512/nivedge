@@ -83,6 +83,7 @@ try {
     "utf8"
   );
   const header = readFileSync("src/components/site-header.tsx", "utf8");
+  const sessionRoute = readFileSync("src/app/api/account/session/route.ts", "utf8");
 
   for (const required of [
     "parseCustomerReturnPath(returnTo)",
@@ -111,9 +112,30 @@ try {
   assert.ok(
     header.includes("authSuffix") &&
       header.includes("encodeURIComponent(authReturnTo)") &&
-      header.includes("Create account"),
-    "Site header must preserve product context in auth entry links."
+      header.includes("Create account") &&
+      header.includes('fetch("/api/account/session"') &&
+      header.includes("!signedIn"),
+    "Site header must preserve product context and collapse signed-in auth links."
   );
+
+  for (const required of [
+    '"Cache-Control": "private, no-store"',
+    '"Vary": "Cookie"',
+    "getCustomerAuthConfig()",
+    "client.auth.getUser()",
+    "isVerifiedCustomer(data.user)"
+  ]) {
+    assert.ok(
+      sessionRoute.includes(required),
+      `Session-status endpoint missing private auth boundary: ${required}`
+    );
+  }
+  for (const forbidden of ["data.user.email", "access_token", "refresh_token", "console."]) {
+    assert.ok(
+      !sessionRoute.includes(forbidden),
+      `Session-status endpoint must not expose private identity material: ${forbidden}`
+    );
+  }
 
   console.log(
     "Customer auth entry tests passed: safe return routing, intent preservation, fresh CAPTCHA resend and recovery controls verified."
