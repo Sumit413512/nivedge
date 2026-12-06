@@ -145,6 +145,7 @@ try {
   }
 
   for (const required of [
+    "scriptTransferBytes: 185_000",
     "largestContentfulPaintMs: 2_500",
     "cumulativeLayoutShift: 0.1",
     'type: "largest-contentful-paint"',
