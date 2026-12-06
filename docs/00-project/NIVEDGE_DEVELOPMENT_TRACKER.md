@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-06 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current checkpoint main: `078cc1fc01487176bc75a2d4d3623f167ed313f1` (merged PR #415). PR #415 passed CI/customer Auth `47646600653` and Cloudflare Preview `47646600689` before merge. Post-merge CI `47646762829` and Cloudflare Development `47646762824` are running.
+Current checkpoint main: `078cc1fc01487176bc75a2d4d3623f167ed313f1` (merged PR #415). PR #415 passed CI/customer Auth `47646600653` and Cloudflare Preview `47646600689` before merge. Post-merge CI/customer Auth `47646762829` and Cloudflare Development `47646762824` are green.
 
 ## 1. Executive development count
 
@@ -101,7 +101,7 @@ Green again on merged `main`:
 
 ### PR #415 — protected custom-domain / Vercel production-candidate topology
 
-Status: **MERGED; POST-MERGE VERIFICATION RUNNING** on 2026-12-06 IST.
+Status: **MERGED AND POST-MERGE VERIFIED** on 2026-12-06 IST.
 
 Merged main: `078cc1fc01487176bc75a2d4d3623f167ed313f1`.
 
@@ -126,8 +126,8 @@ Green before merge on final head `396070faa317d6b7ea7c7aeb18b481ff4833c9d1`:
 - CI/customer Auth `47646600653`;
 - Cloudflare Preview `47646600689`.
 
-Post-merge verification launched:
-- CI `47646762829`;
+Green again on merged `main`:
+- CI/customer Auth `47646762829`;
 - Cloudflare Development `47646762824`.
 
 Vercel did not create a new deployment for the merge at the first post-merge audit; the custom domain remained attached, verified and protected while pinned to the earlier candidate deployment.
