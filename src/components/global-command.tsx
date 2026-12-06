@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
+import { searchMarketSymbols } from "@/modules/market-data/market-symbol-search";
 
 const destinations = [
   { label: "Markets", detail: "Discover supported instruments", href: "/markets", group: "Terminal" },
@@ -58,6 +59,7 @@ export function GlobalCommand() {
   const matches = destinations.filter((item) =>
     `${item.label} ${item.detail} ${item.group}`.toLowerCase().includes(normalized)
   );
+  const instrumentMatches = searchMarketSymbols(query);
 
   return (
     <>
@@ -89,7 +91,7 @@ export function GlobalCommand() {
                 id={`${titleId}-input`}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search tools, research, or account…"
+                placeholder="Search tools, symbols, or pairs…"
                 autoComplete="off"
                 autoFocus
               />
@@ -99,14 +101,28 @@ export function GlobalCommand() {
               }}>Esc</button>
             </div>
             <div className="command-results" aria-live="polite">
-              {matches.length ? matches.map((item) => (
+              {instrumentMatches.map((item) => (
+                <Link
+                  key={item.id}
+                  href={item.href}
+                  data-market-symbol={item.symbol}
+                  onClick={() => setOpen(false)}
+                >
+                  <span><strong>{item.label}</strong><small>{item.detail}</small></span>
+                  <em>{item.group}</em>
+                </Link>
+              ))}
+              {matches.map((item) => (
                 <Link key={item.href} href={item.href} onClick={() => setOpen(false)}>
                   <span><strong>{item.label}</strong><small>{item.detail}</small></span>
                   <em>{item.group}</em>
                 </Link>
-              )) : <p>No matching Nivedge destination.</p>}
+              ))}
+              {instrumentMatches.length === 0 && matches.length === 0 ? (
+                <p>No matching Nivedge destination or reviewed instrument.</p>
+              ) : null}
             </div>
-            <p className="command-foot">Type to filter · Enter to open · Escape to return</p>
+            <p className="command-foot">Type a tool, symbol, or pair · Escape to return</p>
           </section>
         </div>
       )}
