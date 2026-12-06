@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-06 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current checkpoint main: `078cc1fc01487176bc75a2d4d3623f167ed313f1` (merged PR #415). PR #415 passed CI/customer Auth `47646600653` and Cloudflare Preview `47646600689` before merge. Post-merge CI/customer Auth `47646762829` and Cloudflare Development `47646762824` are green.
+Current checkpoint main: `0309bfe770b5a3250bcd50253cab2343d5b764f9` (merged PR #417). PR #417 passed CI/customer Auth `47647689085`, Cloudflare Preview `47647688993` and Isolated Product Browser Rehearsal `47647688988` before merge. Post-merge CI/customer Auth `47648106820`, Cloudflare Development `47648106791` and Isolated Product Browser Rehearsal `47648106738` are running.
 
 ## 1. Executive development count
 
@@ -12,7 +12,7 @@ The master product rebuild roadmap has **15 stages**.
 - **10 stages partially complete / actively being hardened**: Stages 5-14.
 - **1 stage release-blocked**: Stage 15.
 - **4 explicit production-blocking GitHub issues remain open**: #6, #7, #8, #16.
-- **All implementation/hardening PRs through #415 are merged**. The active batch work is canonical tracker/status reconciliation; no duplicate Auth, domain-hosting or deployment topology should be started from an older checkpoint.
+- **All implementation/hardening PRs through #417 are merged**. Production customer Auth remains fail-closed; the active external work is provider/broker qualification and the remaining #6/#7/#8/#16 acceptance evidence.
 
 This count is deliberately conservative. A stage is not called complete merely because a route or component exists; its backend, safety boundaries, persistence, tests and required acceptance must also be present.
 
@@ -27,6 +27,34 @@ The Indian public-market path must be measured in two separate layers:
 This distinction prevents internal architecture progress from being mistaken for market-data licensing or production readiness.
 
 ## 2. Current continuation point
+
+### PR #417 — production customer Auth readiness gate
+
+Status: **MERGED; POST-MERGE VERIFICATION RUNNING** on 2026-12-06 IST.
+
+Merged main: `0309bfe770b5a3250bcd50253cab2343d5b764f9`.
+
+Delivered:
+- machine-readable production Auth readiness bound to issue #16;
+- production Auth remains disabled unless a distinct production Supabase project is designated and migrations, RLS/grants, security/performance/health checks, backup/restore, production Turnstile, OTP/email, secret custody, protected-domain browser acceptance and rollback are all verified;
+- NIVEDGE Development and the PlaceAI-associated Supabase project are explicitly forbidden as production Auth projects;
+- application source is guarded against concrete privileged Supabase credential identifiers;
+- `.env.example` documents the server-only `NIVEDGE_TURNSTILE_SECRET_KEY` boundary and rejects browser-exposed Turnstile secret aliases;
+- Vercel production metadata remains fail-closed: customer Auth disabled, no production Supabase URL/publishable key, and the legacy privileged Supabase key removed from the production target.
+
+QA caught one false-positive guard against a security comment containing `service_role`; the check was narrowed to concrete credential identifiers without weakening the existing auth-specific privileged-key controls.
+
+Green before merge on final head `9f87101219334ce1c13c4cef8f0bee7a25a8e080`:
+- CI/customer Auth `47647689085`;
+- Cloudflare Preview `47647688993`;
+- Isolated Product Browser Rehearsal `47647688988`.
+
+Post-merge verification launched:
+- CI/customer Auth `47648106820`;
+- Cloudflare Development `47648106791`;
+- Isolated Product Browser Rehearsal `47648106738`.
+
+No production Supabase project was created and no production customer Auth was enabled.
 
 ### PR #411 — upgraded customer registration/sign-in interface
 
@@ -902,7 +930,7 @@ The external mailbox was also checked on 2026-12-06:
 | 9 | Crypto workspace | PARTIAL | Spot/perpetual market surfaces and public market context exist; exchange-connection/live-trading production scope remains gated. |
 | 10 | Forex workspace | PARTIAL | Pair-centric FX reference and paper-risk workspace exist; licensed event/provider and broker production scope remains. |
 | 11 | Equity swing workspace | PARTIAL | NSE/BSE Equity Swing workspace exists; licensed corporate/event context and longer-horizon production monitoring remain. |
-| 12 | Accounts, preferences, onboarding | PARTIAL / ADVANCED | Account security, preference/onboarding foundation, explicit planning defaults (#363), notification intent (#367), timezone/theme consumption (#391/#393), upgraded passwordless Auth UI (#411), production Turnstile activation boundary (#413), and safe Auth continuation/recovery/session-aware navigation (#414) are verified. Production customer Auth remains disabled until a dedicated production Supabase/Auth environment and real production captcha/email configuration are accepted. |
+| 12 | Accounts, preferences, onboarding | PARTIAL / ADVANCED | Account security, preferences/onboarding, passwordless Auth UX (#411), server-side Turnstile activation boundary (#413), safe Auth recovery/session navigation (#414), and machine-enforced production Auth readiness (#417) are verified. Production customer Auth remains disabled until a distinct production Supabase/Auth environment and all #16 acceptance evidence pass. |
 | 13 | Backend hardening and data platform | PARTIAL / ADVANCED | Dedicated development isolation, RLS, recovery, maintenance, correlation, runtime diagnostics and security controls are substantial. PR #406 removed repeated alert invariants and enforces central reuse; PR #408 adds reviewed broker Edge source-parity change control. Production environment, hosted database inspection/RLS/advisors, observability/incident ownership, hosted recovery and some rate-limit activation remain. |
 | 14 | Performance and mobile quality | PARTIAL / ADVANCED | Runtime/public-asset budgets, low-bandwidth chart behavior, mobile Trader improvements and navigation-only desktop Trader shortcuts (#396) exist. Measured large Option Chain rendering is bounded (#398), and durable Paper Trades quote projection now caps independent open-position reads at four concurrent requests (#402). Remaining virtualization/search/cache/reduced-JS work must continue only from measured evidence. |
 | 15 | Release readiness | BLOCKED / PROTECTED PRE-LAUNCH | PR #409 keeps publication/indexing fail-closed. PR #415 records the acquired/configured `nivedge.net` domain and protects it on Vercel while making Vercel only the production-hosting candidate. Anonymous public access, production hosting acceptance, legal publication, production Auth/persistence and custom-domain publication approval remain false. Release still requires #6 legal, #7 provider/data/broker, #8 repository protection, #16 production persistence plus final production-domain operational acceptance. |
@@ -989,7 +1017,7 @@ No reply above grants redistribution rights, credentials, production broker appr
 `main` is not protected by a repository ruleset. Required checks/review, force-push/deletion protection and least-privilege bypass must be configured with repository administration permission.
 
 ### #16 — Production NIVEDGE Auth/persistence acceptance
-Dedicated development isolation and the production Auth **application boundary** are advanced: #413/#414 provide fail-closed Turnstile, passwordless Auth/recovery and session navigation without activating production Auth. Remaining scope is a dedicated production Supabase/Auth designation, production schema/RLS/secret handling, hosted backup/recovery and final production-domain acceptance. NIVEDGE Development database inspection still fails PostgreSQL `28P01` while the control plane reports `ACTIVE_HEALTHY` and advisor checks report hibernation.
+Dedicated development isolation and the application-side production Auth boundary are advanced. PR #417 now makes production Auth acceptance machine-enforced: a distinct production Supabase project, hosted migrations/RLS/grants/advisors, backup/restore, production Turnstile and OTP/email, secret custody, protected-domain browser acceptance and rollback must all pass before approval. Production customer Auth remains disabled. NIVEDGE Development database inspection still fails PostgreSQL `28P01` while the control plane reports `ACTIVE_HEALTHY` and advisor checks report hibernation.
 
 ## 7. Ordered continuation queue
 
