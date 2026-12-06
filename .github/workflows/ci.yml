@@ -117,6 +117,7 @@ jobs:
       - run: npm run test:broker-market-workbench
       - run: npm run test:product-shell
       - run: npm run test:global-symbol-search
+      - run: npm run test:global-command-lazy-loading
       - run: npm run test:india-language
       - run: npm run test:options-workspace
       - run: npm run test:options-chain-presentation
