@@ -1,7 +1,11 @@
 # ADR-007 — Cloudflare Development Path; Production Hosting Undesignated
 
 Date: 2026-12-06
-Status: ACCEPTED
+Status: ACCEPTED FOR DEVELOPMENT BOUNDARY; PRODUCTION-HOSTING PORTION SUPERSEDED BY ADR-008
+
+## Supersession note
+
+ADR-008 preserves this ADR's Cloudflare development/PR-preview decision but supersedes the statement that Vercel is only historical/optional. Vercel is now the protected pre-launch custom-domain host and production-hosting candidate; production acceptance remains pending.
 
 ## Context
 
