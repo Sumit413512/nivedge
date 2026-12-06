@@ -15,6 +15,15 @@ assert.match(launcher, /<Suspense/);
 assert.match(launcher, /event\.key === "\/"/);
 assert.match(launcher, /event\.key === "Escape"/);
 assert.match(launcher, /aria-expanded=\{open\}/);
+assert.match(
+  launcher,
+  /setOpen\(false\);\s*triggerRef\.current\?\.focus\(\);/,
+  "Closing lazy Find must restore trigger focus synchronously."
+);
+assert.ok(
+  !launcher.includes("requestAnimationFrame(() => triggerRef.current?.focus())"),
+  "Find close must not defer focus restoration past the dismissal event."
+);
 assert.ok(
   !launcher.includes("searchMarketSymbols") &&
     !launcher.includes("market-symbol-search") &&
