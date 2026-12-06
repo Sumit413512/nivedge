@@ -13,7 +13,7 @@ const crypto = read("src/app/markets/crypto/page.tsx");
 const fx = read("src/app/markets/fx/page.tsx");
 const home = read("src/app/page.tsx");
 const publicBoundary = read("src/modules/market-data/public-market-boundary.ts");
-const command = read("src/components/global-command.tsx");
+const command = read("src/components/global-command-dialog.tsx");
 const ci = read(".github/workflows/ci.yml");
 const pkg = read("package.json");
 
