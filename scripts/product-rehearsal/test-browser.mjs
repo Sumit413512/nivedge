@@ -85,8 +85,9 @@ try{
   const brand = page.getByRole("link", { name: "NIVEDGE home" });
   await brand.locator("img").waitFor();
   assert.ok(await brand.locator("img").evaluate(async mark => { await mark.decode(); return mark.naturalWidth > 0; }),
-    "Header mark must load as an image");
-  assert.match(await page.locator('link[rel="icon"]').getAttribute("href"), /nivedge-mark\.png/);
+    "Header wordmark must load as an image");
+  assert.match(await brand.locator("img").getAttribute("src"), /nivedge-logo\.jpg/);
+  assert.match(await page.locator('link[rel="icon"]').getAttribute("href"), /nivedge-mark\.jpg/);
   const commandTrigger = page.getByRole("button", { name: "Find /" });
   await page.keyboard.press("/");
   const commandDialog = page.getByRole("dialog", { name: "Find a Nivedge destination" });
