@@ -5,7 +5,9 @@ Last updated: 2026-12-01
 Gate 8+/final acceptance requires evidence tied to the actual production environment, not intention or development parity.
 
 ## Environment designation
-- [ ] Production hosting target explicitly approved.
+- [ ] Vercel production-hosting candidate explicitly approved as the production target.
+- [ ] Pre-launch Vercel protection state and automatic domain-assignment controls reviewed before public activation.
+- [ ] Exact custom-domain deployment SHA selected through an explicit reviewed promotion/assignment step rather than an unreviewed Git push.
 - [ ] Production Auth/persistence project explicitly designated and proven isolated from development and PlaceAI.
 - [ ] Production secret custody/rotation ownership defined.
 - [ ] Production backup/restore capability and rollback method exercised.
@@ -53,7 +55,8 @@ Gate 8+/final acceptance requires evidence tied to the actual production environ
 - [ ] Production performance measured under an approved representative workload.
 - [ ] Development CI performance-smoke numbers are not used as production capacity/SLA evidence.
 - [ ] Public launch indexing intentionally enabled only after legal/content readiness.
-- [ ] Canonicals/robots/sitemap/private-route controls verified against the canonical production domain.
+- [ ] `nivedge.net` apex and `www` redirect, TLS, HSTS, canonicals/robots/sitemap/private-route controls verified against the canonical production domain.
+- [ ] Vercel deployment protection is narrowed/removed for the public custom domain only after all critical acceptance items pass.
 
 ## Release decision
 Decision must be PASS / CONDITIONAL PASS / FAIL with failed criteria, owner and remediation.
