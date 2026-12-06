@@ -17,6 +17,7 @@ const wrangler = read("wrangler.jsonc");
 const preview = read(".github/workflows/cloudflare-preview.yml");
 const development = read(".github/workflows/cloudflare-development.yml");
 const vercel = JSON.parse(read("vercel.json"));
+const vercelPrelaunch = JSON.parse(read("config/vercel-prelaunch-control.json"));
 
 if (readiness.schema !== "nivedge-publication-readiness/v1") {
   fail("Publication-readiness schema changed unexpectedly.");
@@ -45,6 +46,14 @@ if (readiness.production_hosting_candidate !== "vercel") {
   fail("Publication readiness must record Vercel as the current protected production-hosting candidate.");
 }
 
+if (
+  vercelPrelaunch.schema !== "nivedge-vercel-prelaunch-control/v1" ||
+  vercelPrelaunch.canonical_domain !== readiness.custom_domain ||
+  vercelPrelaunch.production_accepted !== false
+) {
+  fail("Vercel pre-launch control record must match the protected publication-readiness state.");
+}
+
 if (!Array.isArray(readiness.open_gates) || !["#6", "#7", "#8", "#16"].every((gate) => readiness.open_gates.includes(gate))) {
   fail("Pre-launch publication readiness must retain the currently open critical gates.");
 }
@@ -65,6 +74,15 @@ if (prelaunch) {
 
   if (vercel.git?.deploymentEnabled !== false || vercel.github?.enabled !== false) {
     fail("Pre-launch Vercel Git deployment must remain disabled in source by both current and compatibility guards.");
+  }
+
+  const expectedRemote = vercelPrelaunch.expected_remote_controls;
+  if (
+    expectedRemote?.sso_protection_scope !== "all" ||
+    expectedRemote?.preview_deployments_disabled !== true ||
+    expectedRemote?.auto_assign_custom_domains !== false
+  ) {
+    fail("Pre-launch Vercel remote-control expectations must remain fail-closed.");
   }
 
   if (!layout.includes("robots: { index: false, follow: false }")) {
