@@ -6,7 +6,7 @@ Register creates an account through an email code. Sign in sends a code to an ex
 
 Before enabling public registration, configure a dedicated production Supabase project with email confirmation, six-digit OTPs, rate limits and custom SMTP. Set the **Confirm signup** and **Magic link** templates to send `{{ .Token }}` instead of an authentication link. Configure the canonical website origin in Supabase and avoid wildcard redirect URLs.
 
-Create a Turnstile widget for the canonical host. Configure its secret in that Supabase project's Auth protection settings so Supabase validates the challenge. Configure the production website with its origin, Supabase URL and publishable key, `NEXT_PUBLIC_APP_ENV=nivedge-production`, and the public widget key in `NIVEDGE_TURNSTILE_SITE_KEY`. Enable `NIVEDGE_CUSTOMER_AUTH_ENABLED=true` after checking the sender, account privacy terms, and abuse controls. Keep the flag off on previews. The development Supabase project is excluded.
+Create a Managed Turnstile widget for the canonical host. Store the public widget key in `NIVEDGE_TURNSTILE_SITE_KEY` and the private secret only in the server-side `NIVEDGE_TURNSTILE_SECRET_KEY` environment variable. NIVEDGE validates every production challenge directly with Cloudflare Siteverify, binding the result to the expected hostname and `customer_auth` action before Supabase is allowed to send an OTP. The Turnstile secret must never use a `NEXT_PUBLIC_` name or enter source control. Configure the production website with its canonical origin, dedicated production Supabase URL and publishable key, and `NEXT_PUBLIC_APP_ENV=nivedge-production`. Enable `NIVEDGE_CUSTOMER_AUTH_ENABLED=true` only after the dedicated production Supabase project, sender, account privacy terms and abuse controls are verified. Keep the flag off on previews. The development Supabase project and the blocked shared/PlaceAI project are excluded.
 
 ## Entry and recovery behavior
 
@@ -14,11 +14,11 @@ Authentication entry points may carry a local `next` destination so a customer c
 
 The email-code step supports an in-place resend. Every resend requires a fresh Turnstile challenge and remains subject to Supabase email rate limits. Choosing **Use another email** resets the entry flow without persisting the previous address in browser storage.
 
-The public header reads only a boolean session state from `/api/account/session`. That response is `private, no-store`, varies by cookie and never returns the customer email or Auth tokens. Signed-out visitors see Sign in / Create account; signed-in visitors keep the Account entry without duplicate auth calls-to-action.
+The public header reads only a boolean session state from `/api/account/session`. That response is `private, no-store`, varies by cookie and never returns the customer email or Auth tokens. Signed-out visitors see Sign in / Create account; signed-in visitors see Account only.
 
 ## Acceptance
 
-The **Customer Auth Rehearsal** GitHub workflow starts a disposable Supabase stack and Mailpit on the runner. It uses Cloudflare's official test credentials and captures synthetic email in the local mailbox. The workflow covers first-time registration, existing-account sign-in, incorrect and expired codes, replay protection, resend, session cookies and sign-out.
+The **Customer Auth Rehearsal** GitHub workflow starts a disposable Supabase stack and Mailpit on the runner. It uses Cloudflare's official test credentials in the fixed loopback-only rehearsal path and captures synthetic email in the local mailbox. Production uses direct Cloudflare Siteverify instead. The workflow covers first-time registration, existing-account sign-in, incorrect and expired codes, replay protection, resend, session cookies and sign-out.
 
 The rehearsal also opens the actual app in desktop and mobile-sized Chromium. The app allows the rehearsal only in Next.js development mode on the fixed loopback addresses in the workflow. The production configuration rejects Turnstile test keys.
 
