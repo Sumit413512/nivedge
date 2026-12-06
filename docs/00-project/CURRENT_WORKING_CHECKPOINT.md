@@ -4,6 +4,52 @@ Date: 2026-12-06 (IST)
 Gate: 4 — Development Foundation / In Progress
 Project separation: NIVEDGE's dedicated development database only.
 
+## December 6 — stale Vercel promotion guard and protected candidate reconciliation
+
+Checkpoint main: `9bd228a662e9c3b46c8033a481e59303f0e71f82` (merged PR #431).
+
+PR #431 adds an executable pre-promotion gate after a real asynchronous Vercel promotion exposed stale-candidate rollback risk.
+
+The guard now requires:
+- reviewed deployment Git SHA;
+- Vercel candidate state `READY`;
+- SSO/deployment protection scoped to `all`;
+- automatic custom-domain assignment disabled;
+- candidate SHA equal to current `main`, **or** an ancestor whose entire intervening diff is limited to `docs/**` / `PROJECT_STATUS.md`;
+- any runtime/config/workflow/package drift fails the promotion preflight.
+
+Final PR verification:
+- CI/customer Auth `47680626271`;
+- Cloudflare Preview `47680626210`;
+- Isolated Product Browser Rehearsal `47680626262`.
+
+Merged-main verification:
+- CI/customer Auth `47681110439`;
+- Cloudflare Development `47681110533`;
+- Isolated Product Browser Rehearsal `47681110746`.
+
+Protected Vercel candidate:
+- deployment `dpl_F3gvWA3GSwWBw9Zpk3mTYgZto6MR` — READY from exact Git SHA `9bd228a662e9c3b46c8033a481e59303f0e71f82`;
+- `nivedge.net` points to this deployment;
+- `www.nivedge.net` remains HTTP 308 to the apex;
+- SSO protection remains enabled for all targets;
+- automatic custom-domain assignment remains disabled;
+- root/robots remain noindex and production customer Auth remains disabled.
+
+Operational recheck:
+- issue #7 now reflects the current protected Vercel candidate / Cloudflare development topology and remains open;
+- no new substantive provider/broker approval arrived in the connected mailbox;
+- NIVEDGE Development remains internally inconsistent at the control plane: `ACTIVE_HEALTHY` metadata, hibernated advisor checks, and PostgreSQL `28P01` for migration/table/read-only SQL inspection. No hosted database or Edge promotion is authorized.
+
+### Next work
+
+1. Restore reliable hosted Supabase inspection before any DB/Edge promotion.
+2. Keep production Auth/persistence fail-closed under #16.
+3. Enable GitHub-enforced main protection under #8 with repository-administration access.
+4. Advance TrueData/Dhan/Zerodha qualification under #7; do not shortcut platform rights or partner approval.
+5. Keep `nivedge.net` protected/noindex and run the #431 promotion preflight before future candidate changes.
+6. Continue Stage 14 only from measured evidence.
+
 ## December 6 — Stage 14 Auth-disabled header network hardening
 
 Checkpoint main: `d89b053d6c3161f531bda064ffad1124f3b7902e` (merged PR #429).
