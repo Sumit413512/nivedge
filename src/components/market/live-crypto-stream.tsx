@@ -82,6 +82,7 @@ export function LiveCryptoStream({
   );
 
   useEffect(()=>{
+    setUserRequestedSymbol(null);
     if(!enabled){
       setSaveData(false);
       setClientPolicyReady(true);
