@@ -114,7 +114,7 @@ try {
   const lab = readFileSync("src/app/strategies/strategy-lab.tsx", "utf8");
   const labStyles = readFileSync("src/app/strategies/strategy-lab.module.css", "utf8");
   const options = readFileSync("src/app/options/options-workspace.tsx", "utf8");
-  const command = readFileSync("src/components/global-command.tsx", "utf8");
+  const command = readFileSync("src/components/global-command-dialog.tsx", "utf8");
   const pkg = readFileSync("package.json", "utf8");
   const ci = readFileSync(".github/workflows/ci.yml", "utf8");
 
