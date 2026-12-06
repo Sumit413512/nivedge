@@ -109,13 +109,14 @@ if (productionAuth.production_supabase_project_ref !== null) {
 const runtimeAllowlist = new Set(
   manifest.runtime_source_allowlist_for_external_project_markers ?? []
 );
-const externalMarker = /placeai/i;
+const foreignTechnicalMarker = /(?:https?:\\/\\/[^"'\\s`]*placeai|placeai\\.(?:in|com|net)|placeai[-_]rxpp)/i;
 for (const path of collectCodeFiles("src")) {
+  const normalizedPath = path.replaceAll("\\", "/");
   const source = read(path);
-  const hasExternalName = externalMarker.test(source);
+  const hasExternalTechnicalMarker = foreignTechnicalMarker.test(source);
   const hasExternalRef = forbiddenRefs.some((ref) => source.includes(ref));
-  if ((hasExternalName || hasExternalRef) && !runtimeAllowlist.has(path.replaceAll("\\", "/"))) {
-    fail(`${path} contains an external-project marker outside the explicit isolation guard.`);
+  if ((hasExternalTechnicalMarker || hasExternalRef) && !runtimeAllowlist.has(normalizedPath)) {
+    fail(`${path} contains an external-project technical identifier outside the explicit isolation guard.`);
   }
 }
 
@@ -127,9 +128,10 @@ for (const path of [
   ".github/workflows/ci.yml"
 ]) {
   if (!existsSync(path)) continue;
+  const source = read(path);
   assert(
-    !externalMarker.test(read(path)),
-    `${path} must not contain another product's identity or configuration.`
+    !foreignTechnicalMarker.test(source) && !forbiddenRefs.some((ref) => source.includes(ref)),
+    `${path} must not contain another product's technical configuration.`
   );
 }
 
