@@ -326,7 +326,7 @@ try {
   const email = newEmail();
   const desktop = await browser.newPage({ viewport: { width: 1200, height: 850 } });
   await desktop.goto(base);
-  await desktop.getByRole("link", { name: "Register", exact: true }).click();
+  await desktop.getByRole("link", { name: "Create account", exact: true }).click();
   await desktop.waitForURL(base + "/register");
   await desktop.getByRole("link", { name: "Back to Markets", exact: true }).waitFor();
   assert.ok(await desktop.locator("main").evaluate(main => main.scrollWidth <= main.clientWidth + 1), "Desktop account entry must fit");
