@@ -333,7 +333,14 @@ try{
   }
   await brokerPlanner.getByRole("button", { name: "Calculate paper risk" }).click();
   await brokerPlanner.getByText("₹25.00", { exact: true }).waitFor();
-  await brokerPlanner.getByText("₹55.00", { exact: true }).waitFor();
+  const brokerScenarios = brokerPlanner.getByRole("region", {
+    name: "Broker-linked hypothetical outcomes",
+  });
+  assert.match(
+    await brokerScenarios.getByRole("row", { name: /Target/ }).textContent(),
+    /₹55\.00/,
+    "Broker-linked lazy planner must calculate the reviewed target scenario."
+  );
   await brokerPlanner.getByRole("textbox", { name: "Journal note" }).fill("Manual cash planner lazy chunk");
   await brokerPlanner.getByRole("button", { name: "Save manual broker draft" }).click();
   await brokerPlanner.getByText(
