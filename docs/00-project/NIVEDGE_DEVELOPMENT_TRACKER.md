@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-06 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current checkpoint main: `cbdb9ccc5c55742985447d63ef4e90225154bdb8` (merged PR #422). Final PR #422 head passed CI/customer Auth `47657760962`, Cloudflare Preview `47657760882` and Isolated Product Browser Rehearsal `47657760908`; merged-main CI/customer Auth `47658195001`, Cloudflare Development `47658194988` and Isolated Product Browser Rehearsal `47658195007` are all green. The protected `nivedge.net` candidate now points to Vercel deployment `dpl_BeHC85LtfR1YhZ12HxUdYhyMfg7F` for this exact commit, with SSO protection retained and production customer Auth still disabled.
+Current checkpoint main: `9237fdf79748e3eb281acf7ad62737cf8c934071` (merged PR #425). Final PR #425 head passed CI/customer Auth `47659621034`, Cloudflare Preview `47659621030` and Isolated Product Browser Rehearsal `47659621076`; merged-main CI/customer Auth `47660089307`, Cloudflare Development `47660089272` and Isolated Product Browser Rehearsal `47660089373` are all green. The protected `nivedge.net` candidate now points to READY Vercel deployment `dpl_7PFeac7gn2noq7VQiPRFoA7x52J6` from this exact commit, with SSO protection retained and production customer Auth still disabled.
 
 ## 1. Executive development count
 
@@ -12,7 +12,7 @@ The master product rebuild roadmap has **15 stages**.
 - **10 stages partially complete / actively being hardened**: Stages 5-14.
 - **1 stage release-blocked**: Stage 15.
 - **4 explicit production-blocking GitHub issues remain open**: #6, #7, #8, #16.
-- **All implementation/hardening PRs through #423 are merged**. Production customer Auth remains fail-closed; `nivedge.net` remains protected/noindex; the active external work is provider/broker qualification and the remaining #6/#7/#8/#16 acceptance evidence.
+- **All implementation/hardening PRs through #425 are merged**. Stage 14 now includes request-scoped public marketplace read-model memoization in addition to the measured mobile/low-bandwidth work. Production customer Auth remains fail-closed; `nivedge.net` remains protected/noindex; the active external work is provider/broker qualification and the remaining #6/#7/#8/#16 acceptance evidence.
 
 This count is deliberately conservative. A stage is not called complete merely because a route or component exists; its backend, safety boundaries, persistence, tests and required acceptance must also be present.
 
@@ -30,16 +30,36 @@ This distinction prevents internal architecture progress from being mistaken for
 
 ### PR #425 — request-cached public marketplace read models
 
-Status: **IN REVIEW** on 2026-12-06 IST.
+Status: **MERGED, POST-MERGE VERIFIED AND PROTECTED-CANDIDATE PROMOTED** on 2026-12-06 IST.
 
-Base repository checkpoint: PR #424 / `468eceb23eedfbaf9730c11d6c284c73c990fd0b` (documentation-only checkpoint on top of functional/live code main `cbdb9ccc5c55742985447d63ef4e90225154bdb8`).
+Merged main: `9237fdf79748e3eb281acf7ad62737cf8c934071`.
 
-Scope:
-- server-only React request caching for public Experts, Trade Ideas and Research read models;
-- exact-key deduplication for repeated metadata + page detail lookups;
+Delivered:
+- a `server-only` React request cache for the already-public Experts, Trade Ideas and Research read model;
+- exact-key deduplication for repeated expert slug / opportunity version lookups shared by metadata and page rendering;
 - no persistent cross-request cache and no `unstable_cache`;
-- explicit exclusion of Auth/session, account/broker and live-market-price state;
-- dedicated CI regression wired into the enumerated GitHub Actions verify job.
+- explicit exclusion of Auth/session, account/broker state and live market prices;
+- a dedicated `test:public-read-model-cache` CI gate plus existing Research/design invariants updated to verify the new controlled composition rather than direct factory calls.
+
+QA caught two stale source assertions during review: the Research workspace test and design-component invariant still required direct raw read-model factory usage. Both were updated to verify the request-cached boundary while retaining the same empty-by-default repository/fail-closed guarantees.
+
+Green on the final PR head `0d4bdca98a6e7c02ff780e67a604f1b8f78d3928`:
+- CI/customer Auth `47659621034`;
+- Cloudflare Preview `47659621030`;
+- Isolated Product Browser Rehearsal `47659621076`.
+
+Green again on merged `main`:
+- CI/customer Auth `47660089307`;
+- Cloudflare Development `47660089272`;
+- Isolated Product Browser Rehearsal `47660089373`.
+
+Protected Vercel candidate:
+- exact reviewed deployment: `dpl_7PFeac7gn2noq7VQiPRFoA7x52J6`;
+- `nivedge.net` points to this deployment;
+- `www.nivedge.net` redirects 308 to the apex;
+- Vercel SSO protection remains enabled for all targets;
+- production `NIVEDGE_CUSTOMER_AUTH_ENABLED=false`;
+- no production Supabase URL/publishable key or anonymous publication was activated.
 
 This slice does not activate persistence, providers, brokers, customer Auth, indexing or live execution.
 
