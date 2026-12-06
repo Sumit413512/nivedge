@@ -24,10 +24,20 @@ Reviewed development migrations, RLS/privilege rehearsals, Auth/paper/restricted
 ### Staging
 A separate staging/UAT environment may be introduced when a real provider or production-like integration requires it. It must have explicit ownership, isolated secrets/data and approved provider sandbox/UAT credentials where available. Development must not be silently relabelled as staging or production.
 
-### Production
-Production is **not yet designated**. Production requires an explicitly approved hosting target, designated production Supabase/Auth/persistence environment, approved broker/API applications, licensed market-data rights, production email/observability choices, secret custody/recovery controls and final legal/compliance acceptance.
+### Protected pre-launch custom domain / production candidate
+Vercel currently hosts the acquired and verified `nivedge.net` custom domain as a **protected pre-launch surface and production-hosting candidate**. This does not constitute production acceptance.
 
-Cloudflare is verified for development/preview, but that does not automatically select or approve Cloudflare as the production environment.
+Pre-launch Vercel controls:
+- deployment protection covers all deployment targets, including custom domains;
+- automatic Vercel preview deployment is disabled because Cloudflare remains the reviewed PR-preview path;
+- automatic custom-domain assignment is disabled;
+- repository Vercel Git deployment is fail-closed in source;
+- customer Auth remains disabled until a separate approved production Supabase/Auth environment and Turnstile configuration exist.
+
+### Production
+Production is **not yet accepted**. Vercel is the current hosting candidate, but production still requires explicit hosting acceptance, designated production Supabase/Auth/persistence, approved broker/API applications, licensed market-data rights, production email/observability choices, secret custody/recovery controls and final legal/compliance acceptance.
+
+Cloudflare remains verified for development/preview and is not automatically a production target.
 
 ## Data isolation
 
@@ -63,6 +73,6 @@ Current development flow:
 source revision → CI green → Cloudflare Preview when applicable → isolated product/Auth rehearsal when applicable → merge → Cloudflare Development build/deploy → stable health/privacy verification → evidence recorded.
 
 Future production flow:
-approved source revision → all required CI/preview/integration gates → migration review/apply if needed → explicit production deployment target → live health/security/provider verification → responsive/accessibility checks → regression → formal production acceptance.
+approved source revision → all required CI/preview/integration gates → migration review/apply if needed → explicitly accepted production environment → controlled Vercel production deployment/promotion without automatic custom-domain assignment → live health/security/provider verification → responsive/accessibility checks → regression → formal production acceptance → only then narrow/remove pre-launch custom-domain protection.
 
 A development or preview deployment must never be promoted in documentation merely by changing its label.

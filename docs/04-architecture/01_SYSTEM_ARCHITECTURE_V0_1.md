@@ -11,7 +11,7 @@ Browser → Cloudflare Worker/OpenNext + Next.js App Router → server route/act
 
 Future approved integrations may add licensed market-data providers, broker APIs, transactional email and observability systems behind reviewed server-side boundaries.
 
-Production hosting/persistence/provider topology is not yet designated. Development architecture must not be described as production merely because the same technology may later be selected.
+Vercel is now the protected pre-launch host for the acquired `nivedge.net` domain and the current production-hosting candidate. It is **not** production-accepted. Production Auth/persistence and provider topology remain undesignated/unapproved, and development architecture must not be described as production merely because a custom domain or provider build exists.
 
 ## Architectural domains
 1. Identity & Authorization.

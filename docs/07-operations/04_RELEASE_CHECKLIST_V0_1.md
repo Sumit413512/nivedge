@@ -54,8 +54,11 @@ When applicable:
 - [ ] Current development path: Cloudflare Preview/Development evidence is tied to the approved SHA.
 - [ ] Cloudflare Preview/Development probes return a valid unique server-owned correlation ID on tested requests when edge request handling is in scope.
 - [ ] Database migration ordering is compatible with application deployment.
-- [ ] Production deployment is **not** claimed until the production hosting/environment target is explicitly approved.
-- [ ] If production target differs from current Cloudflare development path, its own rollback, secrets and health/security verification are documented first.
+- [ ] Vercel candidate deployment is **not** claimed as production acceptance while publication readiness remains fail-closed.
+- [ ] `nivedge.net` remains protected from anonymous public access until final release acceptance.
+- [ ] Automatic Vercel preview/custom-domain promotion remains disabled before release.
+- [ ] Production deployment is **not** claimed until Vercel hosting plus the production Auth/persistence environment are explicitly accepted.
+- [ ] Vercel rollback/promotion, secrets and health/security verification are documented and exercised before public release.
 
 ## Live verification
 For the actual approved target:

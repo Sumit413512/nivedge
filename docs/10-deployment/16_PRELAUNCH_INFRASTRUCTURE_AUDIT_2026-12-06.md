@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Record the exact infrastructure state before purchasing/activating a public NIVEDGE domain. This is an evidence checkpoint, not production acceptance.
+Record the evolving pre-launch infrastructure state around the NIVEDGE custom domain. This remains evidence, not production acceptance.
 
 ## Canonical source
 
@@ -28,10 +28,17 @@ Record the exact infrastructure state before purchasing/activating a public NIVE
 
 ## Vercel
 
-- A historical `nivedge` Vercel project exists.
-- Source `vercel.json` has Git deployment disabled.
-- Historical Vercel deployments are behind current main and are not a current release dependency.
-- Existing Vercel environment configuration must be treated as historical until Vercel is explicitly selected again; do not use it to infer current production secret policy.
+Re-audit on 2026-12-06 found that Vercel was no longer merely historical:
+
+- the existing `nivedge` project remains linked to `Sumit413512/nivedge`;
+- Vercel had continued creating Git previews and automatic `main` production deployments despite source `git.deploymentEnabled: false`;
+- `nivedge.net` and `www.nivedge.net` were attached and verified on the project;
+- the apex was mapped to a Vercel production deployment and `www` redirected to the apex;
+- production customer Auth remained disabled;
+- pre-launch containment was then strengthened by setting Vercel deployment protection to `all`, disabling project preview deployments and disabling automatic custom-domain assignment;
+- repository source adds the compatibility `github.enabled: false` guard alongside `git.deploymentEnabled: false`.
+
+Vercel is now the protected pre-launch domain host and current production-hosting candidate under ADR-008. This is not production acceptance.
 
 ## Supabase
 
@@ -68,9 +75,11 @@ Large security/domain modules remain candidates for later structural review, but
 
 ## Domain status
 
-A NIVEDGE custom domain purchase is not verified at this checkpoint.
+The earlier checkpoint was superseded later on 2026-12-06.
 
-A domain may be purchased and held without making the product public. Do not point apex or `www` at a development Worker/preview. Production DNS activation requires:
+`nivedge.net` is externally registered, Vercel-verified and DNS-configured. `www.nivedge.net` redirects to the apex. The custom domain remains **pre-launch and access-protected**, and publication/DNS approval remains false.
+
+Production public activation still requires:
 
 1. selected production hosting target;
 2. production Auth/persistence acceptance;
@@ -91,6 +100,6 @@ A domain may be purchased and held without making the product public. Do not poi
 
 ## Release position
 
-**FAIL / NOT READY FOR PUBLIC DNS ACTIVATION.**
+**FAIL / NOT READY FOR ANONYMOUS PUBLIC PRODUCTION ACCESS.**
 
-Domain acquisition itself is not blocked. Public production activation is blocked until the critical environment, authorization, legal/provider and operations gates above are closed or formally accepted where non-critical.
+The domain is acquired/configured and retained behind pre-launch protection. Anonymous public access, public indexing and production acceptance remain blocked until the critical environment, authorization, legal/provider and operations gates are closed or formally accepted where non-critical.

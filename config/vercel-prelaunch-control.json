@@ -1,0 +1,19 @@
+{
+  "schema": "nivedge-vercel-prelaunch-control/v1",
+  "project_id": "prj_x0QScw5btvZenZn0Nd5iCFpUM16s",
+  "team_id": "team_kvt31mD1zHepHjaaB2b0uyAR",
+  "canonical_domain": "nivedge.net",
+  "www_redirect": "nivedge.net",
+  "observed_on": "2026-12-06",
+  "expected_remote_controls": {
+    "sso_protection_scope": "all",
+    "preview_deployments_disabled": true,
+    "auto_assign_custom_domains": false
+  },
+  "source_controls": {
+    "git_deployment_enabled": false,
+    "github_enabled": false
+  },
+  "release_state": "protected_prelaunch",
+  "production_accepted": false
+}

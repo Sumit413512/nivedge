@@ -16,6 +16,8 @@ const publisher = read("src/lib/config/publisher.ts");
 const wrangler = read("wrangler.jsonc");
 const preview = read(".github/workflows/cloudflare-preview.yml");
 const development = read(".github/workflows/cloudflare-development.yml");
+const vercel = JSON.parse(read("vercel.json"));
+const vercelPrelaunch = JSON.parse(read("config/vercel-prelaunch-control.json"));
 
 if (readiness.schema !== "nivedge-publication-readiness/v1") {
   fail("Publication-readiness schema changed unexpectedly.");
@@ -27,10 +29,29 @@ for (const key of [
   "legal_publication_approved",
   "production_auth_persistence_approved",
   "custom_domain_dns_approved",
+  "custom_domain_acquired",
+  "custom_domain_dns_configured",
+  "custom_domain_access_protected",
 ]) {
   if (typeof readiness[key] !== "boolean") {
     fail(`Publication readiness must define boolean ${key}.`);
   }
+}
+
+if (readiness.custom_domain !== "nivedge.net") {
+  fail("Publication readiness must retain the acquired canonical domain identity.");
+}
+
+if (readiness.production_hosting_candidate !== "vercel") {
+  fail("Publication readiness must record Vercel as the current protected production-hosting candidate.");
+}
+
+if (
+  vercelPrelaunch.schema !== "nivedge-vercel-prelaunch-control/v1" ||
+  vercelPrelaunch.canonical_domain !== readiness.custom_domain ||
+  vercelPrelaunch.production_accepted !== false
+) {
+  fail("Vercel pre-launch control record must match the protected publication-readiness state.");
 }
 
 if (!Array.isArray(readiness.open_gates) || !["#6", "#7", "#8", "#16"].every((gate) => readiness.open_gates.includes(gate))) {
@@ -45,6 +66,25 @@ const prelaunch =
   !readiness.custom_domain_dns_approved;
 
 if (prelaunch) {
+  if (readiness.custom_domain_acquired && readiness.custom_domain_dns_configured && !readiness.custom_domain_dns_approved) {
+    if (!readiness.custom_domain_access_protected) {
+      fail("A configured pre-launch custom domain must remain access-protected until DNS/publication approval.");
+    }
+  }
+
+  if (vercel.git?.deploymentEnabled !== false || vercel.github?.enabled !== false) {
+    fail("Pre-launch Vercel Git deployment must remain disabled in source by both current and compatibility guards.");
+  }
+
+  const expectedRemote = vercelPrelaunch.expected_remote_controls;
+  if (
+    expectedRemote?.sso_protection_scope !== "all" ||
+    expectedRemote?.preview_deployments_disabled !== true ||
+    expectedRemote?.auto_assign_custom_domains !== false
+  ) {
+    fail("Pre-launch Vercel remote-control expectations must remain fail-closed.");
+  }
+
   if (!layout.includes("robots: { index: false, follow: false }")) {
     fail("Pre-launch root metadata must remain noindex/nofollow.");
   }

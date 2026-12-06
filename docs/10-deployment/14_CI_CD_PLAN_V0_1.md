@@ -11,7 +11,7 @@ pull request → CI + applicable Cloudflare Preview/product/Auth rehearsals → 
 
 The product-browser workflow is path-scoped and runs for product/source/Auth/database changes rather than documentation-only changes.
 
-Production promotion is not defined until a production hosting/environment target is explicitly approved.
+Vercel is the current protected production-hosting candidate, but production promotion remains blocked until the hosting candidate and production environment are explicitly accepted.
 
 ## GitHub CI baseline
 
@@ -55,11 +55,22 @@ Cloudflare Preview and stable Development are current verified hosted developmen
 
 A successful Worker build/deploy proves hosting integration, not production readiness. Stable development verification additionally checks health, route enablement and privacy/security boundaries.
 
+## Protected Vercel pre-launch candidate
+
+Vercel holds the acquired `nivedge.net` custom domain behind deployment protection. Cloudflare remains the reviewed PR-preview and stable-development path.
+
+Pre-launch controls require:
+- Vercel deployment protection on all targets;
+- Vercel preview deployments disabled;
+- automatic custom-domain assignment disabled;
+- repository Git deployment disabled;
+- no public-domain promotion from Git push alone.
+
 ## Production
 
-Production source revision, hosting target, persistence environment and secret/provider bindings must be explicitly identifiable and approved before promotion.
+The production source revision, Vercel hosting acceptance, production persistence environment and secret/provider bindings must be explicitly identifiable and approved before promotion.
 
-The current Cloudflare development choice does not automatically designate Cloudflare production. Vercel remains optional/historical unless explicitly selected again.
+After all required gates pass, release uses an explicit reviewed Vercel deployment/promotion/alias step, verifies the custom domain while still protected, and only then makes the public domain anonymously accessible.
 
 ## Failure behavior
 
