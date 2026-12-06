@@ -1602,16 +1602,16 @@
 
 @media (prefers-color-scheme: dark) {
   .workspace {
-    --trader-bg: #1c141a;
-    --trader-panel: #251b22;
-    --trader-panel-muted: #2d2129;
-    --trader-ink: #f5e9ed;
-    --trader-soft: #ddc7d0;
-    --trader-muted: #b39aa8;
-    --trader-line: #49323e;
-    --trader-line-strong: #785365;
-    --trader-accent: #efadca;
-    --trader-accent-soft: #4c273e;
+    --trader-bg: #1e002f;
+    --trader-panel: #26013e;
+    --trader-panel-muted: #2d0648;
+    --trader-ink: #f1e9f5;
+    --trader-soft: #d6c6de;
+    --trader-muted: #ac97b6;
+    --trader-line: #42314a;
+    --trader-line-strong: #6c5279;
+    --trader-accent: #daaaf2;
+    --trader-accent-soft: #40264d;
     --trader-positive: #70c695;
     --trader-positive-soft: #183627;
     --trader-negative: #ef918a;
@@ -1888,14 +1888,14 @@
   .chartSide { grid-template-columns: 1fr 1fr; }
 }
 
-.marketHeader { background: linear-gradient(115deg, #37162b, #632740); border-color: #86556e; }
-.marketIdentity { color: #fff7ef; }
+.marketHeader { background: linear-gradient(115deg, #2c1538, #502565); border-color: #765388; }
+.marketIdentity { color: #faf6fd; }
 .marketIdentity .eyebrow { color: #f1c4a5; }
-.marketIdentity > p:last-child { color: #ead1dc; }
+.marketIdentity > p:last-child { color: #e2d0eb; }
 .marketIdentity h1 { max-width: 15ch; font-size: clamp(2.2rem, 4vw, 4rem); line-height: 1.02; }
-.marketGrid { border-color: #9c627c; background: #9c627c; color: #faedf2; }
-.marketTile { background: #52283e; }
-.marketTile > span, .marketTile small { color: #e6cbd7; }
+.marketGrid { border-color: #89609e; background: #89609e; color: #f6ecfb; }
+.marketTile { background: #452654; }
+.marketTile > span, .marketTile small { color: #ddcae7; }
 @media (max-width: 480px) {
   .marketIdentity h1 { font-size: 2.3rem; }
 }
