@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { GlobalCommand } from "@/components/global-command";
@@ -18,6 +19,27 @@ export function SiteHeader() {
     ? path
     : null;
   const authSuffix = authReturnTo ? `?next=${encodeURIComponent(authReturnTo)}` : "";
+  const [signedIn, setSignedIn] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/account/session", {
+      cache: "no-store",
+      credentials: "same-origin",
+      signal: controller.signal
+    })
+      .then((response) => response.ok ? response.json() : null)
+      .then((state: { authenticated?: boolean } | null) => {
+        if (state) setSignedIn(state.authenticated === true);
+      })
+      .catch((error: unknown) => {
+        if (!(error instanceof DOMException && error.name === "AbortError")) {
+          setSignedIn(false);
+        }
+      });
+    return () => controller.abort();
+  }, [path]);
+
   return (
     <header className="site-header">
       <div className="site-header-inner">
@@ -32,8 +54,12 @@ export function SiteHeader() {
         </nav>
         <GlobalCommand />
         <nav className="account-nav" aria-label="Account">
-          <Link href={`/sign-in${authSuffix}`} prefetch={false}>Sign in</Link>
-          <Link href={`/register${authSuffix}`} prefetch={false} className="auth-register-link">Create account</Link>
+          {!signedIn ? (
+            <>
+              <Link href={`/sign-in${authSuffix}`} prefetch={false}>Sign in</Link>
+              <Link href={`/register${authSuffix}`} prefetch={false} className="auth-register-link">Create account</Link>
+            </>
+          ) : null}
           <Link href="/account" prefetch={false} className="register-link">Account</Link>
         </nav>
       </div>
