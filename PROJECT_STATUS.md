@@ -1,6 +1,6 @@
 # Nivedge Project Status
 
-Version: 1.0.54 — production Auth readiness and provider qualification
+Version: 1.0.55 — protected brand, low-bandwidth stream and Stage 14 cache hardening
 Date: 2026-12-06
 
 For the exact verified commit, deployment evidence and current branch, start with [the current working checkpoint](docs/00-project/CURRENT_WORKING_CHECKPOINT.md). Older dated implementation records retain their historical scope.
@@ -8,6 +8,11 @@ For the exact verified commit, deployment evidence and current branch, start wit
 For the current roadmap count, completed/remaining work register and resume queue, use [the canonical NIVEDGE development tracker](docs/00-project/NIVEDGE_DEVELOPMENT_TRACKER.md).
 
 ## Current verified main
+- Current verified main: `cbdb9ccc5c55742985447d63ef4e90225154bdb8` (merged PR #422). Merged-main CI/customer Auth `47658195001`, Cloudflare Development `47658194988` and Isolated Product Browser Rehearsal `47658195007` are all green.
+- Protected `nivedge.net` is on READY Vercel deployment `dpl_BeHC85LtfR1YhZ12HxUdYhyMfg7F` from exact main SHA `cbdb9ccc5c55742985447d63ef4e90225154bdb8`; Vercel SSO protection remains enabled for all targets.
+- PR #423 installed the approved uploaded NIVEDGE wordmark in header/footer and matching compact site icon; its branding/browser regression checks prevent silent reversion.
+- PR #422 added Data Saver-aware live crypto streaming. Automatic WebSocket streaming pauses when Save-Data is active; a non-persistent explicit override applies only to the current symbol and isolated rehearsal remains an absolute block.
+- Active PR #425 request-caches only the public Experts/Trade Ideas/Research read model within one React server request. It does not persist cache data across visitors and excludes Auth/account/broker/live-price state.
 - Checkpoint main: `0309bfe770b5a3250bcd50253cab2343d5b764f9` (merged PR #417). Pre-merge CI/customer Auth `47647689085`, Cloudflare Preview `47647688993` and Isolated Product Browser Rehearsal `47647688988` passed; merged-main CI/customer Auth `47648106820`, Cloudflare Development `47648106791` and browser rehearsal `47648106738` are all green.
 - PR #417 makes production customer Auth fail-closed until a distinct production Supabase/Auth project plus migrations/RLS/advisors, backup/recovery, production Turnstile/email, secret custody, protected-domain browser acceptance and rollback evidence are all verified. No production Auth activation occurred.
 - Vercel production customer Auth remains disabled, no production Supabase URL/publishable key is configured, and the legacy unused privileged Supabase variable was removed from the production target without reading its value.

@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-06 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current checkpoint main: `0309bfe770b5a3250bcd50253cab2343d5b764f9` (merged PR #417). PR #417 passed CI/customer Auth `47647689085`, Cloudflare Preview `47647688993` and Isolated Product Browser Rehearsal `47647688988` before merge. Post-merge CI/customer Auth `47648106820`, Cloudflare Development `47648106791` and Isolated Product Browser Rehearsal `47648106738` are all green.
+Current verified main: `cbdb9ccc5c55742985447d63ef4e90225154bdb8` (merged PR #422). Post-merge CI/customer Auth `47658195001`, Cloudflare Development `47658194988` and Isolated Product Browser Rehearsal `47658195007` are all green. Protected Vercel deployment `dpl_BeHC85LtfR1YhZ12HxUdYhyMfg7F` is READY from this exact commit; `nivedge.net` remains SSO-protected. Active slice: PR #425 request-cached public marketplace read models.
 
 ## 1. Executive development count
 
@@ -12,7 +12,7 @@ The master product rebuild roadmap has **15 stages**.
 - **10 stages partially complete / actively being hardened**: Stages 5-14.
 - **1 stage release-blocked**: Stage 15.
 - **4 explicit production-blocking GitHub issues remain open**: #6, #7, #8, #16.
-- **All implementation/hardening PRs through #417 are merged**. Production customer Auth remains fail-closed; the active external work is provider/broker qualification and the remaining #6/#7/#8/#16 acceptance evidence.
+- **Current verified main includes PRs #418-#423/#422**, including provider checkpoint reconciliation, mobile LCP/CLS budgets, reviewed symbol search, collision-safe Auth rehearsal, the approved NIVEDGE logo release and Data Saver-aware crypto streaming. PR #425 is the active Stage 14 request-cache slice. Production customer Auth remains fail-closed; external release work is still blocked by #6/#7/#8/#16 acceptance evidence.
 
 This count is deliberately conservative. A stage is not called complete merely because a route or component exists; its backend, safety boundaries, persistence, tests and required acceptance must also be present.
 
@@ -27,6 +27,30 @@ The Indian public-market path must be measured in two separate layers:
 This distinction prevents internal architecture progress from being mistaken for market-data licensing or production readiness.
 
 ## 2. Current continuation point
+
+### PR #425 — request-cached public marketplace read models
+
+Status: **IN REVIEW** on 2026-12-06 IST.
+
+Base main: `cbdb9ccc5c55742985447d63ef4e90225154bdb8`.
+
+Scope:
+- server-only React request caching for public Experts, Trade Ideas and Research read models;
+- exact-key deduplication for metadata + page detail lookups;
+- no persistent cross-request cache, no `unstable_cache`, and no caching of Auth/account/broker/live-price state;
+- CI source guard preserving the public-only request-cache boundary.
+
+This slice does not activate persistence, providers, brokers, customer Auth, indexing or live execution.
+
+### Recent merged checkpoint — PRs #419, #420, #421, #423 and #422
+
+- **#419:** local mobile LCP <= 2.5s and CLS <= 0.1 regression budgets.
+- **#420:** fast reviewed symbol search for index, crypto and FX identities without provider I/O.
+- **#421:** collision-safe isolated customer Auth rehearsal ports.
+- **#423:** approved uploaded NIVEDGE wordmark + matching compact site icon; protected `nivedge.net` was manually promoted after exact-commit gates.
+- **#422:** Data Saver-aware public crypto streaming; continuous WebSocket pauses on Save-Data unless the user explicitly starts it for the current symbol. The one-time override resets on symbol/environment context changes.
+
+Merged main `cbdb9ccc5c55742985447d63ef4e90225154bdb8` is green in CI/customer Auth `47658195001`, Cloudflare Development `47658194988` and Isolated Product Browser Rehearsal `47658195007`. Vercel protected deployment `dpl_BeHC85LtfR1YhZ12HxUdYhyMfg7F` is READY from that exact SHA.
 
 ### PR #417 — production customer Auth readiness gate
 

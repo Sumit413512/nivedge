@@ -4,6 +4,38 @@ Date: 2026-12-06 (IST)
 Gate: 4 — Development Foundation / In Progress
 Project separation: NIVEDGE's dedicated development database only.
 
+## December 6 — live brand alignment, low-bandwidth stream and Stage 14 request cache
+
+Verified main: `cbdb9ccc5c55742985447d63ef4e90225154bdb8` (merged PR #422).
+
+Merged-main verification:
+- CI/customer Auth: `47658195001` — green;
+- Cloudflare Development: `47658194988` — green;
+- Isolated Product Browser Rehearsal: `47658195007` — green.
+
+Protected custom-domain host:
+- Vercel deployment `dpl_BeHC85LtfR1YhZ12HxUdYhyMfg7F` is READY from exact Git SHA `cbdb9ccc5c55742985447d63ef4e90225154bdb8`;
+- `nivedge.net` remains behind Vercel SSO protection for all targets;
+- public indexing, production Auth/persistence, provider activation and live execution remain fail-closed.
+
+Recent internal hardening:
+- PR #419 added deterministic local mobile LCP/CLS budgets;
+- PR #420 added bounded reviewed instrument search;
+- PR #421 made isolated Auth rehearsal ports collision-safe;
+- PR #423 deployed the approved NIVEDGE wordmark/site icon without changing product logic;
+- PR #422 added Data Saver-aware live crypto streaming with a non-persistent, current-symbol-only manual override.
+
+Active PR #425 adds server-only React request caching to public Experts/Trade Ideas/Research read models. It deliberately avoids persistent cross-request caching and excludes Auth, account/broker and live market-price state.
+
+### Remaining release blockers
+
+1. Restore/repair hosted Supabase inspection access and verify migrations/RLS/advisors.
+2. Accept a distinct production Supabase/Auth environment only under issue #16 evidence.
+3. Configure enforceable GitHub main/release protection under issue #8.
+4. Complete TrueData/Dhan/Zerodha provider/broker qualification under issue #7.
+5. Obtain qualified legal/publication approval under issue #6.
+6. Keep `nivedge.net` protected/noindex until the release gates above close.
+
 ## December 6 — production Auth readiness and provider qualification
 
 Checkpoint main: `0309bfe770b5a3250bcd50253cab2343d5b764f9` (merged PR #417). PR #417 passed CI/customer Auth `47647689085`, Cloudflare Preview `47647688993` and Isolated Product Browser Rehearsal `47647688988` before merge. Post-merge CI/customer Auth `47648106820`, Cloudflare Development `47648106791` and Isolated Product Browser Rehearsal `47648106738` are all green.
