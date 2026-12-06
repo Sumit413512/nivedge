@@ -22,6 +22,9 @@ const security = readFileSync("src/app/security/page.tsx", "utf8");
 const layout = readFileSync("src/app/layout.tsx", "utf8");
 const footer = readFileSync("src/components/site-footer.tsx", "utf8");
 const publicBoundary = readFileSync("src/modules/market-data/public-market-boundary.ts", "utf8");
+const globals = readFileSync("src/app/globals.css", "utf8");
+const homeStyles = readFileSync("src/app/home.module.css", "utf8");
+const accountStyles = readFileSync("src/app/(customer-auth)/account.module.css", "utf8");
 const roadmap = readFileSync(
   "docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md",
   "utf8"
@@ -46,6 +49,20 @@ assert(
     !header.includes("/nivedge-mark.png") &&
     !footer.includes("/nivedge-mark.png"),
   "Product shell must use the approved uploaded NIVEDGE wordmark and matching compact site icon."
+);
+
+assert(
+  globals.includes("--ink: #2a0149;") &&
+    globals.includes("--accent: #5e0195;") &&
+    globals.includes("--signal: #7401b4;") &&
+    globals.includes("--focus: #920ad6;") &&
+    layout.includes('themeColor: "#5e0195"') &&
+    homeStyles.includes("#7401b4") &&
+    homeStyles.includes("#920ad6") &&
+    accountStyles.includes("#5e0195") &&
+    !homeStyles.includes("#74324f") &&
+    !accountStyles.includes("#431829"),
+  "Product surfaces must stay aligned to the current NIVEDGE violet logo palette instead of the retired maroon theme."
 );
 
 assert(

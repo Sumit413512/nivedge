@@ -2,7 +2,7 @@
   color-scheme: light;
   display: grid;
   gap: 1rem;
-  color: #2d1a27;
+  color: #27192e;
 }
 
 .header {
@@ -13,7 +13,7 @@
   padding: clamp(1.15rem, 3vw, 1.8rem);
   border: 1px solid #d9c1b5;
   border-radius: 1rem;
-  background: #fffaf1;
+  background: #fbf8ff;
 }
 
 .header h1,
@@ -28,7 +28,7 @@
 
 .eyebrow {
   margin: 0 0 6px;
-  color: #7a2f4b;
+  color: #622c7d;
   font-size: .75rem;
   font-weight: 760;
   letter-spacing: .08em;
@@ -39,7 +39,7 @@
 .lede {
   max-width: 64ch;
   margin: 9px 0 0;
-  color: #6b5360;
+  color: #654e70;
   font-size: .92rem;
   line-height: 1.5;
   opacity: .72;
@@ -57,7 +57,7 @@
 .tradeResult span,
 .tradeResult small,
 .metrics dt {
-  color: #806974;
+  color: #7b6089;
   font-size: .7rem;
   opacity: 1;
 }
@@ -73,7 +73,7 @@
   border: 1px solid #c58b67;
   border-radius: 11px;
   background: #f7eadb;
-  color: #4e263a;
+  color: #412450;
   font-size: .75rem;
 }
 
@@ -94,7 +94,7 @@
   padding: 13px;
   border: 1px solid #dfc9bc;
   border-radius: .75rem;
-  background: #fffaf1;
+  background: #fbf8ff;
 }
 
 .summary strong {
@@ -114,7 +114,7 @@
   overflow: hidden;
   border: 1px solid #dfc9bc;
   border-radius: 1rem;
-  background: #fffaf1;
+  background: #fbf8ff;
 }
 
 .sectionHead {
@@ -147,7 +147,7 @@
 .empty,
 .emptyState p {
   margin: 5px 0 0;
-  color: #6b5360;
+  color: #654e70;
   font-size: .76rem;
   line-height: 1.45;
   opacity: .66;
@@ -157,7 +157,7 @@
   display: inline-flex;
   margin-top: 8px;
   color: currentColor;
-  color: #6a2945;
+  color: #55266d;
   font-size: .75rem;
   font-weight: 760;
   text-decoration: underline;
@@ -236,7 +236,7 @@
   padding: 30px;
   border: 1px dashed #cbb4a5;
   border-radius: 1rem;
-  background: #fffaf1;
+  background: #fbf8ff;
   text-align: center;
 }
 
