@@ -8,7 +8,7 @@ For the exact verified commit, deployment evidence and current branch, start wit
 For the current roadmap count, completed/remaining work register and resume queue, use [the canonical NIVEDGE development tracker](docs/00-project/NIVEDGE_DEVELOPMENT_TRACKER.md).
 
 ## Current verified main
-- Checkpoint main: `0309bfe770b5a3250bcd50253cab2343d5b764f9` (merged PR #417). Pre-merge CI/customer Auth `47647689085`, Cloudflare Preview `47647688993` and Isolated Product Browser Rehearsal `47647688988` passed; merged-main CI `47648106820`, Cloudflare Development `47648106791` and browser rehearsal `47648106738` are running.
+- Checkpoint main: `0309bfe770b5a3250bcd50253cab2343d5b764f9` (merged PR #417). Pre-merge CI/customer Auth `47647689085`, Cloudflare Preview `47647688993` and Isolated Product Browser Rehearsal `47647688988` passed; merged-main CI/customer Auth `47648106820`, Cloudflare Development `47648106791` and browser rehearsal `47648106738` are all green.
 - PR #417 makes production customer Auth fail-closed until a distinct production Supabase/Auth project plus migrations/RLS/advisors, backup/recovery, production Turnstile/email, secret custody, protected-domain browser acceptance and rollback evidence are all verified. No production Auth activation occurred.
 - Vercel production customer Auth remains disabled, no production Supabase URL/publishable key is configured, and the legacy unused privileged Supabase variable was removed from the production target without reading its value.
 - Provider qualification is now explicit: TrueData requires enterprise/platform-rights review for NIVEDGE's exact multi-user/simulation use; Dhan requires its Fintech Partnership path; Zerodha ticket 599756 remains pending; no provider is selected.
