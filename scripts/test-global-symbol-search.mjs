@@ -17,7 +17,6 @@ try {
     "src/modules/market-data/market-symbol-search.ts",
     "--target", "ES2022",
     "--module", "commonjs",
-    "--moduleResolution", "node",
     "--rootDir", "src",
     "--outDir", temp,
     "--lib", "ES2022,DOM",
