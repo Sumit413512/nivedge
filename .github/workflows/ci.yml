@@ -88,6 +88,7 @@ jobs:
       - run: npm run test:performance-budget
       - run: npm run test:public-asset-budget
       - run: npm run test:market-stream-gateway
+      - run: npm run test:live-stream-low-bandwidth
       - run: npm run test:broker-authorization-url
       - run: npm run test:zerodha-readonly-control-plane
       - run: npm run test:zerodha-options-workspace-adapter

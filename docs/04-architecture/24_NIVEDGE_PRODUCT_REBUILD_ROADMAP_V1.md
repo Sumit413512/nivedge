@@ -578,6 +578,14 @@ only opens existing market routes. Arbitrary NSE/BSE cash symbols are intentiona
 NIVEDGE owns an authoritative cash-equity directory. The search performs no provider, broker or
 database I/O. See [Global Market Symbol Search v0.1](./66_GLOBAL_MARKET_SYMBOL_SEARCH_V0_1.md).
 
+### Data Saver-aware live crypto stream
+
+The public crypto spot WebSocket now waits until the browser network preference is known. When
+Data Saver is active, NIVEDGE preserves the REST snapshot and pauses the continuous WebSocket until
+the user explicitly starts the stream for the exact selected symbol. Switching symbols does not
+carry that override forward, and the choice is not persisted. Isolated rehearsal remains an absolute
+streaming block. See [Live Crypto Stream Low-Bandwidth Policy v0.1](./67_LIVE_CRYPTO_STREAM_LOW_BANDWIDTH_V0_1.md).
+
 
 ## Stage 15 — Release readiness
 

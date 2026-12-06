@@ -103,6 +103,10 @@ try {
     "src/components/market/tradingview-advanced-chart.module.css",
     "utf8"
   );
+  const networkPreference = readFileSync(
+    "src/modules/market-data/browser-network-preference.ts",
+    "utf8"
+  );
   const browser = readFileSync(
     "scripts/product-rehearsal/test-browser.mjs",
     "utf8"
@@ -113,7 +117,6 @@ try {
   for (const required of [
     "browserSaveDataEnabled",
     "navigator",
-    "connection?.saveData",
     "IntersectionObserver",
     'rootMargin: "320px 0px"',
     'decision !== "load"',
@@ -128,6 +131,11 @@ try {
       `TradingView low-bandwidth integration is missing: ${required}`
     );
   }
+
+  assert.ok(
+    networkPreference.includes("connection?.saveData === true"),
+    "Shared browser network preference must read only the explicit Data Saver flag."
+  );
 
   assert.ok(
     component.indexOf("if (decision !== \"load\")") <
