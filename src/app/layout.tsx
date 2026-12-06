@@ -7,7 +7,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: { default: "Nivedge", template: "%s · Nivedge" },
   description: publicMarketBoundary.metadataDescription,
-  icons: { icon: "/nivedge-mark.png" },
+  icons: { icon: "/nivedge-mark.jpg" },
   robots: { index: false, follow: false }
 };
 
