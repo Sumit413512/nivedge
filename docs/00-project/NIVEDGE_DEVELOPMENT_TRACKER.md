@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-06 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current checkpoint main: `8b25941515755570a45dab648a9ac66e405de272` (merged PR #409). PR #409 passed CI/customer Auth `47564239667`, Cloudflare Preview `47564239620` and Isolated Product Browser Rehearsal `47564239790` before merge. Post-merge CI `47564703037`, Cloudflare Development `47564702999` and Isolated Product Browser Rehearsal `47564703052` are all green.
+Current checkpoint main: `078cc1fc01487176bc75a2d4d3623f167ed313f1` (merged PR #415). PR #415 passed CI/customer Auth `47646600653` and Cloudflare Preview `47646600689` before merge. Post-merge CI `47646762829` and Cloudflare Development `47646762824` are running.
 
 ## 1. Executive development count
 
@@ -12,7 +12,7 @@ The master product rebuild roadmap has **15 stages**.
 - **10 stages partially complete / actively being hardened**: Stages 5-14.
 - **1 stage release-blocked**: Stage 15.
 - **4 explicit production-blocking GitHub issues remain open**: #6, #7, #8, #16.
-- **All implementation/hardening PRs through #409 are merged**. The only active batch work at this checkpoint is canonical tracker/status reconciliation; no duplicate feature branch should be started from an older checkpoint.
+- **All implementation/hardening PRs through #415 are merged**. The active batch work is canonical tracker/status reconciliation; no duplicate Auth, domain-hosting or deployment topology should be started from an older checkpoint.
 
 This count is deliberately conservative. A stage is not called complete merely because a route or component exists; its backend, safety boundaries, persistence, tests and required acceptance must also be present.
 
@@ -27,6 +27,110 @@ The Indian public-market path must be measured in two separate layers:
 This distinction prevents internal architecture progress from being mistaken for market-data licensing or production readiness.
 
 ## 2. Current continuation point
+
+### PR #411 — upgraded customer registration/sign-in interface
+
+Status: **MERGED AND POST-MERGE VERIFIED** on 2026-12-06 IST.
+
+Merged main: `b5fc5f361abbb594cbd5081b141f1f1df102ea3e`.
+
+Delivered:
+- redesigned passwordless customer Auth entry with explicit Sign in / Create account intent;
+- clearer two-step email verification, security-boundary copy, OTP/error states and responsive/accessibility behavior;
+- preserved the existing Supabase/Turnstile fail-closed boundaries rather than moving authorization into presentation code.
+
+Green before merge:
+- CI `47640685164`;
+- Cloudflare Preview `47640972548`.
+
+Green again on merged `main`:
+- CI `47640972030`;
+- Cloudflare Development `47640972051`.
+
+### PR #413 — production Auth activation hardening
+
+Status: **MERGED AND POST-MERGE VERIFIED** on 2026-12-06 IST.
+
+Merged main: `612d0c7115b7146787776c70d77f5a7d7b186e51`.
+
+Delivered:
+- direct server-side Cloudflare Turnstile Siteverify with timeout plus hostname/action binding;
+- production-only Turnstile secret gate before customer Auth can be exposed;
+- sign-in remains account-enumeration resistant;
+- isolated local captcha rehearsal remains available for CI/browser testing;
+- production Auth remains disabled until an isolated production Supabase/Auth environment and real Turnstile credentials are approved.
+
+Green before merge:
+- CI `47643114802`;
+- Cloudflare Preview `47643550229`;
+- Isolated Product Browser Rehearsal `47643114762`.
+
+Green again on merged `main`:
+- CI `47643550067`;
+- Cloudflare Development `47643550026`;
+- Isolated Product Browser Rehearsal `47643550035`.
+
+### PR #414 — customer Auth entry completion, recovery and session navigation
+
+Status: **MERGED AND POST-MERGE VERIFIED** on 2026-12-06 IST.
+
+Merged main: `c5de3b3c6490d0dd64c08bc1b222c4967bc4ae80`.
+
+Delivered:
+- safe same-site post-Auth continuation with internal-only return-path allowlisting;
+- return-path normalization rejects raw/encoded control characters, encoded slash/backslash tricks, Auth/API/development recursion and external redirects;
+- fresh Turnstile verification for OTP resend/recovery;
+- intent-aware registration/sign-in UI;
+- private `no-store` session-status endpoint exposing only availability/authenticated booleans;
+- session-aware header navigation;
+- fail-safe proxy behavior when production Supabase is undesignated;
+- removed an unverified production-domain claim from the Auth fallback;
+- product rehearsal isolation prevents session probing from manufacturing production Auth dependencies.
+
+QA caught and corrected the encoded-CR/LF redirect case before merge; no redirect test was waived.
+
+Green before merge on final head `ad20aabce6d718552d5903b172a21058b8e2dc7c`:
+- CI/customer Auth `47645444933`;
+- Cloudflare Preview `47645444944`;
+- Isolated Product Browser Rehearsal `47645444950`.
+
+Green again on merged `main`:
+- CI `47645901098`;
+- Cloudflare Development `47645901089`;
+- Isolated Product Browser Rehearsal `47645901006`.
+
+### PR #415 — protected custom-domain / Vercel production-candidate topology
+
+Status: **MERGED; POST-MERGE VERIFICATION RUNNING** on 2026-12-06 IST.
+
+Merged main: `078cc1fc01487176bc75a2d4d3623f167ed313f1`.
+
+Infrastructure audit found that Vercel was not merely historical: `nivedge.net` and `www.nivedge.net` had been acquired externally, attached and verified on the Vercel project, and the Git integration had continued creating previews/production deployments despite the existing source `git.deploymentEnabled: false`.
+
+Pre-launch runtime controls applied before merge:
+- Vercel deployment protection changed to **all** targets, including custom domains;
+- Vercel project preview deployments disabled; Cloudflare remains the reviewed PR-preview path;
+- automatic Vercel custom-domain assignment disabled;
+- domain attachments retained; no DNS/domain deletion;
+- after these controls, #414 merge and #415 PR creation produced no new Vercel Git deployment.
+
+Repository controls delivered:
+- source `git.deploymentEnabled: false` retained plus compatibility `github.enabled: false`;
+- machine-readable acquired/configured/protected domain state;
+- machine-readable expected Vercel pre-launch controls;
+- ADR-008: Cloudflare remains development/PR-preview; Vercel is protected pre-launch domain host and current production-hosting candidate, **not production-accepted**;
+- charter, architecture, environment, security, rollback, release, DNS, CI/CD, production-acceptance and risk records reconciled;
+- publication/current-platform guards enforce the protected pre-launch topology.
+
+Green before merge on final head `396070faa317d6b7ea7c7aeb18b481ff4833c9d1`:
+- CI/customer Auth `47646600653`;
+- Cloudflare Preview `47646600689`.
+
+Post-merge verification launched:
+- CI `47646762829`;
+- Cloudflare Development `47646762824`.
+
+Vercel did not create a new deployment for the merge at the first post-merge audit; the custom domain remained attached, verified and protected while pinned to the earlier candidate deployment.
 
 ### PR #406 — background-alert invariant deduplication
 
@@ -798,10 +902,10 @@ The external mailbox was also checked on 2026-12-06:
 | 9 | Crypto workspace | PARTIAL | Spot/perpetual market surfaces and public market context exist; exchange-connection/live-trading production scope remains gated. |
 | 10 | Forex workspace | PARTIAL | Pair-centric FX reference and paper-risk workspace exist; licensed event/provider and broker production scope remains. |
 | 11 | Equity swing workspace | PARTIAL | NSE/BSE Equity Swing workspace exists; licensed corporate/event context and longer-horizon production monitoring remain. |
-| 12 | Accounts, preferences, onboarding | PARTIAL / ADVANCED | Account security, preference/onboarding foundation, explicit planner/watchlist defaults (#363), price-alert notification-intent consumption (#367), bounded protected-Account timezone presentation (#391), and scoped saved-theme consumption on Account/Preferences/Security (#393) are verified. Broader public/global theme architecture, wider timezone presentation and any future channel-specific notification settings remain only where a reviewed route need exists. |
+| 12 | Accounts, preferences, onboarding | PARTIAL / ADVANCED | Account security, preference/onboarding foundation, explicit planning defaults (#363), notification intent (#367), timezone/theme consumption (#391/#393), upgraded passwordless Auth UI (#411), production Turnstile activation boundary (#413), and safe Auth continuation/recovery/session-aware navigation (#414) are verified. Production customer Auth remains disabled until a dedicated production Supabase/Auth environment and real production captcha/email configuration are accepted. |
 | 13 | Backend hardening and data platform | PARTIAL / ADVANCED | Dedicated development isolation, RLS, recovery, maintenance, correlation, runtime diagnostics and security controls are substantial. PR #406 removed repeated alert invariants and enforces central reuse; PR #408 adds reviewed broker Edge source-parity change control. Production environment, hosted database inspection/RLS/advisors, observability/incident ownership, hosted recovery and some rate-limit activation remain. |
 | 14 | Performance and mobile quality | PARTIAL / ADVANCED | Runtime/public-asset budgets, low-bandwidth chart behavior, mobile Trader improvements and navigation-only desktop Trader shortcuts (#396) exist. Measured large Option Chain rendering is bounded (#398), and durable Paper Trades quote projection now caps independent open-position reads at four concurrent requests (#402). Remaining virtualization/search/cache/reduced-JS work must continue only from measured evidence. |
-| 15 | Release readiness | BLOCKED / FAIL-CLOSED | PR #407 reconciles current hosting/domain governance and PR #409 enforces machine-readable publication readiness. Public indexing, production hosting, legal publication, production Auth/persistence and custom-domain DNS remain unapproved. Release still requires #6 legal, #7 provider/hosting, #8 repository protection, #16 production persistence plus final production-domain operational acceptance. |
+| 15 | Release readiness | BLOCKED / PROTECTED PRE-LAUNCH | PR #409 keeps publication/indexing fail-closed. PR #415 records the acquired/configured `nivedge.net` domain and protects it on Vercel while making Vercel only the production-hosting candidate. Anonymous public access, production hosting acceptance, legal publication, production Auth/persistence and custom-domain publication approval remain false. Release still requires #6 legal, #7 provider/data/broker, #8 repository protection, #16 production persistence plus final production-domain operational acceptance. |
 
 ## 4. Recently completed work that must not be redone
 
