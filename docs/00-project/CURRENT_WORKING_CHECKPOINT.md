@@ -1,8 +1,63 @@
 # NIVEDGE Current Working Checkpoint
 
-Date: 2026-12-06 (IST)
+Date: 2026-12-07 (IST)
 Gate: 4 — Development Foundation / In Progress
 Project separation: NIVEDGE's dedicated development database only.
+
+## December 7 — Trader conditional planner lazy loading and protected candidate
+
+Checkpoint main: `b6acb7e1bda71002205c606fa0abf8d76c4474ee` (merged PR #433).
+
+PR #433 uses the existing Stage 14 measurements to reduce default Trader client payload without changing paper-planner behavior:
+- option and broker-linked manual planners are separate Next.js dynamic chunks;
+- default `/trader` does not cold-load those implementations when their reviewed contexts are absent;
+- no `ssr: false` escape hatch is used;
+- the broker-linked lazy chunk has a real `NSE:INFY` browser journey covering calculate, session-only save and reload restore while preserving the no-price/no-fill/no-order/no-position boundary;
+- the cold same-origin JavaScript ceiling is tightened from 190,000 to **185,000 bytes**.
+
+Final measured acceptance on the exact PR head and merged main:
+- `/trader` script transfer: **172,449 bytes**;
+- merged-main local LCP: about **140 ms**;
+- Find open-to-ready: about **839 ms**;
+- disabled-Auth session probes: **0**.
+
+Final PR verification on `770b7385d41b7de6604308be7a72a505d93e7450`:
+- CI/customer Auth `47689126597`;
+- Cloudflare Preview `47689126574`;
+- Isolated Product Browser Rehearsal `47689126576`.
+
+Merged-main verification:
+- CI/customer Auth `47689653765`;
+- Cloudflare Development `47689654169`;
+- Isolated Product Browser Rehearsal `47689653830`.
+
+Protected Vercel candidate:
+- deployment `dpl_GkLcWZZBkAT3Ljz8ht8zxvZypCii` — READY from exact Git SHA `b6acb7e1bda71002205c606fa0abf8d76c4474ee`;
+- `nivedge.net` points to this deployment;
+- `www.nivedge.net` remains HTTP 308 to the apex;
+- SSO protection remains enabled for all targets;
+- automatic custom-domain assignment remains disabled;
+- production customer Auth and public indexing remain fail-closed.
+
+Promotion-safety evidence:
+- a pre-#431 asynchronous Vercel promotion request completed later and temporarily moved the apex backward to #422 deployment `dpl_BeHC85LtfR1YhZ12HxUdYhyMfg7F`;
+- the protected apex was restored to verified #431 deployment `dpl_F3gvWA3GSwWBw9Zpk3mTYgZto6MR`;
+- #433 was promoted only after current `main` was re-read, candidate SHA/READY state matched exactly, merged-main gates were green, SSO scope was `all`, and automatic domain assignment was reasserted off;
+- the custom-domain alias was polled after the asynchronous request and explicitly confirmed on `dpl_GkLcWZZBkAT3Ljz8ht8zxvZypCii`.
+
+External/hosted gate recheck:
+- no newer substantive TrueData/Dhan/Zerodha/NSE Data/Global Datafeeds production approval was found;
+- NIVEDGE Development still reports `ACTIVE_HEALTHY`, advisor checks still report hibernation, and migration listing still fails PostgreSQL `28P01`; no hosted database/Edge mutation is authorized;
+- repository rulesets remain empty; #8 still requires repository-administration access.
+
+### Next work
+
+1. Restore reliable hosted Supabase inspection before any DB/Edge promotion.
+2. Keep production Auth/persistence fail-closed under #16.
+3. Enable GitHub-enforced main protection under #8 with repository-administration access.
+4. Advance TrueData/Dhan/Zerodha qualification under #7; do not shortcut platform rights or partner approval.
+5. Keep `nivedge.net` protected/noindex and use the #431 exact-SHA/docs-only promotion preflight before every candidate change.
+6. Continue Stage 14 only from another measured bottleneck; the current post-#433 cold-route maximum after Trader is about 154.7 KB on Watchlist, so do not optimize without fresh evidence.
 
 ## December 6 — stale Vercel promotion guard and protected candidate reconciliation
 
