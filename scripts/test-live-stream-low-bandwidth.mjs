@@ -116,6 +116,7 @@ try {
     "decideLiveMarketStreamConnection",
     'connectionDecision!=="connect"',
     "userRequestedSymbol===symbol",
+    "setUserRequestedSymbol(null)",
     "setUserRequestedSymbol(symbol)",
     'connection?.addEventListener?.("change",refresh)',
     "Data Saver is on. Live streaming is paused; the REST snapshot remains available.",
