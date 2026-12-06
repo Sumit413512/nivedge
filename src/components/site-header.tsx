@@ -47,8 +47,15 @@ export function SiteHeader() {
     <header className="site-header">
       <div className="site-header-inner">
         <Link className="wordmark" href="/" aria-label="NIVEDGE home">
-          <Image className="brand-mark" src="/nivedge-mark.png" alt="" width={33} height={33} loading="eager" unoptimized />
-          NIVEDGE
+          <Image
+            className="brand-logo brand-logo-header"
+            src="/nivedge-logo.jpg"
+            alt=""
+            width={192}
+            height={48}
+            loading="eager"
+            unoptimized
+          />
         </Link>
         <nav className="primary-nav" aria-label="Primary navigation">
           {navItems.map(([label, href]) => (

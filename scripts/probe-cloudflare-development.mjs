@@ -55,8 +55,8 @@ export async function probeDevelopment(origin, transport = fetch) {
         assert.ok(html.includes('aria-label="Market coverage status"') &&
           html.includes("Indian broker quotes remain connection-gated"),
           "Stable homepage must render market availability and the Indian quote boundary");
-        assert.ok(html.includes("/nivedge-mark.png") && html.includes("Open Markets"),
-          "Stable homepage must render the Nivedge mark and Markets entry");
+        assert.ok(html.includes("/nivedge-logo.jpg") && html.includes("Open Markets"),
+          "Stable homepage must render the approved NIVEDGE wordmark and Markets entry");
       }
       if(path==="/paper-trades")noStore(response,path,true);
       checks++;
@@ -93,7 +93,7 @@ export async function testProbeDevelopment() {
         '<html><h2 id="paper-example-title">Plan risk preview</h2>',
         '<p>Daily ECB FX references are active; Indian broker quotes remain connection-gated.</p>',
         '<div role="table" aria-label="Market coverage status"></div>',
-        '<a href="/markets">Open Markets</a><img src="/nivedge-mark.png"></html>'
+        '<a href="/markets">Open Markets</a><img src="/nivedge-logo.jpg"></html>'
       ].join("")
       : "<html></html>",
       {headers: {...headers, "x-nivedge-correlation-id":correlation, "content-type": "text/html", ...(url.pathname==="/paper-trades"?{"cache-control":"private, no-store",vary:"Cookie"}:{})}});

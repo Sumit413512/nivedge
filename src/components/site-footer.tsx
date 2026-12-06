@@ -8,8 +8,14 @@ export function SiteFooter() {
       <div className="site-footer-inner">
         <div>
           <div className="footer-wordmark">
-            <Image className="brand-mark" src="/nivedge-mark.png" alt="" width={27} height={27} unoptimized />
-            <strong>NIVEDGE</strong>
+            <Image
+              className="brand-logo brand-logo-footer"
+              src="/nivedge-logo.jpg"
+              alt="NIVEDGE"
+              width={176}
+              height={44}
+              unoptimized
+            />
           </div>
           <p>Research the market. Test the risk. Keep the evidence.</p>
         </div>

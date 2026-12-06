@@ -38,6 +38,15 @@ assert(
 );
 
 assert(
+  header.includes('src="/nivedge-logo.jpg"') &&
+    footer.includes('src="/nivedge-logo.jpg"') &&
+    layout.includes('icon: "/nivedge-mark.jpg"') &&
+    !header.includes("/nivedge-mark.png") &&
+    !footer.includes("/nivedge-mark.png"),
+  "Product shell must use the approved uploaded NIVEDGE wordmark and matching compact site icon."
+);
+
+assert(
   command.includes('event.key === "/"') &&
     command.includes('event.key === "Escape"') &&
     command.includes('role="dialog"') &&

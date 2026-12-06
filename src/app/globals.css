@@ -207,11 +207,11 @@ button, input, textarea, select { font: inherit; }
 
 .site-header { background: #fffaf5; }
 .site-header-inner { min-height: 70px; }
-.wordmark { display: inline-flex; align-items: center; gap: 10px; color: #391527; font-size: 1.06rem; font-weight: 760; letter-spacing: .14em; }
-.brand-mark { display: block; flex: none; width: 33px; height: 33px; object-fit: contain; }
-.footer-wordmark { display: inline-flex; align-items: center; gap: 8px; color: #391527; }
-.site-footer .footer-wordmark strong { letter-spacing: .1em; }
-.footer-wordmark .brand-mark { width: 27px; height: 27px; }
+.wordmark { display: inline-flex; align-items: center; justify-self: start; text-decoration: none; }
+.brand-logo { display: block; flex: none; object-fit: contain; background: #fff; border-radius: 5px; }
+.brand-logo-header { width: clamp(166px, 15vw, 192px); height: auto; }
+.footer-wordmark { display: inline-flex; align-items: center; }
+.brand-logo-footer { width: 176px; height: auto; }
 .primary-nav { gap: clamp(9px, 1.25vw, 20px); }
 .primary-nav a { padding: .44rem .53rem; border-radius: 6px; white-space: nowrap; }
 .primary-nav a[aria-current="page"] { background: #f4e3e9; color: #6a2143; font-weight: 720; }
@@ -224,6 +224,8 @@ button, input, textarea, select { font: inherit; }
   .primary-nav { padding-top: 7px; }
 }
 @media (max-width: 640px) {
+  .brand-logo-header { width: 154px; }
+  .brand-logo-footer { width: 164px; }
   .primary-nav { gap: 3px 8px; justify-content: stretch; padding-bottom: 2px; }
   .primary-nav a { min-height: 44px; display: inline-flex; align-items: center; padding-inline: 8px; }
 }
