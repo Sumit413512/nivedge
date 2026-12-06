@@ -22,7 +22,8 @@ const budgets = {
   firstContentfulPaintMs: 1_000,
   largestContentfulPaintMs: 2_500,
   cumulativeLayoutShift: 0.1,
-  commandReadyMs: 1_800
+  commandReadyMs: 1_800,
+  sessionProbeRequests: 0
 };
 
 async function waitForServer(server) {
@@ -156,6 +157,7 @@ async function measureRoute(browser, path) {
       0,
       `${path} must not request /api/account/session when customer Auth is disabled.`
     );
+    metrics.sessionProbeRequests = sessionProbeRequests;
 
     if (path === "/trader") {
       const actions = page.getByRole("region", { name: "Trader action bar" });
