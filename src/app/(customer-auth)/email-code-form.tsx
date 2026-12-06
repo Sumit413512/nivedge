@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import type { EmailCodeIntent, EmailCodeState } from "@/modules/identity/customer-auth";
 import { sendEmailCode, verifyEmailCode } from "./actions";
 import { Turnstile } from "./turnstile";
+import styles from "./account.module.css";
 
 const initialState: EmailCodeState = { step: "email" };
 
@@ -16,36 +17,98 @@ export function EmailCodeForm({ intent, siteKey }: { intent: EmailCodeIntent; si
 
   if (sendState.step === "code") {
     return (
-      <>
-        <p>If the address can be used here, a code will be sent to <strong>{sendState.email}</strong>.</p>
-        <form action={verify} aria-busy={verifying}>
+      <div className={styles.formStack}>
+        <div className={styles.codeBanner} role="status">
+          <span>Code sent</span>
+          <p>If the address can be used here, a six-digit code has been sent to <strong>{sendState.email}</strong>.</p>
+        </div>
+
+        <form action={verify} aria-busy={verifying} className={styles.authForm}>
           <input type="hidden" name="email" value={sendState.email} />
-          <label htmlFor="account-code">Email code</label>
-          <input id="account-code" name="code" type="text" inputMode="numeric" autoComplete="one-time-code" autoFocus
-            pattern="[0-9]{6}" maxLength={6} required aria-invalid={Boolean(verifyState.error)} aria-describedby={verifyState.error ? "code-help code-error" : "code-help"} />
-          <p id="code-help">Enter the six-digit code from your email. Check your spam folder if it hasn’t arrived.</p>
-          {verifyState.error && <p id="code-error" role="alert">{verifyState.error}</p>}
-          <button type="submit" disabled={verifying}>{verifying ? "Checking code…" : "Verify and continue"}</button>
+          <div className={styles.fieldGroup}>
+            <div className={styles.fieldHeading}>
+              <label htmlFor="account-code">Email code</label>
+              <span>Step 2 of 2</span>
+            </div>
+            <input
+              className={styles.codeInput}
+              id="account-code"
+              name="code"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              autoFocus
+              pattern="[0-9]{6}"
+              maxLength={6}
+              required
+              aria-invalid={Boolean(verifyState.error)}
+              aria-describedby={verifyState.error ? "code-help code-error" : "code-help"}
+            />
+            <p id="code-help" className={styles.fieldHint}>
+              Enter all six digits. Check spam or promotions if the message has not arrived.
+            </p>
+          </div>
+
+          {verifyState.error && <p id="code-error" role="alert" className={styles.formAlert}>{verifyState.error}</p>}
+          <button className={styles.primaryAction} type="submit" disabled={verifying}>
+            {verifying ? "Checking code…" : "Verify and continue"}
+          </button>
         </form>
-        <p><a href={intent === "register" ? "/register" : "/sign-in"}>Request a new code or use a different email</a></p>
-      </>
+
+        <a className={styles.secondaryAction} href={intent === "register" ? "/register" : "/sign-in"}>
+          Use another email or request a new code
+        </a>
+      </div>
     );
   }
 
   return (
-    <form aria-busy={sending} action={(form) => {
-      send(form);
-      setChallengeReady(false);
-      setChallengeVersion((version) => version + 1);
-    }}>
-      <label htmlFor="account-email">Email address</label>
-      <input id="account-email" name="email" type="email" autoComplete="email" maxLength={254}
-        value={email} onChange={(event) => setEmail(event.currentTarget.value)} required aria-invalid={Boolean(sendState.error)} aria-describedby={sendState.error ? "email-error" : undefined} />
-      {sendState.error && <p id="email-error" role="alert">{sendState.error}</p>}
-      <Turnstile key={challengeVersion} siteKey={siteKey} onReady={setChallengeReady} />
-      <button type="submit" disabled={sending || !challengeReady}>{sending ? "Sending code…" : "Send email code"}</button>
-      <noscript><p>Enable JavaScript to complete the security check.</p></noscript>
+    <form
+      className={styles.authForm}
+      aria-busy={sending}
+      action={(form) => {
+        send(form);
+        setChallengeReady(false);
+        setChallengeVersion((version) => version + 1);
+      }}
+    >
+      <div className={styles.fieldGroup}>
+        <div className={styles.fieldHeading}>
+          <label htmlFor="account-email">Email address</label>
+          <span>Step 1 of 2</span>
+        </div>
+        <input
+          id="account-email"
+          name="email"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          autoCapitalize="none"
+          spellCheck={false}
+          maxLength={254}
+          placeholder="name@example.com"
+          value={email}
+          onChange={(event) => setEmail(event.currentTarget.value)}
+          required
+          aria-invalid={Boolean(sendState.error)}
+          aria-describedby={sendState.error ? "email-help email-error" : "email-help"}
+        />
+        <p id="email-help" className={styles.fieldHint}>We will send a six-digit one-time code. No password is required.</p>
+      </div>
+
+      {sendState.error && <p id="email-error" role="alert" className={styles.formAlert}>{sendState.error}</p>}
+
+      <div className={styles.challengeBox}>
+        <Turnstile key={challengeVersion} siteKey={siteKey} onReady={setChallengeReady} />
+        <p className={styles.challengeStatus} aria-live="polite">
+          {challengeReady ? "Security check complete." : "Complete the security check to continue."}
+        </p>
+      </div>
+
+      <button className={styles.primaryAction} type="submit" disabled={sending || !challengeReady}>
+        {sending ? "Sending code…" : "Send email code"}
+      </button>
+      <noscript><p className={styles.formAlert}>Enable JavaScript to complete the security check.</p></noscript>
     </form>
   );
 }
-
