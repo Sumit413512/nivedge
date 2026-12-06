@@ -43,7 +43,7 @@ assert.match(dialog, /No matching Nivedge destination or reviewed instrument/);
 assert.match(symbolSearch, /marketSymbolSearchCatalog/);
 
 assert.ok(
-  browserPerformance.includes("scriptTransferBytes: 190_000") &&
+  browserPerformance.includes("scriptTransferBytes: 185_000") &&
     browserPerformance.includes("const commandOpenStartedAt") &&
     browserPerformance.includes("performance.now() - startedAt"),
   "Mobile performance acceptance must protect the measured cold-JS reduction and measure Find readiness from the user open action."
