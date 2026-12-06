@@ -6,6 +6,7 @@ import type { OptionsUnderlying, OptionsWorkspaceReadModel } from "@/modules/opt
 import { selectOptionsWorkspaceUnderlying } from "@/modules/options/workspace-selection";
 import { instrumentHref, readUnderlying, type OptionSide } from "@/modules/options/instrument-context";
 import { InstrumentContextBar } from "@/components/instrument-context-bar";
+import { indexMarketNames } from "@/modules/market-data/index-market-catalog";
 import {
   decodeBrowserMarketMonitoringState,
   decodeLegacyIndexWatchlist,
@@ -16,7 +17,6 @@ import {
   withWatchInstrument
 } from "@/modules/watchlists/browser-market-monitoring";
 
-const names: Record<OptionsUnderlying, string> = { NIFTY: "Nifty 50", BANKNIFTY: "Nifty Bank", FINNIFTY: "Nifty Financial Services" };
 
 export function MarketDiscovery({ model, symbol, expiry, strike, optionSide }: { model: OptionsWorkspaceReadModel; symbol: OptionsUnderlying; expiry?: string; strike?: number; optionSide?: OptionSide }) {
   const [query, setQuery] = useState("");
@@ -84,7 +84,7 @@ export function MarketDiscovery({ model, symbol, expiry, strike, optionSide }: {
   const {snapshot, marketDataConnected} = selectOptionsWorkspaceUnderlying(model, symbol);
   const normalized = query.trim().replace(/\s+/g, "").toLowerCase();
   const options = model.supportedUnderlyings.filter(item =>
-    (!watchOnly || saved.includes(item)) && `${item} ${names[item]}`.replace(/\s+/g, "").toLowerCase().includes(normalized));
+    (!watchOnly || saved.includes(item)) && `${item} ${indexMarketNames[item]}`.replace(/\s+/g, "").toLowerCase().includes(normalized));
   const isSaved = saved.includes(symbol);
 
   function toggleSaved() {
@@ -126,9 +126,9 @@ export function MarketDiscovery({ model, symbol, expiry, strike, optionSide }: {
     <div className="market-desk-grid">
       <section className="market-focus" aria-labelledby="instrument-title">
         <header className="market-focus-header">
-          <div className="market-symbol" aria-hidden="true">{names[symbol].split(" ").map(word => word[0]).slice(0, 2).join("")}</div>
+          <div className="market-symbol" aria-hidden="true">{indexMarketNames[symbol].split(" ").map(word => word[0]).slice(0, 2).join("")}</div>
           <div>
-            <p>{names[symbol]}</p>
+            <p>{indexMarketNames[symbol]}</p>
             <h2 id="instrument-title">{symbol}</h2>
           </div>
           <button className="market-bookmark" type="button" disabled={!ready} onClick={toggleSaved}>
@@ -175,7 +175,7 @@ export function MarketDiscovery({ model, symbol, expiry, strike, optionSide }: {
         <ul className="terminal-instruments">
           {options.map((item, index) => (
             <li key={item}><Link ref={index === 0 ? firstResult : undefined} scroll={false} href={instrumentHref("/markets", item)}
-              aria-current={item === symbol ? "true" : undefined}><strong>{item}</strong><span>{names[item]}</span></Link></li>
+              aria-current={item === symbol ? "true" : undefined}><strong>{item}</strong><span>{indexMarketNames[item]}</span></Link></li>
           ))}
         </ul>
         {options.length === 0 && <p role="status">{watchOnly && !normalized ? "Your watchlist is empty." : "No matching instruments."}</p>}

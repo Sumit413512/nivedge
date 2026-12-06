@@ -91,9 +91,37 @@ try{
   await page.keyboard.press("/");
   const commandDialog = page.getByRole("dialog", { name: "Find a Nivedge destination" });
   await commandDialog.waitFor();
-  assert.ok(await commandDialog.getByRole("textbox", { name: "Find a Nivedge destination" }).evaluate(el => document.activeElement === el));
+  const commandInput = commandDialog.getByRole("textbox", { name: "Find a Nivedge destination" });
+  assert.ok(await commandInput.evaluate(el => document.activeElement === el));
+
+  await commandInput.fill("bank nifty");
+  const bankNiftyResult = commandDialog.locator('a[data-market-symbol="BANKNIFTY"]');
+  await bankNiftyResult.waitFor();
+  assert.equal(await bankNiftyResult.getAttribute("href"), "/markets?symbol=BANKNIFTY");
+
+  await commandInput.fill("usd/inr");
+  const usdInrResult = commandDialog.locator('a[data-market-symbol="USDINR"]');
+  await usdInrResult.waitFor();
+  assert.equal(await usdInrResult.getAttribute("href"), "/markets/fx?pair=USDINR");
+
+  await commandInput.fill("infy");
+  await commandDialog.getByText("No matching Nivedge destination or reviewed instrument.", { exact: true }).waitFor();
+
+  await commandInput.fill("");
   await page.keyboard.press("Escape");
   assert.ok(await commandTrigger.evaluate(el => document.activeElement === el));
+
+  await page.keyboard.press("/");
+  await commandInput.fill("btc");
+  const btcResult = commandDialog.locator('a[data-market-symbol="BTCUSD"]');
+  await btcResult.waitFor();
+  assert.equal(await btcResult.getAttribute("href"), "/markets/crypto?symbol=BTCUSD");
+  await btcResult.click();
+  await page.waitForURL(base + "/markets/crypto?symbol=BTCUSD");
+  await page.getByRole("heading", { level: 1, name: "Crypto market desk" }).waitFor();
+
+  await page.goto(base);
+  await page.getByRole("heading", { level: 1, name: "Research globally. Plan with proof." }).waitFor();
   const scenario = page.getByRole("region", { name: "Plan risk preview" });
   await scenario.getByText("₹120", { exact: true }).waitFor();
   const sell = scenario.getByRole("button", { name: "Sell" });
