@@ -26,8 +26,14 @@ by the navigation load event. It then opens Find and separately records `command
 therefore verify that the optional search payload leaves the cold route while the command remains
 responsive.
 
-The first exact PR build is used to choose a tighter script-transfer ceiling with regression margin;
-the threshold is not guessed in advance.
+The first successful exact PR build measured a consistent cold-JavaScript reduction across all 11
+mobile routes: 1,672-1,948 bytes (about 1.1-1.3%). Trader, the largest measured route, moved from
+178,849 to 176,929 bytes. The CI cold-script ceiling is therefore tightened from 225,000 to
+190,000 bytes, leaving bounded regression margin above the measured maximum without erasing the
+improvement.
+
+Find readiness is measured from the user open action to the dialog becoming ready. It is not measured
+from navigation start, so route-load time cannot hide a slow lazy chunk.
 
 ## Regression controls
 
