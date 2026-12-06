@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getLoopbackCustomerAuthRehearsal, getPublicEnv } from "@/lib/config/env";
 import { getCustomerAuthSettings } from "./customer-auth";
+import { isProductionTurnstileConfigured } from "./turnstile-server";
 
 export function getCustomerAuthConfigForHost(host: string | null) {
   try {
@@ -12,12 +13,13 @@ export function getCustomerAuthConfigForHost(host: string | null) {
       const config = getPublicEnv();
       return /^sb_publishable_[A-Za-z0-9_-]+$/.test(config.supabasePublishableKey ?? "") ? rehearsal : null;
     }
-    return getCustomerAuthSettings(
+    const settings = getCustomerAuthSettings(
       getPublicEnv(),
       process.env.NIVEDGE_CUSTOMER_AUTH_ENABLED,
       process.env.NIVEDGE_TURNSTILE_SITE_KEY,
       host?.toLowerCase() ?? null
     );
+    return settings && isProductionTurnstileConfigured() ? settings : null;
   } catch {
     return null;
   }
