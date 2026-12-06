@@ -10,7 +10,6 @@ import { findPublicExpertBySlug } from "@/modules/marketplace/public-read-model-
 import { instrumentHref, readInstrumentContext } from "@/modules/options/instrument-context";
 import styles from "./evidence-passport-page.module.css";
 
-const readModel = createPublicMarketplaceReadModel();
 
 type Props = {
   params: Promise<{ slug: string }>;
