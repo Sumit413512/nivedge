@@ -23,9 +23,10 @@ Cloudflare Workers remains the verified development and pull-request preview pat
 6. Automatic custom-domain assignment is disabled at the Vercel project level so a Git deployment cannot silently move `nivedge.net` to a new revision.
 7. Repository source keeps `git.deploymentEnabled: false` and additionally uses legacy `github.enabled: false` as a defense-in-depth compatibility guard because observed Vercel Git deployments continued despite the modern flag.
 8. Production release to the custom domain must be an explicit promotion/assignment of a reviewed revision after the production acceptance gates pass. Git push alone is not release authorization.
-9. Public indexing, publisher activation and customer Auth remain fail-closed until their independent readiness gates pass.
-10. Production Supabase/Auth/persistence remains separately undesignated and must not reuse NIVEDGE Development or PlaceAI.
-11. Vercel being the current production candidate does not activate broker execution, market-data redistribution rights or legal/regulatory permissions.
+9. Before any protected pre-launch promotion, run the repository promotion preflight against the Vercel deployment Git SHA and current `main`. The candidate must be READY, protection must still cover all targets, automatic custom-domain assignment must remain disabled, and the candidate SHA must either equal current `main` or be its ancestor with only `docs/**` / `PROJECT_STATUS.md` changes in between. Any runtime/config/workflow drift blocks promotion.
+10. Public indexing, publisher activation and customer Auth remain fail-closed until their independent readiness gates pass.
+11. Production Supabase/Auth/persistence remains separately undesignated and must not reuse NIVEDGE Development or PlaceAI.
+12. Vercel being the current production candidate does not activate broker execution, market-data redistribution rights or legal/regulatory permissions.
 
 ## Observed pre-launch controls
 
