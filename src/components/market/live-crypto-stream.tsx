@@ -1,8 +1,19 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { browserSaveDataEnabled } from "@/modules/market-data/browser-network-preference";
+import {
+  decideLiveMarketStreamConnection,
+  type LiveMarketStreamConnectionDecision
+} from "@/modules/market-data/live-market-stream-policy";
 import styles from "./live-crypto-stream.module.css";
 
+type ObservableNetworkConnection={
+  readonly saveData?:boolean;
+  addEventListener?(type:"change",listener:()=>void):void;
+  removeEventListener?(type:"change",listener:()=>void):void;
+};
+type BrowserNavigatorWithConnection=Navigator&{readonly connection?:ObservableNetworkConnection};
 type Level={price:number;qty:number};
 type Ticker={last:number;bid:number;ask:number;changePercent:number;timestamp:string};
 type Depth={
@@ -42,8 +53,11 @@ export function LiveCryptoStream({
   initialLast:number|null;initialBid:number|null;initialAsk:number|null;initialChangePercent:number|null;
   initialBids:Level[];initialAsks:Level[];
 }){
-  const [status,setStatus]=useState(enabled?"connecting":"isolated");
-  const [detail,setDetail]=useState(enabled?"Opening shared Kraken stream.":"Streaming disabled in isolated rehearsal.");
+  const [saveData,setSaveData]=useState(false);
+  const [clientPolicyReady,setClientPolicyReady]=useState(false);
+  const [userRequestedSymbol,setUserRequestedSymbol]=useState<string|null>(null);
+  const [status,setStatus]=useState(enabled?"checking":"isolated");
+  const [detail,setDetail]=useState(enabled?"Checking browser network preference.":"Streaming disabled in isolated rehearsal.");
   const [ticker,setTicker]=useState<Ticker|null>(
     initialLast!==null&&initialBid!==null&&initialAsk!==null&&initialChangePercent!==null
       ?{last:initialLast,bid:initialBid,ask:initialAsk,changePercent:initialChangePercent,timestamp:new Date().toISOString()}:null
@@ -56,8 +70,55 @@ export function LiveCryptoStream({
   const retryRef=useRef<number|null>(null);
   const stoppedRef=useRef(false);
 
+  const userRequested=userRequestedSymbol===symbol;
+  const connectionDecision:LiveMarketStreamConnectionDecision=useMemo(
+    ()=>decideLiveMarketStreamConnection({
+      enabled,
+      clientPolicyReady,
+      saveData,
+      userRequested
+    }),
+    [clientPolicyReady,enabled,saveData,userRequested]
+  );
+
   useEffect(()=>{
-    if(!enabled)return;
+    if(!enabled){
+      setSaveData(false);
+      setClientPolicyReady(true);
+      return;
+    }
+
+    const browserNavigator=navigator as BrowserNavigatorWithConnection;
+    const connection=browserNavigator.connection;
+    const refresh=()=>{
+      setSaveData(browserSaveDataEnabled(browserNavigator));
+      setClientPolicyReady(true);
+    };
+    refresh();
+    connection?.addEventListener?.("change",refresh);
+    return()=>connection?.removeEventListener?.("change",refresh);
+  },[enabled,symbol]);
+
+  useEffect(()=>{
+    if(connectionDecision!=="connect"){
+      stoppedRef.current=true;
+      if(retryRef.current!==null){
+        window.clearTimeout(retryRef.current);
+        retryRef.current=null;
+      }
+      if(connectionDecision==="disabled"){
+        setStatus("isolated");
+        setDetail("Streaming disabled in isolated rehearsal.");
+      }else if(connectionDecision==="checking_network"){
+        setStatus("checking");
+        setDetail("Checking browser network preference.");
+      }else{
+        setStatus("deferred");
+        setDetail("Data Saver is on. Live streaming is paused; the REST snapshot remains available.");
+      }
+      return;
+    }
+
     stoppedRef.current=false;
     let socket:WebSocket|null=null;
     let attempt=0;
@@ -99,12 +160,22 @@ export function LiveCryptoStream({
         setStatus("reconnecting");
         setDetail("Stream disconnected; retrying automatically.");
         const delay=delays[Math.min(attempt,delays.length-1)]; attempt++;
-        retryRef.current=window.setTimeout(connect,delay);
+        retryRef.current=window.setTimeout(()=>{
+          retryRef.current=null;
+          connect();
+        },delay);
       };
     };
     connect();
-    return()=>{stoppedRef.current=true;if(retryRef.current!==null)window.clearTimeout(retryRef.current);socket?.close(1000,"page_closed");};
-  },[enabled,symbol]);
+    return()=>{
+      stoppedRef.current=true;
+      if(retryRef.current!==null){
+        window.clearTimeout(retryRef.current);
+        retryRef.current=null;
+      }
+      socket?.close(1000,"page_closed");
+    };
+  },[connectionDecision,symbol]);
 
   const spreadLabel=useMemo(()=>depth?.spread===null||depth?.spread===undefined?"—":usd(depth.spread),[depth]);
   const changeLabel=ticker?(ticker.changePercent>=0?"+":"")+ticker.changePercent.toFixed(2)+"%":"Waiting for tick";
@@ -116,8 +187,17 @@ export function LiveCryptoStream({
       </div>
       <div className={styles.status} data-state={status} aria-live="polite">
         <span aria-hidden="true" />
-        <strong>{status==="live"?"Live":status==="isolated"?"Disabled":status==="reconnecting"?"Reconnecting":"Connecting"}</strong>
+        <strong>{status==="live"?"Live":status==="isolated"?"Disabled":status==="deferred"?"Paused":status==="checking"?"Checking":status==="reconnecting"?"Reconnecting":"Connecting"}</strong>
         <small>{detail}</small>
+        {connectionDecision==="deferred_save_data"?(
+          <button
+            className={styles.streamAction}
+            type="button"
+            onClick={()=>setUserRequestedSymbol(symbol)}
+          >
+            Start live stream
+          </button>
+        ):null}
       </div>
     </header>
     <div className={styles.tape}>
@@ -135,7 +215,9 @@ export function LiveCryptoStream({
       </tbody></table></div>
     </div>
     <footer>
-      Kraken Spot WebSocket v2 · {depth?.integrity==="crc32-verified" ? "live L2 depth CRC32 verified" : "REST depth shown while live integrity initializes"} · shared server-side stream · no private exchange credential
+      {connectionDecision==="deferred_save_data"
+        ?"REST snapshot retained · continuous WebSocket paused by Data Saver · choose Start live stream to override for this page"
+        :`Kraken Spot WebSocket v2 · ${depth?.integrity==="crc32-verified" ? "live L2 depth CRC32 verified" : "REST depth shown while live integrity initializes"} · shared server-side stream · no private exchange credential`}
     </footer>
   </section>;
 }
