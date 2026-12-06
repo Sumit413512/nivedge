@@ -98,7 +98,7 @@ assert(
   docs.dns.includes("Historical filename retained for documentation-matrix compatibility") &&
     docs.dns.includes("`nivedge.net` is externally registered") &&
     docs.dns.includes("deployment protection is scoped to **all**") &&
-    docs.dns.includes("automatic custom-domain assignment is disabled"),
+    docs.dns.includes("Automatic Vercel custom-domain assignment is disabled"),
   "DNS/Vercel plan must retain acquired-domain identity and pre-launch protection/promotion controls."
 );
 
