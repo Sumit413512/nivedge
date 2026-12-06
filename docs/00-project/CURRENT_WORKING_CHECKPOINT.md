@@ -4,6 +4,54 @@ Date: 2026-12-06 (IST)
 Gate: 4 — Development Foundation / In Progress
 Project separation: NIVEDGE's dedicated development database only.
 
+## December 6 — Stage 14 lazy global Find payload
+
+Checkpoint main: `3c791ae25bc5dc42bba579a753f1067be14eeb76` (merged PR #427).
+
+PR #427 moves the heavy global Find dialog, destination catalog and reviewed index/crypto/FX symbol-search payload behind an on-demand React lazy boundary while preserving the small launcher, keyboard shortcut, Escape behavior and accessible focus restoration.
+
+QA did not treat the refactor as a source-only optimization:
+- Watchlist and Strategy Lab regressions were updated to follow the intentional lazy dialog ownership instead of the old launcher;
+- isolated browser rehearsal exposed a real focus-restoration regression caused by deferring trigger focus with `requestAnimationFrame`; immediate focus restoration was restored and source-guarded;
+- Find readiness measurement now starts at the user open action rather than navigation start;
+- the cold-script budget was tightened from 225 KB to 190 KB based on the measured exact-head result.
+
+Final measured performance:
+- all 11 mobile routes remain below 190,000 same-origin cold-script bytes;
+- maximum measured route: Trader, 176,912 bytes;
+- Find open-to-ready: 868-893 ms;
+- existing local LCP/CLS budgets remain green.
+
+Final PR verification:
+- CI/customer Auth `47662375798`;
+- Cloudflare Preview `47662375766`;
+- Isolated Product Browser Rehearsal `47662375840`.
+
+Merged-main verification:
+- CI/customer Auth `47662829519`;
+- Cloudflare Development `47662829561`;
+- Isolated Product Browser Rehearsal `47662829501`.
+
+Protected Vercel candidate:
+- deployment `dpl_DL4bfefLXDpiu6rouDd5dwUborpk` — READY from exact Git SHA `3c791ae25bc5dc42bba579a753f1067be14eeb76`;
+- protected candidate `/healthz` returned 200 with no-store/security headers;
+- root metadata remains `noindex, nofollow` and `robots.txt` remains `Disallow: /`;
+- sign-in remains fail-closed because production customer Auth is still disabled;
+- `nivedge.net` points to this deployment;
+- `www.nivedge.net` remains HTTP 308 to the apex;
+- Vercel SSO protection remains enabled for all targets.
+
+This is a protected pre-launch promotion only. It does not close #6/#7/#8/#16 or activate production Auth, licensed Indian data, broker execution or anonymous publication.
+
+### Next work
+
+1. Keep the custom domain protected/noindex and production Auth disabled.
+2. Advance TrueData through the enterprise requirement form and Dhan through the Fintech Partnership application/discussion; neither is production-approved.
+3. Review Zerodha ticket 599756 only when a substantive reply arrives.
+4. Resolve the NIVEDGE Development Supabase `ACTIVE_HEALTHY` / advisor-hibernation / PostgreSQL `28P01` inspection inconsistency before hosted DB/Edge promotion.
+5. Configure enforceable GitHub main protection under #8 with repository administration access.
+6. Continue Stage 14 only from another measured runtime/JS/network bottleneck; do not optimize the global shell speculatively.
+
 ## December 6 — Stage 14 public read-model request cache
 
 Checkpoint main: `9237fdf79748e3eb281acf7ad62737cf8c934071` (merged PR #425).
