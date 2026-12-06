@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-06 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current checkpoint main: `0309bfe770b5a3250bcd50253cab2343d5b764f9` (merged PR #417). PR #417 passed CI/customer Auth `47647689085`, Cloudflare Preview `47647688993` and Isolated Product Browser Rehearsal `47647688988` before merge. Post-merge CI/customer Auth `47648106820`, Cloudflare Development `47648106791` and Isolated Product Browser Rehearsal `47648106738` are all green.
+Current checkpoint main: `cbdb9ccc5c55742985447d63ef4e90225154bdb8` (merged PR #422). Final PR #422 head passed CI/customer Auth `47657760962`, Cloudflare Preview `47657760882` and Isolated Product Browser Rehearsal `47657760908`; merged-main CI/customer Auth `47658195001`, Cloudflare Development `47658194988` and Isolated Product Browser Rehearsal `47658195007` are all green. The protected `nivedge.net` candidate now points to Vercel deployment `dpl_BeHC85LtfR1YhZ12HxUdYhyMfg7F` for this exact commit, with SSO protection retained and production customer Auth still disabled.
 
 ## 1. Executive development count
 
@@ -12,7 +12,7 @@ The master product rebuild roadmap has **15 stages**.
 - **10 stages partially complete / actively being hardened**: Stages 5-14.
 - **1 stage release-blocked**: Stage 15.
 - **4 explicit production-blocking GitHub issues remain open**: #6, #7, #8, #16.
-- **All implementation/hardening PRs through #417 are merged**. Production customer Auth remains fail-closed; the active external work is provider/broker qualification and the remaining #6/#7/#8/#16 acceptance evidence.
+- **All implementation/hardening PRs through #423 are merged**. Production customer Auth remains fail-closed; `nivedge.net` remains protected/noindex; the active external work is provider/broker qualification and the remaining #6/#7/#8/#16 acceptance evidence.
 
 This count is deliberately conservative. A stage is not called complete merely because a route or component exists; its backend, safety boundaries, persistence, tests and required acceptance must also be present.
 
@@ -27,6 +27,77 @@ The Indian public-market path must be measured in two separate layers:
 This distinction prevents internal architecture progress from being mistaken for market-data licensing or production readiness.
 
 ## 2. Current continuation point
+
+### PR #422 — Data Saver-aware live crypto streaming
+
+Status: **MERGED, POST-MERGE VERIFIED AND PROTECTED-CANDIDATE PROMOTED** on 2026-12-06 IST.
+
+Merged main: `cbdb9ccc5c55742985447d63ef4e90225154bdb8`.
+
+Delivered:
+- shared one strict browser Data Saver reader between TradingView and the public crypto live-stream client;
+- no WebSocket opens until browser network preference is known;
+- Data Saver pauses automatic continuous crypto streaming while retaining the server-rendered REST snapshot;
+- an explicit **Start live stream** action can override Data Saver only for the current symbol/session;
+- QA found and fixed a subtle stale-override case: the manual override now resets when symbol/environment context changes, so returning to a previous symbol cannot silently reactivate it;
+- browser connection changes cancel/close automatic reconnect when Data Saver becomes active unless the current explicit override applies;
+- no local/session storage or cookie persistence is used for the override;
+- isolated product rehearsal remains stronger than the override and exposes no live-stream start control;
+- existing Kraken shared stream, CRC32 integrity, stale-stream/retry server boundaries and provider-rights boundaries remain unchanged.
+
+Green on the final PR head:
+- CI/customer Auth `47657760962`;
+- Cloudflare Preview `47657760882`;
+- Isolated Product Browser Rehearsal `47657760908`.
+
+Green again on merged `main`:
+- CI/customer Auth `47658195001`;
+- Cloudflare Development `47658194988`;
+- Isolated Product Browser Rehearsal `47658195007`.
+
+Protected Vercel candidate:
+- exact reviewed deployment: `dpl_BeHC85LtfR1YhZ12HxUdYhyMfg7F`;
+- `nivedge.net` points to this deployment;
+- `www.nivedge.net` redirects 308 to the apex;
+- Vercel SSO protection remains enabled for all targets;
+- production `NIVEDGE_CUSTOMER_AUTH_ENABLED=false`;
+- no production Supabase URL/publishable key or anonymous publication was activated.
+
+### PR #423 — approved uploaded NIVEDGE logo
+
+Status: **MERGED, POST-MERGE VERIFIED AND PROTECTED-CANDIDATE PROMOTED** on 2026-12-06 IST.
+
+Merged main: `4dceb47b652e21de29c24c196624df634f72147d`.
+
+Delivered:
+- the exact user-supplied NIVEDGE horizontal wordmark is used in the global header/footer;
+- a matching compact uploaded symbol is used as the site icon;
+- only empty image margin/compression was adjusted for web delivery; the artwork itself was not redesigned;
+- responsive sizing was added without changing product navigation;
+- product-shell, stable Cloudflare deployment and real browser assertions prevent silent branding reversion.
+
+QA caught one stale browser assertion that still expected the old PNG favicon; it was corrected to verify the new wordmark and JPG symbol explicitly.
+
+Green on the final PR head:
+- CI/customer Auth `47656552778`;
+- Cloudflare Preview `47656552840`;
+- Isolated Product Browser Rehearsal `47656552824`.
+
+Green again on merged `main`:
+- CI/customer Auth `47657050482`;
+- Cloudflare Development `47657050454`;
+- Isolated Product Browser Rehearsal `47657050455`.
+
+The logo was first promoted to protected Vercel deployment `dpl_HfNGMHWievydSfumqGc1P1o38QCZ`; the later #422 candidate superseded it without changing the approved logo.
+
+### PR #419/#420/#421 — measured Stage 14 and CI reliability hardening
+
+Status: **MERGED AND VERIFIED** on 2026-12-06 IST.
+
+- **#419** merged `b233494f84a562b539be8908a644311a5950fb0c`: adds deterministic local mobile LCP <= 2.5s and CLS <= 0.1 regression budgets to the existing production-browser smoke. This is local CI evidence, not production p75 CWV or INP evidence.
+- **#420** merged `eb73ebc7e2f6b14c1589fdd4ff85914a63a651ea`: adds bounded reviewed-symbol search to global Find for the approved index/crypto/FX catalogs without provider/database calls or arbitrary cash-equity inference.
+- **#421** merged `170bfad578591a9d7da84e15264dddb8e8f4254b`: fixes disposable customer-Auth CI port collisions by allocating unique loopback ports; production Auth/network configuration is unchanged.
+- **#418** merged `11e3f7e9210a95add62f91706cc56088f484ba12`: reconciles the provider-qualification and production-Auth checkpoint after #417.
 
 ### PR #417 — production customer Auth readiness gate
 
@@ -927,12 +998,12 @@ The external mailbox was also checked on 2026-12-06:
 | 6 | Live execution review flow | PARTIAL | Provider-neutral safety, intent, confirmation, submission/reconciliation and fail-closed domain contracts are extensive; production live transport/order submission is intentionally not activated. |
 | 7 | Strategy and basket workspace | PARTIAL | Paper-only multi-leg Options Strategy Lab exists; broader basket execution/provider mapping remains. |
 | 8 | Alerts and watchlists | PARTIAL / ACTIVE | Browser/account-backed watchlists/price alerts, foreground delivery (#361), account intent gating (#367), background evaluation (#371), price persistence (#372), transport lifecycle/persistence (#374/#376), generic transport intent (#378), paper stop/target (#379), family-scoped non-price persistence (#383), setup expiry reminder/expired evaluation/persistence (#384/#385), and broker-connection attention evaluation/persistence (#388/#389) are verified. Current opportunity-state alerts remain pending a validated current-state source. Hosted schema/adapter activation, active scheduler/ingestion and real notification-provider delivery remain separate blocked/reviewed boundaries. |
-| 9 | Crypto workspace | PARTIAL | Spot/perpetual market surfaces and public market context exist; exchange-connection/live-trading production scope remains gated. |
+| 9 | Crypto workspace | PARTIAL / ADVANCED | Spot/perpetual market surfaces and public market context exist. PR #422 makes public spot streaming Data Saver-aware with an explicit one-time current-symbol override while retaining the REST snapshot; exchange-connection/live-trading production scope remains gated. |
 | 10 | Forex workspace | PARTIAL | Pair-centric FX reference and paper-risk workspace exist; licensed event/provider and broker production scope remains. |
 | 11 | Equity swing workspace | PARTIAL | NSE/BSE Equity Swing workspace exists; licensed corporate/event context and longer-horizon production monitoring remain. |
 | 12 | Accounts, preferences, onboarding | PARTIAL / ADVANCED | Account security, preferences/onboarding, passwordless Auth UX (#411), server-side Turnstile activation boundary (#413), safe Auth recovery/session navigation (#414), and machine-enforced production Auth readiness (#417) are verified. Production customer Auth remains disabled until a distinct production Supabase/Auth environment and all #16 acceptance evidence pass. |
 | 13 | Backend hardening and data platform | PARTIAL / ADVANCED | Dedicated development isolation, RLS, recovery, maintenance, correlation, runtime diagnostics and security controls are substantial. PR #406 removed repeated alert invariants and enforces central reuse; PR #408 adds reviewed broker Edge source-parity change control. Production environment, hosted database inspection/RLS/advisors, observability/incident ownership, hosted recovery and some rate-limit activation remain. |
-| 14 | Performance and mobile quality | PARTIAL / ADVANCED | Runtime/public-asset budgets, low-bandwidth chart behavior, mobile Trader improvements and navigation-only desktop Trader shortcuts (#396) exist. Measured large Option Chain rendering is bounded (#398), and durable Paper Trades quote projection now caps independent open-position reads at four concurrent requests (#402). Remaining virtualization/search/cache/reduced-JS work must continue only from measured evidence. |
+| 14 | Performance and mobile quality | PARTIAL / ADVANCED | Runtime/public-asset budgets, low-bandwidth chart behavior, mobile Trader improvements and navigation-only desktop Trader shortcuts (#396) exist. Large Option Chain rendering is bounded (#398), Paper Trades quote projection caps independent reads at four concurrent requests (#402), local mobile LCP/CLS regression budgets are enforced (#419), reviewed-symbol Find navigation is bounded and transport-free (#420), and live crypto streaming respects Data Saver (#422). Further virtualization/cache/reduced-JS work must continue only from measured evidence. |
 | 15 | Release readiness | BLOCKED / PROTECTED PRE-LAUNCH | PR #409 keeps publication/indexing fail-closed. PR #415 records the acquired/configured `nivedge.net` domain and protects it on Vercel while making Vercel only the production-hosting candidate. Anonymous public access, production hosting acceptance, legal publication, production Auth/persistence and custom-domain publication approval remain false. Release still requires #6 legal, #7 provider/data/broker, #8 repository protection, #16 production persistence plus final production-domain operational acceptance. |
 
 ## 4. Recently completed work that must not be redone
@@ -1024,7 +1095,7 @@ Dedicated development isolation and the application-side production Auth boundar
 1. **Resolve NIVEDGE Development database inspection access** — metadata is `ACTIVE_HEALTHY`, advisor checks simultaneously report hibernation, and direct SQL/migration listing remains `28P01`. Do not apply/redeploy hosted database or broker Edge changes until migrations, RLS, grants, advisors and runtime prerequisites can be inspected.
 2. **Create/accept the isolated production Auth/persistence environment under #16** only when its ownership, cost/credentials, backup/recovery, RLS and secret custody are explicitly approved. #413/#414 are application readiness, not production database evidence.
 3. **Configure enforceable GitHub `main` protection/ruleset under #8** — repository rulesets remain empty and the connected GitHub App cannot administer branch protection. Do not remove Vercel pre-launch protection before this release-control gate closes.
-4. **Keep `nivedge.net` protected and publication fail-closed** — #415 keeps the acquired/configured domain attached to Vercel but behind protection; Vercel Git previews and automatic custom-domain assignment are disabled. Do not make the domain anonymously public or indexable until #6/#7/#8/#16 and production acceptance pass.
+4. **Keep `nivedge.net` protected and publication fail-closed** — the manually promoted protected candidate is now exact main `cbdb9ccc5c55742985447d63ef4e90225154bdb8` / Vercel `dpl_BeHC85LtfR1YhZ12HxUdYhyMfg7F`. SSO protection remains on all targets, `www` redirects to the apex, automatic custom-domain assignment remains disabled and production customer Auth remains false. Do not make the domain anonymously public or indexable until #6/#7/#8/#16 and production acceptance pass.
 5. **Complete TrueData qualification only through the enterprise/platform rights lane** — submit the API requirement form with explicit multi-user public display/redistribution and paper/simulation usage; do not buy/activate a standard single-subscriber API plan for NIVEDGE.
 6. **Advance Dhan through the Fintech Partnership application + discussion** and obtain written production API/KYC/sandbox/commercial/compliance terms before provisioning credentials.
 7. **Review Zerodha ticket 599756 when the substantive response arrives**; treat the acknowledgement as no authorization.
