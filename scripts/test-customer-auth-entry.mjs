@@ -1,0 +1,123 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+
+const temp = mkdtempSync(join(tmpdir(), "nivedge-auth-entry-"));
+
+try {
+  const tsc = resolve(
+    "node_modules",
+    ".bin",
+    process.platform === "win32" ? "tsc.cmd" : "tsc"
+  );
+  const compiled = spawnSync(tsc, [
+    "src/modules/identity/customer-auth-return.ts",
+    "--target", "ES2022",
+    "--module", "commonjs",
+    "--rootDir", "src",
+    "--outDir", temp,
+    "--types", "node",
+    "--typeRoots", resolve("node_modules/@types"),
+    "--skipLibCheck",
+    "--strict",
+    "--ignoreConfig"
+  ], {
+    cwd: process.cwd(),
+    encoding: "utf8",
+    shell: process.platform === "win32"
+  });
+
+  assert.equal(
+    compiled.status,
+    0,
+    "Customer auth return-route compilation failed.\n" +
+      (compiled.stdout ?? "") +
+      (compiled.stderr ?? "")
+  );
+
+  const require = createRequire(import.meta.url);
+  const {
+    defaultCustomerReturnPath,
+    parseCustomerReturnPath,
+    customerAuthHref
+  } = require(join(temp, "modules/identity/customer-auth-return.js"));
+
+  assert.equal(defaultCustomerReturnPath, "/account");
+  for (const unsafe of [
+    "https://evil.example/path",
+    "//evil.example/path",
+    "\\\\evil.example",
+    "/sign-in",
+    "/register?next=%2Fmarkets",
+    "/api/private",
+    "/development"
+  ]) {
+    assert.equal(
+      parseCustomerReturnPath(unsafe),
+      "/account",
+      `Unsafe auth return path must fail closed: ${unsafe}`
+    );
+  }
+
+  const safe = "/markets/equities?exchange=NSE&symbol=INFY#chart";
+  assert.equal(parseCustomerReturnPath(safe), safe);
+  assert.equal(
+    customerAuthHref("sign-in", safe),
+    "/sign-in?next=" + encodeURIComponent(safe)
+  );
+  assert.equal(customerAuthHref("register", "/account"), "/register");
+
+  const entry = readFileSync(
+    "src/app/(customer-auth)/account-entry.tsx",
+    "utf8"
+  );
+  const form = readFileSync(
+    "src/app/(customer-auth)/email-code-form.tsx",
+    "utf8"
+  );
+  const actions = readFileSync(
+    "src/app/(customer-auth)/actions.ts",
+    "utf8"
+  );
+  const header = readFileSync("src/components/site-header.tsx", "utf8");
+
+  for (const required of [
+    "parseCustomerReturnPath(returnTo)",
+    'customerAuthHref("sign-in", safeReturnTo)',
+    'customerAuthHref("register", safeReturnTo)',
+    "redirect(safeReturnTo)"
+  ]) {
+    assert.ok(entry.includes(required), `Auth entry routing missing: ${required}`);
+  }
+
+  for (const required of [
+    'name="next"',
+    "Send a new code",
+    "Use another email",
+    "resendChallengeReady",
+    "Turnstile",
+    "Repeated requests may be rate-limited."
+  ]) {
+    assert.ok(form.includes(required), `OTP recovery flow missing: ${required}`);
+  }
+
+  assert.ok(
+    actions.includes('parseCustomerReturnPath(form.get("next"))'),
+    "OTP verification must validate its post-auth return path."
+  );
+  assert.ok(
+    header.includes("authSuffix") &&
+      header.includes("encodeURIComponent(authReturnTo)") &&
+      header.includes("Create account"),
+    "Site header must preserve product context in auth entry links."
+  );
+
+  console.log(
+    "Customer auth entry tests passed: safe return routing, intent preservation, fresh CAPTCHA resend and recovery controls verified."
+  );
+} finally {
+  rmSync(temp, { recursive: true, force: true });
+}
