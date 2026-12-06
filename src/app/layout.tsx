@@ -23,7 +23,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en">
       <body>
         <a className="skip-link" href="#main-content">Skip to main content</a>
-        <SiteHeader />
+        <SiteHeader customerAuthEnabled={process.env.NIVEDGE_CUSTOMER_AUTH_ENABLED === "true"} />
         {children}
         <SiteFooter />
       </body>
