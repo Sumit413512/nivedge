@@ -4,9 +4,33 @@ Date: 2026-12-06 (IST)
 Gate: 4 — Development Foundation / In Progress
 Project separation: NIVEDGE's dedicated development database only.
 
-Active internal slice: **PR #425 — request-cached public marketplace read models**.
+## December 6 — Stage 14 public read-model request cache
 
-PR #425 is based on current repository main `468eceb23eedfbaf9730c11d6c284c73c990fd0b` after reconciling PR #424. It adds request-scoped React server caching only to the already-public Experts/Trade Ideas/Research read model and explicitly excludes persistent caching, Auth/session, account/broker data and live market prices. The cache regression is wired as a dedicated CI step.
+Checkpoint main: `9237fdf79748e3eb281acf7ad62737cf8c934071` (merged PR #425).
+
+PR #425 adds request-scoped React server caching only to the already-public Experts/Trade Ideas/Research read model. It deduplicates repeated metadata/page reads without persistent cross-request caching and explicitly excludes Auth/session, account/broker data and live market prices.
+
+QA fixed two stale source assertions before merge rather than weakening them: the Research workspace test and design-component invariant now require the request-cached controlled read-model path while preserving the empty-by-default underlying repository checks.
+
+Final PR verification:
+- CI/customer Auth `47659621034`;
+- Cloudflare Preview `47659621030`;
+- Isolated Product Browser Rehearsal `47659621076`.
+
+Merged-main verification:
+- CI/customer Auth `47660089307`;
+- Cloudflare Development `47660089272`;
+- Isolated Product Browser Rehearsal `47660089373`.
+
+Protected custom-domain candidate:
+- Vercel deployment `dpl_7PFeac7gn2noq7VQiPRFoA7x52J6` — READY from exact Git SHA `9237fdf79748e3eb281acf7ad62737cf8c934071`;
+- `nivedge.net` points to this deployment;
+- `www.nivedge.net` remains a 308 redirect to the apex;
+- Vercel SSO protection remains enabled for all targets;
+- automatic custom-domain assignment remains disabled;
+- production customer Auth remains false and no production Supabase URL/publishable key is configured.
+
+
 
 
 ## December 6 — approved live branding + Stage 14 low-bandwidth hardening
@@ -66,7 +90,7 @@ Final PR checks:
 
 ### Protected live candidate state
 
-- `nivedge.net` -> Vercel `dpl_BeHC85LtfR1YhZ12HxUdYhyMfg7F`;
+- `nivedge.net` -> Vercel `dpl_7PFeac7gn2noq7VQiPRFoA7x52J6` (exact main `9237fdf79748e3eb281acf7ad62737cf8c934071`);
 - `www.nivedge.net` -> HTTP 308 to apex, same deployment;
 - Vercel Deployment Protection / SSO remains enabled for **all** targets;
 - automatic custom-domain assignment remains disabled;
