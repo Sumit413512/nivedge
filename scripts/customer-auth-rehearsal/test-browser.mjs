@@ -171,8 +171,8 @@ async function checkAccountPreferences(page) {
   );
   assert.equal(
     await page.locator('main[data-theme="dark"]').evaluate((element) => getComputedStyle(element).color),
-    "rgb(243, 234, 238)",
-    "Protected Account dark theme must use the reviewed dark text palette."
+    "rgb(246, 239, 250)",
+    "Protected Account dark theme must use the reviewed NIVEDGE violet dark text palette."
   );
   await page.getByText(/Account created · display timezone/).waitFor();
   await page.locator("time").filter({ hasText: "· UTC" }).waitFor();
