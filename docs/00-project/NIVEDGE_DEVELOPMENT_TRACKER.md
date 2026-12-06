@@ -941,6 +941,10 @@ The current `main` includes the recent sequence:
 - #401 fail-closed public `/options` activation runtime hard-bound to `public_product` entitlement and explicit unconfigured/stale/future/unavailable states;
 - #402 bounded Paper Trades open-position quote projection with full-snapshot pre-I/O validation and a four-read concurrency ceiling.
 - #404 production public Option Chain launch-readiness gate binding exact provider/rights/compliance evidence plus transport, credential, rate/reconnect/cache/outage, acceptance, operations and rollback references before production provider I/O.
+- #411 upgraded passwordless registration/sign-in UX while preserving the existing Auth security boundary.
+- #413 hardened the production Auth activation seam with server-side Turnstile Siteverify, hostname/action binding, secret gating and enumeration-resistant sign-in while keeping production Auth disabled.
+- #414 completed safe same-site Auth continuation, fresh-challenge resend/recovery, private session status and session-aware navigation with encoded redirect hardening.
+- #415 protects the acquired `nivedge.net` Vercel candidate, disables automatic Vercel preview/domain promotion, records ADR-008 and reconciles the release topology without declaring production acceptance.
 
 Use these merged features as foundations. Do not create duplicate pages, duplicate services or parallel persistence models unless an explicit migration/replacement plan exists.
 
@@ -971,25 +975,36 @@ Next database action: resolve the Supabase control-plane/database-tool access in
 Requires qualified Indian securities legal/compliance sign-off for the operating model, research/expert taxonomy, execution agency boundary, performance claims and mapped obligations.
 
 ### #7 — Broker, market-data and production deployment approval
-Requires approved broker/API path, production credentials/terms, licensed/authorized market-data rights and explicit production hosting/environment acceptance. The internal public-feed entitlement/runtime/production-readiness seam is implemented (#399/#401/#404). On 2026-12-06, platform/data-rights inquiries were sent to NSE Data & Analytics, Global Financial Datafeeds and TrueData; broker-platform/onboarding inquiries were sent to Zerodha Kite Connect business/compliance and DhanHQ. TrueData and DhanHQ have acknowledged receipt/review only; neither acknowledgement provides rights, commercial approval, credentials or production authorization. NSE Data, Global Datafeeds and Zerodha had not replied at the latest mailbox check.
+Requires an approved broker/API path, production credentials/terms, licensed/authorized market-data rights and explicit production hosting acceptance. The internal public-feed entitlement/runtime/readiness seam is implemented (#399/#401/#404), and Vercel is now only the protected production-hosting candidate under #415.
+
+Latest 2026-12-06 external evidence:
+- **TrueData** replied and requires completion of its Market Data API inquiry form. Its standard API terms are not sufficient for NIVEDGE's multi-user public-feed/paper-simulation use case; explicit enterprise/platform redistribution rights plus any exchange/regulatory approvals they require remain necessary.
+- **DhanHQ** moved NIVEDGE to the formal **Fintech Partnership** lane: submit the partnership application and book a discussion covering production API access, KYC flow, revenue sharing, sandbox and partnership structure. This is onboarding, not approval.
+- **Zerodha Kite Connect** acknowledged the inquiry as ticket **599756** and promised a substantive response; no approval/terms have been supplied yet.
+- No new substantive Global Datafeeds response was present in the connected Hostinger mailbox at the latest check.
+
+No reply above grants redistribution rights, credentials, production broker approval or live-execution authority.
 
 ### #8 — GitHub-enforced main protection
 `main` is not protected by a repository ruleset. Required checks/review, force-push/deletion protection and least-privilege bypass must be configured with repository administration permission.
 
 ### #16 — Production NIVEDGE Auth/persistence acceptance
-Dedicated development isolation is done. Remaining scope is explicit production Auth/persistence designation, production schema/RLS/secret handling, hosted backup/recovery and final production-domain acceptance.
+Dedicated development isolation and the production Auth **application boundary** are advanced: #413/#414 provide fail-closed Turnstile, passwordless Auth/recovery and session navigation without activating production Auth. Remaining scope is a dedicated production Supabase/Auth designation, production schema/RLS/secret handling, hosted backup/recovery and final production-domain acceptance. NIVEDGE Development database inspection still fails PostgreSQL `28P01` while the control plane reports `ACTIVE_HEALTHY` and advisor checks report hibernation.
 
 ## 7. Ordered continuation queue
 
-1. **Resolve NIVEDGE Development database inspection access** — metadata is `ACTIVE_HEALTHY`, advisor checks simultaneously report hibernation, and direct SQL remains `28P01`. Do not apply/redeploy hosted database or broker Edge changes until migrations, RLS, grants, advisors and runtime prerequisites can be inspected.
-2. **Configure enforceable GitHub `main` protection/ruleset under #8** — repository rulesets are currently empty and the connected GitHub App cannot administer branch protection.
-3. **Keep publication fail-closed under #6/#7/#16** — PR #409 now prevents public indexing/publisher activation while production hosting, legal publication, production Auth/persistence and custom-domain DNS are unapproved. Do not point a purchased domain at development/preview.
-4. **Advance #7 only from substantive written provider/broker evidence** — TrueData/Dhan acknowledgements are not rights or credentials. Select providers only after written display/redistribution/onboarding/commercial/compliance evidence.
-5. **After an approved public Indian market-data provider exists**, implement its real server-side adapter behind #399/#401/#404 and verify freshness, completeness, canonical instrument identity, rate-limit/reconnect/cache/outage behavior and browser acceptance before production activation.
-6. **After an approved production broker path exists**, provision production credentials only inside the selected production secret boundary and run account-private authorization/profile/portfolio/quote/stream/Option Chain/reconciliation acceptance before evaluating live-order transport under #6/#7.
-7. **Publish final legal surfaces only from qualified approved wording** — site-wide Terms, Privacy Notice, Securities/Trading Risk Disclosure and Grievance surfaces remain a launch requirement; do not fabricate them from architecture notes.
-8. **Inspect Render only after the correct workspace is explicitly selected** — the connector exposes more than one workspace and prohibits choosing one by inference.
-9. **Continue Stage 13/14 only from measured evidence** — do not duplicate existing alert, options, paper-trading, recovery, deployment or provider abstractions.
+1. **Resolve NIVEDGE Development database inspection access** — metadata is `ACTIVE_HEALTHY`, advisor checks simultaneously report hibernation, and direct SQL/migration listing remains `28P01`. Do not apply/redeploy hosted database or broker Edge changes until migrations, RLS, grants, advisors and runtime prerequisites can be inspected.
+2. **Create/accept the isolated production Auth/persistence environment under #16** only when its ownership, cost/credentials, backup/recovery, RLS and secret custody are explicitly approved. #413/#414 are application readiness, not production database evidence.
+3. **Configure enforceable GitHub `main` protection/ruleset under #8** — repository rulesets remain empty and the connected GitHub App cannot administer branch protection. Do not remove Vercel pre-launch protection before this release-control gate closes.
+4. **Keep `nivedge.net` protected and publication fail-closed** — #415 keeps the acquired/configured domain attached to Vercel but behind protection; Vercel Git previews and automatic custom-domain assignment are disabled. Do not make the domain anonymously public or indexable until #6/#7/#8/#16 and production acceptance pass.
+5. **Complete TrueData qualification only through the enterprise/platform rights lane** — submit the API requirement form with explicit multi-user public display/redistribution and paper/simulation usage; do not buy/activate a standard single-subscriber API plan for NIVEDGE.
+6. **Advance Dhan through the Fintech Partnership application + discussion** and obtain written production API/KYC/sandbox/commercial/compliance terms before provisioning credentials.
+7. **Review Zerodha ticket 599756 when the substantive response arrives**; treat the acknowledgement as no authorization.
+8. **After an approved public Indian market-data provider exists**, implement its real server-side adapter behind #399/#401/#404 and verify freshness, completeness, canonical instrument identity, rate-limit/reconnect/cache/outage behavior and browser acceptance before production activation.
+9. **After an approved production broker path exists**, provision production credentials only inside the selected production secret boundary and run account-private authorization/profile/portfolio/quote/stream/Option Chain/reconciliation acceptance before evaluating live-order transport under #6/#7.
+10. **Publish final legal surfaces only from qualified approved wording** — site-wide Terms, Privacy Notice, Securities/Trading Risk Disclosure and Grievance surfaces remain a launch requirement; do not fabricate them from architecture notes.
+11. **Inspect Render only after the correct workspace is explicitly selected** — the connector exposes more than one workspace and prohibits choosing one by inference.
+12. **Continue Stage 13/14 only from measured evidence** — do not duplicate existing Auth, alert, options, paper-trading, recovery, deployment or provider abstractions.
 
 ## 8. Rules for all future NIVEDGE work
 
