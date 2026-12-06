@@ -2,18 +2,31 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isVerifiedCustomer, type EmailCodeIntent } from "@/modules/identity/customer-auth";
+import {
+  customerAuthHref,
+  parseCustomerReturnPath
+} from "@/modules/identity/customer-auth-return";
 import { getCustomerAuthConfig } from "@/modules/identity/customer-auth-server";
 import styles from "./account.module.css";
 import { EmailCodeForm } from "./email-code-form";
 
-export async function AccountEntry({ intent }: { intent: EmailCodeIntent }) {
+export async function AccountEntry({
+  intent,
+  returnTo
+}: {
+  intent: EmailCodeIntent;
+  returnTo?: string;
+}) {
   const config = await getCustomerAuthConfig();
   const registering = intent === "register";
+  const safeReturnTo = parseCustomerReturnPath(returnTo);
+  const signInHref = customerAuthHref("sign-in", safeReturnTo);
+  const registerHref = customerAuthHref("register", safeReturnTo);
 
   if (config) {
     const client = await createSupabaseServerClient({ httpOnly: true });
     const { data, error } = await client.auth.getUser();
-    if (!error && isVerifiedCustomer(data.user)) redirect("/account");
+    if (!error && isVerifiedCustomer(data.user)) redirect(safeReturnTo);
   }
 
   return (
@@ -49,8 +62,8 @@ export async function AccountEntry({ intent }: { intent: EmailCodeIntent }) {
 
         <section className={styles.page + " " + styles.entryCard} aria-labelledby="account-title">
           <nav className={styles.authSwitch} aria-label="Account access">
-            <Link href="/sign-in" aria-current={!registering ? "page" : undefined}>Sign in</Link>
-            <Link href="/register" aria-current={registering ? "page" : undefined}>Create account</Link>
+            <Link href={signInHref} aria-current={!registering ? "page" : undefined}>Sign in</Link>
+            <Link href={registerHref} aria-current={registering ? "page" : undefined}>Create account</Link>
           </nav>
 
           <p className={styles.stepLabel}>Email verification · 2-step access</p>
@@ -58,12 +71,16 @@ export async function AccountEntry({ intent }: { intent: EmailCodeIntent }) {
           <p className={styles.entryLead}>
             {registering
               ? "Use your email to create a verified NIVEDGE account. We’ll send a one-time code."
-              : "Enter the email linked to your NIVEDGE account. We’ll send a one-time code to sign you in."}
+              : "Enter the email linked to your NIVEDGE account. Sign in never creates a new account."}
           </p>
 
           {config ? (
             <>
-              <EmailCodeForm intent={intent} siteKey={config.turnstileSiteKey} />
+              <EmailCodeForm
+                intent={intent}
+                siteKey={config.turnstileSiteKey}
+                returnTo={safeReturnTo}
+              />
               <div className={styles.trustStack} aria-label="Account security">
                 <span>Passwordless email code</span>
                 <span>Cloudflare bot protection</span>
@@ -77,7 +94,7 @@ export async function AccountEntry({ intent }: { intent: EmailCodeIntent }) {
             <div className={styles.availabilityCard}>
               <span className={styles.availabilityBadge}>Secure activation in progress</span>
               <p>
-                Account access is being activated for <strong>nivedge.net</strong>. The trading and research pages remain available while the verified email service is finalized.
+                Account access is not enabled on this environment yet. Trading and research pages remain available while the production email, identity and abuse-protection controls are finalized.
               </p>
               <Link className={styles.continueLink} href="/markets">Continue to Markets</Link>
             </div>
@@ -85,7 +102,9 @@ export async function AccountEntry({ intent }: { intent: EmailCodeIntent }) {
 
           <p className={styles.switchPrompt}>
             {registering ? "Already have an account? " : "New to NIVEDGE? "}
-            <Link href={registering ? "/sign-in" : "/register"}>{registering ? "Sign in" : "Create account"}</Link>
+            <Link href={registering ? signInHref : registerHref}>
+              {registering ? "Sign in" : "Create account"}
+            </Link>
           </p>
 
           <div className={styles.trustLinks}>

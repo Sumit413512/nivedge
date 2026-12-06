@@ -475,6 +475,41 @@
 }
 .codeBanner p { margin: 0; color: #604b56; font-size: .84rem; line-height: 1.55; }
 
+.recoveryPanel {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid #e3d5d8;
+  border-radius: 11px;
+  background: #fffdf9;
+}
+.recoveryPanel > div:first-child { display: grid; gap: 5px; }
+.recoveryPanel strong { color: #3b2330; font-size: .88rem; }
+.recoveryPanel p {
+  margin: 0;
+  color: #7b6671;
+  font-size: .78rem;
+  line-height: 1.55;
+}
+.resendForm {
+  display: grid;
+  gap: 10px;
+  margin: 0 !important;
+}
+.entryCard .resendAction {
+  min-height: 44px;
+  border: 1px solid #8b6072;
+  border-radius: 8px;
+  color: #5c2039;
+  background: transparent;
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.entryCard .resendAction:not(:disabled):hover { background: #f6ece8; }
+.entryCard .resendAction:disabled { cursor: not-allowed; opacity: .5; }
+
 .trustStack {
   display: flex;
   flex-wrap: wrap;

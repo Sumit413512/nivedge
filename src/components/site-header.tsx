@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { GlobalCommand } from "@/components/global-command";
@@ -14,6 +15,34 @@ const navItems = [
 
 export function SiteHeader() {
   const path = usePathname();
+  const authReturnTo = path && path !== "/" && !path.startsWith("/sign-in") && !path.startsWith("/register")
+    ? path
+    : null;
+  const authSuffix = authReturnTo ? `?next=${encodeURIComponent(authReturnTo)}` : "";
+  const [signedIn, setSignedIn] = useState(false);
+  const isolatedProductRehearsal =
+    process.env.NEXT_PUBLIC_APP_ENV === "nivedge-product-rehearsal";
+
+  useEffect(() => {
+    if (isolatedProductRehearsal) return;
+    const controller = new AbortController();
+    fetch("/api/account/session", {
+      cache: "no-store",
+      credentials: "same-origin",
+      signal: controller.signal
+    })
+      .then((response) => response.ok ? response.json() : null)
+      .then((state: { authenticated?: boolean } | null) => {
+        if (state) setSignedIn(state.authenticated === true);
+      })
+      .catch((error: unknown) => {
+        if (!(error instanceof DOMException && error.name === "AbortError")) {
+          setSignedIn(false);
+        }
+      });
+    return () => controller.abort();
+  }, [isolatedProductRehearsal, path]);
+
   return (
     <header className="site-header">
       <div className="site-header-inner">
@@ -28,9 +57,14 @@ export function SiteHeader() {
         </nav>
         <GlobalCommand />
         <nav className="account-nav" aria-label="Account">
-          <Link href="/sign-in" prefetch={false}>Sign in</Link>
-          <Link href="/register" prefetch={false} className="auth-register-link">Register</Link>
-          <Link href="/account" prefetch={false} className="register-link">Account</Link>
+          {signedIn ? (
+            <Link href="/account" prefetch={false} className="register-link">Account</Link>
+          ) : (
+            <>
+              <Link href={`/sign-in${authSuffix}`} prefetch={false}>Sign in</Link>
+              <Link href={`/register${authSuffix}`} prefetch={false} className="auth-register-link">Create account</Link>
+            </>
+          )}
         </nav>
       </div>
     </header>
