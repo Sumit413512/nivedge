@@ -103,7 +103,7 @@ try {
   const page = readFileSync("src/app/markets/equities/page.tsx", "utf8");
   const styles = readFileSync("src/app/markets/equities/equities.module.css", "utf8");
   const chart = readFileSync("src/components/market/tradingview-advanced-chart.tsx", "utf8");
-  const command = readFileSync("src/components/global-command.tsx", "utf8");
+  const command = readFileSync("src/components/global-command-dialog.tsx", "utf8");
   const marketNav = readFileSync("src/components/market/market-mode-nav.tsx", "utf8");
   const browser = readFileSync("scripts/product-rehearsal/test-browser.mjs", "utf8");
   const pkg = readFileSync("package.json", "utf8");

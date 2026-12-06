@@ -8,7 +8,9 @@ function assert(condition, message) {
 
 const home = readFileSync("src/app/page.tsx", "utf8");
 const header = readFileSync("src/components/site-header.tsx", "utf8");
-const command = readFileSync("src/components/global-command.tsx", "utf8");
+const commandLauncher = readFileSync("src/components/global-command.tsx", "utf8");
+const commandDialog = readFileSync("src/components/global-command-dialog.tsx", "utf8");
+const command = `${commandLauncher}\n${commandDialog}`;
 const optionsPage = readFileSync("src/app/options/page.tsx", "utf8");
 const optionsWorkspace = readFileSync("src/app/options/options-workspace.tsx", "utf8");
 const optionsReadModel = readFileSync("src/modules/options/option-chain-read-model.ts", "utf8");

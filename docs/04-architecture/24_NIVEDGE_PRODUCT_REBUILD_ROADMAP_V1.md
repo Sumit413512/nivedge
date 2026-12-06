@@ -578,6 +578,18 @@ only opens existing market routes. Arbitrary NSE/BSE cash symbols are intentiona
 NIVEDGE owns an authoritative cash-equity directory. The search performs no provider, broker or
 database I/O. See [Global Market Symbol Search v0.1](./66_GLOBAL_MARKET_SYMBOL_SEARCH_V0_1.md).
 
+
+### Lazy global Find payload
+
+The header keeps the Find trigger and `/` keyboard shortcut in a small always-loaded client
+launcher, while the dialog, destination catalog and reviewed symbol-search catalog move behind a
+React lazy/dynamic import. Opening Find loads that payload on demand; Escape/focus restoration and
+the existing bounded reviewed-symbol search semantics are preserved. The local mobile production
+browser smoke continues to measure cold initial script transfer before opening Find and separately
+budgets command readiness after the user opens it, so initial-JavaScript reduction cannot be bought
+by making Find unusably slow. See
+[Global Find Lazy Payload v0.1](./69_GLOBAL_FIND_LAZY_PAYLOAD_V0_1.md).
+
 ### Data Saver-aware live crypto stream
 
 The public crypto spot WebSocket now waits until the browser network preference is known. When

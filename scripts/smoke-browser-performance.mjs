@@ -17,7 +17,7 @@ const routes = [
 ];
 const budgets = {
   documentTransferBytes: 20_000,
-  scriptTransferBytes: 225_000,
+  scriptTransferBytes: 190_000,
   stylesheetTransferBytes: 40_000,
   firstContentfulPaintMs: 1_000,
   largestContentfulPaintMs: 2_500,
@@ -134,9 +134,13 @@ async function measureRoute(browser, path) {
 
     const find = page.getByRole("button", { name: /^Find/ });
     const command = page.getByRole("dialog", { name: "Find a Nivedge destination" });
+    const commandOpenStartedAt = await page.evaluate(() => performance.now());
     await find.tap();
     await command.waitFor();
-    metrics.commandReadyMs = await page.evaluate(() => Math.round(performance.now()));
+    metrics.commandReadyMs = await page.evaluate(
+      (startedAt) => Math.round(performance.now() - startedAt),
+      commandOpenStartedAt
+    );
     await page.keyboard.press("Escape");
     await command.waitFor({ state: "hidden" });
 

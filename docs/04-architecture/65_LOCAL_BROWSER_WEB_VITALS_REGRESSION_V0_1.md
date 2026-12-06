@@ -19,11 +19,16 @@ For every measured route in the existing mobile Chromium smoke:
 - CLS <= 0.1;
 - FCP <= 1,000 ms;
 - document transfer <= 20,000 bytes;
-- first-load JavaScript transfer <= 225,000 bytes;
+- first-load JavaScript transfer <= 190,000 bytes;
 - stylesheet transfer <= 40,000 bytes;
 - command surface ready <= 1,800 ms.
 
 The LCP and CLS thresholds match NIVEDGE's documented public-web engineering targets. They are CI regression budgets, not public claims.
+
+The first-load JavaScript ceiling was tightened from 225,000 to 190,000 bytes after the global Find
+dialog/search payload was moved behind an on-demand client boundary. The measured exact-head smoke
+peaked at 176,929 bytes on Trader, leaving roughly 13 KB of regression margin while materially
+narrowing the prior allowance. Find readiness is budgeted separately at 1,800 ms.
 
 ## Measurement model
 

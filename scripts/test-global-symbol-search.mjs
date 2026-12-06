@@ -87,7 +87,7 @@ try {
   assert.ok(search.searchMarketSymbols("usd", 2).length <= 2);
   assert.ok(search.searchMarketSymbols("usd", 99).length <= 8);
 
-  const globalCommand = readFileSync("src/components/global-command.tsx", "utf8");
+  const globalCommand = readFileSync("src/components/global-command-dialog.tsx", "utf8");
   const marketSearch = readFileSync("src/modules/market-data/market-symbol-search.ts", "utf8");
   const cryptoCatalog = readFileSync("src/modules/market-data/crypto-market-catalog.ts", "utf8");
   const fxCatalog = readFileSync("src/modules/market-data/fx-pair-catalog.ts", "utf8");
