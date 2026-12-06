@@ -128,7 +128,7 @@ jobs:
       - run: npm run test:paper-trades-workspace
       - run: npm run test:instrument-context-continuity
       - run: npm run test:account-readiness-workspace
-      - run: npm run test:customer-account-security
+      - run: npm run test:customer-auth-turnstile\r\n      - run: npm run test:customer-account-security
       - run: npm run test:customer-preferences
       - run: npm run test:preference-planning-defaults
       - run: npm run test:customer-factor-removal-policy
