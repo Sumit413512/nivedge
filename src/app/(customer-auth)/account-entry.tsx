@@ -94,7 +94,7 @@ export async function AccountEntry({
             <div className={styles.availabilityCard}>
               <span className={styles.availabilityBadge}>Secure activation in progress</span>
               <p>
-                Account access is being activated for <strong>nivedge.net</strong>. The trading and research pages remain available while the verified email service is finalized.
+                Account access is not enabled on this environment yet. Trading and research pages remain available while the production email, identity and abuse-protection controls are finalized.
               </p>
               <Link className={styles.continueLink} href="/markets">Continue to Markets</Link>
             </div>
