@@ -1,6 +1,6 @@
 # Nivedge Project Status
 
-Version: 1.0.57 — measured lazy global Find payload
+Version: 1.0.58 — zero Auth-disabled session probes
 Date: 2026-12-06
 
 For the exact verified commit, deployment evidence and current branch, start with [the current working checkpoint](docs/00-project/CURRENT_WORKING_CHECKPOINT.md). Older dated implementation records retain their historical scope.
@@ -8,6 +8,10 @@ For the exact verified commit, deployment evidence and current branch, start wit
 For the current roadmap count, completed/remaining work register and resume queue, use [the canonical NIVEDGE development tracker](docs/00-project/NIVEDGE_DEVELOPMENT_TRACKER.md).
 
 ## Current verified main
+- Current verified main: `d89b053d6c3161f531bda064ffad1124f3b7902e` (merged PR #429). Final PR CI/customer Auth `47664399661`, Cloudflare Preview `47664399665` and Isolated Product Browser Rehearsal `47664399613` passed; merged-main CI/customer Auth `47664870918`, Cloudflare Development `47664870987` and browser rehearsal `47664870916` are all green.
+- PR #429 removes the global header's `/api/account/session` request when customer Auth is disabled while preserving the same signed-out navigation and the existing session-aware path when Auth is enabled. Browser performance now hard-budgets `sessionProbeRequests: 0`; all 11 measured routes pass with zero probes.
+- Existing Stage 14 budgets remain green after the change: 190 KB cold same-origin JS ceiling, Trader about 176.9 KB, Find open-to-ready about 840-861 ms, and existing FCP/LCP/CLS limits.
+- Protected live candidate: `nivedge.net` now points to READY Vercel deployment `dpl_EWasSB1eXtB4ELfBs51wDNEJ6ijc`, exact commit `d89b053d6c3161f531bda064ffad1124f3b7902e`. `www` remains a 308 redirect; SSO protects all targets; root/robots remain noindex; production customer Auth remains disabled; no recent Vercel runtime errors were found after promotion.
 - Current verified main: `3c791ae25bc5dc42bba579a753f1067be14eeb76` (merged PR #427). Final PR CI/customer Auth `47662375798`, Cloudflare Preview `47662375766` and Isolated Product Browser Rehearsal `47662375840` passed; merged-main CI/customer Auth `47662829519`, Cloudflare Development `47662829561` and browser rehearsal `47662829501` are all green.
 - PR #427 lazy-loads the heavy global Find dialog/destination/symbol-search payload while keeping the launcher and keyboard behavior always available. QA fixed stale Watchlist/Strategy assertions plus a real delayed focus-restoration regression before merge.
 - Measured mobile acceptance now enforces a 190,000-byte cold same-origin script ceiling; worst case Trader is 176,912 bytes. Find readiness is measured from open action to ready state and is 868-893 ms across the tested routes.
