@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { EvidenceTag } from "@/components/evidence/evidence-tag";
 import { InstrumentContextBar } from "@/components/instrument-context-bar";
-import { createPublicMarketplaceReadModel } from "@/modules/marketplace/public-read-model";
+import { listPublicExperts } from "@/modules/marketplace/public-read-model-cache";
 import { instrumentHref, readInstrumentContext } from "@/modules/options/instrument-context";
 import styles from "./experts-page.module.css";
 
@@ -26,12 +26,11 @@ const profileContract = [
   "Important notes, conflicts and data limits"
 ] as const;
 
-const readModel = createPublicMarketplaceReadModel();
 
 export default async function ExpertsPage({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [params, publishedExperts] = await Promise.all([searchParams, readModel.listExperts()]);
+  const [params, publishedExperts] = await Promise.all([searchParams, listPublicExperts()]);
   const { symbol, expiry, strike, optionSide } = readInstrumentContext(params);
   const contextHref = (path: string) => symbol
     ? instrumentHref(path, symbol, expiry, "", strike, optionSide)

@@ -5,7 +5,7 @@ import { EvidenceTag } from "@/components/evidence";
 import { InstrumentContextBar } from "@/components/instrument-context-bar";
 import { evidenceTagKindFor } from "@/modules/marketplace/evidence-presentation";
 import { instrumentHref, readInstrumentContext } from "@/modules/options/instrument-context";
-import { createPublicMarketplaceReadModel } from "@/modules/marketplace/public-read-model";
+import { listPublicOpportunities } from "@/modules/marketplace/public-read-model-cache";
 import styles from "./opportunities-page.module.css";
 
 export const metadata: Metadata = {
@@ -23,8 +23,7 @@ const ideaRules = [
 export default async function OpportunitiesPage({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const readModel = createPublicMarketplaceReadModel();
-  const [params, published] = await Promise.all([searchParams, readModel.listOpportunities()]);
+  const [params, published] = await Promise.all([searchParams, listPublicOpportunities()]);
   const { symbol, expiry, strike, optionSide } = readInstrumentContext(params);
   const ideas = symbol
     ? published.filter(({ opportunity }) => opportunity.instrument.symbol.toUpperCase() === symbol)

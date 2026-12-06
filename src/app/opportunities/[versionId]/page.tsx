@@ -7,7 +7,7 @@ import { InstrumentContextBar } from "@/components/instrument-context-bar";
 import { EvidenceCoverage } from "@/components/trust";
 import { OpportunityHeader } from "@/components/workflows";
 import { evidenceTagKindFor } from "@/modules/marketplace/evidence-presentation";
-import { createPublicMarketplaceReadModel } from "@/modules/marketplace/public-read-model";
+import { findPublicOpportunityVersion } from "@/modules/marketplace/public-read-model-cache";
 import { researchPaperPlanHref } from "@/modules/marketplace/research-navigation";
 import { instrumentHref, readInstrumentContext, readUnderlying } from "@/modules/options/instrument-context";
 import styles from "./opportunity-detail.module.css";
@@ -20,7 +20,7 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { versionId } = await params;
-  const record = await readModel.findOpportunityVersion(versionId);
+  const record = await findPublicOpportunityVersion(versionId);
   return record
     ? { title: `${record.opportunity.instrument.symbol} · Trade Idea v${record.opportunity.versionNumber}` }
     : { title: "Trade idea not found" };
@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function OpportunityDetailPage({ params, searchParams }: Props) {
   const [{ versionId }, query] = await Promise.all([params, searchParams]);
-  const record = await readModel.findOpportunityVersion(versionId);
+  const record = await findPublicOpportunityVersion(versionId);
   if (!record) notFound();
 
   const { opportunity, expert, evidence } = record;
