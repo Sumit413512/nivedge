@@ -20,8 +20,11 @@ export function SiteHeader() {
     : null;
   const authSuffix = authReturnTo ? `?next=${encodeURIComponent(authReturnTo)}` : "";
   const [signedIn, setSignedIn] = useState(false);
+  const isolatedProductRehearsal =
+    process.env.NEXT_PUBLIC_APP_ENV === "nivedge-product-rehearsal";
 
   useEffect(() => {
+    if (isolatedProductRehearsal) return;
     const controller = new AbortController();
     fetch("/api/account/session", {
       cache: "no-store",
@@ -38,7 +41,7 @@ export function SiteHeader() {
         }
       });
     return () => controller.abort();
-  }, [path]);
+  }, [isolatedProductRehearsal, path]);
 
   return (
     <header className="site-header">
