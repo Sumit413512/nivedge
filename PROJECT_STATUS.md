@@ -1,6 +1,6 @@
 # Nivedge Project Status
 
-Version: 1.0.62 — NIVEDGE violet brand + project isolation
+Version: 1.0.63 — staged production Auth environment readiness
 Date: 2026-12-07
 
 For the exact verified commit, deployment evidence and current branch, start with [the current working checkpoint](docs/00-project/CURRENT_WORKING_CHECKPOINT.md). Older dated implementation records retain their historical scope.
@@ -8,6 +8,12 @@ For the exact verified commit, deployment evidence and current branch, start wit
 For the current roadmap count, completed/remaining work register and resume queue, use [the canonical NIVEDGE development tracker](docs/00-project/NIVEDGE_DEVELOPMENT_TRACKER.md).
 
 ## Current verified main
+- Current verified main: `4e0c89ec3b28939cea7cf6868acc6e36fb33993f` (merged PR #438). Final PR CI/customer Auth `47769380780`, Cloudflare Preview `47769380797` and Isolated Product Browser Rehearsal `47769380823` passed; merged-main CI/customer Auth `47770008540`, Cloudflare Development `47770008511` and browser rehearsal `47770008471` are all green.
+- PR #438 fixes production Auth sequencing: NIVEDGE Production Supabase can now be `designated_unbound` before final Auth approval, while live Vercel Supabase/Auth binding remains fail-closed until all acceptance evidence is green.
+- Live protected deployment: `dpl_CCFKo4LCaLSWzpHTHnfAWXQZYAbv` from exact SHA `4e0c89ec3b28939cea7cf6868acc6e36fb33993f`; `nivedge.net` points to it, `www` redirects to the apex, SSO protects all targets and automatic custom-domain assignment remains disabled.
+- Production Vercel key audit confirms no Supabase URL, no Supabase publishable key, no privileged Supabase key and no production Turnstile keys. Production customer Auth therefore remains unbound and fail-closed; `/admin` remains 404.
+- Next account-level step is a brand-new NIVEDGE Production Supabase project in `ap-south-1`. The Supabase organization and any non-zero project cost must be explicitly selected/accepted before creation; no other project's database may be reused.
+
 - Current verified main: `ce5c2f2215daaa8333b33ddb1790c4eaa1dfe735` (merged PR #436). Final PR CI/customer Auth `47695614248`, Cloudflare Preview `47695614176` and Isolated Product Browser Rehearsal `47695614101` passed; merged-main CI/customer Auth `47696154366`, Cloudflare Development `47696154318` and browser rehearsal `47696154352` are all green.
 - PR #436 makes NIVEDGE project separation executable: repository, Vercel project, canonical domain and dedicated development Supabase identities are pinned; cross-project database/secret/domain/deployment reuse is forbidden; future production Supabase must be distinct; the isolation contract runs in CI.
 - Live protected deployment: `dpl_C1vJ7aSdKxqFSsVsz2hPArR3dhmA` from exact SHA `ce5c2f2215daaa8333b33ddb1790c4eaa1dfe735` now owns `nivedge.net`; `www` redirects to the apex, SSO protects all targets and automatic custom-domain assignment remains disabled.
