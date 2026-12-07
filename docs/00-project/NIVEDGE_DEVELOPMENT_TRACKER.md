@@ -28,6 +28,23 @@ This distinction prevents internal architecture progress from being mistaken for
 
 ## 2. Current continuation point
 
+### Production Auth continuation — designation-before-acceptance hardening
+
+Status: **IN REVIEW** on 2026-12-07 IST.
+
+The current production Auth gate had one sequencing defect: while Auth was unapproved it rejected any production Supabase designation, even though issue #16 requires a new isolated production environment to be created/designated first and then verified before approval.
+
+This slice corrects the rollout model without enabling production Auth:
+- readiness schema moves to `nivedge-production-auth-readiness/v2`;
+- adds explicit states `not_designated`, `designated_unbound`, and `accepted_bound`;
+- a distinct production project may be recorded in `designated_unbound` while live Vercel customer Auth, Supabase URL and publishable key remain absent;
+- NIVEDGE Development and every externally forbidden project remain invalid production refs;
+- final `accepted_bound` still requires migrations, RLS/grants, security/performance/health checks, backup/restore, Turnstile, OTP delivery, domain-browser acceptance, secret custody and rollback evidence;
+- a new deterministic lifecycle test is added to CI before the production readiness checker.
+
+No Supabase project has been created by this slice, no cost has been accepted, no production secret has been added and production customer Auth remains disabled.
+
+
 ### PR #436 — NIVEDGE-only project isolation contract
 
 Status: **MERGED, POST-MERGE VERIFIED AND LIVE PROTECTED DEPLOYMENT PROMOTED** on 2026-12-07 IST.
