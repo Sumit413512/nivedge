@@ -1,0 +1,148 @@
+export const PRODUCTION_AUTH_READINESS_SCHEMA = "nivedge-production-auth-readiness/v2";
+
+export const PRODUCTION_SUPABASE_STATES = Object.freeze([
+  "not_designated",
+  "designated_unbound",
+  "accepted_bound",
+]);
+
+export const PRODUCTION_AUTH_ACCEPTANCE_FIELDS = Object.freeze([
+  "production_supabase_designated",
+  "schema_migrations_verified",
+  "rls_and_grants_verified",
+  "security_advisors_verified",
+  "performance_advisors_verified",
+  "health_checks_verified",
+  "backup_restore_verified",
+  "turnstile_production_verified",
+  "email_otp_delivery_verified",
+  "domain_browser_acceptance_verified",
+  "secret_custody_verified",
+  "incident_rollback_verified",
+]);
+
+const READINESS_BOOLEAN_FIELDS = Object.freeze([
+  "production_auth_approved",
+  ...PRODUCTION_AUTH_ACCEPTANCE_FIELDS,
+]);
+
+const OBSERVED_BOOLEAN_FIELDS = Object.freeze([
+  "customer_auth_enabled",
+  "supabase_url_configured",
+  "supabase_publishable_key_configured",
+  "privileged_supabase_key_configured",
+]);
+
+function unique(values) {
+  return [...new Set(values)];
+}
+
+export function validateProductionAuthReadinessState({
+  readiness,
+  publication,
+  isolation,
+}) {
+  const errors = [];
+
+  if (readiness?.schema !== PRODUCTION_AUTH_READINESS_SCHEMA) {
+    errors.push("Production Auth readiness schema changed unexpectedly.");
+  }
+  if (readiness?.issue !== "#16") {
+    errors.push("Production Auth readiness must remain bound to issue #16.");
+  }
+
+  for (const field of READINESS_BOOLEAN_FIELDS) {
+    if (typeof readiness?.[field] !== "boolean") {
+      errors.push(`Production Auth readiness must define boolean ${field}.`);
+    }
+  }
+
+  const observed = readiness?.observed_vercel_production_state;
+  for (const field of OBSERVED_BOOLEAN_FIELDS) {
+    if (typeof observed?.[field] !== "boolean") {
+      errors.push(`Observed Vercel production state must define boolean ${field}.`);
+    }
+  }
+
+  if (!PRODUCTION_SUPABASE_STATES.includes(readiness?.production_supabase_state)) {
+    errors.push("Production Supabase state must be one of the reviewed lifecycle states.");
+  }
+
+  const requiredForbiddenRefs = unique([
+    isolation?.development_supabase_project_ref,
+    ...(isolation?.forbidden_supabase_project_refs ?? []),
+  ].filter(Boolean));
+
+  if (!Array.isArray(readiness?.forbidden_project_refs) ||
+      requiredForbiddenRefs.some((ref) => !readiness.forbidden_project_refs.includes(ref))) {
+    errors.push("Production Auth readiness must forbid NIVEDGE Development and every externally forbidden Supabase project.");
+  }
+
+  if (Array.isArray(readiness?.forbidden_project_refs) &&
+      unique(readiness.forbidden_project_refs).length !== readiness.forbidden_project_refs.length) {
+    errors.push("Production Auth forbidden project refs must be unique.");
+  }
+
+  const designated = readiness?.production_supabase_designated === true;
+  const approved = readiness?.production_auth_approved === true;
+  const ref = readiness?.production_supabase_project_ref;
+  const region = readiness?.production_supabase_region;
+
+  if (!designated) {
+    if (readiness?.production_supabase_state !== "not_designated") {
+      errors.push("An undesignated production Supabase environment must use state not_designated.");
+    }
+    if (ref !== null || region !== null) {
+      errors.push("An undesignated production Supabase environment must not claim a project ref or region.");
+    }
+    if (approved) {
+      errors.push("Production Auth cannot be approved before a production Supabase environment is designated.");
+    }
+  } else {
+    if (typeof ref !== "string" || !/^[a-z0-9]{20}$/.test(ref)) {
+      errors.push("A designated production Supabase environment requires a valid 20-character project ref.");
+    } else if (readiness.forbidden_project_refs?.includes(ref)) {
+      errors.push("Production Supabase must be distinct from NIVEDGE Development and every forbidden external project.");
+    }
+
+    if (typeof region !== "string" || region.length < 3) {
+      errors.push("A designated production Supabase environment requires an explicit region.");
+    }
+
+    const expectedState = approved ? "accepted_bound" : "designated_unbound";
+    if (readiness?.production_supabase_state !== expectedState) {
+      errors.push(`Production Supabase lifecycle state must be ${expectedState} for the current approval state.`);
+    }
+  }
+
+  if (!approved) {
+    if (publication?.production_auth_persistence_approved !== false) {
+      errors.push("Publication readiness cannot approve production Auth/persistence while the Auth gate is open.");
+    }
+    if (observed?.customer_auth_enabled ||
+        observed?.supabase_url_configured ||
+        observed?.supabase_publishable_key_configured ||
+        observed?.privileged_supabase_key_configured) {
+      errors.push("Unapproved production Auth must remain unbound in Vercel: customer Auth and Supabase runtime configuration stay absent/disabled.");
+    }
+  } else {
+    for (const field of PRODUCTION_AUTH_ACCEPTANCE_FIELDS) {
+      if (readiness?.[field] !== true) {
+        errors.push(`Production Auth approval requires ${field}=true.`);
+      }
+    }
+
+    if (publication?.production_auth_persistence_approved !== true) {
+      errors.push("Publication readiness must agree when production Auth/persistence is approved.");
+    }
+
+    if (!observed?.customer_auth_enabled ||
+        !observed?.supabase_url_configured ||
+        !observed?.supabase_publishable_key_configured ||
+        observed?.privileged_supabase_key_configured) {
+      errors.push("Approved production Auth requires public Supabase config + customer Auth enabled and still forbids a privileged Supabase key.");
+    }
+  }
+
+  return errors;
+}

@@ -1,7 +1,7 @@
 {
-  "schema": "nivedge-production-auth-readiness/v1",
+  "schema": "nivedge-production-auth-readiness/v2",
   "issue": "#16",
-  "last_reviewed": "2026-12-06",
+  "last_reviewed": "2026-12-07",
   "production_auth_approved": false,
   "production_supabase_designated": false,
   "production_supabase_project_ref": null,
@@ -27,5 +27,6 @@
   "forbidden_project_refs": [
     "pnnnujpxugsuiqmcatcz",
     "cnpsvfpcxbrygynihlxs"
-  ]
+  ],
+  "production_supabase_state": "not_designated"
 }

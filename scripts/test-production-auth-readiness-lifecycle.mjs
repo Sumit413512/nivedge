@@ -1,0 +1,103 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+  validateProductionAuthReadinessState,
+} from "./production-auth-readiness-policy.mjs";
+
+const readiness = JSON.parse(readFileSync("config/production-auth-readiness.json", "utf8"));
+const publication = JSON.parse(readFileSync("config/publication-readiness.json", "utf8"));
+const isolation = JSON.parse(readFileSync("config/project-isolation.json", "utf8"));
+
+function clone(value) {
+  return structuredClone(value);
+}
+
+function validate(nextReadiness, nextPublication = publication) {
+  return validateProductionAuthReadinessState({
+    readiness: nextReadiness,
+    publication: nextPublication,
+    isolation,
+  });
+}
+
+assert.deepEqual(validate(readiness), [], "Current fail-closed readiness state must be valid.");
+
+const designated = clone(readiness);
+designated.production_supabase_designated = true;
+designated.production_supabase_state = "designated_unbound";
+designated.production_supabase_project_ref = "aaaaaaaaaaaaaaaaaaaa";
+designated.production_supabase_region = "ap-south-1";
+assert.deepEqual(
+  validate(designated),
+  [],
+  "A distinct production Supabase project may be designated before production Auth approval while runtime binding stays absent."
+);
+
+const reusedDevelopment = clone(designated);
+reusedDevelopment.production_supabase_project_ref = isolation.development_supabase_project_ref;
+assert(
+  validate(reusedDevelopment).some((error) => error.includes("distinct from NIVEDGE Development")),
+  "NIVEDGE Development must never be accepted as the production project."
+);
+
+const reusedExternal = clone(designated);
+reusedExternal.production_supabase_project_ref = isolation.forbidden_supabase_project_refs[0];
+assert(
+  validate(reusedExternal).some((error) => error.includes("distinct from NIVEDGE Development")),
+  "Every externally forbidden project must remain invalid for NIVEDGE production."
+);
+
+const prematurelyBound = clone(designated);
+prematurelyBound.observed_vercel_production_state.supabase_url_configured = true;
+assert(
+  validate(prematurelyBound).some((error) => error.includes("remain unbound in Vercel")),
+  "Designating production persistence must not silently bind it to live Vercel before acceptance."
+);
+
+const approvedWithoutEvidence = clone(designated);
+approvedWithoutEvidence.production_auth_approved = true;
+approvedWithoutEvidence.production_supabase_state = "accepted_bound";
+assert(
+  validate(approvedWithoutEvidence).some((error) => error.includes("requires schema_migrations_verified=true")),
+  "Production Auth approval must fail when acceptance evidence is incomplete."
+);
+
+const fullyAccepted = clone(designated);
+fullyAccepted.production_auth_approved = true;
+fullyAccepted.production_supabase_state = "accepted_bound";
+for (const field of [
+  "schema_migrations_verified",
+  "rls_and_grants_verified",
+  "security_advisors_verified",
+  "performance_advisors_verified",
+  "health_checks_verified",
+  "backup_restore_verified",
+  "turnstile_production_verified",
+  "email_otp_delivery_verified",
+  "domain_browser_acceptance_verified",
+  "secret_custody_verified",
+  "incident_rollback_verified",
+]) {
+  fullyAccepted[field] = true;
+}
+fullyAccepted.observed_vercel_production_state.customer_auth_enabled = true;
+fullyAccepted.observed_vercel_production_state.supabase_url_configured = true;
+fullyAccepted.observed_vercel_production_state.supabase_publishable_key_configured = true;
+const acceptedPublication = clone(publication);
+acceptedPublication.production_auth_persistence_approved = true;
+assert.deepEqual(
+  validate(fullyAccepted, acceptedPublication),
+  [],
+  "A fully verified distinct production project may transition to accepted_bound."
+);
+
+const inconsistentUndesignated = clone(readiness);
+inconsistentUndesignated.production_supabase_project_ref = "bbbbbbbbbbbbbbbbbbbb";
+assert(
+  validate(inconsistentUndesignated).some((error) => error.includes("must not claim a project ref")),
+  "An undesignated environment must not carry a latent project ref."
+);
+
+console.log(
+  "Production Auth readiness lifecycle tests passed: designation can precede acceptance, live binding stays fail-closed, and cross-project reuse remains forbidden."
+);
