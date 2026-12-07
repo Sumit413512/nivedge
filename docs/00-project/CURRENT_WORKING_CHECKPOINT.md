@@ -4,6 +4,48 @@ Date: 2026-12-07 (IST)
 Gate: 4 — Development Foundation / In Progress
 Project separation: NIVEDGE's dedicated development database only.
 
+## December 7 — staged production Supabase designation before Auth acceptance
+
+Checkpoint main: `4e0c89ec3b28939cea7cf6868acc6e36fb33993f` (merged PR #438).
+
+PR #438 corrects issue #16 sequencing without enabling production Auth:
+- readiness schema is now `nivedge-production-auth-readiness/v2`;
+- production Supabase lifecycle is explicit: `not_designated` -> `designated_unbound` -> `accepted_bound`;
+- a new isolated NIVEDGE Production project may be designated and tested before Auth approval;
+- while it is unapproved, Vercel customer Auth/Supabase runtime binding must remain absent;
+- NIVEDGE Development and every externally forbidden project remain invalid production refs;
+- final acceptance still requires migrations, RLS/grants, security/performance/health checks, backup/recovery, production Turnstile, OTP delivery, secret custody, protected-domain browser acceptance and rollback evidence;
+- deterministic tests cover valid designation, cross-project reuse rejection, premature binding rejection and full final acceptance.
+
+Final PR verification on `8c1b92e90d43466b0d2f5a11b56c144f7ad70932`:
+- CI/customer Auth `47769380780`;
+- Cloudflare Preview `47769380797`;
+- Isolated Product Browser Rehearsal `47769380823`.
+
+Merged-main verification:
+- CI/customer Auth `47770008540`;
+- Cloudflare Development `47770008511`;
+- Isolated Product Browser Rehearsal `47770008471`.
+
+Live protected Vercel deployment:
+- `dpl_CCFKo4LCaLSWzpHTHnfAWXQZYAbv`, READY from exact Git SHA `4e0c89ec3b28939cea7cf6868acc6e36fb33993f`;
+- `nivedge.net` points to this deployment and `www` redirects to the apex;
+- health/home/sign-in/register returned 200;
+- `/admin` remains 404 while production customer Auth is disabled;
+- no foreign-product marker was present on checked pages;
+- SSO remains enabled for all targets and automatic custom-domain assignment remains disabled;
+- production Vercel currently has no Supabase URL, Supabase publishable key, privileged Supabase key or production Turnstile keys.
+
+### Next work
+
+1. Select the Supabase organization for the new NIVEDGE Production project.
+2. Obtain the Supabase project-cost quote and explicitly accept any non-zero cost before creation.
+3. Create the project in `ap-south-1` and record its new project ref as `designated_unbound`; do not bind it to live Vercel yet.
+4. Apply and verify the reviewed migration chain under change control, then run RLS/grants and Supabase security/performance/health checks.
+5. Verify hosted backup/restore and rollback before production Auth binding.
+6. Configure/verify production Turnstile and OTP delivery only after the database acceptance path is green.
+7. Keep NIVEDGE-only isolation and exact-SHA deployment controls mandatory.
+
 ## December 7 — NIVEDGE-only project isolation contract and live promotion
 
 Checkpoint main: `ce5c2f2215daaa8333b33ddb1790c4eaa1dfe735` (merged PR #436).
