@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-07 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current checkpoint main: `ce5c2f2215daaa8333b33ddb1790c4eaa1dfe735` (merged PR #436). PR #436 final head passed CI/customer Auth `47695614248`, Cloudflare Preview `47695614176` and Isolated Product Browser Rehearsal `47695614101`; merged-main CI/customer Auth `47696154366`, Cloudflare Development `47696154318` and Isolated Product Browser Rehearsal `47696154352` are all green. The protected `nivedge.net` surface now points to READY Vercel deployment `dpl_C1vJ7aSdKxqFSsVsz2hPArR3dhmA` from this exact commit. SSO remains enabled for all targets, automatic custom-domain assignment remains disabled, production customer Auth remains fail-closed, and the repository now carries a CI-enforced NIVEDGE-only project-isolation contract.
+Current checkpoint main: `4e0c89ec3b28939cea7cf6868acc6e36fb33993f` (merged PR #438). PR #438 final head passed CI/customer Auth `47769380780`, Cloudflare Preview `47769380797` and Isolated Product Browser Rehearsal `47769380823`; merged-main CI/customer Auth `47770008540`, Cloudflare Development `47770008511` and Isolated Product Browser Rehearsal `47770008471` are all green. The protected `nivedge.net` surface now points to READY Vercel deployment `dpl_CCFKo4LCaLSWzpHTHnfAWXQZYAbv` from this exact commit. Production customer Auth remains disabled, live Vercel still has no production Supabase URL/publishable key/privileged key/Turnstile keys, and the production Supabase readiness lifecycle is now explicitly staged before acceptance.
 
 ## 1. Executive development count
 
@@ -12,7 +12,7 @@ The master product rebuild roadmap has **15 stages**.
 - **10 stages partially complete / actively being hardened**: Stages 5-14.
 - **1 stage release-blocked**: Stage 15.
 - **4 explicit production-blocking GitHub issues remain open**: #6, #7, #8, #16.
-- **All implementation/hardening/release-safety PRs through #436 are merged**. Stage 14 now includes measured lazy loading of the global Find payload, a zero-request Auth-disabled header boundary and conditional Trader paper-planner code splitting. Cold `/trader` same-origin JavaScript is **172,449 bytes** under the tightened **185,000-byte** ceiling, with local LCP about **140 ms**, Find open-to-ready about **839 ms** and **0** disabled-Auth session probes. Production customer Auth remains fail-closed; `nivedge.net` remains protected/noindex; the active external work is provider/broker qualification and the remaining #6/#7/#8/#16 acceptance evidence.
+- **All implementation/hardening/release-safety PRs through #438 are merged**. Stage 14 now includes measured lazy loading of the global Find payload, a zero-request Auth-disabled header boundary and conditional Trader paper-planner code splitting. Cold `/trader` same-origin JavaScript is **172,449 bytes** under the tightened **185,000-byte** ceiling, with local LCP about **140 ms**, Find open-to-ready about **839 ms** and **0** disabled-Auth session probes. Production customer Auth remains fail-closed; `nivedge.net` remains protected/noindex; the active external work is provider/broker qualification and the remaining #6/#7/#8/#16 acceptance evidence.
 
 This count is deliberately conservative. A stage is not called complete merely because a route or component exists; its backend, safety boundaries, persistence, tests and required acceptance must also be present.
 
@@ -30,7 +30,7 @@ This distinction prevents internal architecture progress from being mistaken for
 
 ### Production Auth continuation — designation-before-acceptance hardening
 
-Status: **IN REVIEW** on 2026-12-07 IST.
+Status: **MERGED, POST-MERGE VERIFIED AND LIVE PROTECTED DEPLOYMENT PROMOTED** on 2026-12-07 IST.
 
 The current production Auth gate had one sequencing defect: while Auth was unapproved it rejected any production Supabase designation, even though issue #16 requires a new isolated production environment to be created/designated first and then verified before approval.
 
@@ -43,6 +43,29 @@ This slice corrects the rollout model without enabling production Auth:
 - a new deterministic lifecycle test is added to CI before the production readiness checker.
 
 No Supabase project has been created by this slice, no cost has been accepted, no production secret has been added and production customer Auth remains disabled.
+
+Merged main: `4e0c89ec3b28939cea7cf6868acc6e36fb33993f`.
+
+Green on final PR head `8c1b92e90d43466b0d2f5a11b56c144f7ad70932`:
+- CI/customer Auth `47769380780`;
+- Cloudflare Preview `47769380797`;
+- Isolated Product Browser Rehearsal `47769380823`.
+
+Green again on merged `main`:
+- CI/customer Auth `47770008540`;
+- Cloudflare Development `47770008511`;
+- Isolated Product Browser Rehearsal `47770008471`.
+
+Protected Vercel deployment:
+- deployment `dpl_CCFKo4LCaLSWzpHTHnfAWXQZYAbv`;
+- exact Git SHA `4e0c89ec3b28939cea7cf6868acc6e36fb33993f`;
+- candidate health/home/sign-in/register passed and `/admin` remained 404/fail-closed;
+- `nivedge.net` and `www` now point/redirect to this exact deployment;
+- SSO remains enabled for all targets and automatic custom-domain assignment remains disabled;
+- no recent Vercel runtime errors were observed;
+- production environment key audit found no `NEXT_PUBLIC_SUPABASE_URL`, no Supabase publishable key, no privileged Supabase key and no production Turnstile keys.
+
+Next production-persistence action is intentionally account-gated: select the Supabase organization, quote the project cost, explicitly accept any non-zero cost, then create a new `ap-south-1` NIVEDGE Production project and record it as `designated_unbound` before applying/validating migrations.
 
 
 ### PR #436 — NIVEDGE-only project isolation contract
