@@ -1,6 +1,6 @@
 # Environment Strategy v0.3
 
-Last updated: 2026-12-01
+Last updated: 2026-12-07
 
 ## Environments
 
@@ -37,6 +37,13 @@ Pre-launch Vercel controls:
 ### Production
 Production is **not yet accepted**. Vercel is the current hosting candidate, but production still requires explicit hosting acceptance, designated production Supabase/Auth/persistence, approved broker/API applications, licensed market-data rights, production email/observability choices, secret custody/recovery controls and final legal/compliance acceptance.
 
+Production Supabase now has an explicit staged lifecycle:
+1. **not_designated** — no production project ref/region exists and live Vercel customer Auth/Supabase configuration remains absent;
+2. **designated_unbound** — a new, isolated NIVEDGE Production project may be recorded and validated while production Auth stays disabled and no live Vercel Supabase binding exists;
+3. **accepted_bound** — only after migrations, RLS/grants, Supabase checks, backup/recovery, production Turnstile, OTP delivery, secret custody, protected-domain browser acceptance and rollback evidence are all verified may production Auth/persistence be approved and bound.
+
+Project designation is therefore not production acceptance. It creates an isolated target for controlled verification without making customer Auth live.
+
 Cloudflare remains verified for development/preview and is not automatically a production target.
 
 ## Data isolation
@@ -45,7 +52,7 @@ Production personal/broker/trade data must not be copied to local/preview/develo
 
 PlaceAI and NIVEDGE are separate products and must use separate persistence environments. Supabase project ref `cnpsvfpcxbrygynihlxs` is explicitly blocked in NIVEDGE runtime configuration because the 2026-09-26 audit found PlaceAI schema/data/migrations there. NIVEDGE must fail closed rather than connect to that project.
 
-Dedicated NIVEDGE Development `pnnnujpxugsuiqmcatcz` is the approved development project. A separate explicit production designation is still required before production Auth/persistence acceptance.
+Dedicated NIVEDGE Development `pnnnujpxugsuiqmcatcz` is the approved development project. A separate explicit production designation is still required before production Auth/persistence acceptance. The production project must be a new project ref distinct from NIVEDGE Development and every project forbidden by `config/project-isolation.json`; designation alone must not populate live Vercel Auth/Supabase variables.
 
 ## Environment variables
 
