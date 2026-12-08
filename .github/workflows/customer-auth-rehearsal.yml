@@ -44,6 +44,9 @@ jobs:
           tools="$AUTH_REHEARSAL_DIR/browser"
           npm install --prefix "$tools" --no-save --no-package-lock --ignore-scripts playwright@1.65.0
           "$tools/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Verify synthetic dual Turnstile widget in desktop and mobile Chromium
+        if: steps.scope.outputs.run == 'true'
+        run: NIVEDGE_REHEARSAL_BROWSER_TOOLS="$AUTH_REHEARSAL_DIR/browser" node scripts/customer-auth-rehearsal/test-dual-widget-browser.mjs
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13
         if: steps.scope.outputs.run == 'true'
         with:
