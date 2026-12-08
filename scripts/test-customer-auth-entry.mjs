@@ -60,6 +60,7 @@ try {
   const accepted = {
     ...productionReadiness,
     production_auth_approved: true,
+    provider_otp_captcha_verified: true,
     production_supabase_designated: true,
     production_supabase_state: "accepted_bound",
     production_supabase_project_ref: ref
@@ -68,6 +69,9 @@ try {
   assert.equal(matchesAcceptedProductionAuthProject(candidate + "/", accepted), true);
   for (const readiness of [
     { ...accepted, production_auth_approved: false },
+    { ...accepted, provider_otp_captcha_verified: false },
+    { ...accepted, provider_otp_captcha_verified: undefined },
+    { ...accepted, provider_otp_captcha_verified: "true" },
     { ...accepted, production_supabase_designated: false },
     { ...accepted, production_supabase_state: "designated_unbound" },
     { ...accepted, production_supabase_project_ref: null },
