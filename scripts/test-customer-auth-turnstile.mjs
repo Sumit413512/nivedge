@@ -6,6 +6,7 @@ const verifier = readFileSync("src/modules/identity/turnstile-server.ts", "utf8"
 const client = readFileSync("src/app/(customer-auth)/turnstile.tsx", "utf8");
 const actions = readFileSync("src/app/(customer-auth)/actions.ts", "utf8");
 const gate = readFileSync("src/modules/identity/customer-auth-server.ts", "utf8");
+const form = readFileSync("src/app/(customer-auth)/email-code-form.tsx", "utf8");
 
 assert.ok(
   contract.includes('customerAuthTurnstileAction = "customer_auth"'),
@@ -31,11 +32,11 @@ assert.ok(
 
 assert.ok(
   client.includes("customerAuthTurnstileAction") &&
-    client.includes('action: customerAuthTurnstileAction'),
+    client.includes('action={customerAuthTurnstileAction}'),
   "Browser challenge action must match the server verification contract."
 );
 
-const verificationIndex = actions.indexOf("verifyCustomerTurnstile");
+const verificationIndex = actions.indexOf("const captchaToken = await resolveCustomerOtpCaptcha");
 const otpIndex = actions.indexOf("signInWithOtp");
 assert.ok(
   verificationIndex >= 0 && otpIndex > verificationIndex,
@@ -43,11 +44,28 @@ assert.ok(
 );
 
 assert.ok(
-  actions.includes('process.env.NEXT_PUBLIC_APP_ENV === "nivedge-auth-rehearsal"') &&
-    actions.includes("captchaToken") &&
-    actions.includes('shouldCreateUser: intent === "register"'),
+  gate.includes("getLoopbackCustomerAuthRehearsal(host)") &&
+    gate.includes('mode: "loopback-single"') &&
+    actions.includes("resolveCustomerOtpCaptcha(form, config.challenges.mode") &&
+    actions.includes('options: { shouldCreateUser: intent === "register", captchaToken }'),
   "Disposable auth rehearsal compatibility must remain explicit."
 );
+
+assert.ok(
+  (client.match(/<Script\b/g) ?? []).length === 1 &&
+    client.includes('challenges.mode === "dual"') &&
+    client.includes("responseName={customerAuthResponseField}") &&
+    client.includes("responseName={providerOtpResponseField}") &&
+    client.includes("Retry security checks") &&
+    client.includes("aria-label={label}"),
+  "One script must render independently labeled, separately named challenges with a fresh-pair retry."
+);
+for (const required of [
+  "key={challengeVersion}", "key={resendChallengeVersion}",
+  "disabled={sending || !challengeReady}", "disabled={sending || !resendChallengeReady}",
+]) {
+  assert.ok(form.includes(required), `Auth send/resend challenge gate missing: ${required}`);
+}
 
 for (const forbidden of [
   "console.log",

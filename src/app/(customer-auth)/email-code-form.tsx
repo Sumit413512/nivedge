@@ -4,18 +4,19 @@ import { useActionState, useState } from "react";
 import type { EmailCodeIntent, EmailCodeState } from "@/modules/identity/customer-auth";
 import { customerAuthHref } from "@/modules/identity/customer-auth-return";
 import { sendEmailCode, verifyEmailCode } from "./actions";
-import { Turnstile } from "./turnstile";
+import { TurnstileChallenges } from "./turnstile";
+import type { CustomerAuthChallenges } from "@/modules/identity/turnstile-contract";
 import styles from "./account.module.css";
 
 const initialState: EmailCodeState = { step: "email" };
 
 export function EmailCodeForm({
   intent,
-  siteKey,
+  challenges,
   returnTo
 }: {
   intent: EmailCodeIntent;
-  siteKey: string;
+  challenges: CustomerAuthChallenges;
   returnTo: string;
 }) {
   const [sendState, send, sending] = useActionState(
@@ -99,10 +100,13 @@ export function EmailCodeForm({
             }}
           >
             <input type="hidden" name="email" value={sendState.email} />
+            {sendState.error && (
+              <p role="alert" className={styles.formAlert}>{sendState.error}</p>
+            )}
             <div className={styles.challengeBox}>
-              <Turnstile
+              <TurnstileChallenges
                 key={resendChallengeVersion}
-                siteKey={siteKey}
+                challenges={challenges}
                 onReady={setResendChallengeReady}
               />
               <p className={styles.challengeStatus} aria-live="polite">
@@ -172,9 +176,9 @@ export function EmailCodeForm({
       )}
 
       <div className={styles.challengeBox}>
-        <Turnstile
+        <TurnstileChallenges
           key={challengeVersion}
-          siteKey={siteKey}
+          challenges={challenges}
           onReady={setChallengeReady}
         />
         <p className={styles.challengeStatus} aria-live="polite">

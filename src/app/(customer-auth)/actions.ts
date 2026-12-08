@@ -11,36 +11,28 @@ import {
 import { parseCustomerReturnPath } from "@/modules/identity/customer-auth-return";
 import { requireCustomerAuthAction } from "@/modules/identity/customer-auth-server";
 import { verifyCustomerTurnstile } from "@/modules/identity/turnstile-server";
-
-function isAuthRehearsal(): boolean {
-  return (
-    process.env.NODE_ENV === "development" &&
-    process.env.NEXT_PUBLIC_APP_ENV === "nivedge-auth-rehearsal"
-  );
-}
+import { resolveCustomerOtpCaptcha } from "@/modules/identity/turnstile-contract";
 
 export async function sendEmailCode(
-  intent: EmailCodeIntent, _previous: EmailCodeState, form: FormData
+  intent: EmailCodeIntent, previous: EmailCodeState, form: FormData
 ): Promise<EmailCodeState> {
   const config = await requireCustomerAuthAction();
+  const previousEmail = previous?.step === "code" ? parseAccountEmail(previous.email) : null;
+  const rejectSend = (error: string): EmailCodeState => previousEmail
+    ? { step: "code", email: previousEmail, error }
+    : { step: "email", error };
   if (intent !== "register" && intent !== "sign-in") {
-    return { step: "email", error: "Open the registration or sign-in page and try again." };
+    return rejectSend("Open the registration or sign-in page and try again.");
   }
 
   const email = parseAccountEmail(form.get("email"));
-  if (!email) return { step: "email", error: "Enter a valid email address." };
+  if (!email) return rejectSend("Enter a valid email address.");
 
-  const captchaToken = form.get("cf-turnstile-response");
-  if (typeof captchaToken !== "string" || !captchaToken || captchaToken.length > 2048) {
-    return { step: "email", error: "Complete the security check and try again." };
-  }
-
-  const challengeValid = await verifyCustomerTurnstile({
-    token: captchaToken,
-    expectedHostname: new URL(config.origin).hostname
-  });
-  if (!challengeValid) {
-    return { step: "email", error: "The security check expired or failed. Try it again." };
+  const captchaToken = await resolveCustomerOtpCaptcha(form, config.challenges.mode, (token) =>
+    verifyCustomerTurnstile({ token, expectedHostname: new URL(config.origin).hostname })
+  );
+  if (!captchaToken) {
+    return rejectSend("The security check expired or failed. Try it again.");
   }
 
   const { url, publishableKey } = getSupabasePublicConfig();
@@ -48,22 +40,16 @@ export async function sendEmailCode(
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
 
-  const rehearsal = isAuthRehearsal();
   const { error } = await client.auth.signInWithOtp({
     email,
-    options: rehearsal
-      ? { shouldCreateUser: intent === "register", captchaToken }
-      : { shouldCreateUser: intent === "register" },
+    options: { shouldCreateUser: intent === "register", captchaToken },
   });
 
   if (error?.status === 429) {
-    return {
-      step: "email",
-      error: "Too many code requests. Wait a moment before trying again."
-    };
+    return rejectSend("Too many code requests. Wait a moment before trying again.");
   }
-  if (rehearsal && error?.code === "captcha_failed") {
-    return { step: "email", error: "The security check expired or failed. Try it again." };
+  if (error?.code === "captcha_failed") {
+    return rejectSend("The security check expired or failed. Try it again.");
   }
 
   // Existing and unknown addresses receive the same post-send state so sign-in

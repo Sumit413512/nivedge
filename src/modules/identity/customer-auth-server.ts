@@ -6,13 +6,18 @@ import { notFound } from "next/navigation";
 import { getLoopbackCustomerAuthRehearsal, getPublicEnv } from "@/lib/config/env";
 import { getCustomerAuthSettings, matchesAcceptedProductionAuthProject } from "./customer-auth";
 import { isProductionTurnstileConfigured } from "./turnstile-server";
+import { isDistinctProductionProviderSiteKey, type CustomerAuthChallenges } from "./turnstile-contract";
 
-export function getCustomerAuthConfigForHost(host: string | null) {
+export function getCustomerAuthConfigForHost(
+  host: string | null
+): { origin: string; challenges: CustomerAuthChallenges } | null {
   try {
     const rehearsal = getLoopbackCustomerAuthRehearsal(host);
     if (rehearsal) {
       const config = getPublicEnv();
-      return /^sb_publishable_[A-Za-z0-9_-]+$/.test(config.supabasePublishableKey ?? "") ? rehearsal : null;
+      return /^sb_publishable_[A-Za-z0-9_-]+$/.test(config.supabasePublishableKey ?? "")
+        ? { origin: rehearsal.origin, challenges: { mode: "loopback-single", appSiteKey: rehearsal.turnstileSiteKey } }
+        : null;
     }
     const config = getPublicEnv();
     if (!matchesAcceptedProductionAuthProject(config.supabaseUrl, productionAuthReadiness)) return null;
@@ -22,7 +27,15 @@ export function getCustomerAuthConfigForHost(host: string | null) {
       process.env.NIVEDGE_TURNSTILE_SITE_KEY,
       host?.toLowerCase() ?? null
     );
-    return settings && isProductionTurnstileConfigured() ? settings : null;
+    const providerSiteKey = process.env.NIVEDGE_OTP_PROVIDER_TURNSTILE_SITE_KEY;
+    if (!settings || !isProductionTurnstileConfigured() ||
+        !isDistinctProductionProviderSiteKey(providerSiteKey, settings.turnstileSiteKey)) {
+      return null;
+    }
+    return {
+      origin: settings.origin,
+      challenges: { mode: "dual", appSiteKey: settings.turnstileSiteKey, providerSiteKey }
+    };
   } catch {
     return null;
   }

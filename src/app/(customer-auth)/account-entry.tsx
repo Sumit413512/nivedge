@@ -78,7 +78,7 @@ export async function AccountEntry({
             <>
               <EmailCodeForm
                 intent={intent}
-                siteKey={config.turnstileSiteKey}
+                challenges={config.challenges}
                 returnTo={safeReturnTo}
               />
               <div className={styles.trustStack} aria-label="Account security">
