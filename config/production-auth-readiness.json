@@ -1,11 +1,11 @@
 {
   "schema": "nivedge-production-auth-readiness/v2",
   "issue": "#16",
-  "last_reviewed": "2026-12-07",
+  "last_reviewed": "2026-12-08",
   "production_auth_approved": false,
-  "production_supabase_designated": false,
-  "production_supabase_project_ref": null,
-  "production_supabase_region": null,
+  "production_supabase_designated": true,
+  "production_supabase_project_ref": "ankuegrccqbzylznemes",
+  "production_supabase_region": "ap-south-1",
   "schema_migrations_verified": false,
   "rls_and_grants_verified": false,
   "security_advisors_verified": false,
@@ -28,5 +28,5 @@
     "pnnnujpxugsuiqmcatcz",
     "cnpsvfpcxbrygynihlxs"
   ],
-  "production_supabase_state": "not_designated"
+  "production_supabase_state": "designated_unbound"
 }
