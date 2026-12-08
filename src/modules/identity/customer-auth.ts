@@ -49,6 +49,7 @@ export function getCustomerAuthSettings(
 type ProductionAuthDesignation = {
   schema: string;
   production_auth_approved: boolean;
+  provider_otp_captcha_verified: boolean;
   production_supabase_designated: boolean;
   production_supabase_state: string;
   production_supabase_project_ref: string | null;
@@ -62,6 +63,7 @@ export function matchesAcceptedProductionAuthProject(
   const ref = readiness.production_supabase_project_ref;
   return readiness.schema === "nivedge-production-auth-readiness/v2" &&
     readiness.production_auth_approved === true &&
+    readiness.provider_otp_captcha_verified === true &&
     readiness.production_supabase_designated === true &&
     readiness.production_supabase_state === "accepted_bound" &&
     typeof ref === "string" && /^[a-z0-9]{20}$/.test(ref) &&

@@ -13,6 +13,7 @@
   "health_checks_verified": false,
   "backup_restore_verified": false,
   "turnstile_production_verified": false,
+  "provider_otp_captcha_verified": false,
   "email_otp_delivery_verified": false,
   "domain_browser_acceptance_verified": false,
   "secret_custody_verified": false,

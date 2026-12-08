@@ -12,7 +12,9 @@ function clone(value) {
   return structuredClone(value);
 }
 
-function validate(nextReadiness, nextPublication = publication) {
+const unapprovedPublication = { ...publication, production_auth_persistence_approved: false };
+
+function validate(nextReadiness, nextPublication = unapprovedPublication) {
   return validateProductionAuthReadinessState({
     readiness: nextReadiness,
     publication: nextPublication,
@@ -20,9 +22,20 @@ function validate(nextReadiness, nextPublication = publication) {
   });
 }
 
-assert.deepEqual(validate(readiness), [], "Current fail-closed readiness state must be valid.");
+assert.deepEqual(validate(readiness, publication), [], "Current production readiness record must be valid.");
 
-const designated = clone(readiness);
+// Keep synthetic lifecycle cases independent from the current deployment state.
+const unapproved = clone(readiness);
+unapproved.production_auth_approved = false;
+unapproved.observed_vercel_production_state = {
+  ...unapproved.observed_vercel_production_state,
+  customer_auth_enabled: false,
+  supabase_url_configured: false,
+  supabase_publishable_key_configured: false,
+  privileged_supabase_key_configured: false,
+};
+
+const designated = clone(unapproved);
 designated.production_supabase_designated = true;
 designated.production_supabase_state = "designated_unbound";
 designated.production_supabase_project_ref = "aaaaaaaaaaaaaaaaaaaa";
@@ -55,6 +68,7 @@ assert(
 );
 
 const approvedWithoutEvidence = clone(designated);
+approvedWithoutEvidence.schema_migrations_verified = false;
 approvedWithoutEvidence.production_auth_approved = true;
 approvedWithoutEvidence.production_supabase_state = "accepted_bound";
 assert(
@@ -73,6 +87,7 @@ for (const field of [
   "health_checks_verified",
   "backup_restore_verified",
   "turnstile_production_verified",
+  "provider_otp_captcha_verified",
   "email_otp_delivery_verified",
   "domain_browser_acceptance_verified",
   "secret_custody_verified",
@@ -91,7 +106,24 @@ assert.deepEqual(
   "A fully verified distinct production project may transition to accepted_bound."
 );
 
-const inconsistentUndesignated = clone(readiness);
+const missingProviderEvidence = clone(fullyAccepted);
+delete missingProviderEvidence.provider_otp_captcha_verified;
+assert(
+  validate(missingProviderEvidence, acceptedPublication).some((error) => error.includes("must define boolean provider_otp_captcha_verified")),
+  "The provider OTP CAPTCHA acceptance field must be explicit."
+);
+const rejectedProviderEvidence = clone(fullyAccepted);
+rejectedProviderEvidence.provider_otp_captcha_verified = false;
+assert.deepEqual(
+  validate(rejectedProviderEvidence, acceptedPublication),
+  ["Production Auth approval requires provider_otp_captcha_verified=true."],
+  "App Turnstile verification never substitutes for CAPTCHA enforcement at the OTP provider."
+);
+
+const inconsistentUndesignated = clone(unapproved);
+inconsistentUndesignated.production_supabase_designated = false;
+inconsistentUndesignated.production_supabase_state = "not_designated";
+inconsistentUndesignated.production_supabase_region = null;
 inconsistentUndesignated.production_supabase_project_ref = "bbbbbbbbbbbbbbbbbbbb";
 assert(
   validate(inconsistentUndesignated).some((error) => error.includes("must not claim a project ref")),

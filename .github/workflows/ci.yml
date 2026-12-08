@@ -27,6 +27,8 @@ jobs:
       - run: npm run check:publication-readiness
       - run: npm run test:vercel-promotion-guard
       - run: npm run check:production-auth-readiness
+      - name: Test production Auth readiness lifecycle
+        run: npm run test:production-auth-readiness-lifecycle
       - name: Audit dependency graph for high/critical vulnerabilities
         run: node scripts/check-dependency-audit.mjs
       - run: npm run test:cloudflare-tooling-audit

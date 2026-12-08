@@ -15,6 +15,7 @@ export const PRODUCTION_AUTH_ACCEPTANCE_FIELDS = Object.freeze([
   "health_checks_verified",
   "backup_restore_verified",
   "turnstile_production_verified",
+  "provider_otp_captcha_verified",
   "email_otp_delivery_verified",
   "domain_browser_acceptance_verified",
   "secret_custody_verified",

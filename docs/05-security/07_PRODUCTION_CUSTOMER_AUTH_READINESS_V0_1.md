@@ -41,7 +41,7 @@ Production Auth may be approved only after all of the following are verified aga
 3. RLS + grants verified with authorized and unauthorized cases;
 4. security, performance and health advisor checks available and accepted;
 5. backup + restore exercised;
-6. production Turnstile site/secret verified for the canonical hostname;
+6. production Turnstile site/secret verified for the canonical hostname, **and independently** provider-level OTP CAPTCHA verified for the exact Supabase project (`provider_otp_captcha_verified=true`), with rejected challenges producing no email;
 7. production OTP/email delivery verified;
 8. secret custody, rotation and recovery documented;
 9. `nivedge.net` registration/sign-in/recovery/session browser acceptance completed while the domain is still protected;
@@ -54,6 +54,7 @@ Production Auth may be approved only after all of the following are verified aga
 - Do not reuse NIVEDGE Development `pnnnujpxugsuiqmcatcz` as production.
 - Do not use the PlaceAI-associated project `cnpsvfpcxbrygynihlxs`.
 - Do not enable customer Auth first and verify RLS/recovery later.
+- Do not infer provider-level CAPTCHA enforcement from the app's Siteverify check or the loopback-only rehearsal. Keep the provider acceptance field false until both the negative provider cases and legitimate journeys are verified. Do not send one single-use token to two verifiers.
 - Do not introduce `SUPABASE_SECRET_KEY`, service-role or `sb_secret_` material into application source.
 - Do not remove Vercel pre-launch protection merely to test Auth.
 - Do not infer a clean advisor state from unavailable Supabase checks.
