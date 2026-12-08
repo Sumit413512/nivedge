@@ -45,3 +45,27 @@ export function getCustomerAuthSettings(
   }
   return { origin: origin.origin, turnstileSiteKey };
 }
+
+type ProductionAuthDesignation = {
+  schema: string;
+  production_auth_approved: boolean;
+  production_supabase_designated: boolean;
+  production_supabase_state: string;
+  production_supabase_project_ref: string | null;
+  forbidden_project_refs: readonly string[];
+};
+
+export function matchesAcceptedProductionAuthProject(
+  providerUrl: string | undefined,
+  readiness: ProductionAuthDesignation
+): boolean {
+  const ref = readiness.production_supabase_project_ref;
+  return readiness.schema === "nivedge-production-auth-readiness/v2" &&
+    readiness.production_auth_approved === true &&
+    readiness.production_supabase_designated === true &&
+    readiness.production_supabase_state === "accepted_bound" &&
+    typeof ref === "string" && /^[a-z0-9]{20}$/.test(ref) &&
+    !readiness.forbidden_project_refs.includes(ref) &&
+    (providerUrl === `https://${ref}.supabase.co` ||
+      providerUrl === `https://${ref}.supabase.co/`);
+}

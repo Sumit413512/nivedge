@@ -15,6 +15,7 @@ try {
   );
   const compiled = spawnSync(tsc, [
     "src/modules/identity/customer-auth-return.ts",
+    "src/modules/identity/customer-auth.ts",
     "src/modules/identity/admin-access.ts",
     "--target", "ES2022",
     "--module", "commonjs",
@@ -34,7 +35,7 @@ try {
   assert.equal(
     compiled.status,
     0,
-    "Customer auth return-route compilation failed.\n" +
+    "Customer auth entry compilation failed.\n" +
       (compiled.stdout ?? "") +
       (compiled.stderr ?? "")
   );
@@ -49,6 +50,45 @@ try {
     parseNivedgeAdminEmails,
     isNivedgeAdminEmail
   } = require(join(temp, "modules/identity/admin-access.js"));
+
+  const { matchesAcceptedProductionAuthProject } = require(
+    join(temp, "modules/identity/customer-auth.js")
+  );
+  const productionReadiness = JSON.parse(readFileSync("config/production-auth-readiness.json", "utf8"));
+  const ref = "abcdefghijklmnopqrst";
+  const candidate = `https://${ref}.supabase.co`;
+  const accepted = {
+    ...productionReadiness,
+    production_auth_approved: true,
+    production_supabase_designated: true,
+    production_supabase_state: "accepted_bound",
+    production_supabase_project_ref: ref
+  };
+  assert.equal(matchesAcceptedProductionAuthProject(candidate, accepted), true);
+  assert.equal(matchesAcceptedProductionAuthProject(candidate + "/", accepted), true);
+  for (const readiness of [
+    { ...accepted, production_auth_approved: false },
+    { ...accepted, production_supabase_designated: false },
+    { ...accepted, production_supabase_state: "designated_unbound" },
+    { ...accepted, production_supabase_project_ref: null },
+    { ...accepted, schema: "unknown" }
+  ]) {
+    assert.equal(matchesAcceptedProductionAuthProject(candidate, readiness), false);
+  }
+  for (const url of [
+    undefined, "https://bbbbbbbbbbbbbbbbbbbb.supabase.co",
+    candidate + "/auth/v1", candidate + "?x=1", candidate.replace("https", "http")
+  ]) {
+    assert.equal(matchesAcceptedProductionAuthProject(url, accepted), false);
+  }
+  for (const forbidden of productionReadiness.forbidden_project_refs) {
+    assert.equal(matchesAcceptedProductionAuthProject(`https://${forbidden}.supabase.co`, {
+      ...accepted,
+      production_supabase_project_ref: forbidden
+    }), false);
+  }
+  const authServer = readFileSync("src/modules/identity/customer-auth-server.ts", "utf8");
+  assert.ok(authServer.includes("matchesAcceptedProductionAuthProject(config.supabaseUrl, productionAuthReadiness)"));
 
   assert.deepEqual(
     parseNivedgeAdminEmails(" sumit@nivedge.net, SUMIT@nivedge.net ,invalid "),

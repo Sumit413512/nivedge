@@ -8,6 +8,10 @@ Before enabling public registration, configure a dedicated production Supabase p
 
 Create a Managed Turnstile widget for the canonical host. Store the public widget key in `NIVEDGE_TURNSTILE_SITE_KEY` and the private secret only in the server-side `NIVEDGE_TURNSTILE_SECRET_KEY` environment variable. NIVEDGE validates every production challenge directly with Cloudflare Siteverify, binding the result to the expected hostname and `customer_auth` action before Supabase is allowed to send an OTP. The Turnstile secret must never use a `NEXT_PUBLIC_` name or enter source control. Configure the production website with its canonical origin, dedicated production Supabase URL and publishable key, and `NEXT_PUBLIC_APP_ENV=nivedge-production`. Enable `NIVEDGE_CUSTOMER_AUTH_ENABLED=true` only after the dedicated production Supabase project, sender, account privacy terms and abuse controls are verified. Keep the flag off on previews. The development Supabase project and the blocked shared/PlaceAI project are excluded.
 
+The production runtime accepts only the exact HTTPS Supabase project in the reviewed `accepted_bound` record. Designation without acceptance, a mismatched project URL, and either forbidden project stay disabled even if the Auth flag is set. The disposable loopback rehearsal remains separate.
+
+A free pilot still needs its own project slot, a recoverable encrypted export, production-safe OTP delivery, and a real Turnstile widget. Do not pause the hosted development project until its dependencies and recovery point are verified and the owner approves the interruption. Keep development running locally or in the existing synthetic CI rehearsal while a hosted dev slot is unavailable; never point development at production.
+
 ## Entry and recovery behavior
 
 Authentication entry points may carry a local `next` destination so a customer can return to the NIVEDGE surface they were using. The destination is normalized server-side and must remain a same-site relative path; external URLs, protocol-relative URLs, API/development routes and authentication-loop destinations fail closed to `/account`.

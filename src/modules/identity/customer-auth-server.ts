@@ -1,9 +1,10 @@
 import "server-only";
 
 import { headers } from "next/headers";
+import productionAuthReadiness from "../../../config/production-auth-readiness.json";
 import { notFound } from "next/navigation";
 import { getLoopbackCustomerAuthRehearsal, getPublicEnv } from "@/lib/config/env";
-import { getCustomerAuthSettings } from "./customer-auth";
+import { getCustomerAuthSettings, matchesAcceptedProductionAuthProject } from "./customer-auth";
 import { isProductionTurnstileConfigured } from "./turnstile-server";
 
 export function getCustomerAuthConfigForHost(host: string | null) {
@@ -13,8 +14,10 @@ export function getCustomerAuthConfigForHost(host: string | null) {
       const config = getPublicEnv();
       return /^sb_publishable_[A-Za-z0-9_-]+$/.test(config.supabasePublishableKey ?? "") ? rehearsal : null;
     }
+    const config = getPublicEnv();
+    if (!matchesAcceptedProductionAuthProject(config.supabaseUrl, productionAuthReadiness)) return null;
     const settings = getCustomerAuthSettings(
-      getPublicEnv(),
+      config,
       process.env.NIVEDGE_CUSTOMER_AUTH_ENABLED,
       process.env.NIVEDGE_TURNSTILE_SITE_KEY,
       host?.toLowerCase() ?? null
