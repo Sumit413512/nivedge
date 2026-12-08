@@ -16,6 +16,7 @@ try {
   const compiled = spawnSync(tsc, [
     "src/modules/identity/customer-auth-return.ts",
     "src/modules/identity/customer-auth.ts",
+    "src/modules/identity/turnstile-contract.ts",
     "src/modules/identity/admin-access.ts",
     "--target", "ES2022",
     "--module", "commonjs",
@@ -54,6 +55,57 @@ try {
   const { matchesAcceptedProductionAuthProject } = require(
     join(temp, "modules/identity/customer-auth.js")
   );
+  const {
+    customerAuthResponseField, providerOtpResponseField,
+    isDistinctProductionProviderSiteKey, resolveCustomerOtpCaptcha,
+  } = require(join(temp, "modules/identity/turnstile-contract.js"));
+  const appSiteKey = "app-widget-site-key";
+  assert.equal(isDistinctProductionProviderSiteKey("provider-widget-site-key", appSiteKey), true);
+  for (const key of [undefined, "", appSiteKey, " invalid ", "1x00000000000000000000AA"]) {
+    assert.equal(isDistinctProductionProviderSiteKey(key, appSiteKey), false);
+  }
+
+  const proofForm = (app, provider) => {
+    const form = new FormData();
+    for (const token of app) form.append(customerAuthResponseField, token);
+    for (const token of provider) form.append(providerOtpResponseField, token);
+    return form;
+  };
+  const calls = [];
+  const appVerifier = async (token) => {
+    calls.push(token);
+    return token === "app-proof";
+  };
+  const dualCases = [
+    [[], ["provider-proof"]],
+    [["app-proof"], []],
+    [["app-proof"], ["app-proof"]],
+    [["app-proof", "app-proof"], ["provider-proof"]],
+    [["app-proof"], ["provider-proof", "provider-proof"]],
+    [["app-proof"], [" "]],
+    [["app-proof"], ["x".repeat(2049)]],
+    [[new Blob(["invalid"])], ["provider-proof"]],
+  ];
+  for (const [app, provider] of dualCases) {
+    assert.equal(await resolveCustomerOtpCaptcha(proofForm(app, provider), "dual", appVerifier), null);
+  }
+  assert.deepEqual(calls, []);
+  assert.equal(await resolveCustomerOtpCaptcha(
+    proofForm(["app-proof"], ["provider-proof"]), "dual", appVerifier
+  ), "provider-proof");
+  assert.deepEqual(calls, ["app-proof"], "Siteverify must see only the app proof.");
+  assert.equal(await resolveCustomerOtpCaptcha(
+    proofForm(["rejected-app-proof"], ["provider-proof"]), "dual", appVerifier
+  ), null);
+  assert.deepEqual(calls, ["app-proof", "rejected-app-proof"]);
+  assert.equal(await resolveCustomerOtpCaptcha(
+    proofForm(["loopback-dummy"], []), "loopback-single", appVerifier
+  ), "loopback-dummy");
+  assert.equal(await resolveCustomerOtpCaptcha(
+    proofForm(["loopback-dummy"], ["unexpected"]), "loopback-single", appVerifier
+  ), null);
+  assert.deepEqual(calls, ["app-proof", "rejected-app-proof"], "Loopback never redeems its native proof in Siteverify.");
+
   const productionReadiness = JSON.parse(readFileSync("config/production-auth-readiness.json", "utf8"));
   const ref = "abcdefghijklmnopqrst";
   const candidate = `https://${ref}.supabase.co`;
