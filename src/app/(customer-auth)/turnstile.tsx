@@ -95,18 +95,22 @@ export function TurnstileChallenges({
   const [failed, setFailed] = useState(false);
   const [needsRefresh, setNeedsRefresh] = useState(false);
   const proofStatus = useRef({ app: false, provider: false });
+  const refreshPending = useRef(false);
   const managedPair = challenges.mode === "dual";
   const invalidatePair = useCallback(() => {
+    refreshPending.current = true;
     proofStatus.current = { app: false, provider: false };
     onReady(false);
     setNeedsRefresh(true);
   }, [onReady]);
   const setAppReady = useCallback((ready: boolean) => {
+    if (refreshPending.current) return;
     if (!ready && managedPair) return invalidatePair();
     proofStatus.current.app = ready;
     onReady(ready && (!managedPair || proofStatus.current.provider));
   }, [invalidatePair, managedPair, onReady]);
   const setProviderReady = useCallback((ready: boolean) => {
+    if (refreshPending.current) return;
     if (!ready) return invalidatePair();
     proofStatus.current.provider = ready;
     onReady(proofStatus.current.app);
@@ -119,6 +123,7 @@ export function TurnstileChallenges({
         src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
         onReady={() => setLoaded(true)}
         onError={() => {
+          refreshPending.current = true;
           proofStatus.current = { app: false, provider: false };
           setFailed(true);
           onReady(false);
@@ -151,9 +156,12 @@ export function TurnstileChallenges({
       {!failed && needsRefresh && (
         <div>
           <p role="alert">A security check expired or failed. Start both checks again.</p>
-          <button type="button" onClick={() => setNeedsRefresh(false)}>Retry security checks</button>
+          <button type="button" onClick={() => {
+            refreshPending.current = false;
+            setNeedsRefresh(false);
+          }}>Retry security checks</button>
         </div>
-      )
+      )}
       {failed && <p role="alert">Security checks could not load. Reload this page and try again.</p>}
     </>
   );
