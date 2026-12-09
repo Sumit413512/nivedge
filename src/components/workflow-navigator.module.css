@@ -1,0 +1,43 @@
+.shell {
+  display: grid;
+  grid-template-columns: minmax(180px,.62fr) minmax(0,1.8fr) minmax(170px,.58fr);
+  overflow: hidden;
+  margin-top: 1rem;
+  border: 1px solid #d8c5e6;
+  border-radius: 1rem;
+  background: #fbf8ff;
+  color: #2a0149;
+  box-shadow: 0 .8rem 2.4rem rgba(74,31,95,.06);
+}
+.summary,.boundary { display: grid; align-content: center; gap: .22rem; padding: .85rem 1rem; }
+.summary { border-right: 1px solid #e5d7ee; }
+.summary span,.boundary span { color: #765488; font-size: .66rem; font-weight: 850; letter-spacing: .06em; text-transform: uppercase; }
+.summary strong { color: #5e0195; font-size: .92rem; }
+.summary small,.boundary small { color: #6d5579; font-size: .7rem; line-height: 1.35; }
+.nav ol { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); height: 100%; margin: 0; padding: 0; list-style: none; }
+.nav li { min-width: 0; }
+.nav li + li { border-left: 1px solid #eadff1; }
+.nav a { height: 100%; min-width: 0; display: flex; align-items: center; justify-content: center; gap: .5rem; padding: .68rem .45rem; color: #4b2d59; text-decoration: none; text-align: left; }
+.nav a[aria-current="step"] { background: #5e0195; color: #fff; }
+.nav a:hover:not([aria-current="step"]) { background: #f1e9f7; }
+.nav a:focus-visible { position: relative; z-index: 1; outline: 3px solid #920ad6; outline-offset: -3px; }
+.number { font-size: .66rem; font-weight: 900; opacity: .72; }
+.label { display: grid; gap: .06rem; }
+.label strong { font-size: .78rem; line-height: 1.15; }
+.label small { color: inherit; font-size: .63rem; opacity: .7; }
+.boundary { border-left: 1px solid #e5d7ee; background: #f4edf9; }
+.boundary strong { font-size: .82rem; }
+@media (max-width: 900px) {
+  .shell { grid-template-columns: 1fr; }
+  .summary,.boundary { border: 0; }
+  .summary { border-bottom: 1px solid #e5d7ee; }
+  .boundary { border-top: 1px solid #e5d7ee; }
+}
+@media (max-width: 620px) {
+  .nav { overflow-x: auto; }
+  .nav ol { min-width: 610px; }
+  .nav a { justify-content: flex-start; padding: .72rem .62rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav { scroll-behavior: auto; }
+}
