@@ -431,7 +431,7 @@ try{
 
   const publicMobile = await browser.newPage({ viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true });
   await publicMobile.goto(base);
-  await publicMobile.getByRole("heading", { name: "Focused tools, shared context." }).waitFor();
+  await publicMobile.getByRole("heading", { name: "All major tools, one clear workflow." }).waitFor();
   assert.ok(await publicMobile.locator("html").evaluate(root => root.scrollWidth <= root.clientWidth + 2), "Public layout must fit a 360 px screen");
   await publicMobile.getByRole("link", { name: "Open Markets" }).first().click();
   await publicMobile.waitForURL(base + "/markets");
