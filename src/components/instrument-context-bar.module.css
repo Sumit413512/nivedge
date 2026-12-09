@@ -7,10 +7,10 @@
 .tools { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); }
 .tools a { min-width: 0; display: grid; place-content: center; gap: .15rem; padding: .7rem .55rem; color: #452f50; text-align: center; text-decoration: none; }
 .tools a + a { border-left: 1px solid #eadbd2; }
-.tools a[aria-current="page"] { background: #4a1f5f; color: #fbf8ff; }
-.tools span { font-size: .8rem; font-weight: 850; }
-.tools small { color: inherit; font-size: .65rem; opacity: .7; }
-.tools a:hover:not([aria-current="page"]) { background: #f0e7f6; }
+.tools a[aria-current="step"] { background: #4a1f5f; color: #fbf8ff; }
+.tools span { font-size: .82rem; font-weight: 850; }
+.tools small { color: inherit; font-size: .62rem; font-weight: 750; opacity: .72; text-transform: uppercase; letter-spacing: .035em; }
+.tools a:hover:not([aria-current="step"]) { background: #f0e7f6; }
 .tools a:focus-visible { position: relative; z-index: 1; outline: 3px solid #c8784d; outline-offset: -3px; }
 .boundary { border-left: 1px solid #dfcec3; background: #f3ecf8; }
 .boundary strong { font-size: .82rem; }
