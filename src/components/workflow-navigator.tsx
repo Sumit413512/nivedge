@@ -23,10 +23,10 @@ export function WorkflowNavigator({ current }: { readonly current: CoreWorkflowS
       </div>
       <nav className={styles.nav} aria-label="NIVEDGE core workflow">
         <ol>
-          {workflow.map(([step, number, label, action], index) => (
+          {workflow.map(([step, number, label, action, href]) => (
             <li key={step}>
               <Link
-                href={step === "trader" ? "/trader#paper-trade" : workflow[index][4]}
+                href={href}
                 aria-current={current === step ? "step" : undefined}
               >
                 <span className={styles.number}>{number}</span>
