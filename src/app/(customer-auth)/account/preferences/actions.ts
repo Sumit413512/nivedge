@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isVerifiedCustomer } from "@/modules/identity/customer-auth";
 import {
+  areExtendedCustomerAccountFeaturesEnabled,
   isCustomerAuthIdentityAllowedForRuntime,
   requireCustomerAuthAction
 } from "@/modules/identity/customer-auth-server";
@@ -20,6 +21,7 @@ function metadataRoot(value: unknown): Record<string, unknown> {
 
 async function verifiedCustomerClient() {
   const config = await requireCustomerAuthAction();
+  if (!areExtendedCustomerAccountFeaturesEnabled(config)) redirect("/account");
   const client = await createSupabaseServerClient({ httpOnly: true });
   const { data, error } = await client.auth.getUser();
   if (error || !data.user || !isVerifiedCustomer(data.user) ||
