@@ -71,6 +71,13 @@ for (const required of [
   );
 }
 
+assert.ok(
+  acceptanceRoute.includes('status: 404') &&
+    acceptanceRoute.includes('{ available: false }') &&
+    acceptanceRoute.includes("admin: acceptedIdentity && isConfiguredNivedgeAdminEmail(data.user?.email)"),
+  "Acceptance evidence must disappear outside acceptance mode and admin=true must require both accepted identity and admin allowlist."
+);
+
 for (const forbidden of [
   '"email":',
   "email:",
