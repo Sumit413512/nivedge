@@ -3,7 +3,11 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isVerifiedCustomer } from "@/modules/identity/customer-auth";
-import { getCustomerAuthConfig } from "@/modules/identity/customer-auth-server";
+import {
+  areExtendedCustomerAccountFeaturesEnabled,
+  getCustomerAuthConfig,
+  isCustomerAuthIdentityAllowedForRuntime
+} from "@/modules/identity/customer-auth-server";
 import { customerFactorRemovalCandidate } from "@/modules/identity/customer-factor-removal-policy";
 import { readCustomerPreferences } from "@/modules/identity/customer-preferences";
 import { CustomerSecurityManager } from "./customer-security-manager";
@@ -24,10 +28,14 @@ function assuranceLevel(value: unknown): "aal1" | "aal2" | null {
 }
 
 export default async function CustomerSecurityPage() {
-  if (!await getCustomerAuthConfig()) notFound();
+  const config = await getCustomerAuthConfig();
+  if (!config || !areExtendedCustomerAccountFeaturesEnabled(config)) notFound();
   const client = await createSupabaseServerClient({ httpOnly: true });
   const { data, error } = await client.auth.getUser();
-  if (error || !isVerifiedCustomer(data.user)) redirect("/sign-in");
+  if (error || !isVerifiedCustomer(data.user) ||
+      !isCustomerAuthIdentityAllowedForRuntime(data.user?.email, config)) {
+    redirect("/sign-in");
+  }
 
   const [assurance, factors] = await Promise.all([
     client.auth.mfa.getAuthenticatorAssuranceLevel(),
