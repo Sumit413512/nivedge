@@ -36,7 +36,15 @@ As observed through the 2026-12-09 Auth continuation:
 
 ## Protected acceptance boundary
 
-Merged PR #446 adds a separate sign-in-only acceptance lane so real provider/email/session evidence can be collected without setting final production Auth approval first. The lane requires public customer Auth to remain false, the exact designated Production Supabase project, the canonical `nivedge.net` host, real dual Turnstile configuration and a nonempty server-side acceptance-email allowlist.
+The production Auth lifecycle is explicitly staged:
+
+`not_designated -> designated_unbound -> acceptance_bound -> accepted_bound`
+
+- `designated_unbound`: Production project identity is recorded, but Vercel has no Production Supabase URL/key and both public Auth and protected acceptance are off.
+- `acceptance_bound`: public customer Auth remains off, protected acceptance is on, and only the browser-safe Production Supabase URL/publishable key may be bound so the controlled real OTP/session/admin acceptance run can execute.
+- `accepted_bound`: allowed only after final Auth approval, every mandatory evidence field is true, public customer Auth is enabled, protected acceptance is disabled again, and no privileged Supabase key is present.
+
+Merged PR #446 adds the separate sign-in-only acceptance lane so real provider/email/session evidence can be collected without setting final production Auth approval first. The lane requires the exact Production Supabase project, canonical `nivedge.net`, real dual Turnstile configuration and a nonempty server-side acceptance-email allowlist. PR #449 extends the same cohort check across active sessions and private authorization paths.
 
 The follow-on session boundary additionally requires an accepted session email to remain in that server-side cohort on every protected private read or mutation. In protected acceptance:
 - public registration is closed;
@@ -60,10 +68,17 @@ Production Auth may be approved only after all of the following are verified aga
 6. production Turnstile site/secret verified for the canonical hostname, **and independently** provider-level OTP CAPTCHA verified for the exact Supabase project (`provider_otp_captcha_verified=true`), with rejected challenges producing no email;
 7. production OTP/email delivery verified;
 8. secret custody, rotation and recovery documented;
-9. `nivedge.net` registration/sign-in/recovery/session browser acceptance completed while the domain is still protected;
-10. incident rollback/recovery procedure accepted;
-11. publication readiness agrees that production Auth/persistence is approved;
-12. production uses browser-safe Supabase URL/publishable key only; no application dependency on a Supabase secret/service-role key.
+9. public registration is independently proven closed during protected acceptance (`public_registration_closed_verified=true`);
+10. an ordinary controlled account proves a real verified session (`ordinary_account_session_verified=true`);
+11. that ordinary account is independently denied `/admin` (`ordinary_admin_denial_verified=true`);
+12. the owner/admin controlled account proves a real verified session (`owner_account_session_verified=true`);
+13. that owner/admin reaches `/admin` only through the independent server-side admin allowlist (`owner_admin_authorization_verified=true`);
+14. sign-out/session invalidation is proven (`session_invalidation_verified=true`);
+15. protected-domain browser acceptance is completed (`domain_browser_acceptance_verified=true`);
+16. secret custody, rotation and recovery are documented;
+17. incident rollback/recovery procedure is accepted;
+18. publication readiness agrees that production Auth/persistence is approved;
+19. final public activation disables `NIVEDGE_CUSTOMER_AUTH_ACCEPTANCE_ENABLED`, enables normal customer Auth, and keeps only browser-safe Supabase URL/publishable key configured; no application dependency on a Supabase secret/service-role key.
 
 ## Forbidden shortcuts
 
@@ -77,4 +92,6 @@ Production Auth may be approved only after all of the following are verified aga
 
 ## Promotion rule
 
-Changing `production_auth_approved` to true requires the manifest to contain the distinct production project identity and every acceptance boolean to be true. CI rejects partial approval states.
+Changing `production_auth_approved` to true requires the manifest to contain the distinct production project identity and **every** acceptance boolean to be true, including the explicit ordinary-user/admin-denial and owner-admin authorization evidence. CI rejects partial approval states.
+
+Protected acceptance itself is not approval: while state is `acceptance_bound`, `NIVEDGE_CUSTOMER_AUTH_ENABLED` must remain false, `NIVEDGE_CUSTOMER_AUTH_ACCEPTANCE_ENABLED` must be true, only browser-safe Production Supabase configuration may be bound, and publication Auth approval must remain false. Before final `accepted_bound`, the temporary protected-acceptance flag must be turned off again.
