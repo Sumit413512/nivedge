@@ -45,6 +45,9 @@ if (stateErrors.length > 0) {
 if (!envExample.includes("NIVEDGE_CUSTOMER_AUTH_ENABLED=false")) {
   fail("Source environment example must keep customer Auth disabled by default.");
 }
+if (!envExample.includes("NIVEDGE_CUSTOMER_AUTH_ACCEPTANCE_ENABLED=false")) {
+  fail("Source environment example must keep protected Auth acceptance disabled by default.");
+}
 if (!envExample.includes("NIVEDGE_TURNSTILE_SITE_KEY=") ||
     !envExample.includes("NIVEDGE_TURNSTILE_SECRET_KEY=") ||
     envExample.includes("NEXT_PUBLIC_TURNSTILE_SECRET") ||
@@ -62,9 +65,19 @@ for (const required of [
   }
 }
 
-if (!customerAuthServer.includes("isProductionTurnstileConfigured()") ||
-    !turnstileServer.includes("NIVEDGE_TURNSTILE_SECRET_KEY")) {
-  fail("Production customer Auth must remain fail-closed without server-side Turnstile verification.");
+for (const required of [
+  "isProductionTurnstileConfigured()",
+  'process.env.NIVEDGE_CUSTOMER_AUTH_ACCEPTANCE_ENABLED === "true"',
+  'process.env.NIVEDGE_CUSTOMER_AUTH_ENABLED !== "true"',
+  'normalizedHost === "nivedge.net"',
+  "matchesDesignatedProductionAuthProjectForAcceptance(",
+]) {
+  if (!customerAuthServer.includes(required)) {
+    fail(`Production customer Auth server gate is missing: ${required}`);
+  }
+}
+if (!turnstileServer.includes("NIVEDGE_TURNSTILE_SECRET_KEY")) {
+  fail("Production customer Auth must remain fail-closed without the server-only Turnstile secret.");
 }
 
 for (const forbiddenRef of isolation.forbidden_supabase_project_refs ?? []) {
@@ -84,8 +97,10 @@ for (const [path, source] of applicationSource) {
 
 console.log(
   readiness.production_auth_approved
-    ? "Production Auth readiness passed: a distinct production environment is accepted, bound and every required control is verified."
-    : readiness.production_supabase_designated
-      ? "Production Auth readiness passed: a distinct production environment is designated but remains unbound while acceptance controls are incomplete."
-      : "Production Auth readiness passed: issue #16 remains fail-closed with no production Supabase designation or live runtime binding."
+    ? "Production Auth readiness passed: accepted_bound requires complete ordinary/owner authorization evidence and public Auth activation with protected acceptance disabled."
+    : readiness.production_supabase_state === "acceptance_bound"
+      ? "Production Auth readiness passed: protected acceptance may use browser-safe Production Supabase config while public customer Auth remains disabled."
+      : readiness.production_supabase_designated
+        ? "Production Auth readiness passed: the Production project is designated_unbound and absent from the live runtime."
+        : "Production Auth readiness passed: issue #16 remains fail-closed with no production Supabase designation or live runtime binding."
 );
