@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { searchMarketSymbols } from "@/modules/market-data/market-symbol-search";
 
 const destinations = [
-  { label: "Dashboard", detail: "Continue the full Nivedge workflow from one workspace", href: "/dashboard", group: "Workspace" },
+  { label: "Dashboard", detail: "Continue the full Nivedge workflow from one workspace", href: "/sign-in?next=%2Fdashboard", group: "Workspace" },
   { label: "Markets", detail: "Discover supported instruments", href: "/markets", group: "Terminal" },
   { label: "Market Overview", detail: "Compare live, reference and gated market sources", href: "/markets/overview", group: "Terminal" },
   { label: "Equities", detail: "Open NSE/BSE daily and weekly swing charts", href: "/markets/equities", group: "Terminal" },
