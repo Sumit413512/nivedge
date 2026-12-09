@@ -6,6 +6,7 @@ import type { Database } from "@/lib/supabase/database.types";
 import { isVerifiedCustomer } from "@/modules/identity/customer-auth";
 import { readCustomerPreferences } from "@/modules/identity/customer-preferences";
 import {
+  areExtendedCustomerAccountFeaturesEnabled,
   getCustomerAuthConfig,
   isCustomerAuthIdentityAllowedForRuntime
 } from "@/modules/identity/customer-auth-server";
@@ -34,7 +35,9 @@ export async function readAccountMarketMonitoringState(
 
 export async function readAccountMarketMonitoringContext(): Promise<AccountMarketMonitoringContext> {
   const config = await getCustomerAuthConfig();
-  if (!config) return { status: "browser-only" };
+  if (!config || !areExtendedCustomerAccountFeaturesEnabled(config)) {
+    return { status: "browser-only" };
+  }
 
   const client = await createSupabaseServerClient({ httpOnly: true });
   const { data, error } = await client.auth.getUser();
