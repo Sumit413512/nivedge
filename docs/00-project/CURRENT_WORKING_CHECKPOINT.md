@@ -1,8 +1,36 @@
 # NIVEDGE Current Working Checkpoint
 
-Date: 2026-12-09 (IST)
+Date: 2026-12-10 (IST)
 Gate: 4 — Development Foundation / In Progress
 Project separation: NIVEDGE Production/Auth only for this continuation; NIVEDGE Development remains inactive.
+
+## December 10 — live production aligned to current Auth-hardened main
+
+Current main: `13c725c52b13cef98a80d375e58d72b365d8a566` (merged PR #460).
+
+Production release evidence:
+- GitHub CI run `48369645081`: PASS;
+- Cloudflare Development run `48369644653`: PASS;
+- Vercel production deployment `dpl_AqfHenJGHQBuVx2aYUBnY76dnRmk`: READY;
+- deployment Git SHA matches current main exactly;
+- `nivedge.net` alias now targets this deployment instead of old `dpl_CCFKo4LCaLSWzpHTHnfAWXQZYAbv`;
+- `www.nivedge.net` remains a verified 308 redirect to the apex;
+- Vercel SSO protection remains enabled for all deployments;
+- recent post-release runtime-error scan found no errors.
+
+Auth remains intentionally fail-closed after deployment:
+- `NIVEDGE_CUSTOMER_AUTH_ENABLED=false`;
+- Production Supabase public URL/publishable key are still not bound;
+- protected acceptance is not enabled;
+- NIVEDGE Production `auth.users` remains 0;
+- public registration remains off;
+- no OTP/CAPTCHA/email-delivery or ordinary-vs-owner acceptance evidence was promoted.
+
+Repository hygiene:
+- PR #454 closed unmerged as superseded by merged PR #458;
+- draft smoke-only PR #444 remains open by design.
+
+Next real step is not another simulation. It requires provider control-plane access for two distinct Turnstile widgets, native NIVEDGE Production Supabase Auth CAPTCHA/email configuration, and controlled ordinary/owner test identities. Only after the protected real run passes may readiness evidence advance toward public registration.
 
 ## December 9 — acceptance_bound provenance merged and verified
 
