@@ -102,5 +102,5 @@ export function matchesDesignatedProductionAuthProjectForAcceptance(
 ): boolean {
   return matchesExactDesignatedProject(providerUrl, readiness) &&
     readiness.production_auth_approved === false &&
-    readiness.production_supabase_state === "designated_unbound";
+    readiness.production_supabase_state === "acceptance_bound";
 }
