@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-09 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current checkpoint main: `462feb170b43b107fd4f813d86eb7ec59f431ea4` (merged PR #449). NIVEDGE Production `ankuegrccqbzylznemes` remains `ACTIVE_HEALTHY` / `designated_unbound` in `ap-south-1`; NIVEDGE Development `pnnnujpxugsuiqmcatcz` remains INACTIVE. PR #449 merged the active-session/cohort/admin authorization hardening. Production still has 0 Auth users, public customer Auth remains false, and Production Supabase runtime keys remain unbound. The current follow-on branch upgrades production Auth readiness to schema v3 so final approval requires explicit real hosted ordinary-vs-owner role-separation evidence.
+Current checkpoint main: `926e5c5621bbdb090654f69f85a2dbd314d7a582` (merged PR #450). NIVEDGE Production `ankuegrccqbzylznemes` remains `ACTIVE_HEALTHY` / `designated_unbound` in `ap-south-1`; NIVEDGE Development `pnnnujpxugsuiqmcatcz` remains INACTIVE. PR #449 provides active-session/cohort/admin authorization hardening; PR #450 makes the real hosted ordinary-vs-owner evidence fields mandatory in readiness v3. The current source-hardening branch adds only the missing `acceptance_bound` lifecycle state so browser-safe Production URL/key binding can occur during controlled evidence collection while public Auth remains off. No hosted state is changed.
 
 ## 1. Executive development count
 
@@ -115,6 +115,43 @@ Explicit non-actions:
 - no replay/assumption of the user's private local staged-session test code.
 
 Real hosted acceptance remains blocked until authenticated Supabase Auth + Cloudflare Turnstile control-plane access is available. Production currently has zero Auth users, so ordinary-vs-owner hosted authorization must not be marked complete yet.
+
+### Production Auth v3 lifecycle — explicit `acceptance_bound`
+
+Status: **SOURCE HARDENING / ACTUAL HOSTED STATE REMAINS `designated_unbound`** on 2026-12-09 IST.
+
+Base:
+- current main: `926e5c5621bbdb090654f69f85a2dbd314d7a582` (merged PR #450);
+- designated Production: `ankuegrccqbzylznemes`;
+- public customer Auth: disabled;
+- protected acceptance runtime: disabled;
+- Production Supabase URL/publishable key: not bound in Vercel;
+- Production Auth users: 0;
+- NIVEDGE Development: INACTIVE.
+
+Lifecycle being hardened:
+- `not_designated`: no Production project;
+- `designated_unbound`: Production project exists but no live Auth binding;
+- `acceptance_bound`: public Auth remains false, protected acceptance is true, exact browser-safe Production Supabase URL + publishable key are bound, privileged key forbidden;
+- `accepted_bound`: final approval only after every readiness field is accepted; protected acceptance is off again before public Auth activation.
+
+Canonical PR #450 role-separation evidence names are retained exactly:
+- `protected_registration_closed_verified`;
+- `ordinary_session_verified`;
+- `ordinary_admin_denial_verified`;
+- `owner_session_verified`;
+- `owner_admin_allowlist_verified`;
+- `signout_invalidation_verified`.
+
+Additional invariants:
+- `designated_unbound` rejects any protected-acceptance or Supabase runtime binding;
+- `acceptance_bound` requires the explicit acceptance flag and both browser-safe Supabase values;
+- `acceptance_bound` rejects public customer Auth and privileged Supabase credentials;
+- protected ordinary/owner evidence cannot advance outside `acceptance_bound` before final approval;
+- `accepted_bound` requires public Auth on, protected acceptance off, browser-safe Supabase config present and no privileged key;
+- cross-project database reuse remains forbidden.
+
+No hosted transition, Vercel env mutation, user creation, CAPTCHA/SMTP mutation, signup enablement, Development reactivation, billing, AdSense or deployment is part of this source slice.
 
 ## 2. Current continuation point
 
