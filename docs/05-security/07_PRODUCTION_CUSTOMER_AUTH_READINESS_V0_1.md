@@ -36,14 +36,23 @@ As observed through the 2026-12-09 Auth continuation:
 
 ## Protected acceptance boundary
 
-Merged PR #446 adds a separate sign-in-only acceptance lane so real provider/email/session evidence can be collected without setting final production Auth approval first. The lane requires public customer Auth to remain false, the exact designated Production Supabase project, the canonical `nivedge.net` host, real dual Turnstile configuration and a nonempty server-side acceptance-email allowlist.
+The production Auth lifecycle is explicitly staged:
 
-The follow-on session boundary additionally requires an accepted session email to remain in that server-side cohort on every protected private read or mutation. In protected acceptance:
+`not_designated -> designated_unbound -> acceptance_bound -> accepted_bound`
+
+- **designated_unbound:** the isolated Production project is recorded, but public Auth and protected acceptance are off and no Production Supabase URL/publishable key is bound to the live runtime.
+- **acceptance_bound:** public Auth remains off, protected acceptance is explicitly on, and only the browser-safe Production Supabase URL + publishable key may be bound. A privileged Supabase key remains forbidden.
+- **accepted_bound:** final approval only after every mandatory evidence field is true; public customer Auth may be on, protected acceptance must be off again, and only browser-safe Supabase configuration remains.
+
+Merged PR #446 supplies the sign-in-only protected acceptance lane; merged PR #449 extends the same acceptance cohort across active sessions and authorization paths. Protected acceptance still requires the exact Production project, canonical `nivedge.net`, real dual Turnstile configuration and a nonempty server-side acceptance-email allowlist.
+
+In `acceptance_bound`:
 - public registration is closed;
 - non-cohort sessions fail closed;
 - administrator access still requires the independent NIVEDGE admin allowlist after cohort authorization;
 - preferences, MFA-management and account-backed watchlist writes remain closed;
 - `/api/account/acceptance-state` exposes only private/no-store authorization booleans and no email, user ID or tokens;
+- hosted ordinary/owner evidence may advance only while the lifecycle is `acceptance_bound`;
 - no readiness field changes automatically.
 
 See `docs/09-testing/29_PROTECTED_AUTH_ACCEPTANCE_2026-12-09.md`.
