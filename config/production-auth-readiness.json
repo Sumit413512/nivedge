@@ -29,7 +29,8 @@
     "supabase_url_configured": false,
     "supabase_publishable_key_configured": false,
     "privileged_supabase_key_configured": false,
-    "observed_on": "2026-12-06"
+    "observed_on": "2026-12-06",
+    "customer_auth_acceptance_enabled": false
   },
   "forbidden_project_refs": [
     "pnnnujpxugsuiqmcatcz",
