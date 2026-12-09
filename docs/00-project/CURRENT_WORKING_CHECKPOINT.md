@@ -4,28 +4,37 @@ Date: 2026-12-09 (IST)
 Gate: 4 — Development Foundation / In Progress
 Project separation: NIVEDGE Production/Auth only for this continuation; NIVEDGE Development remains inactive.
 
-## December 9 — protected Auth role-separation evidence gate
+## December 9 — protected Auth role separation + evidence provenance
 
-Checkpoint main entering this slice: `462feb170b43b107fd4f813d86eb7ec59f431ea4` (merged PR #449).
+Current merged main: `926e5c5621bbdb090654f69f85a2dbd314d7a582` (PR #450).
 
-PR #449 hardened protected production Auth acceptance before any real hosted OTP run:
-- acceptance-cohort checks apply to existing sessions, not only OTP issuance;
-- Account/Admin/session status and related private server paths fail closed for non-cohort sessions;
-- protected acceptance is identity-only; registration, preferences, MFA-management and account-backed Watchlist mutations stay closed;
-- Admin requires accepted-session authorization and then the independent NIVEDGE admin allowlist;
-- `/api/account/acceptance-state` exposes only private/no-store authorization booleans and no PII/tokens.
+Merged authorization evidence gate:
+- PR #450 exact head `ae985597bbbbd740db451f2ebc0ad26d0719e6e4`;
+- PR CI #1425: PASS, including customer-auth rehearsal and readiness-v3 lifecycle tests;
+- PR Cloudflare Preview #1294: PASS;
+- PR Isolated Product Browser Rehearsal #624: PASS;
+- merged-main CI #1428: PASS, including customer-auth rehearsal;
+- merged-main Cloudflare Development #344: PASS;
+- merged-main Isolated Product Browser Rehearsal #626: PASS.
 
-The follow-on readiness slice upgrades `config/production-auth-readiness.json` to schema `nivedge-production-auth-readiness/v3` and makes real hosted role separation mandatory before final approval:
-- `protected_registration_closed_verified`;
-- `ordinary_session_verified`;
-- `ordinary_admin_denial_verified`;
-- `owner_session_verified`;
-- `owner_admin_allowlist_verified`;
-- `signout_invalidation_verified`.
+Readiness schema is now `nivedge-production-auth-readiness/v3`. Final production Auth approval requires explicit real hosted proof that:
+- registration stayed closed;
+- an ordinary authenticated session succeeded;
+- the ordinary account was denied `/admin`;
+- an owner authenticated session succeeded;
+- owner/admin access succeeded only through the independent server-side admin allowlist;
+- sign-out invalidated the accepted session.
 
-All six remain false until real evidence exists. The policy rejects inconsistent partial evidence, including ordinary admin denial without an authenticated ordinary session and owner admin allowlist success without an authenticated owner session.
+All of those hosted evidence fields remain false. Fresh Production inspection still shows 0 Auth users. NIVEDGE Production `ankuegrccqbzylznemes` remains `ACTIVE_HEALTHY` / `designated_unbound`; production Vercel customer Auth remains false and Production Supabase runtime URL/key remain unbound.
 
-Current hosted blocker is unchanged: connected tooling cannot configure native Supabase Auth CAPTCHA/SMTP/signup settings, cannot administratively create the two controlled Auth identities, and has no Cloudflare Turnstile management surface. Keep public Auth/signup off; do not reactivate Development; do not deploy this source hardening as real acceptance evidence.
+The active follow-on source slice adds `config/protected-auth-acceptance-evidence.json` plus a CI-enforced provenance policy. A future readiness field cannot move true merely from a boolean edit: matching reviewed evidence must remain bound to `nivedge.net`, exact Production project ref, exact Git SHA, protected Vercel deployment ID and UTC run window. Protected evidence collected while public Auth or registration is enabled is invalid, and public evidence references reject token-like secret material.
+
+Current external/tooling blocker remains unchanged:
+- connected Supabase tooling does not expose hosted Auth CAPTCHA/SMTP/signup configuration or administrative Auth-user creation;
+- no Cloudflare Turnstile management connector is available;
+- real ordinary/owner accounts do not exist yet.
+
+Do not enable public signup, do not bind Production Supabase to the public runtime, do not reactivate NIVEDGE Development, and do not mark hosted evidence true until the provider control-plane prerequisites are actually available.
 
 ## December 7 — staged production Supabase designation before Auth acceptance
 
