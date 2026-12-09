@@ -6,7 +6,7 @@ Project separation: NIVEDGE Production/Auth only for this continuation; NIVEDGE 
 
 ## December 9 — protected Auth role-separation evidence gate
 
-Checkpoint main entering this slice: `462feb170b43b107fd4f813d86eb7ec59f431ea4` (merged PR #449).
+Checkpoint main: `926e5c5621bbdb090654f69f85a2dbd314d7a582` (merged PR #450).
 
 PR #449 hardened protected production Auth acceptance before any real hosted OTP run:
 - acceptance-cohort checks apply to existing sessions, not only OTP issuance;
@@ -15,7 +15,7 @@ PR #449 hardened protected production Auth acceptance before any real hosted OTP
 - Admin requires accepted-session authorization and then the independent NIVEDGE admin allowlist;
 - `/api/account/acceptance-state` exposes only private/no-store authorization booleans and no PII/tokens.
 
-The follow-on readiness slice upgrades `config/production-auth-readiness.json` to schema `nivedge-production-auth-readiness/v3` and makes real hosted role separation mandatory before final approval:
+PR #450 upgrades `config/production-auth-readiness.json` to schema `nivedge-production-auth-readiness/v3` and makes real hosted role separation mandatory before final approval:
 - `protected_registration_closed_verified`;
 - `ordinary_session_verified`;
 - `ordinary_admin_denial_verified`;
@@ -24,6 +24,22 @@ The follow-on readiness slice upgrades `config/production-auth-readiness.json` t
 - `signout_invalidation_verified`.
 
 All six remain false until real evidence exists. The policy rejects inconsistent partial evidence, including ordinary admin denial without an authenticated ordinary session and owner admin allowlist success without an authenticated owner session.
+
+Exact verification:
+- PR head `ae985597bbbbd740db451f2ebc0ad26d0719e6e4`;
+- CI #1425 / `48361381150`: PASS;
+- Cloudflare Preview #1294 / `48361381276`: PASS;
+- Product Rehearsal #624 / `48361381549`: PASS;
+- merged main `926e5c5621bbdb090654f69f85a2dbd314d7a582`;
+- merged-main CI #1428 / `48362341430`: PASS;
+- Cloudflare Development #344 / `48362341221`: PASS;
+- Product Rehearsal #626 / `48362341183`: PASS.
+
+Hosted recheck:
+- NIVEDGE Production remains `ACTIVE_HEALTHY`, `designated_unbound`;
+- 0 total Auth users, 0 confirmed users and 0 owner users;
+- security/performance/health checks complete with no current issues;
+- Vercel production customer Auth remains false, admin allowlist remains server-side, and Production Supabase public runtime keys remain absent.
 
 Current hosted blocker is unchanged: connected tooling cannot configure native Supabase Auth CAPTCHA/SMTP/signup settings, cannot administratively create the two controlled Auth identities, and has no Cloudflare Turnstile management surface. Keep public Auth/signup off; do not reactivate Development; do not deploy this source hardening as real acceptance evidence.
 
