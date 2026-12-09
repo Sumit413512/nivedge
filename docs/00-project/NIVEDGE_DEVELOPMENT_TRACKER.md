@@ -26,6 +26,58 @@ The Indian public-market path must be measured in two separate layers:
 
 This distinction prevents internal architecture progress from being mistaken for market-data licensing or production readiness.
 
+
+### PR #446 — protected production Auth acceptance lane
+
+Status: **IMPLEMENTED ON PR HEAD; HOSTED PROVIDER ACCEPTANCE STILL BLOCKED** on 2026-12-09 IST.
+
+Purpose:
+- removes the circular dependency where final production Auth approval was required before the app could collect the real OTP/session/browser evidence needed for that approval;
+- does this without enabling public customer Auth or registration.
+
+Exact implementation evidence:
+- PR #446 code head: `08f605b3666f3338e4ffecb01719cbcf22ad2d9c`;
+- CI #1415 / run `48353935764`: **PASS**, including `customer-auth-rehearsal / email-code-lifecycle`;
+- Isolated Product Browser Rehearsal #616 / run `48353935946`: **PASS**;
+- Cloudflare Preview #1284 / run `48353935620`: **PASS**.
+
+Fail-closed acceptance boundary:
+- `NIVEDGE_CUSTOMER_AUTH_ENABLED` must remain false;
+- separate server-side `NIVEDGE_CUSTOMER_AUTH_ACCEPTANCE_ENABLED=true` is required;
+- exact designated NIVEDGE Production Supabase project only;
+- exact canonical host `nivedge.net`;
+- nonempty server-side `NIVEDGE_AUTH_ACCEPTANCE_EMAILS` allowlist;
+- existing app Turnstile Siteverify secret + distinct native-provider Turnstile site key requirements remain mandatory;
+- protected acceptance is sign-in only;
+- registration UI/form is closed in acceptance mode;
+- OTP send and verify reject emails outside the acceptance allowlist;
+- provider rejection is surfaced to the controlled acceptance tester instead of incorrectly claiming that a code was sent;
+- owner/admin authorization is unchanged: verified Supabase user plus the existing server-side NIVEDGE admin allowlist;
+- the acceptance lane never changes `production_auth_approved`, provider CAPTCHA evidence, email-delivery evidence or any readiness field automatically.
+
+Explicit non-actions:
+- no Supabase Auth/CAPTCHA/SMTP setting changed;
+- no Production Auth user created;
+- no Production Supabase URL/publishable key bound to Vercel;
+- no public registration;
+- no deployment/promotion;
+- no NIVEDGE Development reactivation;
+- no AdSense or billing action;
+- the previously tested private/local staged-session code was not assumed to exist on GitHub and was not manually replayed.
+
+Remaining real hosted acceptance blocker:
+- configure two real distinct Turnstile widgets;
+- configure the provider widget secret in native Supabase Auth CAPTCHA for `ankuegrccqbzylznemes`;
+- confirm production OTP email template/delivery path;
+- create controlled existing ordinary + owner test identities through an approved provider-side administrative path while signup remains closed;
+- configure the protected acceptance server variables/secrets on the protected host without enabling public Auth;
+- perform real protected OTP sign-in for both identities and record provider/Auth evidence;
+- prove ordinary user: account succeeds, `/admin` fails closed;
+- prove owner: account succeeds, `/admin` succeeds only for the verified server-allowlisted owner email;
+- only then consider changing readiness evidence fields or final public Auth state.
+
+Current tool/access limitation remains unchanged: the connected Supabase tool can inspect the project/database but cannot configure hosted Auth CAPTCHA/SMTP/signup settings; Cloudflare Turnstile management is not available through the connected toolset in this chat.
+
 ## 2. Current continuation point
 
 ### Login / registration / authorization continuation — PR #443 + draft #444 reconciliation
