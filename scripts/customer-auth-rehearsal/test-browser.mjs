@@ -37,7 +37,12 @@ async function verifyCode(page, code) {
 }
 
 async function checkAccount(page, email, expectedPath = "/dashboard") {
-  await page.waitForURL(base + expectedPath);
+  await page.waitForFunction(
+    (path) => window.location.pathname === path,
+    expectedPath,
+    { timeout: 30_000 }
+  );
+  assert.equal(new URL(page.url()).pathname, expectedPath, "Verified Auth must land on the expected protected route.");
   await page.getByRole("heading", { name: "Your trading dashboard" }).waitFor();
   await page.getByText(email, { exact: true }).waitFor();
   await page.getByRole("heading", { name: "Know what is active before you act." }).waitFor();
