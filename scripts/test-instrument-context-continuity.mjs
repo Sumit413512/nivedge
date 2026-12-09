@@ -6,6 +6,8 @@ const assert = (condition, message) => { if (!condition) throw new Error(message
 const instrumentContext = read("src/modules/options/instrument-context.ts");
 const contextBar = read("src/components/instrument-context-bar.tsx");
 const contextStyles = read("src/components/instrument-context-bar.module.css");
+const workflowNavigator = read("src/components/workflow-navigator.tsx");
+const workflowStyles = read("src/components/workflow-navigator.module.css");
 const marketsPage = read("src/app/markets/page.tsx");
 const markets = read("src/app/markets/market-discovery.tsx");
 const optionsPage = read("src/app/options/page.tsx");
@@ -24,15 +26,29 @@ const sessionDrafts = read("src/app/paper-trades/session-drafts.tsx");
 const manualPaperPlan = read("src/app/trader/manual-paper-plan.tsx");
 const navigation = read("src/modules/marketplace/research-navigation.ts");
 
-for (const label of ["Selected instrument", "Markets", "Option Chain", "Chart & Plan", "Research", "Paper Trades", "Paper first", "no order sent"]) {
+for (const label of ["Selected instrument", "Markets", "Options", "Research", "Trader", "Paper Trades", "Discover", "Inspect", "Verify", "Plan", "Review", "Paper first", "no order sent"]) {
   assert(contextBar.includes(label), `Instrument context rail is missing ${label}.`);
 }
 assert(contextBar.includes("targetPath") && contextBar.includes("instrumentHref(") &&
   contextBar.includes("symbol") && contextBar.includes("expiry") &&
   contextBar.includes("strike") && contextBar.includes("optionSide"),
   "Every tool link must retain the exact supported contract context while allowing reviewed route overrides.");
-assert(contextBar.includes('aria-current={current === tool ? "page"') && contextBar.includes('aria-label={`${symbol} workflow`}'),
-  "Context rail must identify the current tool and expose named navigation.");
+assert(contextBar.includes('aria-current={current === tool ? "step"') && contextBar.includes('aria-label={`${symbol} workflow`}'),
+  "Context rail must identify the current workflow step and expose named navigation.");
+assert(
+  contextBar.indexOf('["markets", "01"') < contextBar.indexOf('["options", "02"') &&
+    contextBar.indexOf('["options", "02"') < contextBar.indexOf('["research", "03"') &&
+    contextBar.indexOf('["research", "03"') < contextBar.indexOf('["trader", "04"') &&
+    contextBar.indexOf('["trader", "04"') < contextBar.indexOf('["paper-trades", "05"'),
+  "Instrument workflow must follow Markets -> Options -> Research -> Trader -> Paper Trades."
+);
+for (const required of ["Core workflow", "Step {currentIndex + 1}", "Discover", "Inspect", "Verify", "Plan", "Review", 'aria-current={current === step ? "step"']) {
+  assert(workflowNavigator.includes(required), `Generic workflow navigator is missing ${required}.`);
+}
+assert(research.includes('<WorkflowNavigator current="research" />') &&
+  trader.includes('<WorkflowNavigator current="trader" />') &&
+  paperTrades.includes('<WorkflowNavigator current="paper-trades" />'),
+  "Direct-entry Research, Trader and Paper Trades must expose the core workflow when no instrument context exists.");
 
 for (const source of [markets, options, trader, research, opportunities, opportunityDetail, stress, experts, expertDetail, verification, methodology, paperTrades]) {
   assert(source.includes("InstrumentContextBar"), "Every instrument-aware workflow surface must share the context rail.");
@@ -88,6 +104,9 @@ assert(navigation.includes("ResearchInstrumentContext") && navigation.includes('
   "Eligible research-to-plan handoff must preserve supported contract context.");
 assert(contextStyles.includes("@media (max-width: 560px)") && contextStyles.includes("nth-child(5)") && contextStyles.includes(":focus-visible") && contextStyles.includes("prefers-reduced-motion"),
   "Shared context rail must be mobile-safe, keyboard-visible and reduced-motion aware.");
+assert(workflowStyles.includes("@media (max-width: 620px)") && workflowStyles.includes("overflow-x: auto") &&
+  workflowStyles.includes(":focus-visible") && workflowStyles.includes("prefers-reduced-motion"),
+  "Generic workflow navigator must remain mobile-safe, keyboard-visible and reduced-motion aware.");
 
 const combined = [contextBar, markets, options, trader, research, opportunities, opportunityDetail, stress, experts, expertDetail, verification, methodology, paperTrades, sessionDrafts, manualPaperPlan, navigation].join("\n");
 for (const forbidden of ["submitOrder(", "createClient(", "supabase.", "guaranteed return", "sure-shot"]) {
