@@ -57,6 +57,9 @@ export async function sendEmailCode(
   if (error?.code === "captcha_failed") {
     return rejectSend("The security check expired or failed. Try it again.");
   }
+  if (error && config.accessMode === "protected-acceptance") {
+    return rejectSend("The protected sign-in request was rejected by the identity provider.");
+  }
 
   // Existing and unknown addresses receive the same post-send state so sign-in
   // does not reveal whether an account exists.
