@@ -5,7 +5,10 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
 import { isVerifiedCustomer } from "@/modules/identity/customer-auth";
 import { readCustomerPreferences } from "@/modules/identity/customer-preferences";
-import { getCustomerAuthConfig } from "@/modules/identity/customer-auth-server";
+import {
+  getCustomerAuthConfig,
+  isCustomerAuthIdentityAllowedForRuntime
+} from "@/modules/identity/customer-auth-server";
 import {
   accountMarketMonitoringState,
   type AccountMarketMonitoringContext,
@@ -30,11 +33,15 @@ export async function readAccountMarketMonitoringState(
 }
 
 export async function readAccountMarketMonitoringContext(): Promise<AccountMarketMonitoringContext> {
-  if (!(await getCustomerAuthConfig())) return { status: "browser-only" };
+  const config = await getCustomerAuthConfig();
+  if (!config) return { status: "browser-only" };
 
   const client = await createSupabaseServerClient({ httpOnly: true });
   const { data, error } = await client.auth.getUser();
-  if (error || !isVerifiedCustomer(data.user)) return { status: "signed-out" };
+  if (error || !isVerifiedCustomer(data.user) ||
+      !isCustomerAuthIdentityAllowedForRuntime(data.user?.email, config)) {
+    return { status: "signed-out" };
+  }
 
   const notificationIntent = readCustomerPreferences(
     data.user.user_metadata,
