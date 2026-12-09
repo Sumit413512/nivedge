@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-09 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current checkpoint main: `462feb170b43b107fd4f813d86eb7ec59f431ea4` (merged PR #449). NIVEDGE Production `ankuegrccqbzylznemes` remains `ACTIVE_HEALTHY` / `designated_unbound` in `ap-south-1`; NIVEDGE Development `pnnnujpxugsuiqmcatcz` remains INACTIVE. PR #449 merged the active-session/cohort/admin authorization hardening. Production still has 0 Auth users, public customer Auth remains false, and Production Supabase runtime keys remain unbound. The current follow-on branch upgrades production Auth readiness to schema v3 so final approval requires explicit real hosted ordinary-vs-owner role-separation evidence.
+Current checkpoint main: `926e5c5621bbdb090654f69f85a2dbd314d7a582` (merged PR #450). NIVEDGE Production `ankuegrccqbzylznemes` remains `ACTIVE_HEALTHY` / `designated_unbound` in `ap-south-1`; NIVEDGE Development `pnnnujpxugsuiqmcatcz` remains INACTIVE. Readiness schema v3 now requires explicit real hosted registration/session/ordinary-admin-denial/owner-admin/sign-out evidence. PR #450 passed exact-head CI #1425, Cloudflare Preview #1294 and Product Rehearsal #624; merged main passed CI #1428, Cloudflare Development #344 and Product Rehearsal #626. Production still has 0 Auth users, public customer Auth remains false, and Production Supabase runtime URL/key remain unbound. The current follow-on slice adds machine-readable evidence provenance so readiness cannot be promoted from booleans alone.
 
 ## 1. Executive development count
 
@@ -12,7 +12,7 @@ The master product rebuild roadmap has **15 stages**.
 - **10 stages partially complete / actively being hardened**: Stages 5-14.
 - **1 stage release-blocked**: Stage 15.
 - **4 explicit production-blocking GitHub issues remain open**: #6, #7, #8, #16.
-- **All implementation/hardening/release-safety PRs through #449 are merged**; draft PR #444 remains intentionally unmerged and smoke-only. Stage 14 now includes measured lazy loading of the global Find payload, a zero-request Auth-disabled header boundary and conditional Trader paper-planner code splitting. Cold `/trader` same-origin JavaScript is **172,449 bytes** under the tightened **185,000-byte** ceiling, with local LCP about **140 ms**, Find open-to-ready about **839 ms** and **0** disabled-Auth session probes. Production customer Auth remains fail-closed; `nivedge.net` remains protected/noindex; the active external work is provider/broker qualification and the remaining #6/#7/#8/#16 acceptance evidence.
+- **All implementation/hardening/release-safety PRs through #450 are merged**; draft PR #444 remains intentionally unmerged and smoke-only. Stage 14 now includes measured lazy loading of the global Find payload, a zero-request Auth-disabled header boundary and conditional Trader paper-planner code splitting. Cold `/trader` same-origin JavaScript is **172,449 bytes** under the tightened **185,000-byte** ceiling, with local LCP about **140 ms**, Find open-to-ready about **839 ms** and **0** disabled-Auth session probes. Production customer Auth remains fail-closed; `nivedge.net` remains protected/noindex; the active external work is provider/broker qualification and the remaining #6/#7/#8/#16 acceptance evidence.
 
 This count is deliberately conservative. A stage is not called complete merely because a route or component exists; its backend, safety boundaries, persistence, tests and required acceptance must also be present.
 
@@ -117,6 +117,30 @@ Explicit non-actions:
 Real hosted acceptance remains blocked until authenticated Supabase Auth + Cloudflare Turnstile control-plane access is available. Production currently has zero Auth users, so ordinary-vs-owner hosted authorization must not be marked complete yet.
 
 ## 2. Current continuation point
+
+### Protected Auth acceptance evidence provenance
+
+Status: **SOURCE HARDENING IN PROGRESS / REAL HOSTED EVIDENCE NOT COLLECTED** on 2026-12-09 IST.
+
+Base:
+- merged main `926e5c5621bbdb090654f69f85a2dbd314d7a582`;
+- PR #450 exact head `ae985597bbbbd740db451f2ebc0ad26d0719e6e4` passed CI #1425, Cloudflare Preview #1294 and Product Rehearsal #624;
+- merged main passed CI #1428, Cloudflare Development #344 and Product Rehearsal #626;
+- Production remains 0 Auth users / public Auth false / Production Supabase unbound.
+
+This slice adds `config/protected-auth-acceptance-evidence.json` and a provenance validator:
+- initial status `not_collected`;
+- canonical host must remain `nivedge.net`;
+- Production project ref must match `ankuegrccqbzylznemes`;
+- once evidence is collected, exact Git SHA, protected Vercel deployment ID and canonical UTC start/end timestamps are mandatory;
+- protected runs require public Auth false, public registration false and acceptance mode true;
+- passing checks require sanitized evidence references;
+- token-like sensitive material in evidence references is rejected;
+- readiness-v3 role-separation booleans can move true only when matching evidence is passing and status is `reviewed`;
+- collected-but-unreviewed evidence may exist without promoting readiness.
+
+No provider, Vercel or Supabase runtime state is changed by this slice.
+
 
 ### Production Auth readiness v3 — explicit hosted role-separation evidence
 
