@@ -3,6 +3,9 @@ import { join } from "node:path";
 import {
   validateProductionAuthReadinessState,
 } from "./production-auth-readiness-policy.mjs";
+import {
+  validateProtectedAuthAcceptanceEvidence,
+} from "./protected-auth-evidence-policy.mjs";
 
 function read(path) {
   return readFileSync(path, "utf8");
@@ -27,6 +30,9 @@ function collectFiles(root) {
 const readiness = JSON.parse(read("config/production-auth-readiness.json"));
 const publication = JSON.parse(read("config/publication-readiness.json"));
 const isolation = JSON.parse(read("config/project-isolation.json"));
+const protectedAuthEvidence = JSON.parse(
+  read("config/protected-auth-acceptance-evidence.json")
+);
 const envExample = read(".env.example");
 const customerAuth = read("src/modules/identity/customer-auth.ts");
 const customerAuthServer = read("src/modules/identity/customer-auth-server.ts");
@@ -40,6 +46,15 @@ const stateErrors = validateProductionAuthReadinessState({
 });
 if (stateErrors.length > 0) {
   fail(stateErrors.join("\n"));
+}
+
+const evidenceErrors = validateProtectedAuthAcceptanceEvidence({
+  evidence: protectedAuthEvidence,
+  readiness,
+  isolation,
+});
+if (evidenceErrors.length > 0) {
+  fail(evidenceErrors.join("\n"));
 }
 
 for (const required of [
