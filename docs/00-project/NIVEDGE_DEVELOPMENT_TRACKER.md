@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-09 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current checkpoint main: `0079160de525c6d22d1f2963f0d688e49a646319` (docs-only PR #447 on top of merged Auth PR #446). NIVEDGE Production `ankuegrccqbzylznemes` remains the designated `ap-south-1` project in `designated_unbound`; NIVEDGE Development `pnnnujpxugsuiqmcatcz` remains INACTIVE. PR #446 provides the fail-closed sign-in-only protected acceptance lane; PR #447 reconciled its exact green/post-merge evidence only. PR #449 now carries the conflict-free active-session authorization hardening on top of current main. Draft PR #444 remains smoke-only and unmerged. Hosted Production still has 0 migrations, 0 public tables and 0 Auth users; Vercel production still has `NIVEDGE_CUSTOMER_AUTH_ENABLED=false`, the encrypted NIVEDGE admin allowlist, and no Production Supabase URL/publishable key binding.
+Current checkpoint main: `462feb170b43b107fd4f813d86eb7ec59f431ea4` (merged PR #449). NIVEDGE Production `ankuegrccqbzylznemes` remains `ACTIVE_HEALTHY` and `designated_unbound`; NIVEDGE Development `pnnnujpxugsuiqmcatcz` remains `INACTIVE`. PR #446 provides the sign-in-only protected acceptance lane and PR #449 now enforces its acceptance cohort across active sessions and keeps the lane identity-only. Draft PR #444 remains smoke-only and unmerged. Post-merge hosted audit still shows 0 Production migrations, 0 public tables and 0 Auth users. Vercel production still has `NIVEDGE_CUSTOMER_AUTH_ENABLED=false`, no Production Supabase URL/publishable-key binding and no protected-acceptance/Turnstile production variables. `nivedge.net` still points to the older protected deployment `dpl_CCFKo4LCaLSWzpHTHnfAWXQZYAbv`; PR #449 was not promoted to production.
 
 ## 1. Executive development count
 
@@ -12,7 +12,7 @@ The master product rebuild roadmap has **15 stages**.
 - **10 stages partially complete / actively being hardened**: Stages 5-14.
 - **1 stage release-blocked**: Stage 15.
 - **4 explicit production-blocking GitHub issues remain open**: #6, #7, #8, #16.
-- **All implementation/hardening/release-safety PRs through #446 are merged**; docs-only #447 is merged; PR #449 is the current authorization/security review; draft PR #444 remains intentionally unmerged and smoke-only. Stage 14 now includes measured lazy loading of the global Find payload, a zero-request Auth-disabled header boundary and conditional Trader paper-planner code splitting. Cold `/trader` same-origin JavaScript is **172,449 bytes** under the tightened **185,000-byte** ceiling, with local LCP about **140 ms**, Find open-to-ready about **839 ms** and **0** disabled-Auth session probes. Production customer Auth remains fail-closed; `nivedge.net` remains protected/noindex; the active external work is provider/broker qualification and the remaining #6/#7/#8/#16 acceptance evidence.
+- **All implementation/hardening/release-safety PRs through #449 are merged**; draft PR #444 remains intentionally unmerged and smoke-only. Stage 14 now includes measured lazy loading of the global Find payload, a zero-request Auth-disabled header boundary and conditional Trader paper-planner code splitting. Cold `/trader` same-origin JavaScript is **172,449 bytes** under the tightened **185,000-byte** ceiling, with local LCP about **140 ms**, Find open-to-ready about **839 ms** and **0** disabled-Auth session probes. Production customer Auth remains fail-closed; `nivedge.net` remains protected/noindex; the active external work is provider/broker qualification and the remaining #6/#7/#8/#16 acceptance evidence.
 
 This count is deliberately conservative. A stage is not called complete merely because a route or component exists; its backend, safety boundaries, persistence, tests and required acceptance must also be present.
 
@@ -84,37 +84,56 @@ Current tool/access limitation remains unchanged: the connected Supabase tool ca
 
 ### PR #449 — protected Auth active-session authorization hardening
 
-Status: **IN REVIEW ON CURRENT MAIN / REAL PROVIDER CONTROL-PLANE ACCESS STILL BLOCKS HOSTED ACCEPTANCE** on 2026-12-09 IST.
+Status: **MERGED, POST-MERGE VERIFIED; REAL PROVIDER CONTROL-PLANE ACCESS STILL BLOCKS HOSTED ACCEPTANCE** on 2026-12-09 IST.
 
-Conflict reconciliation:
-- original PR #448 passed CI #1418, Cloudflare Preview #1287 and Isolated Product Browser Rehearsal #618 on exact head `36e0bc03b8451051a53b5caa9d26eec7473c9068`;
-- its merge was correctly rejected because docs-only PR #447 advanced `main` and created a tracker conflict;
-- no force merge or history overwrite was used;
-- PR #449 was rebuilt from exact current main `0079160de525c6d22d1f2963f0d688e49a646319`, preserving #447 and carrying only the intended authorization/security files.
-- conflict-free code baseline head `b86311121082263e01a4354545ba7f3a32a62caf` passed CI #1420 / run `48358375926`, including the customer-auth rehearsal; final exact-head checks are required again after this tracker evidence commit before merge.
+Conflict-safe reconciliation:
+- original PR #448 passed CI #1418, Cloudflare Preview #1287 and Isolated Product Browser Rehearsal #618 on head `36e0bc03b8451051a53b5caa9d26eec7473c9068`, but its merge was correctly rejected after docs-only #447 advanced `main`;
+- #448 was closed unmerged rather than force-merged;
+- replacement PR #449 was rebuilt on exact main `0079160de525c6d22d1f2963f0d688e49a646319` while preserving #447;
+- final PR #449 head `c9c1e6fd089cccaa1f43e475cb2aa4765efd9fe6`;
+- PR CI #1423 / run `48359379691`: **PASS**, including the customer-auth Chromium lifecycle;
+- PR Cloudflare Preview #1292 / run `48359379763`: **PASS**;
+- PR Isolated Product Browser Rehearsal #622 / run `48359379710`: **PASS**;
+- squash-merged main: `462feb170b43b107fd4f813d86eb7ec59f431ea4`;
+- post-merge CI #1424 / run `48360621352`: **PASS**;
+- post-merge Cloudflare Development #343 / run `48360621337`: **PASS**;
+- post-merge Isolated Product Browser Rehearsal #623 / run `48360621334`: **PASS**.
 
-PR #449 security scope:
-- acceptance-cohort authorization applies to existing sessions, not only OTP issuance;
+Authorization/security delivered:
+- acceptance-cohort authorization now applies to existing sessions, not only OTP requests;
 - Account, Admin, Security, Preferences, session-status and account-backed Watchlist server paths share the runtime identity boundary;
 - Admin requires acceptance-cohort authorization first and the independent NIVEDGE admin allowlist second;
 - protected acceptance is identity-only: registration, Preferences, MFA-management and account-backed Watchlist writes remain closed;
-- private/no-store `/api/account/acceptance-state` exposes only acceptance/authenticated/admin/registration/public-Auth booleans and no email, user ID, OTP, access/refresh token, session cookie or CAPTCHA token;
-- `test:protected-auth-session-boundary` is part of CI and normal `verify`;
+- private/no-store `/api/account/acceptance-state` returns 404 outside protected acceptance and exposes only acceptance/authenticated/admin/registration/public-Auth booleans;
+- the evidence endpoint exposes no account email, user ID, OTP, access/refresh token, session cookie or CAPTCHA proof;
+- `test:protected-auth-session-boundary` runs in CI and normal `verify`;
 - customer-auth rehearsal scope includes account API changes;
-- `docs/09-testing/29_PROTECTED_AUTH_ACCEPTANCE_2026-12-09.md` defines the exact real ordinary-vs-owner acceptance procedure.
+- `docs/09-testing/29_PROTECTED_AUTH_ACCEPTANCE_2026-12-09.md` records the exact real ordinary-vs-owner acceptance procedure.
+
+Fresh hosted audit after merge:
+- Production `ankuegrccqbzylznemes`: `ACTIVE_HEALTHY`, 0 migrations, 0 public tables, 0 Auth users, 0 confirmed users and 0 owner users;
+- Production security/performance/health checks: complete, no current issues;
+- NIVEDGE Development `pnnnujpxugsuiqmcatcz`: still `INACTIVE`;
+- Vercel production `NIVEDGE_CUSTOMER_AUTH_ENABLED=false`;
+- Production target has no `NEXT_PUBLIC_SUPABASE_URL` or `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`;
+- no production protected-acceptance or Turnstile variables were added;
+- live `nivedge.net` still aliases `dpl_CCFKo4LCaLSWzpHTHnfAWXQZYAbv`;
+- live `/sign-in` and `/register` still show the Auth-disabled fallback;
+- live `/admin` = 404 and `/api/account/acceptance-state` = 404;
+- Vercel reported no runtime errors in the audited one-hour window.
 
 Explicit non-actions:
-- no Supabase Auth/CAPTCHA/SMTP configuration change;
+- no Supabase Auth/CAPTCHA/SMTP configuration mutation;
 - no Auth user creation;
 - no NIVEDGE Development reactivation;
 - no Production Supabase runtime binding;
 - no public signup;
+- no Vercel production promotion/deployment of PR #449;
 - no AdSense or billing;
-- no production deployment;
 - no readiness field promotion;
 - no replay/assumption of the user's private local staged-session test code.
 
-Real hosted acceptance remains blocked until authenticated Supabase Auth + Cloudflare Turnstile control-plane access is available. Production currently has zero Auth users, so ordinary-vs-owner hosted authorization must not be marked complete yet.
+Real hosted acceptance is now source-ready but still access-blocked. The remaining provider-side sequence is: create two distinct real Turnstile widgets; configure the provider widget secret in native Supabase Auth CAPTCHA; review OTP template/custom SMTP/signup controls; create controlled ordinary + owner test identities through an approved provider-side administrative path while signup stays closed; then run the real protected email-code/session/admin acceptance before any readiness or public-Auth change.
 
 ## 2. Current continuation point
 
@@ -123,7 +142,7 @@ Real hosted acceptance remains blocked until authenticated Supabase Auth + Cloud
 Status: **REAL HOSTED ACCEPTANCE BLOCKED ONLY AT AUTH-SERVICE/DASHBOARD ACCESS; PUBLIC SIGNUP REMAINS OFF** on 2026-12-09 IST.
 
 Authoritative repository/runtime state:
-- current `main`: `0079160de525c6d22d1f2963f0d688e49a646319` (docs-only PR #447 on top of merged PR #446);
+- current `main`: `462feb170b43b107fd4f813d86eb7ec59f431ea4` (merged PR #449);
 - designated NIVEDGE Production: `ankuegrccqbzylznemes`, `ap-south-1`, `ACTIVE_HEALTHY`, state `designated_unbound`;
 - NIVEDGE Development `pnnnujpxugsuiqmcatcz`: `INACTIVE`; do not reactivate it for this continuation;
 - production Vercel customer Auth flag: `NIVEDGE_CUSTOMER_AUTH_ENABLED=false`;
