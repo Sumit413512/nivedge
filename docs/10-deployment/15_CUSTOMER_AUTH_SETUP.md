@@ -10,6 +10,23 @@ Plan two distinct Managed Turnstile widgets for the canonical host. The app widg
 
 The production runtime accepts only the exact HTTPS Supabase project in the reviewed `accepted_bound` record and also requires `provider_otp_captcha_verified=true`. Designation without acceptance, missing provider evidence, a mismatched project URL, and either forbidden project stay disabled even if the Auth flag is set. The disposable loopback rehearsal remains separate.
 
+### Protected acceptance before public Auth
+
+Final production approval requires real provider/email/session evidence, so NIVEDGE has a separate fail-closed **protected acceptance** lane to avoid circular approval logic. It is not public Auth and it must never be treated as launch approval.
+
+Protected acceptance requires all of the following at once:
+- `NIVEDGE_CUSTOMER_AUTH_ENABLED=false`;
+- `NIVEDGE_CUSTOMER_AUTH_ACCEPTANCE_ENABLED=true`;
+- the exact designated `designated_unbound` NIVEDGE Production Supabase project;
+- exact canonical host `nivedge.net`;
+- `NEXT_PUBLIC_APP_ENV=nivedge-production`;
+- valid Production Supabase URL + publishable key;
+- two distinct non-test Turnstile site keys plus the server-only app Turnstile secret;
+- a nonempty server-only `NIVEDGE_AUTH_ACCEPTANCE_EMAILS` allowlist.
+
+This lane is **sign-in only**. The application refuses registration and sends no OTP for an email outside the acceptance allowlist. Test identities must therefore be created through an approved provider-side administrative path before the browser acceptance run. The lane never changes `production_auth_approved`, `provider_otp_captcha_verified`, email-delivery evidence or any other readiness field automatically. After real evidence is captured, disable the acceptance flag before considering final public Auth activation.
+
+
 The application-side Cloudflare check does **not** prove that Supabase Auth itself requires a challenge before sending OTPs. Until a reviewed provider-level design has been verified on the exact designated project, keep `provider_otp_captcha_verified=false` and production customer Auth disabled. The code keeps the exact hostname/action check at the app boundary and submits a different fresh proof for the native provider to validate. A widget hostname allowlist alone does not prove exact hostname/action enforcement, and the same token is never submitted to both verifiers. This source change does not configure the provider, bind production, or set the acceptance field.
 
 A free pilot still needs its own project slot, a recoverable encrypted export, production-safe OTP delivery, and a real Turnstile widget. Do not pause the hosted development project until its dependencies and recovery point are verified and the owner approves the interruption. Keep development running locally or in the existing synthetic CI rehearsal while a hosted dev slot is unavailable; never point development at production.
@@ -20,7 +37,7 @@ Authentication entry points may carry a local `next` destination so a customer c
 
 The email-code step supports an in-place resend. Every resend requires a fresh pair of production Turnstile proofs and remains subject to Supabase email rate limits. Choosing **Use another email** resets the entry flow without persisting the previous address in browser storage.
 
-The public header reads only a boolean session state from `/api/account/session`. That response is `private, no-store`, varies by cookie and never returns the customer email or Auth tokens. Signed-out visitors see Sign in / Create account; signed-in visitors see Account only.
+The public header reads only a boolean session state from `/api/account/session`. That response is `private, no-store`, varies by cookie and never returns the customer email or Auth tokens. Final public Auth may show Sign in / Create account; protected acceptance shows Sign in only; signed-in visitors see Account.
 
 ## Acceptance
 
