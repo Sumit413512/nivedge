@@ -130,6 +130,9 @@ Using the owner account:
 
 ## Evidence record
 
+The canonical machine-readable record is `config/protected-auth-acceptance-evidence.json`. Its initial state is `not_collected`; source/CI rehearsal never changes it to passing evidence.
+
+
 For each real run, record:
 
 - exact Git SHA;
@@ -149,6 +152,8 @@ For each real run, record:
 - sanitized Vercel/runtime error check.
 
 Do not record email addresses in public evidence, OTP values, Turnstile tokens, access/refresh tokens, session cookies, SMTP credentials or Supabase privileged credentials.
+
+Once a real run is collected, the provenance record must include the exact Git SHA, exact protected Vercel deployment ID, canonical UTC start/end timestamps, `readiness_state_during_run=acceptance_bound`, `public_auth_enabled_during_run=false`, `public_registration_enabled_during_run=false`, `acceptance_mode_enabled_during_run=true`, Production Supabase URL/publishable-key binding present, and privileged-key binding absent. Passing checks require sanitized references; email addresses and common token/credential material are rejected from those references. Evidence may be `collected_unreviewed`, but readiness-v3 role-separation fields cannot move true until the evidence status is `reviewed`.
 
 ## Acceptance-to-release rule
 

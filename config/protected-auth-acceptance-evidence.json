@@ -1,0 +1,44 @@
+{
+  "schema": "nivedge-protected-auth-acceptance-evidence/v1",
+  "issue": "#16",
+  "canonical_host": "nivedge.net",
+  "production_supabase_project_ref": "ankuegrccqbzylznemes",
+  "status": "not_collected",
+  "git_sha": null,
+  "protected_deployment_id": null,
+  "started_at_utc": null,
+  "completed_at_utc": null,
+  "readiness_state_during_run": null,
+  "public_auth_enabled_during_run": null,
+  "public_registration_enabled_during_run": null,
+  "acceptance_mode_enabled_during_run": null,
+  "supabase_url_bound_during_run": null,
+  "supabase_publishable_key_bound_during_run": null,
+  "privileged_supabase_key_bound_during_run": null,
+  "checks": {
+    "protected_registration_closed_verified": {
+      "passed": false,
+      "evidence_ref": null
+    },
+    "ordinary_session_verified": {
+      "passed": false,
+      "evidence_ref": null
+    },
+    "ordinary_admin_denial_verified": {
+      "passed": false,
+      "evidence_ref": null
+    },
+    "owner_session_verified": {
+      "passed": false,
+      "evidence_ref": null
+    },
+    "owner_admin_allowlist_verified": {
+      "passed": false,
+      "evidence_ref": null
+    },
+    "signout_invalidation_verified": {
+      "passed": false,
+      "evidence_ref": null
+    }
+  }
+}

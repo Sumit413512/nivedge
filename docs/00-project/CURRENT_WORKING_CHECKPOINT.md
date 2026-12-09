@@ -4,6 +4,27 @@ Date: 2026-12-09 (IST)
 Gate: 4 — Development Foundation / In Progress
 Project separation: NIVEDGE Production/Auth only for this continuation; NIVEDGE Development remains inactive.
 
+## December 9 — acceptance_bound provenance hardening
+
+Current main entering this slice: `14b7ad0f5fbb0b1b91dc75ee9d96bcfea4964beb` (merged PR #458).
+
+PR #458 adds the explicit production Auth lifecycle state `acceptance_bound`:
+- `designated_unbound`: no Production Supabase runtime binding; both Auth modes off;
+- `acceptance_bound`: public customer Auth remains off, protected acceptance is on, browser-safe Production Supabase URL/publishable key are bound, privileged key remains forbidden;
+- `accepted_bound`: only after full provider/email/browser/ordinary-vs-owner evidence; protected acceptance is disabled before normal customer Auth is enabled.
+
+The active follow-on adds machine-readable provenance for the real protected run:
+- evidence stays `not_collected` until an actual protected deployment is tested;
+- collected evidence must say it ran in `acceptance_bound`;
+- exact Git SHA, Vercel deployment ID and UTC window are mandatory;
+- public Auth and registration must be false during the run;
+- acceptance mode and browser-safe Production Supabase binding must be true;
+- privileged Supabase key binding must be false;
+- evidence references reject account emails and token/credential material;
+- readiness-v3 role-separation fields require matching `reviewed` evidence.
+
+No hosted state is changed by this source slice. Production remains 0 Auth users and the current runtime remains fail-closed until provider control-plane access is available.
+
 ## December 9 — protected Auth role-separation evidence gate
 
 Checkpoint main: `926e5c5621bbdb090654f69f85a2dbd314d7a582` (merged PR #450).

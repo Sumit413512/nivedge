@@ -61,6 +61,14 @@ Protected acceptance also enforces the server-side acceptance cohort on existing
 
 Extended account functionality is deliberately closed in this mode. Preferences, MFA-management and account-backed Watchlist writes are not part of Auth acceptance and must remain unavailable until final production Auth/persistence acceptance.
 
+## Protected acceptance evidence provenance
+
+Real protected-host acceptance is recorded in `config/protected-auth-acceptance-evidence.json`, not inferred from a green source rehearsal. The record remains `not_collected` until the exact protected deployment is actually tested.
+
+A collected run is valid only when the runtime was in readiness state `acceptance_bound`: normal customer Auth off, public registration closed, protected acceptance on, browser-safe Production Supabase URL/publishable key bound, and no privileged Supabase key. Record the exact Git SHA, protected Vercel deployment ID and UTC run window. Public evidence references must be sanitized and must not contain account emails, OTPs, session/token material or privileged credentials.
+
+Readiness-v3 ordinary/owner authorization booleans require matching passing evidence with status `reviewed`; a config-only boolean edit cannot promote production Auth.
+
 ## Acceptance
 
 The **Customer Auth Rehearsal** GitHub workflow starts a disposable Supabase stack and Mailpit on the runner. It uses Cloudflare's official test credentials in the fixed loopback-only rehearsal path and captures synthetic email in the local mailbox. The candidate production flow uses direct Cloudflare Siteverify for the app proof and native Supabase CAPTCHA for the separate provider proof. The existing loopback browser run does not exercise both real widgets. The workflow covers first-time registration, existing-account sign-in, incorrect and expired codes, replay protection, resend, session cookies and sign-out.

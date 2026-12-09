@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-09
 Status: **BLOCKED / FAIL-CLOSED**
-Authoritative gate: GitHub issue #16 and `config/production-auth-readiness.json`.
+Authoritative gate: GitHub issue #16, `config/production-auth-readiness.json`, and `config/protected-auth-acceptance-evidence.json`.
 
 ## Purpose
 
@@ -89,4 +89,4 @@ Production Auth may be approved only after all of the following are verified aga
 
 ## Promotion rule
 
-Changing `production_auth_approved` to true requires readiness schema `nivedge-production-auth-readiness/v3`, the distinct production project identity, and every acceptance boolean to be true. CI rejects partial approval states and also rejects impossible authorization evidence, such as ordinary-admin denial without a verified ordinary session or owner-admin allowlist success without a verified owner session. Protected acceptance itself is not approval: `acceptance_bound` requires normal customer Auth off, protected acceptance on, browser-safe Production Supabase URL/key present and no privileged key. Final `accepted_bound` requires the temporary protected-acceptance flag off again.
+Changing `production_auth_approved` to true requires readiness schema `nivedge-production-auth-readiness/v3`, the distinct production project identity, every acceptance boolean to be true, and matching `reviewed` provenance in `config/protected-auth-acceptance-evidence.json`. CI rejects partial approval states and impossible authorization evidence. Protected acceptance itself is not approval: evidence is valid only for a run recorded as `acceptance_bound` with normal customer Auth off, public registration closed, protected acceptance on, browser-safe Production Supabase URL/key bound, and no privileged key. Final `accepted_bound` requires the temporary protected-acceptance flag off again.
