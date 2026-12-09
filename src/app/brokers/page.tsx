@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { WorkspaceToolNav } from "@/components/workspace-tool-nav";
 import { publicBrokerReadiness } from "@/modules/brokers/public-provider-readiness";
 import styles from "./brokers-page.module.css";
 
@@ -22,6 +23,7 @@ const capabilities = [
 export default function BrokersPage() {
   return (
     <main id="main-content" className={styles.page}>
+      <WorkspaceToolNav current="brokers" />
       <section className={styles.hero} aria-labelledby="brokers-title">
         <div className={styles.heroCopy}>
           <p className={styles.eyebrow}>Broker connectivity</p>
