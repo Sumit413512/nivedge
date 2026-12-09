@@ -3,6 +3,7 @@ export const PRODUCTION_AUTH_READINESS_SCHEMA = "nivedge-production-auth-readine
 export const PRODUCTION_SUPABASE_STATES = Object.freeze([
   "not_designated",
   "designated_unbound",
+  "acceptance_bound",
   "accepted_bound",
 ]);
 
@@ -35,6 +36,7 @@ const READINESS_BOOLEAN_FIELDS = Object.freeze([
 
 const OBSERVED_BOOLEAN_FIELDS = Object.freeze([
   "customer_auth_enabled",
+  "customer_auth_acceptance_enabled",
   "supabase_url_configured",
   "supabase_publishable_key_configured",
   "privileged_supabase_key_configured",
@@ -142,9 +144,16 @@ export function validateProductionAuthReadinessState({
       errors.push("A designated production Supabase environment requires an explicit region.");
     }
 
-    const expectedState = approved ? "accepted_bound" : "designated_unbound";
-    if (readiness?.production_supabase_state !== expectedState) {
-      errors.push(`Production Supabase lifecycle state must be ${expectedState} for the current approval state.`);
+    if (approved && readiness?.production_supabase_state !== "accepted_bound") {
+      errors.push("Approved production Auth must use accepted_bound.");
+    }
+    if (!approved && readiness?.production_supabase_state === "accepted_bound") {
+      errors.push("accepted_bound requires production Auth approval.");
+    }
+    if (!approved &&
+        readiness?.production_supabase_state !== "designated_unbound" &&
+        readiness?.production_supabase_state !== "acceptance_bound") {
+      errors.push("Unapproved designated production Auth must use designated_unbound or acceptance_bound.");
     }
   }
 
@@ -152,11 +161,32 @@ export function validateProductionAuthReadinessState({
     if (publication?.production_auth_persistence_approved !== false) {
       errors.push("Publication readiness cannot approve production Auth/persistence while the Auth gate is open.");
     }
-    if (observed?.customer_auth_enabled ||
-        observed?.supabase_url_configured ||
-        observed?.supabase_publishable_key_configured ||
-        observed?.privileged_supabase_key_configured) {
-      errors.push("Unapproved production Auth must remain unbound in Vercel: customer Auth and Supabase runtime configuration stay absent/disabled.");
+
+    if (observed?.customer_auth_enabled) {
+      errors.push("Unapproved production Auth must keep public customer Auth disabled.");
+    }
+    if (observed?.privileged_supabase_key_configured) {
+      errors.push("Production Auth runtime must never require a privileged Supabase key.");
+    }
+
+    if (!designated) {
+      if (observed?.customer_auth_acceptance_enabled ||
+          observed?.supabase_url_configured ||
+          observed?.supabase_publishable_key_configured) {
+        errors.push("Undesignated production Auth must have no protected acceptance or Supabase runtime binding.");
+      }
+    } else if (readiness?.production_supabase_state === "designated_unbound") {
+      if (observed?.customer_auth_acceptance_enabled ||
+          observed?.supabase_url_configured ||
+          observed?.supabase_publishable_key_configured) {
+        errors.push("designated_unbound production Auth must remain absent from the live runtime.");
+      }
+    } else if (readiness?.production_supabase_state === "acceptance_bound") {
+      if (!observed?.customer_auth_acceptance_enabled ||
+          !observed?.supabase_url_configured ||
+          !observed?.supabase_publishable_key_configured) {
+        errors.push("acceptance_bound requires protected acceptance enabled with browser-safe Production Supabase URL/publishable key.");
+      }
     }
   } else {
     for (const field of PRODUCTION_AUTH_ACCEPTANCE_FIELDS) {
@@ -170,10 +200,11 @@ export function validateProductionAuthReadinessState({
     }
 
     if (!observed?.customer_auth_enabled ||
+        observed?.customer_auth_acceptance_enabled ||
         !observed?.supabase_url_configured ||
         !observed?.supabase_publishable_key_configured ||
         observed?.privileged_supabase_key_configured) {
-      errors.push("Approved production Auth requires public Supabase config + customer Auth enabled and still forbids a privileged Supabase key.");
+      errors.push("Approved production Auth requires public Supabase config + customer Auth enabled, protected acceptance disabled, and still forbids a privileged Supabase key.");
     }
   }
 
