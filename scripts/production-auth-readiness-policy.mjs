@@ -1,8 +1,9 @@
-export const PRODUCTION_AUTH_READINESS_SCHEMA = "nivedge-production-auth-readiness/v2";
+export const PRODUCTION_AUTH_READINESS_SCHEMA = "nivedge-production-auth-readiness/v3";
 
 export const PRODUCTION_SUPABASE_STATES = Object.freeze([
   "not_designated",
   "designated_unbound",
+  "acceptance_bound",
   "accepted_bound",
 ]);
 
@@ -17,6 +18,12 @@ export const PRODUCTION_AUTH_ACCEPTANCE_FIELDS = Object.freeze([
   "turnstile_production_verified",
   "provider_otp_captcha_verified",
   "email_otp_delivery_verified",
+  "public_registration_closed_verified",
+  "ordinary_account_session_verified",
+  "ordinary_admin_denial_verified",
+  "owner_account_session_verified",
+  "owner_admin_authorization_verified",
+  "session_invalidation_verified",
   "domain_browser_acceptance_verified",
   "secret_custody_verified",
   "incident_rollback_verified",
@@ -29,6 +36,7 @@ const READINESS_BOOLEAN_FIELDS = Object.freeze([
 
 const OBSERVED_BOOLEAN_FIELDS = Object.freeze([
   "customer_auth_enabled",
+  "customer_auth_acceptance_enabled",
   "supabase_url_configured",
   "supabase_publishable_key_configured",
   "privileged_supabase_key_configured",
@@ -36,6 +44,36 @@ const OBSERVED_BOOLEAN_FIELDS = Object.freeze([
 
 function unique(values) {
   return [...new Set(values)];
+}
+
+function unapprovedRuntimeErrors(readiness, observed) {
+  const errors = [];
+  const state = readiness?.production_supabase_state;
+
+  if (observed?.customer_auth_enabled) {
+    errors.push("Unapproved production Auth must keep public customer Auth disabled.");
+  }
+  if (observed?.privileged_supabase_key_configured) {
+    errors.push("Production Auth runtime must not configure a privileged Supabase key.");
+  }
+
+  if (state === "designated_unbound") {
+    if (observed?.customer_auth_acceptance_enabled ||
+        observed?.supabase_url_configured ||
+        observed?.supabase_publishable_key_configured) {
+      errors.push("designated_unbound production Auth must remain absent from the live runtime.");
+    }
+  } else if (state === "acceptance_bound") {
+    if (!observed?.customer_auth_acceptance_enabled ||
+        !observed?.supabase_url_configured ||
+        !observed?.supabase_publishable_key_configured) {
+      errors.push("acceptance_bound requires protected acceptance enabled with browser-safe Production Supabase URL/publishable key.");
+    }
+  } else {
+    errors.push("Unapproved designated production Auth must use designated_unbound or acceptance_bound.");
+  }
+
+  return errors;
 }
 
 export function validateProductionAuthReadinessState({
@@ -110,9 +148,11 @@ export function validateProductionAuthReadinessState({
       errors.push("A designated production Supabase environment requires an explicit region.");
     }
 
-    const expectedState = approved ? "accepted_bound" : "designated_unbound";
-    if (readiness?.production_supabase_state !== expectedState) {
-      errors.push(`Production Supabase lifecycle state must be ${expectedState} for the current approval state.`);
+    if (approved && readiness?.production_supabase_state !== "accepted_bound") {
+      errors.push("Approved production Auth must use accepted_bound.");
+    }
+    if (!approved && readiness?.production_supabase_state === "accepted_bound") {
+      errors.push("accepted_bound requires production Auth approval.");
     }
   }
 
@@ -120,11 +160,14 @@ export function validateProductionAuthReadinessState({
     if (publication?.production_auth_persistence_approved !== false) {
       errors.push("Publication readiness cannot approve production Auth/persistence while the Auth gate is open.");
     }
-    if (observed?.customer_auth_enabled ||
-        observed?.supabase_url_configured ||
-        observed?.supabase_publishable_key_configured ||
-        observed?.privileged_supabase_key_configured) {
-      errors.push("Unapproved production Auth must remain unbound in Vercel: customer Auth and Supabase runtime configuration stay absent/disabled.");
+    if (designated) {
+      errors.push(...unapprovedRuntimeErrors(readiness, observed));
+    } else if (observed?.customer_auth_enabled ||
+               observed?.customer_auth_acceptance_enabled ||
+               observed?.supabase_url_configured ||
+               observed?.supabase_publishable_key_configured ||
+               observed?.privileged_supabase_key_configured) {
+      errors.push("Undesignated production Auth must have no live runtime binding.");
     }
   } else {
     for (const field of PRODUCTION_AUTH_ACCEPTANCE_FIELDS) {
@@ -138,10 +181,11 @@ export function validateProductionAuthReadinessState({
     }
 
     if (!observed?.customer_auth_enabled ||
+        observed?.customer_auth_acceptance_enabled ||
         !observed?.supabase_url_configured ||
         !observed?.supabase_publishable_key_configured ||
         observed?.privileged_supabase_key_configured) {
-      errors.push("Approved production Auth requires public Supabase config + customer Auth enabled and still forbids a privileged Supabase key.");
+      errors.push("Approved production Auth requires public customer Auth + browser-safe Supabase config, protected acceptance disabled, and no privileged Supabase key.");
     }
   }
 
