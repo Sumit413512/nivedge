@@ -73,6 +73,9 @@ The protected host must use all of the following simultaneously:
 - real server-only NIVEDGE_TURNSTILE_SECRET_KEY;
 - distinct real NIVEDGE_OTP_PROVIDER_TURNSTILE_SITE_KEY;
 - existing server-only NIVEDGE_ADMIN_EMAILS owner allowlist.
+- readiness state `acceptance_bound`.
+
+In `acceptance_bound`, the browser-safe Production Supabase URL/publishable key may be present only because public customer Auth remains false and the separate protected-acceptance flag is true. No privileged Supabase key is allowed.
 
 Never put CAPTCHA secrets, OTPs, session cookies or provider administrative credentials into GitHub evidence.
 
@@ -161,7 +164,7 @@ Only after the real evidence is reviewed may the corresponding readiness fields 
 
 The readiness validator is dependency-aware: admin-denial evidence cannot be recorded before an ordinary session is verified, owner-admin evidence cannot be recorded before an owner session is verified, and protected-session evidence cannot advance before registration-closed acceptance.
 
-The acceptance flag must be disabled again before any public Auth activation review.
+The acceptance run is valid only in readiness state `acceptance_bound`. The acceptance flag must be disabled again before any public Auth activation review; final public activation requires `accepted_bound` and all existing v3 hosted role-separation fields to remain independently verified.
 
 ## Current blocker as of 2026-12-09
 
