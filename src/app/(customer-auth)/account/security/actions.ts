@@ -3,7 +3,11 @@
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isVerifiedCustomer } from "@/modules/identity/customer-auth";
-import { requireCustomerAuthAction } from "@/modules/identity/customer-auth-server";
+import {
+  areExtendedCustomerAccountFeaturesEnabled,
+  isCustomerAuthIdentityAllowedForRuntime,
+  requireCustomerAuthAction
+} from "@/modules/identity/customer-auth-server";
 import { customerFactorRemovalCandidate } from "@/modules/identity/customer-factor-removal-policy";
 
 export interface CustomerSecurityFactor {
@@ -33,10 +37,14 @@ function factorId(value: string): string | null {
 }
 
 async function customerClient() {
-  await requireCustomerAuthAction();
+  const config = await requireCustomerAuthAction();
+  if (!areExtendedCustomerAccountFeaturesEnabled(config)) redirect("/account");
   const client = await createSupabaseServerClient({ httpOnly: true });
   const { data, error } = await client.auth.getUser();
-  if (error || !isVerifiedCustomer(data.user)) redirect("/sign-in");
+  if (error || !isVerifiedCustomer(data.user) ||
+      !isCustomerAuthIdentityAllowedForRuntime(data.user?.email, config)) {
+    redirect("/sign-in");
+  }
   return client;
 }
 
