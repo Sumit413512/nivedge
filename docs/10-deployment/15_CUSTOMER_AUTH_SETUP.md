@@ -17,7 +17,7 @@ Final production approval requires real provider/email/session evidence, so NIVE
 Protected acceptance requires all of the following at once:
 - `NIVEDGE_CUSTOMER_AUTH_ENABLED=false`;
 - `NIVEDGE_CUSTOMER_AUTH_ACCEPTANCE_ENABLED=true`;
-- the exact designated `designated_unbound` NIVEDGE Production Supabase project;
+- the exact NIVEDGE Production Supabase project recorded in readiness state `acceptance_bound`;
 - exact canonical host `nivedge.net`;
 - `NEXT_PUBLIC_APP_ENV=nivedge-production`;
 - valid Production Supabase URL + publishable key;
@@ -25,6 +25,13 @@ Protected acceptance requires all of the following at once:
 - a nonempty server-only `NIVEDGE_AUTH_ACCEPTANCE_EMAILS` allowlist.
 
 This lane is **sign-in only**. The application refuses registration and sends no OTP for an email outside the acceptance allowlist. Test identities must therefore be created through an approved provider-side administrative path before the browser acceptance run. The lane never changes `production_auth_approved`, `provider_otp_captcha_verified`, email-delivery evidence or any other readiness field automatically. After real evidence is captured, disable the acceptance flag before considering final public Auth activation.
+
+The runtime transition is machine-enforced:
+1. `designated_unbound`: no Production Supabase runtime binding; both Auth modes off.
+2. `acceptance_bound`: normal customer Auth stays off; protected acceptance is on; Production URL + publishable key are bound; privileged key remains forbidden.
+3. `accepted_bound`: only after all provider/email/browser/ordinary-vs-owner/recovery evidence is accepted; protected acceptance is disabled again before normal customer Auth is enabled.
+
+Do not jump directly from `designated_unbound` to public customer Auth.
 
 
 The application-side Cloudflare check does **not** prove that Supabase Auth itself requires a challenge before sending OTPs. Until a reviewed provider-level design has been verified on the exact designated project, keep `provider_otp_captcha_verified=false` and production customer Auth disabled. The code keeps the exact hostname/action check at the app boundary and submits a different fresh proof for the native provider to validate. A widget hostname allowlist alone does not prove exact hostname/action enforcement, and the same token is never submitted to both verifiers. This source change does not configure the provider, bind production, or set the acceptance field.
@@ -62,6 +69,6 @@ The rehearsal also opens the actual app in desktop and mobile-sized Chromium. Th
 
 Run registration with a new test address, existing-account sign-in, code resend, invalid and expired code checks, and protection against reuse. Confirm that the sign-in form cannot create a user, verification precedes account access, cookies are Secure and HttpOnly, and signing out removes access on that device. Verify that a newly registered user has no expert, broker, or development permissions. Separately verify that the exact Supabase project rejects unchallenged, invalid, expired and replayed OTP challenges without delivering a code, while valid registration, sign-in and resend still work. Record only sanitized outcomes; never include challenge tokens or OTPs. Check the form on mobile and with keyboard navigation before opening it to the public.
 
-Disable `NIVEDGE_CUSTOMER_AUTH_ENABLED` and redeploy to close the website entry points. If suspending registration itself, disable new signups in the production Supabase Auth settings as well.
+For rollback, disable both `NIVEDGE_CUSTOMER_AUTH_ENABLED` and `NIVEDGE_CUSTOMER_AUTH_ACCEPTANCE_ENABLED`. If suspending registration itself, disable new signups in the Production Supabase Auth settings as well. A protected-acceptance runtime must not be converted to public Auth by a flag-only shortcut; final readiness must first satisfy `accepted_bound`.
 
 [Supabase email codes](https://supabase.com/docs/reference/javascript/auth-signinwithotp) · [Supabase SMTP](https://supabase.com/docs/guides/auth/auth-smtp) · [Supabase CAPTCHA protection](https://supabase.com/docs/guides/auth/auth-captcha)

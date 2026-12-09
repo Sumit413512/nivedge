@@ -46,6 +46,44 @@ assert.deepEqual(
   "A distinct production Supabase project may be designated before production Auth approval while runtime binding stays absent."
 );
 
+const acceptanceBound = clone(designated);
+acceptanceBound.production_supabase_state = "acceptance_bound";
+acceptanceBound.observed_vercel_production_state.customer_auth_acceptance_enabled = true;
+acceptanceBound.observed_vercel_production_state.supabase_url_configured = true;
+acceptanceBound.observed_vercel_production_state.supabase_publishable_key_configured = true;
+assert.deepEqual(
+  validate(acceptanceBound),
+  [],
+  "Protected acceptance may bind only browser-safe Production Supabase config while public customer Auth stays disabled."
+);
+
+const acceptanceWithPublicAuth = clone(acceptanceBound);
+acceptanceWithPublicAuth.observed_vercel_production_state.customer_auth_enabled = true;
+assert(
+  validate(acceptanceWithPublicAuth).some((error) =>
+    error.includes("keep public customer Auth disabled")
+  ),
+  "Protected acceptance must never enable normal public customer Auth."
+);
+
+const acceptanceWithoutFlag = clone(acceptanceBound);
+acceptanceWithoutFlag.observed_vercel_production_state.customer_auth_acceptance_enabled = false;
+assert(
+  validate(acceptanceWithoutFlag).some((error) =>
+    error.includes("acceptance_bound requires protected acceptance enabled")
+  ),
+  "acceptance_bound must require the explicit protected-acceptance runtime flag."
+);
+
+const acceptanceMissingPublishableKey = clone(acceptanceBound);
+acceptanceMissingPublishableKey.observed_vercel_production_state.supabase_publishable_key_configured = false;
+assert(
+  validate(acceptanceMissingPublishableKey).some((error) =>
+    error.includes("browser-safe Production Supabase URL/publishable key")
+  ),
+  "acceptance_bound must fail without the browser-safe Production publishable key."
+);
+
 const reusedDevelopment = clone(designated);
 reusedDevelopment.production_supabase_project_ref = isolation.development_supabase_project_ref;
 assert(
@@ -63,8 +101,8 @@ assert(
 const prematurelyBound = clone(designated);
 prematurelyBound.observed_vercel_production_state.supabase_url_configured = true;
 assert(
-  validate(prematurelyBound).some((error) => error.includes("remain unbound in Vercel")),
-  "Designating production persistence must not silently bind it to live Vercel before acceptance."
+  validate(prematurelyBound).some((error) => error.includes("designated_unbound production Auth must remain absent")),
+  "designated_unbound must not silently bind Production Supabase before protected acceptance."
 );
 
 const approvedWithoutEvidence = clone(designated);
@@ -110,6 +148,15 @@ assert.deepEqual(
   validate(fullyAccepted, acceptedPublication),
   [],
   "A fully verified distinct production project may transition to accepted_bound."
+);
+
+const finalWithAcceptanceStillEnabled = clone(fullyAccepted);
+finalWithAcceptanceStillEnabled.observed_vercel_production_state.customer_auth_acceptance_enabled = true;
+assert(
+  validate(finalWithAcceptanceStillEnabled, acceptedPublication).some((error) =>
+    error.includes("protected acceptance disabled")
+  ),
+  "Final public Auth must disable the temporary protected-acceptance runtime."
 );
 
 const impossibleOrdinaryDenial = clone(designated);
