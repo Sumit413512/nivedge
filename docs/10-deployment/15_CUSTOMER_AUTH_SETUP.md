@@ -17,7 +17,7 @@ Final production approval requires real provider/email/session evidence, so NIVE
 Protected acceptance requires all of the following at once:
 - `NIVEDGE_CUSTOMER_AUTH_ENABLED=false`;
 - `NIVEDGE_CUSTOMER_AUTH_ACCEPTANCE_ENABLED=true`;
-- the exact designated `designated_unbound` NIVEDGE Production Supabase project;
+- the exact NIVEDGE Production Supabase project in readiness state `acceptance_bound`;
 - exact canonical host `nivedge.net`;
 - `NEXT_PUBLIC_APP_ENV=nivedge-production`;
 - valid Production Supabase URL + publishable key;
@@ -25,6 +25,12 @@ Protected acceptance requires all of the following at once:
 - a nonempty server-only `NIVEDGE_AUTH_ACCEPTANCE_EMAILS` allowlist.
 
 This lane is **sign-in only**. The application refuses registration and sends no OTP for an email outside the acceptance allowlist. Test identities must therefore be created through an approved provider-side administrative path before the browser acceptance run. The lane never changes `production_auth_approved`, `provider_otp_captcha_verified`, email-delivery evidence or any other readiness field automatically. After real evidence is captured, disable the acceptance flag before considering final public Auth activation.
+
+The lifecycle transition is deliberate:
+- `designated_unbound -> acceptance_bound` is the reviewed step that permits only the browser-safe Production Supabase URL and publishable key to be bound while public Auth remains false;
+- `acceptance_bound` requires `NIVEDGE_CUSTOMER_AUTH_ACCEPTANCE_ENABLED=true` and forbids a privileged Supabase key;
+- `acceptance_bound -> accepted_bound` is allowed only after all infrastructure, CAPTCHA, email, browser, ordinary-vs-owner authorization, sign-out, secret and rollback evidence is accepted;
+- final `accepted_bound` requires the temporary acceptance flag off again before public Auth can be enabled.
 
 
 The application-side Cloudflare check does **not** prove that Supabase Auth itself requires a challenge before sending OTPs. Until a reviewed provider-level design has been verified on the exact designated project, keep `provider_otp_captcha_verified=false` and production customer Auth disabled. The code keeps the exact hostname/action check at the app boundary and submits a different fresh proof for the native provider to validate. A widget hostname allowlist alone does not prove exact hostname/action enforcement, and the same token is never submitted to both verifiers. This source change does not configure the provider, bind production, or set the acceptance field.
