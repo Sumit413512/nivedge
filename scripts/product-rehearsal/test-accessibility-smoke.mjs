@@ -112,7 +112,7 @@ async function assertHomeAccessibility(page) {
   requireAxNode(
     nodes,
     "heading",
-    "Research globally. Plan with proof."
+    "Discover the market. Plan the trade."
   );
   requireAxNode(nodes, "button", "Find /");
   requireAxNode(nodes, "link", "Open Markets");
