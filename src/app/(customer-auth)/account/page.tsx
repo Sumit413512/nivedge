@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isVerifiedCustomer } from "@/modules/identity/customer-auth";
 import {
+  areExtendedCustomerAccountFeaturesEnabled,
   getCustomerAuthConfig,
   isCustomerAuthIdentityAllowedForRuntime
 } from "@/modules/identity/customer-auth-server";
@@ -32,6 +33,7 @@ export default async function AccountPage({
   }
 
   const isAdmin = isConfiguredNivedgeAdminEmail(data.user.email);
+  const extendedAccountFeaturesEnabled = areExtendedCustomerAccountFeaturesEnabled(config);
 
   const params = await searchParams;
   const preferencesSaved = hasCustomerPreferencesMetadata(data.user.user_metadata);
@@ -162,27 +164,40 @@ export default async function AccountPage({
           </p>
           <Link href="/brokers">Review broker availability <span aria-hidden="true">→</span></Link>
         </article>
-        <article className={styles.safetyCard}>
-          <p className={styles.accountEyebrow}>Privacy &amp; safety</p>
-          <h2>Protect login and browser sessions.</h2>
-          <p>
-            Add an authenticator, review the current security level and sign out other
-            browsers while private account responses stay outside shared caches.
-          </p>
-          <div className={styles.cardLinks}>
-            <Link href="/account/security">Manage login &amp; devices <span aria-hidden="true">→</span></Link>
-            <Link href="/security">Review trust boundaries</Link>
-          </div>
-        </article>
-        <article className={styles.preferencesCard}>
-          <p className={styles.accountEyebrow}>Preferences</p>
-          <h2>Set planning defaults without enabling execution.</h2>
-          <p>
-            Save trading style, market focus, timezone, quantity/risk defaults and
-            notification intent to your signed-in account.
-          </p>
-          <Link href="/account/preferences">Manage preferences <span aria-hidden="true">→</span></Link>
-        </article>
+        {extendedAccountFeaturesEnabled ? (
+          <>
+            <article className={styles.safetyCard}>
+              <p className={styles.accountEyebrow}>Privacy &amp; safety</p>
+              <h2>Protect login and browser sessions.</h2>
+              <p>
+                Add an authenticator, review the current security level and sign out other
+                browsers while private account responses stay outside shared caches.
+              </p>
+              <div className={styles.cardLinks}>
+                <Link href="/account/security">Manage login &amp; devices <span aria-hidden="true">→</span></Link>
+                <Link href="/security">Review trust boundaries</Link>
+              </div>
+            </article>
+            <article className={styles.preferencesCard}>
+              <p className={styles.accountEyebrow}>Preferences</p>
+              <h2>Set planning defaults without enabling execution.</h2>
+              <p>
+                Save trading style, market focus, timezone, quantity/risk defaults and
+                notification intent to your signed-in account.
+              </p>
+              <Link href="/account/preferences">Manage preferences <span aria-hidden="true">→</span></Link>
+            </article>
+          </>
+        ) : (
+          <article className={styles.safetyCard}>
+            <p className={styles.accountEyebrow}>Protected acceptance</p>
+            <h2>Identity verification only.</h2>
+            <p>
+              Preferences, MFA enrollment and account-backed watchlist writes stay closed
+              while NIVEDGE verifies real email-code sessions and administrator authorization.
+            </p>
+          </article>
+        )}
         <article className={styles.guideCard}>
           <p className={styles.accountEyebrow}>Education</p>
           <h2>Use the terminal with context.</h2>
