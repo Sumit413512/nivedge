@@ -72,7 +72,10 @@ The protected host must use all of the following simultaneously:
 - real NIVEDGE_TURNSTILE_SITE_KEY;
 - real server-only NIVEDGE_TURNSTILE_SECRET_KEY;
 - distinct real NIVEDGE_OTP_PROVIDER_TURNSTILE_SITE_KEY;
-- existing server-only NIVEDGE_ADMIN_EMAILS owner allowlist.
+- existing server-only NIVEDGE_ADMIN_EMAILS owner allowlist;
+- production readiness lifecycle state `acceptance_bound`.
+
+The `acceptance_bound` transition is a reviewed source/runtime state, not final approval. It permits the browser-safe Production Supabase URL + publishable key to be present while `NIVEDGE_CUSTOMER_AUTH_ENABLED=false`, requires `NIVEDGE_CUSTOMER_AUTH_ACCEPTANCE_ENABLED=true`, and still forbids any privileged Supabase credential.
 
 Never put CAPTCHA secrets, OTPs, session cookies or provider administrative credentials into GitHub evidence.
 
@@ -150,6 +153,8 @@ Do not record email addresses in public evidence, OTP values, Turnstile tokens, 
 ## Acceptance-to-release rule
 
 This run alone does not set production_auth_approved=true.
+
+Real protected evidence may be recorded only from the `acceptance_bound` lifecycle. The current `designated_unbound` hosted state must remain evidence-free until the controlled browser-safe binding and provider configuration are explicitly reviewed.
 
 Only after the real evidence is reviewed may the corresponding readiness fields be considered for change. Readiness schema v3 requires the provider/domain fields plus these explicit protected-host authorization fields:
 - `protected_registration_closed_verified`;
