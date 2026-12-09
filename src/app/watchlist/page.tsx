@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { WorkspaceToolNav } from "@/components/workspace-tool-nav";
 import {
   WatchlistWorkspace,
   type MarketMonitoringSnapshot,
@@ -78,6 +79,7 @@ export default async function WatchlistPage({
 
   return (
     <main id="main-content">
+      <WorkspaceToolNav current="watchlist" />
       <WatchlistWorkspace
         snapshots={snapshots}
         accountMonitoring={accountMonitoring}
