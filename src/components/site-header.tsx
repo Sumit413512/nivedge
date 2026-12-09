@@ -13,7 +13,13 @@ const navItems = [
   ["Research", "/research"]
 ] as const;
 
-export function SiteHeader({ customerAuthEnabled }: { customerAuthEnabled: boolean }) {
+export function SiteHeader({
+  customerAuthEnabled,
+  customerRegistrationEnabled,
+}: {
+  customerAuthEnabled: boolean;
+  customerRegistrationEnabled: boolean;
+}) {
   const path = usePathname();
   const authReturnTo = path && path !== "/" && !path.startsWith("/sign-in") && !path.startsWith("/register")
     ? path
@@ -69,7 +75,9 @@ export function SiteHeader({ customerAuthEnabled }: { customerAuthEnabled: boole
           ) : (
             <>
               <Link href={`/sign-in${authSuffix}`} prefetch={false}>Sign in</Link>
-              <Link href={`/register${authSuffix}`} prefetch={false} className="auth-register-link">Create account</Link>
+              {customerRegistrationEnabled && (
+                <Link href={`/register${authSuffix}`} prefetch={false} className="auth-register-link">Create account</Link>
+              )}
             </>
           )}
         </nav>
