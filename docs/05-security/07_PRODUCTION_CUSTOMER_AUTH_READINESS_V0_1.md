@@ -36,6 +36,14 @@ As observed through the 2026-12-09 Auth continuation:
 
 ## Protected acceptance boundary
 
+Readiness v3 uses four distinct lifecycle states:
+
+`not_designated -> designated_unbound -> acceptance_bound -> accepted_bound`
+
+- `designated_unbound`: the Production project is recorded but no Production Supabase URL/key is bound to the runtime; public Auth and protected acceptance are both off.
+- `acceptance_bound`: public customer Auth remains off, protected acceptance is on, and only the browser-safe Production Supabase URL/publishable key may be bound for the controlled real OTP/session/admin run. A privileged Supabase key remains forbidden.
+- `accepted_bound`: final approved state only after every mandatory provider, hosted role-separation, recovery and operational field is true; protected acceptance is disabled again before normal public Auth is enabled.
+
 Merged PR #446 adds a separate sign-in-only acceptance lane so real provider/email/session evidence can be collected without setting final production Auth approval first. The lane requires public customer Auth to remain false, the exact designated Production Supabase project, the canonical `nivedge.net` host, real dual Turnstile configuration and a nonempty server-side acceptance-email allowlist.
 
 The follow-on session boundary additionally requires an accepted session email to remain in that server-side cohort on every protected private read or mutation. In protected acceptance:
@@ -81,4 +89,4 @@ Production Auth may be approved only after all of the following are verified aga
 
 ## Promotion rule
 
-Changing `production_auth_approved` to true requires readiness schema `nivedge-production-auth-readiness/v3`, the distinct production project identity, and every acceptance boolean to be true. CI rejects partial approval states and also rejects impossible authorization evidence, such as ordinary-admin denial without a verified ordinary session or owner-admin allowlist success without a verified owner session.
+Changing `production_auth_approved` to true requires readiness schema `nivedge-production-auth-readiness/v3`, the distinct production project identity, and every acceptance boolean to be true. CI rejects partial approval states and also rejects impossible authorization evidence, such as ordinary-admin denial without a verified ordinary session or owner-admin allowlist success without a verified owner session. Protected acceptance itself is not approval: `acceptance_bound` requires normal customer Auth off, protected acceptance on, browser-safe Production Supabase URL/key present and no privileged key. Final `accepted_bound` requires the temporary protected-acceptance flag off again.
