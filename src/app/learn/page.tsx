@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { WorkspaceToolNav } from "@/components/workspace-tool-nav";
 import { getLearningMetadata } from "@/lib/config/publisher";
 import { guides } from "./guides";
 import styles from "./learn.module.css";
@@ -20,6 +21,7 @@ export default function LearningPage() {
         <h1>Practice planning and reviewing trades</h1>
         <p>Work through examples on position size, execution costs, and keeping a paper trade journal.</p>
       </header>
+      <WorkspaceToolNav current="learn" />
       <div className="method-grid">
         {guides.map((guide) => (
           <article key={guide.slug}>
