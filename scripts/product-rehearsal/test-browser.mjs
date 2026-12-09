@@ -358,9 +358,9 @@ try{
   await page.goto(base + "/research?symbol=BANKNIFTY&expiry=2026-12-31&strike=60000&option=call");
   const instrumentWorkflow = page.getByRole("navigation", { name: "BANKNIFTY workflow" });
   await instrumentWorkflow.getByRole("link", { name: /Research/ }).waitFor();
-  assert.equal(await instrumentWorkflow.getByRole("link", { name: /Research/ }).getAttribute("aria-current"), "page");
-  assert.equal(await instrumentWorkflow.getByRole("link", { name: /Option Chain/ }).getAttribute("href"), "/options?symbol=BANKNIFTY&expiry=2026-12-31&strike=60000&option=call");
-  assert.equal(await instrumentWorkflow.getByRole("link", { name: /Chart & Plan/ }).getAttribute("href"), "/trader?symbol=BANKNIFTY&expiry=2026-12-31&strike=60000&option=call#paper-trade");
+  assert.equal(await instrumentWorkflow.getByRole("link", { name: /Research/ }).getAttribute("aria-current"), "step");
+  assert.equal(await instrumentWorkflow.getByRole("link", { name: /Options/ }).getAttribute("href"), "/options?symbol=BANKNIFTY&expiry=2026-12-31&strike=60000&option=call");
+  assert.equal(await instrumentWorkflow.getByRole("link", { name: /Trader/ }).getAttribute("href"), "/trader?symbol=BANKNIFTY&expiry=2026-12-31&strike=60000&option=call#paper-trade");
   await page.getByText("No eligible published record currently matches BANKNIFTY.", { exact: false }).waitFor();
   await fit(page);
   if (screenshots) await page.screenshot({path: `${screenshots}/after-research-instrument.png`});
