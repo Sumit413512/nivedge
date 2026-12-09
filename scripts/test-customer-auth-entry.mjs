@@ -122,22 +122,23 @@ try {
   };
   assert.equal(matchesAcceptedProductionAuthProject(candidate, accepted), true);
   assert.equal(matchesAcceptedProductionAuthProject(candidate + "/", accepted), true);
-  const designated = {
+  const acceptanceBound = {
     ...productionReadiness,
     production_auth_approved: false,
     provider_otp_captcha_verified: false,
     production_supabase_designated: true,
-    production_supabase_state: "designated_unbound",
+    production_supabase_state: "acceptance_bound",
     production_supabase_project_ref: ref
   };
-  assert.equal(matchesDesignatedProductionAuthProjectForAcceptance(candidate, designated), true);
-  assert.equal(matchesDesignatedProductionAuthProjectForAcceptance(candidate + "/", designated), true);
+  assert.equal(matchesDesignatedProductionAuthProjectForAcceptance(candidate, acceptanceBound), true);
+  assert.equal(matchesDesignatedProductionAuthProjectForAcceptance(candidate + "/", acceptanceBound), true);
   for (const readiness of [
-    { ...designated, production_auth_approved: true },
-    { ...designated, production_supabase_designated: false },
-    { ...designated, production_supabase_state: "accepted_bound" },
-    { ...designated, production_supabase_project_ref: null },
-    { ...designated, schema: "unknown" }
+    { ...acceptanceBound, production_auth_approved: true },
+    { ...acceptanceBound, production_supabase_designated: false },
+    { ...acceptanceBound, production_supabase_state: "designated_unbound" },
+    { ...acceptanceBound, production_supabase_state: "accepted_bound" },
+    { ...acceptanceBound, production_supabase_project_ref: null },
+    { ...acceptanceBound, schema: "unknown" }
   ]) {
     assert.equal(matchesDesignatedProductionAuthProjectForAcceptance(candidate, readiness), false);
   }
@@ -160,6 +161,7 @@ try {
     { ...accepted, provider_otp_captcha_verified: "true" },
     { ...accepted, production_supabase_designated: false },
     { ...accepted, production_supabase_state: "designated_unbound" },
+    { ...accepted, production_supabase_state: "acceptance_bound" },
     { ...accepted, production_supabase_project_ref: null },
     { ...accepted, schema: "unknown" }
   ]) {
