@@ -16,11 +16,11 @@ export interface InstrumentContextBarProps {
 }
 
 const tools = [
-  ["markets", "Markets", "/markets"],
-  ["options", "Option Chain", "/options"],
-  ["trader", "Chart & Plan", "/trader"],
-  ["research", "Research", "/research"],
-  ["paper-trades", "Paper Trades", "/paper-trades"]
+  ["markets", "01", "Markets", "Discover", "/markets"],
+  ["options", "02", "Options", "Inspect", "/options"],
+  ["research", "03", "Research", "Verify", "/research"],
+  ["trader", "04", "Trader", "Plan", "/trader"],
+  ["paper-trades", "05", "Paper Trades", "Review", "/paper-trades"]
 ] as const;
 
 export function InstrumentContextBar({
@@ -46,7 +46,7 @@ export function InstrumentContextBar({
         <small>{contract || "No option contract selected"}</small>
       </div>
       <nav className={styles.tools} aria-label={`${symbol} workflow`}>
-        {tools.map(([tool, label, path]) => {
+        {tools.map(([tool, number, label, action, path]) => {
           const targetPath =
             tool === "options" ? optionsPath :
             tool === "trader" ? traderPath :
@@ -63,18 +63,18 @@ export function InstrumentContextBar({
           <Link
             key={tool}
             href={href}
-            aria-current={current === tool ? "page" : undefined}
+            aria-current={current === tool ? "step" : undefined}
           >
+            <small>{number} · {action}</small>
             <span>{label}</span>
-            <small>{current === tool ? "Current" : "Open"}</small>
           </Link>
           );
         })}
       </nav>
       <div className={styles.boundary}>
-        <span>Mode</span>
-        <strong>Paper first</strong>
-        <small>Context only · no order sent</small>
+        <span>Workflow</span>
+        <strong>Step {tools.findIndex(([tool]) => tool === current) + 1} of {tools.length}</strong>
+        <small>Paper first · context only · no order sent</small>
       </div>
     </section>
   );
