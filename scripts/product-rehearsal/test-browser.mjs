@@ -274,7 +274,7 @@ try{
   await page.getByRole("heading", { level: 1, name: "Plan the trade. Record the decision. Review the outcome." }).waitFor();
   await page.getByRole("complementary", { name: "Paper trade lifecycle" }).getByText("Draft", { exact: true }).waitFor();
   const paperWorkflow = page.getByRole("navigation", { name: "BANKNIFTY workflow" });
-  assert.equal(await paperWorkflow.getByRole("link", { name: /Paper Trades/ }).getAttribute("aria-current"), "page");
+  assert.equal(await paperWorkflow.getByRole("link", { name: /Paper Trades/ }).getAttribute("aria-current"), "step");
   assert.equal(await paperWorkflow.getByRole("link", { name: /Research/ }).getAttribute("href"), "/research?symbol=BANKNIFTY");
   await page.getByText("Showing this tab's drafts for", { exact: false }).waitFor();
   await page.getByRole("heading", { name: "Plans saved in this tab" }).waitFor();
