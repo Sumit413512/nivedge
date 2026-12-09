@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-09 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current checkpoint main: `5fb3d9b60da2b4692b15466dbad3243dba8e3286` (merged PR #443). NIVEDGE Production `ankuegrccqbzylznemes` is the designated `ap-south-1` project and remains `designated_unbound`; NIVEDGE Development `pnnnujpxugsuiqmcatcz` is currently INACTIVE and must not be reactivated for this Auth continuation. PR #443 merged the independent dual-Turnstile proof design but explicitly did not configure native Supabase CAPTCHA, real email delivery, production runtime binding, or public customer Auth. Draft PR #444 is smoke-only and unmerged; its head `66fdd62f45ee99e75580656ffbb19852a522a37e` passed CI #1411 and Cloudflare Preview #1280, but it sends no OTP and proves no account or role authorization. Fresh hosted Production inspection on 2026-12-09 found 0 migrations, 0 public tables, 0 Auth users, complete security/performance/health checks with no reported issues, and no Auth log source/activity. Vercel production still has `NIVEDGE_CUSTOMER_AUTH_ENABLED=false`, an encrypted NIVEDGE admin allowlist, and no production Supabase URL/publishable key binding.
+Current checkpoint main: `cfe0359eeb08a0ee095e24720233d2479b01a7c5` (merged PR #446). NIVEDGE Production `ankuegrccqbzylznemes` is the designated `ap-south-1` project and remains `designated_unbound`; NIVEDGE Development `pnnnujpxugsuiqmcatcz` is INACTIVE and must not be reactivated for this Auth continuation. PR #446 adds a fail-closed, sign-in-only protected acceptance lane that keeps normal public customer Auth false, requires the exact designated Production project, canonical `nivedge.net`, a server-side acceptance-email allowlist and dual real Turnstile configuration, and keeps registration closed. Exact PR #446 head `08f605b3666f3338e4ffecb01719cbcf22ad2d9c` passed CI #1415, Cloudflare Preview #1284 and Isolated Product Browser Rehearsal #616 before merge. Draft PR #444 remains smoke-only and unmerged. Fresh hosted Production inspection still shows 0 migrations, 0 public tables and 0 Auth users; Vercel production still has `NIVEDGE_CUSTOMER_AUTH_ENABLED=false`, the encrypted NIVEDGE admin allowlist, and no Production Supabase URL/publishable key binding. No PR #446 deployment or hosted Auth mutation has been performed.
 
 ## 1. Executive development count
 
@@ -12,7 +12,7 @@ The master product rebuild roadmap has **15 stages**.
 - **10 stages partially complete / actively being hardened**: Stages 5-14.
 - **1 stage release-blocked**: Stage 15.
 - **4 explicit production-blocking GitHub issues remain open**: #6, #7, #8, #16.
-- **All implementation/hardening/release-safety PRs through #443 are merged**. Draft PR #444 remains intentionally unmerged and smoke-only. Stage 14 now includes measured lazy loading of the global Find payload, a zero-request Auth-disabled header boundary and conditional Trader paper-planner code splitting. Cold `/trader` same-origin JavaScript is **172,449 bytes** under the tightened **185,000-byte** ceiling, with local LCP about **140 ms**, Find open-to-ready about **839 ms** and **0** disabled-Auth session probes. Production customer Auth remains fail-closed; `nivedge.net` remains protected/noindex; the active external work is provider/broker qualification and the remaining #6/#7/#8/#16 acceptance evidence.
+- **All implementation/hardening/release-safety PRs through #446 are merged**. Draft PR #444 remains intentionally unmerged and smoke-only. Stage 14 now includes measured lazy loading of the global Find payload, a zero-request Auth-disabled header boundary and conditional Trader paper-planner code splitting. Cold `/trader` same-origin JavaScript is **172,449 bytes** under the tightened **185,000-byte** ceiling, with local LCP about **140 ms**, Find open-to-ready about **839 ms** and **0** disabled-Auth session probes. Production customer Auth remains fail-closed; `nivedge.net` remains protected/noindex; the active external work is provider/broker qualification and the remaining #6/#7/#8/#16 acceptance evidence.
 
 This count is deliberately conservative. A stage is not called complete merely because a route or component exists; its backend, safety boundaries, persistence, tests and required acceptance must also be present.
 
@@ -27,6 +27,38 @@ The Indian public-market path must be measured in two separate layers:
 This distinction prevents internal architecture progress from being mistaken for market-data licensing or production readiness.
 
 ## 2. Current continuation point
+
+### Protected Auth session/authorization hardening after PR #446
+
+Status: **SOURCE HARDENING IN PROGRESS / REAL PROVIDER CONTROL-PLANE ACCESS STILL BLOCKS HOSTED ACCEPTANCE** on 2026-12-09 IST.
+
+Merged PR #446:
+- main `cfe0359eeb08a0ee095e24720233d2479b01a7c5`;
+- final head `08f605b3666f3338e4ffecb01719cbcf22ad2d9c`;
+- CI #1415, Cloudflare Preview #1284 and Isolated Product Browser Rehearsal #616 all passed;
+- protected acceptance can expose sign-in to a server-side acceptance cohort while `NIVEDGE_CUSTOMER_AUTH_ENABLED=false`;
+- public registration remains closed;
+- exact designated Production Supabase project and `nivedge.net` are mandatory;
+- the two real Turnstile proofs remain distinct;
+- no provider/Auth setting, account, Vercel production binding or deployment was changed.
+
+Follow-on source hardening in branch `security/protected-auth-session-boundary`:
+- acceptance cohort authorization now applies to existing sessions, not only OTP requests;
+- account entry, Account, Admin, Security, Preferences, session status, Watchlist reads and server actions all enforce the runtime identity boundary;
+- the admin console requires acceptance-cohort authorization first and the independent NIVEDGE admin allowlist second;
+- protected acceptance is now identity-only: Preferences, MFA-management and account-backed Watchlist writes remain closed;
+- added PII-free `/api/account/acceptance-state` evidence endpoint with private/no-store + Cookie-varying + noindex headers;
+- endpoint exposes only acceptance/authenticated/admin/registration/public-Auth booleans and returns 404 outside protected acceptance;
+- added `test:protected-auth-session-boundary` to normal CI;
+- added `docs/09-testing/29_PROTECTED_AUTH_ACCEPTANCE_2026-12-09.md` with the exact real ordinary-vs-owner acceptance procedure and evidence rules.
+
+Current real hosted blocker remains external/tooling access, not source design:
+- Supabase connector available here cannot read/write hosted Auth CAPTCHA/SMTP/signup configuration or administratively create Auth users;
+- no Cloudflare Turnstile management connector is available;
+- Production currently has zero Auth users;
+- therefore real native CAPTCHA, real email code delivery, ordinary-user denial on `/admin`, and owner-admin success cannot yet be truthfully marked complete.
+
+Public signup remains off. Do not deploy or flip readiness fields merely because source/CI checks pass.
 
 ### Login / registration / authorization continuation — PR #443 + draft #444 reconciliation
 
