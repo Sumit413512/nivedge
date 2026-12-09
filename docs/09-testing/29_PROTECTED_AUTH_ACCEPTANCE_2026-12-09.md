@@ -72,7 +72,10 @@ The protected host must use all of the following simultaneously:
 - real NIVEDGE_TURNSTILE_SITE_KEY;
 - real server-only NIVEDGE_TURNSTILE_SECRET_KEY;
 - distinct real NIVEDGE_OTP_PROVIDER_TURNSTILE_SITE_KEY;
-- existing server-only NIVEDGE_ADMIN_EMAILS owner allowlist.
+- existing server-only NIVEDGE_ADMIN_EMAILS owner allowlist;
+- production readiness state set to `acceptance_bound` for the controlled acceptance deployment only.
+
+The `acceptance_bound` state permits the browser-safe Production Supabase URL/publishable key to be bound while public customer Auth remains false. It never permits a privileged Supabase key.
 
 Never put CAPTCHA secrets, OTPs, session cookies or provider administrative credentials into GitHub evidence.
 
@@ -151,9 +154,19 @@ Do not record email addresses in public evidence, OTP values, Turnstile tokens, 
 
 This run alone does not set production_auth_approved=true.
 
-Only after the real evidence is reviewed may the corresponding readiness fields be considered for change, including turnstile_production_verified, provider_otp_captcha_verified, email_otp_delivery_verified and domain_browser_acceptance_verified.
+The protected run executes only while readiness state is `acceptance_bound`. Only after the real evidence is reviewed may the corresponding readiness fields be changed. The authorization-specific fields are deliberately separate:
 
-The acceptance flag must be disabled again before any public Auth activation review.
+- `public_registration_closed_verified=true` only after the protected host proves registration remains closed;
+- `ordinary_account_session_verified=true` only after the ordinary controlled account completes a real email-code session;
+- `ordinary_admin_denial_verified=true` only after that ordinary session is denied `/admin`;
+- `owner_account_session_verified=true` only after the owner controlled account completes a real email-code session;
+- `owner_admin_authorization_verified=true` only after that verified owner reaches `/admin` through the independent server-side admin allowlist;
+- `session_invalidation_verified=true` only after sign-out/session invalidation is demonstrated;
+- `turnstile_production_verified`, `provider_otp_captcha_verified`, `email_otp_delivery_verified` and `domain_browser_acceptance_verified` remain independent evidence fields.
+
+No single browser-success boolean substitutes for these checks.
+
+Before any final `accepted_bound` review, `NIVEDGE_CUSTOMER_AUTH_ACCEPTANCE_ENABLED` must be disabled again. Public customer Auth may be enabled only when every mandatory readiness field is true and publication readiness agrees.
 
 ## Current blocker as of 2026-12-09
 
