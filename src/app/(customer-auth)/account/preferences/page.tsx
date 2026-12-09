@@ -2,7 +2,11 @@ import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isVerifiedCustomer } from "@/modules/identity/customer-auth";
-import { getCustomerAuthConfig } from "@/modules/identity/customer-auth-server";
+import {
+  areExtendedCustomerAccountFeaturesEnabled,
+  getCustomerAuthConfig,
+  isCustomerAuthIdentityAllowedForRuntime
+} from "@/modules/identity/customer-auth-server";
 import {
   customerSegments,
   customerThemePreferences,
@@ -51,11 +55,15 @@ export default async function AccountPreferencesPage({
     error?: string;
   }>;
 }) {
-  if (!await getCustomerAuthConfig()) notFound();
+  const config = await getCustomerAuthConfig();
+  if (!config || !areExtendedCustomerAccountFeaturesEnabled(config)) notFound();
 
   const client = await createSupabaseServerClient({ httpOnly: true });
   const { data, error } = await client.auth.getUser();
-  if (error || !data.user || !isVerifiedCustomer(data.user)) redirect("/sign-in");
+  if (error || !data.user || !isVerifiedCustomer(data.user) ||
+      !isCustomerAuthIdentityAllowedForRuntime(data.user.email, config)) {
+    redirect("/sign-in");
+  }
 
   const preferences = readCustomerPreferences(data.user.user_metadata);
   const hasSavedPreferences = hasCustomerPreferencesMetadata(
