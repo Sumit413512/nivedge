@@ -17,6 +17,11 @@ const optionsReadModel = readFileSync("src/modules/options/option-chain-read-mod
 const optionsMarketData = readFileSync("src/domain/options-market-data.ts", "utf8");
 const options = `${optionsPage}\n${optionsWorkspace}\n${optionsReadModel}\n${optionsMarketData}`;
 const brokers = readFileSync("src/app/brokers/page.tsx", "utf8");
+const watchlistPage = readFileSync("src/app/watchlist/page.tsx", "utf8");
+const strategiesPage = readFileSync("src/app/strategies/page.tsx", "utf8");
+const learnPage = readFileSync("src/app/learn/page.tsx", "utf8");
+const workspaceToolNav = readFileSync("src/components/workspace-tool-nav.tsx", "utf8");
+const workspaceToolStyles = readFileSync("src/components/workspace-tool-nav.module.css", "utf8");
 const brokerReadiness = readFileSync("src/modules/brokers/public-provider-readiness.ts", "utf8");
 const security = readFileSync("src/app/security/page.tsx", "utf8");
 const layout = readFileSync("src/app/layout.tsx", "utf8");
@@ -97,6 +102,35 @@ assert(
     options.includes("Delta") &&
     options.includes("OI"),
   "Options entry must be India-first and must fail closed without live market data."
+);
+
+assert(
+  workspaceToolNav.includes("Workspace tools") &&
+    workspaceToolNav.includes("Support the core workflow") &&
+    workspaceToolNav.includes('href="/sign-in?next=%2Fdashboard"') &&
+    workspaceToolNav.includes('href="/markets"') &&
+    workspaceToolNav.includes('["watchlist", "Watchlist", "Monitor", "/watchlist"]') &&
+    workspaceToolNav.includes('["strategies", "Strategy Lab", "Model", "/strategies"]') &&
+    workspaceToolNav.includes('["brokers", "Brokers", "Connect", "/brokers"]') &&
+    workspaceToolNav.includes('["learn", "Learn", "Understand", "/learn"]') &&
+    workspaceToolNav.includes('aria-current={current === tool ? "page"'),
+  "Supporting tools must share Dashboard/core-workflow exits and current-page semantics."
+);
+
+assert(
+  watchlistPage.includes('<WorkspaceToolNav current="watchlist" />') &&
+    strategiesPage.includes('<WorkspaceToolNav current="strategies" />') &&
+    brokers.includes('<WorkspaceToolNav current="brokers" />') &&
+    learnPage.includes('<WorkspaceToolNav current="learn" />'),
+  "Watchlist, Strategy Lab, Brokers and Learn must stay connected through the shared workspace-tool navigator."
+);
+
+assert(
+  workspaceToolStyles.includes("@media (max-width: 560px)") &&
+    workspaceToolStyles.includes("overflow-x: auto") &&
+    workspaceToolStyles.includes(":focus-visible") &&
+    workspaceToolStyles.includes("prefers-reduced-motion"),
+  "Supporting-tool navigation must remain responsive, keyboard-visible and reduced-motion aware."
 );
 
 assert(
