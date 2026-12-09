@@ -4,6 +4,23 @@ Date: 2026-12-09 (IST)
 Gate: 4 — Development Foundation / In Progress
 Project separation: NIVEDGE Production/Auth only for this continuation; NIVEDGE Development remains inactive.
 
+## December 9 — protected Auth evidence provenance follow-on
+
+Current main entering this slice: `fd624d81863e39ebace9295ccd0a617187badc7d` (docs-only PR #453 on merged #450).
+
+The next release-integrity control prevents real hosted authorization readiness from being promoted by booleans alone:
+- `config/protected-auth-acceptance-evidence.json` starts at `not_collected`;
+- canonical host and exact NIVEDGE Production project are pinned;
+- collected evidence requires exact Git SHA, protected Vercel deployment ID and UTC run window;
+- public customer Auth and public registration must both remain false during the protected run;
+- protected acceptance mode must be explicitly true;
+- passing evidence requires sanitized references and rejects token-like sensitive material;
+- readiness-v3 hosted authorization fields require matching `reviewed` evidence before promotion.
+
+The original provenance branch passed CI and Product Rehearsal and passed Cloudflare Preview after rerunning the single market-stream 1101/WebSocket probe failure. It was not force-merged after docs-only #453 moved main; the same code/tests are being rebuilt on current main with #453 preserved.
+
+Real hosted evidence remains uncollected because Production still has 0 Auth users and current connected tooling cannot configure native Supabase Auth CAPTCHA/SMTP/signup settings or Cloudflare Turnstile.
+
 ## December 9 — protected Auth role-separation evidence gate
 
 Checkpoint main: `926e5c5621bbdb090654f69f85a2dbd314d7a582` (merged PR #450).
