@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { WorkspaceToolNav } from "@/components/workspace-tool-nav";
 import { readExpiry, readUnderlying } from "@/modules/options/instrument-context";
 import { StrategyLab } from "./strategy-lab";
 
@@ -24,6 +25,7 @@ export default async function StrategiesPage({
 
   return (
     <main id="main-content">
+      <WorkspaceToolNav current="strategies" />
       <StrategyLab
         underlying={underlying}
         expiry={expiry}
