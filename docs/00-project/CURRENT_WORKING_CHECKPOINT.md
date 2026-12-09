@@ -4,6 +4,30 @@ Date: 2026-12-09 (IST)
 Gate: 4 — Development Foundation / In Progress
 Project separation: NIVEDGE Production/Auth only for this continuation; NIVEDGE Development remains inactive.
 
+## December 9 — explicit protected Auth acceptance binding lifecycle
+
+Checkpoint main entering this slice: `926e5c5621bbdb090654f69f85a2dbd314d7a582` (merged PR #450).
+
+Readiness schema v3 now needs an explicit intermediate runtime state so real OTP/session/admin evidence can be collected without prematurely approving public Auth:
+
+`not_designated -> designated_unbound -> acceptance_bound -> accepted_bound`
+
+- `designated_unbound`: current hosted state. Public Auth off, protected acceptance off, no Production Supabase runtime binding.
+- `acceptance_bound`: controlled evidence state only. Public Auth stays off; protected acceptance is on; the exact Production Supabase URL + publishable key are required; privileged Supabase keys remain forbidden.
+- `accepted_bound`: final approval state only. Every infrastructure/provider/email/browser/ordinary-vs-owner/sign-out/secret/recovery field must be true; protected acceptance must be off again before public Auth can be enabled.
+
+The existing canonical v3 authorization fields from PR #450 are preserved unchanged:
+- `protected_registration_closed_verified`;
+- `ordinary_session_verified`;
+- `ordinary_admin_denial_verified`;
+- `owner_session_verified`;
+- `owner_admin_allowlist_verified`;
+- `signout_invalidation_verified`.
+
+Hosted evidence is allowed to advance only while the lifecycle is `acceptance_bound` (or after final accepted approval). No duplicate evidence field names are introduced.
+
+This source-hardening slice does **not** transition the actual hosted state. NIVEDGE Production remains `designated_unbound`, public Auth remains false, Production Supabase remains unbound from Vercel, no Auth users are created, native CAPTCHA/SMTP are unchanged, and NIVEDGE Development remains inactive.
+
 ## December 9 — protected Auth role-separation evidence gate
 
 Checkpoint main entering this slice: `462feb170b43b107fd4f813d86eb7ec59f431ea4` (merged PR #449).
