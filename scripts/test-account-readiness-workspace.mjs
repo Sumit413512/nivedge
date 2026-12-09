@@ -13,6 +13,10 @@ const brokerStyles = read("src/app/brokers/brokers-page.module.css");
 const security = read("src/app/security/page.tsx");
 const publicBoundary = read("src/modules/market-data/public-market-boundary.ts");
 const preferences = read("src/modules/identity/customer-preferences.ts");
+const preferencesPage = read("src/app/(customer-auth)/account/preferences/page.tsx");
+const accountSecurityPage = read("src/app/(customer-auth)/account/security/page.tsx");
+const accountSectionNav = read("src/components/account-section-nav.tsx");
+const accountSectionStyles = read("src/components/account-section-nav.module.css");
 
 for (const contract of ["getCustomerAuthConfig()", "createSupabaseServerClient({ httpOnly: true })", "client.auth.getUser()", "isVerifiedCustomer(data.user)", 'redirect("/sign-in")', "signOutCustomer"]) {
   assert(account.includes(contract), `Account authentication contract is missing: ${contract}`);
@@ -51,6 +55,31 @@ assert(
     account.includes("Follow one workflow from market discovery to review.") &&
     account.includes("Everything else stays one click away."),
   "Signed-in workspace must present a clear dashboard-led workflow."
+);
+assert(
+  accountSectionNav.includes("Account workspace") &&
+    accountSectionNav.includes("Dashboard → settings → security") &&
+    accountSectionNav.includes('href="/dashboard"') &&
+    accountSectionNav.includes('href="/account/preferences"') &&
+    accountSectionNav.includes('href="/account/security"') &&
+    accountSectionNav.includes('href="/security"') &&
+    accountSectionNav.includes('aria-current={current === "dashboard" ? "page"') &&
+    accountSectionNav.includes('aria-current={current === "preferences" ? "page"') &&
+    accountSectionNav.includes('aria-current={current === "security" ? "page"'),
+  "Signed-in account navigation must connect Dashboard, Preferences, Login & Devices and Trust & Safety."
+);
+assert(
+  account.includes('<AccountSectionNav current="dashboard" extended={extendedAccountFeaturesEnabled} />') &&
+    preferencesPage.includes('<AccountSectionNav current="preferences" extended />') &&
+    accountSecurityPage.includes('<AccountSectionNav current="security" extended />'),
+  "Every signed-in account surface must use the shared account-section navigation."
+);
+assert(
+  accountSectionStyles.includes("@media (max-width: 560px)") &&
+    accountSectionStyles.includes("overflow-x: auto") &&
+    accountSectionStyles.includes(":focus-visible") &&
+    accountSectionStyles.includes("prefers-reduced-motion"),
+  "Account-section navigation must stay mobile-safe, keyboard-visible and reduced-motion aware."
 );
 assert(
   account.includes("hasCustomerPreferencesMetadata") &&
