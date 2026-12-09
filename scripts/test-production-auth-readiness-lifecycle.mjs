@@ -90,6 +90,12 @@ for (const field of [
   "provider_otp_captcha_verified",
   "email_otp_delivery_verified",
   "domain_browser_acceptance_verified",
+  "protected_registration_closed_verified",
+  "ordinary_session_verified",
+  "ordinary_admin_denial_verified",
+  "owner_session_verified",
+  "owner_admin_allowlist_verified",
+  "signout_invalidation_verified",
   "secret_custody_verified",
   "incident_rollback_verified",
 ]) {
@@ -104,6 +110,53 @@ assert.deepEqual(
   validate(fullyAccepted, acceptedPublication),
   [],
   "A fully verified distinct production project may transition to accepted_bound."
+);
+
+const impossibleOrdinaryDenial = clone(designated);
+impossibleOrdinaryDenial.protected_registration_closed_verified = true;
+impossibleOrdinaryDenial.ordinary_admin_denial_verified = true;
+assert(
+  validate(impossibleOrdinaryDenial).some((error) =>
+    error.includes("authenticated ordinary session first")
+  ),
+  "Ordinary admin-denial evidence must not exist without a verified ordinary session."
+);
+
+const impossibleOwnerApproval = clone(designated);
+impossibleOwnerApproval.protected_registration_closed_verified = true;
+impossibleOwnerApproval.owner_admin_allowlist_verified = true;
+assert(
+  validate(impossibleOwnerApproval).some((error) =>
+    error.includes("authenticated owner session first")
+  ),
+  "Owner admin-allowlist evidence must not exist without a verified owner session."
+);
+
+const evidenceBeforeClosedRegistration = clone(designated);
+evidenceBeforeClosedRegistration.ordinary_session_verified = true;
+assert(
+  validate(evidenceBeforeClosedRegistration).some((error) =>
+    error.includes("closed registration is verified")
+  ),
+  "Protected hosted session evidence must not advance before registration-closed acceptance."
+);
+
+const approvalMissingRoleSeparation = clone(fullyAccepted);
+approvalMissingRoleSeparation.ordinary_admin_denial_verified = false;
+assert(
+  validate(approvalMissingRoleSeparation, acceptedPublication).some((error) =>
+    error.includes("requires ordinary_admin_denial_verified=true")
+  ),
+  "Final Auth approval must explicitly prove that an ordinary account cannot enter admin."
+);
+
+const approvalMissingOwnerAuthorization = clone(fullyAccepted);
+approvalMissingOwnerAuthorization.owner_admin_allowlist_verified = false;
+assert(
+  validate(approvalMissingOwnerAuthorization, acceptedPublication).some((error) =>
+    error.includes("requires owner_admin_allowlist_verified=true")
+  ),
+  "Final Auth approval must explicitly prove server-side owner/admin authorization."
 );
 
 const missingProviderEvidence = clone(fullyAccepted);
@@ -131,5 +184,5 @@ assert(
 );
 
 console.log(
-  "Production Auth readiness lifecycle tests passed: designation can precede acceptance, live binding stays fail-closed, and cross-project reuse remains forbidden."
+  "Production Auth readiness lifecycle tests passed: designation can precede acceptance, live binding stays fail-closed, cross-project reuse remains forbidden, and hosted ordinary-vs-owner authorization evidence is mandatory."
 );

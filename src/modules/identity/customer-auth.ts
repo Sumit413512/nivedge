@@ -78,7 +78,7 @@ function matchesExactDesignatedProject(
   readiness: ProductionAuthDesignation
 ): boolean {
   const ref = readiness.production_supabase_project_ref;
-  return readiness.schema === "nivedge-production-auth-readiness/v2" &&
+  return readiness.schema === "nivedge-production-auth-readiness/v3" &&
     readiness.production_supabase_designated === true &&
     typeof ref === "string" && /^[a-z0-9]{20}$/.test(ref) &&
     !readiness.forbidden_project_refs.includes(ref) &&

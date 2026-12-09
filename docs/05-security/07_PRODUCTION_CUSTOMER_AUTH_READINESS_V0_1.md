@@ -61,9 +61,13 @@ Production Auth may be approved only after all of the following are verified aga
 7. production OTP/email delivery verified;
 8. secret custody, rotation and recovery documented;
 9. `nivedge.net` registration/sign-in/recovery/session browser acceptance completed while the domain is still protected;
-10. incident rollback/recovery procedure accepted;
-11. publication readiness agrees that production Auth/persistence is approved;
-12. production uses browser-safe Supabase URL/publishable key only; no application dependency on a Supabase secret/service-role key.
+10. protected acceptance proves registration stayed closed (`protected_registration_closed_verified=true`);
+11. a real ordinary authenticated session succeeds and the same ordinary identity is denied `/admin` (`ordinary_session_verified=true`, `ordinary_admin_denial_verified=true`);
+12. a real owner authenticated session succeeds and `/admin` is granted only through the independent server-side NIVEDGE admin allowlist (`owner_session_verified=true`, `owner_admin_allowlist_verified=true`);
+13. sign-out invalidates the accepted session (`signout_invalidation_verified=true`);
+14. incident rollback/recovery procedure accepted;
+15. publication readiness agrees that production Auth/persistence is approved;
+16. production uses browser-safe Supabase URL/publishable key only; no application dependency on a Supabase secret/service-role key.
 
 ## Forbidden shortcuts
 
@@ -77,4 +81,4 @@ Production Auth may be approved only after all of the following are verified aga
 
 ## Promotion rule
 
-Changing `production_auth_approved` to true requires the manifest to contain the distinct production project identity and every acceptance boolean to be true. CI rejects partial approval states.
+Changing `production_auth_approved` to true requires readiness schema `nivedge-production-auth-readiness/v3`, the distinct production project identity, and every acceptance boolean to be true. CI rejects partial approval states and also rejects impossible authorization evidence, such as ordinary-admin denial without a verified ordinary session or owner-admin allowlist success without a verified owner session.

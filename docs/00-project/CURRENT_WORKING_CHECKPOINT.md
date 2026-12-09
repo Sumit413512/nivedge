@@ -1,8 +1,31 @@
 # NIVEDGE Current Working Checkpoint
 
-Date: 2026-12-07 (IST)
+Date: 2026-12-09 (IST)
 Gate: 4 — Development Foundation / In Progress
-Project separation: NIVEDGE's dedicated development database only.
+Project separation: NIVEDGE Production/Auth only for this continuation; NIVEDGE Development remains inactive.
+
+## December 9 — protected Auth role-separation evidence gate
+
+Checkpoint main entering this slice: `462feb170b43b107fd4f813d86eb7ec59f431ea4` (merged PR #449).
+
+PR #449 hardened protected production Auth acceptance before any real hosted OTP run:
+- acceptance-cohort checks apply to existing sessions, not only OTP issuance;
+- Account/Admin/session status and related private server paths fail closed for non-cohort sessions;
+- protected acceptance is identity-only; registration, preferences, MFA-management and account-backed Watchlist mutations stay closed;
+- Admin requires accepted-session authorization and then the independent NIVEDGE admin allowlist;
+- `/api/account/acceptance-state` exposes only private/no-store authorization booleans and no PII/tokens.
+
+The follow-on readiness slice upgrades `config/production-auth-readiness.json` to schema `nivedge-production-auth-readiness/v3` and makes real hosted role separation mandatory before final approval:
+- `protected_registration_closed_verified`;
+- `ordinary_session_verified`;
+- `ordinary_admin_denial_verified`;
+- `owner_session_verified`;
+- `owner_admin_allowlist_verified`;
+- `signout_invalidation_verified`.
+
+All six remain false until real evidence exists. The policy rejects inconsistent partial evidence, including ordinary admin denial without an authenticated ordinary session and owner admin allowlist success without an authenticated owner session.
+
+Current hosted blocker is unchanged: connected tooling cannot configure native Supabase Auth CAPTCHA/SMTP/signup settings, cannot administratively create the two controlled Auth identities, and has no Cloudflare Turnstile management surface. Keep public Auth/signup off; do not reactivate Development; do not deploy this source hardening as real acceptance evidence.
 
 ## December 7 — staged production Supabase designation before Auth acceptance
 

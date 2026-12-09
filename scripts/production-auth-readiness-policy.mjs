@@ -1,4 +1,4 @@
-export const PRODUCTION_AUTH_READINESS_SCHEMA = "nivedge-production-auth-readiness/v2";
+export const PRODUCTION_AUTH_READINESS_SCHEMA = "nivedge-production-auth-readiness/v3";
 
 export const PRODUCTION_SUPABASE_STATES = Object.freeze([
   "not_designated",
@@ -18,6 +18,12 @@ export const PRODUCTION_AUTH_ACCEPTANCE_FIELDS = Object.freeze([
   "provider_otp_captcha_verified",
   "email_otp_delivery_verified",
   "domain_browser_acceptance_verified",
+  "protected_registration_closed_verified",
+  "ordinary_session_verified",
+  "ordinary_admin_denial_verified",
+  "owner_session_verified",
+  "owner_admin_allowlist_verified",
+  "signout_invalidation_verified",
   "secret_custody_verified",
   "incident_rollback_verified",
 ]);
@@ -88,6 +94,32 @@ export function validateProductionAuthReadinessState({
   const approved = readiness?.production_auth_approved === true;
   const ref = readiness?.production_supabase_project_ref;
   const region = readiness?.production_supabase_region;
+
+  const protectedEvidenceFields = [
+    "ordinary_session_verified",
+    "ordinary_admin_denial_verified",
+    "owner_session_verified",
+    "owner_admin_allowlist_verified",
+    "signout_invalidation_verified",
+  ];
+  if (protectedEvidenceFields.some((field) => readiness?.[field] === true) &&
+      readiness?.protected_registration_closed_verified !== true) {
+    errors.push(
+      "Protected Auth acceptance evidence cannot advance until closed registration is verified."
+    );
+  }
+  if (readiness?.ordinary_admin_denial_verified === true &&
+      readiness?.ordinary_session_verified !== true) {
+    errors.push(
+      "Ordinary-user admin denial evidence requires an authenticated ordinary session first."
+    );
+  }
+  if (readiness?.owner_admin_allowlist_verified === true &&
+      readiness?.owner_session_verified !== true) {
+    errors.push(
+      "Owner admin allowlist evidence requires an authenticated owner session first."
+    );
+  }
 
   if (!designated) {
     if (readiness?.production_supabase_state !== "not_designated") {
