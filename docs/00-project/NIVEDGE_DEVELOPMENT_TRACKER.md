@@ -91,6 +91,7 @@ Conflict reconciliation:
 - its merge was correctly rejected because docs-only PR #447 advanced `main` and created a tracker conflict;
 - no force merge or history overwrite was used;
 - PR #449 was rebuilt from exact current main `0079160de525c6d22d1f2963f0d688e49a646319`, preserving #447 and carrying only the intended authorization/security files.
+- conflict-free code baseline head `b86311121082263e01a4354545ba7f3a32a62caf` passed CI #1420 / run `48358375926`, including the customer-auth rehearsal; final exact-head checks are required again after this tracker evidence commit before merge.
 
 PR #449 security scope:
 - acceptance-cohort authorization applies to existing sessions, not only OTP issuance;
