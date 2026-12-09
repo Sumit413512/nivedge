@@ -1,8 +1,8 @@
 # NIVEDGE Development Tracker
 
-Last reviewed: 2026-12-07 IST
+Last reviewed: 2026-12-09 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current checkpoint main: `4e0c89ec3b28939cea7cf6868acc6e36fb33993f` (merged PR #438). PR #438 final head passed CI/customer Auth `47769380780`, Cloudflare Preview `47769380797` and Isolated Product Browser Rehearsal `47769380823`; merged-main CI/customer Auth `47770008540`, Cloudflare Development `47770008511` and Isolated Product Browser Rehearsal `47770008471` are all green. The protected `nivedge.net` surface now points to READY Vercel deployment `dpl_CCFKo4LCaLSWzpHTHnfAWXQZYAbv` from this exact commit. Production customer Auth remains disabled, live Vercel still has no production Supabase URL/publishable key/privileged key/Turnstile keys, and the production Supabase readiness lifecycle is now explicitly staged before acceptance.
+Current checkpoint main: `5fb3d9b60da2b4692b15466dbad3243dba8e3286` (merged PR #443). NIVEDGE Production `ankuegrccqbzylznemes` is the designated `ap-south-1` project and remains `designated_unbound`; NIVEDGE Development `pnnnujpxugsuiqmcatcz` is currently INACTIVE and must not be reactivated for this Auth continuation. PR #443 merged the independent dual-Turnstile proof design but explicitly did not configure native Supabase CAPTCHA, real email delivery, production runtime binding, or public customer Auth. Draft PR #444 is smoke-only and unmerged; its head `66fdd62f45ee99e75580656ffbb19852a522a37e` passed CI #1411 and Cloudflare Preview #1280, but it sends no OTP and proves no account or role authorization. Fresh hosted Production inspection on 2026-12-09 found 0 migrations, 0 public tables, 0 Auth users, complete security/performance/health checks with no reported issues, and no Auth log source/activity. Vercel production still has `NIVEDGE_CUSTOMER_AUTH_ENABLED=false`, an encrypted NIVEDGE admin allowlist, and no production Supabase URL/publishable key binding.
 
 ## 1. Executive development count
 
@@ -12,7 +12,7 @@ The master product rebuild roadmap has **15 stages**.
 - **10 stages partially complete / actively being hardened**: Stages 5-14.
 - **1 stage release-blocked**: Stage 15.
 - **4 explicit production-blocking GitHub issues remain open**: #6, #7, #8, #16.
-- **All implementation/hardening/release-safety PRs through #438 are merged**. Stage 14 now includes measured lazy loading of the global Find payload, a zero-request Auth-disabled header boundary and conditional Trader paper-planner code splitting. Cold `/trader` same-origin JavaScript is **172,449 bytes** under the tightened **185,000-byte** ceiling, with local LCP about **140 ms**, Find open-to-ready about **839 ms** and **0** disabled-Auth session probes. Production customer Auth remains fail-closed; `nivedge.net` remains protected/noindex; the active external work is provider/broker qualification and the remaining #6/#7/#8/#16 acceptance evidence.
+- **All implementation/hardening/release-safety PRs through #443 are merged**. Draft PR #444 remains intentionally unmerged and smoke-only. Stage 14 now includes measured lazy loading of the global Find payload, a zero-request Auth-disabled header boundary and conditional Trader paper-planner code splitting. Cold `/trader` same-origin JavaScript is **172,449 bytes** under the tightened **185,000-byte** ceiling, with local LCP about **140 ms**, Find open-to-ready about **839 ms** and **0** disabled-Auth session probes. Production customer Auth remains fail-closed; `nivedge.net` remains protected/noindex; the active external work is provider/broker qualification and the remaining #6/#7/#8/#16 acceptance evidence.
 
 This count is deliberately conservative. A stage is not called complete merely because a route or component exists; its backend, safety boundaries, persistence, tests and required acceptance must also be present.
 
@@ -27,6 +27,69 @@ The Indian public-market path must be measured in two separate layers:
 This distinction prevents internal architecture progress from being mistaken for market-data licensing or production readiness.
 
 ## 2. Current continuation point
+
+### Login / registration / authorization continuation — PR #443 + draft #444 reconciliation
+
+Status: **REAL HOSTED ACCEPTANCE BLOCKED ONLY AT AUTH-SERVICE/DASHBOARD ACCESS; PUBLIC SIGNUP REMAINS OFF** on 2026-12-09 IST.
+
+Authoritative repository/runtime state:
+- current `main`: `5fb3d9b60da2b4692b15466dbad3243dba8e3286` (merged PR #443);
+- designated NIVEDGE Production: `ankuegrccqbzylznemes`, `ap-south-1`, `ACTIVE_HEALTHY`, state `designated_unbound`;
+- NIVEDGE Development `pnnnujpxugsuiqmcatcz`: `INACTIVE`; do not reactivate it for this continuation;
+- production Vercel customer Auth flag: `NIVEDGE_CUSTOMER_AUTH_ENABLED=false`;
+- production Vercel admin allowlist exists server-side; production Supabase URL/publishable key remain unbound;
+- public signup therefore remains off.
+
+PR #443 — **MERGED**:
+- merged commit `5fb3d9b60da2b4692b15466dbad3243dba8e3286`;
+- requires two distinct production Turnstile proofs;
+- app proof is verified by NIVEDGE with exact hostname + `customer_auth` action;
+- a separate provider proof is forwarded only to native Supabase Auth CAPTCHA;
+- duplicate, missing, oversized or identical proofs fail closed;
+- production runtime still requires `provider_otp_captcha_verified=true` and `accepted_bound` before customer Auth can activate;
+- the disposable loopback path remains separate;
+- PR #443 did **not** configure a real provider widget, Supabase CAPTCHA secret, SMTP, real OTP delivery, Vercel production binding, or public signup.
+
+Draft PR #444 — **OPEN DRAFT / SMOKE ONLY**:
+- head `66fdd62f45ee99e75580656ffbb19852a522a37e`;
+- CI #1411 passed;
+- Cloudflare Preview #1280 passed;
+- retitled to **“Smoke-check protected Nivedge account entry without sending OTPs”** so it cannot be confused with signup acceptance;
+- it only classifies anonymous account-entry responses and Vercel SSO protection;
+- it never sends OTPs, credentials, or account mutations and is not evidence for email delivery, native CAPTCHA, sessions, ordinary-user authorization, owner-admin authorization, or launch readiness;
+- keep it draft/unmerged unless a later review explicitly decides the read-only smoke belongs in main.
+
+Fresh hosted NIVEDGE Production evidence collected 2026-12-09:
+- Supabase project status: `ACTIVE_HEALTHY`;
+- migrations: **0**;
+- public tables: **0**;
+- `auth.users`: **0 total users**, therefore 0 owner account and 0 ordinary account;
+- Supabase checks: security/performance/health all reported `complete` with no current issues;
+- unified logs currently expose Postgres/PgBouncer activity only; no Auth log source/activity was observed;
+- project URL and a valid publishable key exist at the provider, but neither is bound to Vercel production;
+- because no Auth users exist, no real ordinary-vs-owner route authorization claim is possible yet.
+
+Scope decision:
+- do **not** apply development-era M001 just to manufacture Auth progress. M001 also creates organizations, expert/compliance and regulatory structures outside this login/registration/authorization continuation.
+- do **not** treat the user's previously tested local/private staged-session code as committed or hosted evidence. It is intentionally not assumed to exist on GitHub and its simulations are not repeated here.
+
+Next real protected acceptance sequence:
+1. configure two real, distinct Turnstile widgets for the canonical protected host;
+2. configure the provider widget secret in **NIVEDGE Production native Supabase Auth CAPTCHA** and keep the app widget secret server-only;
+3. confirm Supabase Auth service settings: signup remains controlled, email confirmation/OTP settings are reviewed, and a production-capable email path exists;
+4. create exactly two controlled real accounts through an approved protected path: one ordinary account and the owner account expected by the NIVEDGE server-side admin allowlist;
+5. prove a real provider-protected email code request/verification for each controlled account;
+6. verify ordinary account: authenticated account access succeeds but `/admin` fails closed;
+7. verify owner account: authenticated account access succeeds and `/admin` succeeds only when the verified email matches the server-side admin allowlist;
+8. record Auth/provider logs and exact protected-host evidence before changing `provider_otp_captcha_verified`, `email_otp_delivery_verified`, `domain_browser_acceptance_verified` or `production_auth_approved`.
+
+Current access blocker:
+- the connected Supabase tools can inspect database/project state but expose **no Auth service config read/write action** for native CAPTCHA/SMTP/signup settings;
+- this chat's container cannot reach the public Supabase host for a direct provider POST probe;
+- browser dashboard access is unavailable in this chat context;
+- no Cloudflare Turnstile management plugin/tool is available here;
+- therefore native CAPTCHA configuration and the first real protected OTP must be performed through authenticated Supabase + Cloudflare dashboard/Management API access before hosted account-role acceptance can continue. This is an access/tooling blocker, not a code-design blocker.
+
 
 ### Production Auth continuation — designation-before-acceptance hardening
 
