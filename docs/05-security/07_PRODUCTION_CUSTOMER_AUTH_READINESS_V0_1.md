@@ -1,6 +1,6 @@
 # Production Customer Auth Readiness — v0.1
 
-Last updated: 2026-12-06
+Last updated: 2026-12-09
 Status: **BLOCKED / FAIL-CLOSED**
 Authoritative gate: GitHub issue #16 and `config/production-auth-readiness.json`.
 
@@ -24,13 +24,29 @@ This is application readiness, not production environment acceptance.
 
 ## Current production environment state
 
-As observed on 2026-12-06 without decrypting secrets:
+As observed through the 2026-12-09 Auth continuation:
+- designated NIVEDGE Production is `ankuegrccqbzylznemes` in `ap-south-1`, `ACTIVE_HEALTHY`, and remains `designated_unbound`;
+- hosted inspection found 0 application migrations, 0 public tables and 0 Auth users;
+- Supabase security/performance/health checks reported complete with no current issues;
 - `NIVEDGE_CUSTOMER_AUTH_ENABLED=false` in Vercel production;
-- no production `NEXT_PUBLIC_SUPABASE_URL`;
-- no production `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`;
-- the legacy `SUPABASE_SECRET_KEY` was removed from the production target because current NIVEDGE application source does not use privileged Supabase credentials;
-- NIVEDGE Development Supabase remains preview/non-production only;
+- no production `NEXT_PUBLIC_SUPABASE_URL` or publishable key is bound to the production runtime yet;
+- NIVEDGE Development `pnnnujpxugsuiqmcatcz` is INACTIVE and is not used for this continuation;
+- the server-side NIVEDGE admin allowlist remains configured;
 - Vercel custom-domain access remains protected.
+
+## Protected acceptance boundary
+
+Merged PR #446 adds a separate sign-in-only acceptance lane so real provider/email/session evidence can be collected without setting final production Auth approval first. The lane requires public customer Auth to remain false, the exact designated Production Supabase project, the canonical `nivedge.net` host, real dual Turnstile configuration and a nonempty server-side acceptance-email allowlist.
+
+The follow-on session boundary additionally requires an accepted session email to remain in that server-side cohort on every protected private read or mutation. In protected acceptance:
+- public registration is closed;
+- non-cohort sessions fail closed;
+- administrator access still requires the independent NIVEDGE admin allowlist after cohort authorization;
+- preferences, MFA-management and account-backed watchlist writes remain closed;
+- `/api/account/acceptance-state` exposes only private/no-store authorization booleans and no email, user ID or tokens;
+- no readiness field changes automatically.
+
+See `docs/09-testing/29_PROTECTED_AUTH_ACCEPTANCE_2026-12-09.md`.
 
 ## Mandatory production acceptance
 
