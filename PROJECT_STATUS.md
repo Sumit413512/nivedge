@@ -1,13 +1,19 @@
 # Nivedge Project Status
 
-Version: 1.0.63 — staged production Auth environment readiness
-Date: 2026-12-07
+Version: 1.0.64 — protected production Auth acceptance binding
+Date: 2026-12-09
 
 For the exact verified commit, deployment evidence and current branch, start with [the current working checkpoint](docs/00-project/CURRENT_WORKING_CHECKPOINT.md). Older dated implementation records retain their historical scope.
 
 For the current roadmap count, completed/remaining work register and resume queue, use [the canonical NIVEDGE development tracker](docs/00-project/NIVEDGE_DEVELOPMENT_TRACKER.md).
 
 ## Current verified main
+- Current verified main: `14b7ad0f5fbb0b1b91dc75ee9d96bcfea4964beb` (merged PR #458). Final PR CI #1435 / `48365196272`, Cloudflare Preview #1304 / `48365196255` and Product Rehearsal #631 / `48365196238` passed; merged-main CI #1436 / `48366235348`, Cloudflare Development #346 / `48366235123` and Product Rehearsal #632 / `48366235309` are green.
+- Production Auth readiness remains schema v3 and now has an explicit intermediate `acceptance_bound` state between `designated_unbound` and final `accepted_bound`. Protected acceptance may bind only the browser-safe Production Supabase URL/publishable key while normal public Auth remains disabled and a privileged key remains forbidden.
+- PR #450's real hosted role-separation gates remain mandatory and unchanged: closed registration, ordinary session, ordinary admin denial, owner session, owner admin allowlist success and sign-out invalidation must all be independently verified before final approval.
+- Actual hosted state has **not** moved to `acceptance_bound`: NIVEDGE Production is still `designated_unbound`, has 0 Auth users, Vercel production customer Auth is false, Production Supabase URL/publishable key remain absent, and no provider/Auth acceptance evidence is claimed.
+- No Vercel production deployment, public signup, Supabase Auth/CAPTCHA/SMTP change, user creation, Development reactivation, AdSense or billing action occurred in this Auth hardening slice.
+
 - Current verified main: `4e0c89ec3b28939cea7cf6868acc6e36fb33993f` (merged PR #438). Final PR CI/customer Auth `47769380780`, Cloudflare Preview `47769380797` and Isolated Product Browser Rehearsal `47769380823` passed; merged-main CI/customer Auth `47770008540`, Cloudflare Development `47770008511` and browser rehearsal `47770008471` are all green.
 - PR #438 fixes production Auth sequencing: NIVEDGE Production Supabase can now be `designated_unbound` before final Auth approval, while live Vercel Supabase/Auth binding remains fail-closed until all acceptance evidence is green.
 - Live protected deployment: `dpl_CCFKo4LCaLSWzpHTHnfAWXQZYAbv` from exact SHA `4e0c89ec3b28939cea7cf6868acc6e36fb33993f`; `nivedge.net` points to it, `www` redirects to the apex, SSO protects all targets and automatic custom-domain assignment remains disabled.
