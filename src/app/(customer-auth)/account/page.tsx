@@ -2,7 +2,10 @@ import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isVerifiedCustomer } from "@/modules/identity/customer-auth";
-import { getCustomerAuthConfig } from "@/modules/identity/customer-auth-server";
+import {
+  getCustomerAuthConfig,
+  isCustomerAuthIdentityAllowedForRuntime
+} from "@/modules/identity/customer-auth-server";
 import { isConfiguredNivedgeAdminEmail } from "@/modules/identity/admin-access-server";
 import { signOutCustomer } from "../actions";
 import { publicMarketBoundary } from "@/modules/market-data/public-market-boundary";
@@ -18,11 +21,15 @@ export const metadata = { title: "Your account" };
 export default async function AccountPage({
   searchParams,
 }: { searchParams: Promise<{ error?: string }> }) {
-  if (!await getCustomerAuthConfig()) notFound();
+  const config = await getCustomerAuthConfig();
+  if (!config) notFound();
 
   const client = await createSupabaseServerClient({ httpOnly: true });
   const { data, error } = await client.auth.getUser();
-  if (error || !data.user || !isVerifiedCustomer(data.user)) redirect("/sign-in");
+  if (error || !data.user || !isVerifiedCustomer(data.user) ||
+      !isCustomerAuthIdentityAllowedForRuntime(data.user.email, config)) {
+    redirect("/sign-in");
+  }
 
   const isAdmin = isConfiguredNivedgeAdminEmail(data.user.email);
 
