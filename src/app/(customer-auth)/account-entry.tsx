@@ -41,11 +41,11 @@ export async function AccountEntry({
     <main id="main-content" className={styles.entry}>
       <div className={styles.entryGrid}>
         <section className={styles.introduction} aria-labelledby="account-introduction">
-          <Link href="/markets" className={styles.backLink}>Back to Markets</Link>
+          <Link href="/" className={styles.backLink}>Back to NIVEDGE</Link>
           <p className={styles.eyebrow}>Secure workspace access</p>
-          <h2 id="account-introduction">One account for your research, paper plans and market workflow.</h2>
+          <h2 id="account-introduction">Your NIVEDGE workspace starts with one verified account.</h2>
           <p className={styles.introCopy}>
-            Keep your NIVEDGE activity tied to a verified identity without creating another password to remember.
+            Verify your email once, then move through a clear dashboard-led workflow for markets, research, planning and review.
           </p>
 
           <ol className={styles.workflow}>
@@ -55,11 +55,15 @@ export async function AccountEntry({
             </li>
             <li>
               <span className={styles.workflowIndex}>02</span>
-              <div><strong>Open your workspace</strong><span>Your verified session is managed securely on the server.</span></div>
+              <div><strong>Land on your dashboard</strong><span>See account readiness, the recommended starting point and every major NIVEDGE tool.</span></div>
             </li>
             <li>
               <span className={styles.workflowIndex}>03</span>
-              <div><strong>Stay in control</strong><span>Signing in never authorizes a broker order or enables live execution.</span></div>
+              <div><strong>Move through one workflow</strong><span>Discover a market, verify the evidence, build a paper plan and review the outcome.</span></div>
+            </li>
+            <li>
+              <span className={styles.workflowIndex}>04</span>
+              <div><strong>Stay in control</strong><span>Account access never authorizes a broker order or enables live execution.</span></div>
             </li>
           </ol>
 
@@ -76,12 +80,12 @@ export async function AccountEntry({
             )}
           </nav>
 
-          <p className={styles.stepLabel}>Email verification · 2-step access</p>
+          <p className={styles.stepLabel}>Email verification · dashboard access</p>
           <h1 id="account-title">{registering ? "Create your NIVEDGE account" : "Welcome back"}</h1>
           <p className={styles.entryLead}>
             {registering
-              ? "Use your email to create a verified NIVEDGE account. We’ll send a one-time code."
-              : "Enter the email linked to your NIVEDGE account. Sign in never creates a new account."}
+              ? "Create your verified NIVEDGE account with email. After verification, you’ll continue directly to your dashboard."
+              : "Enter the email linked to your NIVEDGE account. After verification, you’ll return to your requested page or dashboard."}
           </p>
 
           {registrationClosed ? (
@@ -121,7 +125,7 @@ export async function AccountEntry({
             <div className={styles.availabilityCard}>
               <span className={styles.availabilityBadge}>Secure activation in progress</span>
               <p>
-                Account access is not enabled on this environment yet. Trading and research pages remain available while the production email, identity and abuse-protection controls are finalized.
+                Account access is not enabled on this environment yet. Markets, research and paper-planning pages remain available while the production email, identity and abuse-protection controls are finalized.
               </p>
               <Link className={styles.continueLink} href="/markets">Continue to Markets</Link>
             </div>
