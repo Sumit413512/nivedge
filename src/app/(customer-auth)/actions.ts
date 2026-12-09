@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { getSupabasePublicConfig } from "@/lib/config/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
-  isVerifiedCustomer, parseAccountEmail, parseEmailCode,
+  isCustomerAuthAcceptanceEmail, isVerifiedCustomer, parseAccountEmail, parseEmailCode,
   type EmailCodeIntent, type EmailCodeState,
 } from "@/modules/identity/customer-auth";
 import { parseCustomerReturnPath } from "@/modules/identity/customer-auth-return";
@@ -27,6 +27,12 @@ export async function sendEmailCode(
 
   const email = parseAccountEmail(form.get("email"));
   if (!email) return rejectSend("Enter a valid email address.");
+  if (config.accessMode === "protected-acceptance") {
+    if (intent !== "sign-in" ||
+        !isCustomerAuthAcceptanceEmail(email, process.env.NIVEDGE_AUTH_ACCEPTANCE_EMAILS)) {
+      return rejectSend("This protected acceptance session is limited to approved existing test accounts.");
+    }
+  }
 
   const captchaToken = await resolveCustomerOtpCaptcha(form, config.challenges.mode, (token) =>
     verifyCustomerTurnstile({ token, expectedHostname: new URL(config.origin).hostname })
@@ -58,9 +64,13 @@ export async function sendEmailCode(
 }
 
 export async function verifyEmailCode(_previous: EmailCodeState, form: FormData): Promise<EmailCodeState> {
-  await requireCustomerAuthAction();
+  const config = await requireCustomerAuthAction();
   const email = parseAccountEmail(form.get("email"));
   if (!email) return { step: "email", error: "Enter a valid email address." };
+  if (config.accessMode === "protected-acceptance" &&
+      !isCustomerAuthAcceptanceEmail(email, process.env.NIVEDGE_AUTH_ACCEPTANCE_EMAILS)) {
+    return { step: "code", email, error: "This protected acceptance session is limited to approved existing test accounts." };
+  }
 
   const token = parseEmailCode(form.get("code"));
   if (!token) return { step: "code", email, error: "Enter the six-digit code from your email." };
