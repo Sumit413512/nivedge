@@ -1,4 +1,4 @@
-export const defaultCustomerReturnPath = "/account";
+export const defaultCustomerReturnPath = "/dashboard";
 
 const blockedReturnPrefixes = [
   "/api",
