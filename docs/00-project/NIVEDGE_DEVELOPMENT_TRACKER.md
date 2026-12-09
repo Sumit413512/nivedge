@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-09 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current checkpoint main: `926e5c5621bbdb090654f69f85a2dbd314d7a582` (merged PR #450). NIVEDGE Production `ankuegrccqbzylznemes` remains `ACTIVE_HEALTHY` / `designated_unbound` in `ap-south-1`; NIVEDGE Development `pnnnujpxugsuiqmcatcz` remains INACTIVE. Production Auth readiness is now schema v3 and final approval explicitly requires real hosted ordinary-vs-owner role-separation evidence. Production still has 0 Auth users; Vercel production still has `NIVEDGE_CUSTOMER_AUTH_ENABLED=false`, the server-only admin allowlist, and no Production Supabase URL/publishable-key binding. No real provider/Auth acceptance has been claimed.
+Current checkpoint main: `fd624d81863e39ebace9295ccd0a617187badc7d` (docs-only PR #453 on top of merged PR #450). NIVEDGE Production `ankuegrccqbzylznemes` remains `ACTIVE_HEALTHY` / `designated_unbound` in `ap-south-1`; NIVEDGE Development `pnnnujpxugsuiqmcatcz` remains INACTIVE. Production Auth readiness is schema v3 and final approval requires real hosted ordinary-vs-owner role-separation evidence. Production still has 0 Auth users; Vercel production still has `NIVEDGE_CUSTOMER_AUTH_ENABLED=false`, the server-only admin allowlist, and no Production Supabase URL/publishable-key binding. The active follow-on slice adds reviewed machine-readable provenance so readiness booleans cannot be promoted without exact hosted evidence.
 
 ## 1. Executive development count
 
@@ -117,6 +117,31 @@ Explicit non-actions:
 Real hosted acceptance remains blocked until authenticated Supabase Auth + Cloudflare Turnstile control-plane access is available. Production currently has zero Auth users, so ordinary-vs-owner hosted authorization must not be marked complete yet.
 
 ## 2. Current continuation point
+
+### Protected Auth acceptance evidence provenance
+
+Status: **SOURCE HARDENING REBASED ON CURRENT MAIN / REAL HOSTED EVIDENCE NOT COLLECTED** on 2026-12-09 IST.
+
+Base:
+- current main `fd624d81863e39ebace9295ccd0a617187badc7d`, docs-only #453 on top of runtime/security main `926e5c5621bbdb090654f69f85a2dbd314d7a582`;
+- PR #450 exact head `ae985597bbbbd740db451f2ebc0ad26d0719e6e4` passed CI #1425, Cloudflare Preview #1294 and Product Rehearsal #624;
+- merged #450 passed CI #1428, Cloudflare Development #344 and Product Rehearsal #626;
+- Production remains 0 Auth users / public Auth false / Production Supabase unbound.
+
+This follow-on adds `config/protected-auth-acceptance-evidence.json` and a CI-enforced provenance validator:
+- initial status is `not_collected`;
+- evidence stays pinned to canonical `nivedge.net` and Production project `ankuegrccqbzylznemes`;
+- collected evidence requires exact Git SHA, exact protected Vercel deployment ID and canonical UTC start/end timestamps;
+- a valid protected run requires public Auth false, public registration false and acceptance mode true;
+- passing checks require sanitized evidence references;
+- token-like sensitive material in public evidence references is rejected;
+- readiness-v3 role-separation booleans can move true only when matching evidence passes and evidence status is `reviewed`;
+- collected-but-unreviewed evidence may exist without promoting readiness.
+
+The first provenance PR head passed CI and Product Rehearsal; its first Cloudflare Preview attempt hit the known unrelated market-stream Worker 1101/WebSocket 101 probe failure, and the failed preview job rerun passed. Because docs-only #453 advanced main and created only tracker/checkpoint overlap, the provenance change is being rebuilt conflict-free on current main rather than force-merged.
+
+No provider, Vercel production or Supabase runtime state is changed by this slice.
+
 
 ### Production Auth readiness v3 — explicit hosted role-separation evidence
 
