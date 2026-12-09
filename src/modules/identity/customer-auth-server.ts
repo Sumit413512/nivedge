@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { getLoopbackCustomerAuthRehearsal, getPublicEnv } from "@/lib/config/env";
 import {
   getCustomerAuthSettings,
+  isCustomerAuthAcceptanceEmail,
   matchesAcceptedProductionAuthProject,
   matchesDesignatedProductionAuthProjectForAcceptance,
   parseCustomerAuthAcceptanceEmails,
@@ -84,6 +85,14 @@ export function getCustomerAuthConfigForHost(
 
 export async function getCustomerAuthConfig() {
   return getCustomerAuthConfigForHost((await headers()).get("host"));
+}
+
+export function isCustomerAuthIdentityAllowedForRuntime(
+  email: string | null | undefined,
+  config: CustomerAuthRuntimeConfig
+): boolean {
+  return config.accessMode !== "protected-acceptance" ||
+    isCustomerAuthAcceptanceEmail(email, process.env.NIVEDGE_AUTH_ACCEPTANCE_EMAILS);
 }
 
 export async function requireCustomerAuthAction() {
