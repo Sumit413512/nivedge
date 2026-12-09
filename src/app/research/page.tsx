@@ -4,6 +4,7 @@ import { listPublicExperts, listPublicOpportunities } from "@/modules/marketplac
 import { researchPaperPlanHref } from "@/modules/marketplace/research-navigation";
 import { InstrumentContextBar } from "@/components/instrument-context-bar";
 import { BrokerInstrumentContextBar } from "@/components/broker-instrument-context-bar";
+import { WorkflowNavigator } from "@/components/workflow-navigator";
 import { brokerWorkflowHref, readBrokerWorkflowInstrument } from "@/modules/brokers/workflow-context";
 import { instrumentHref, readInstrumentContext } from "@/modules/options/instrument-context";
 import styles from "./research-page.module.css";
@@ -76,7 +77,9 @@ export default async function ResearchPage({ searchParams }: {
         <BrokerInstrumentContextBar instrument={brokerInstrument} current="research" />
       ) : symbol ? (
         <InstrumentContextBar symbol={symbol} expiry={expiry} strike={strike} optionSide={optionSide} current="research" />
-      ) : null}
+      ) : (
+        <WorkflowNavigator current="research" />
+      )}
 
       <nav className={styles.toolRail} aria-label="Research tools">
         <Link href={contextHref("/opportunities")}><strong>Trade Ideas</strong><span>Saved, published versions</span></Link>
