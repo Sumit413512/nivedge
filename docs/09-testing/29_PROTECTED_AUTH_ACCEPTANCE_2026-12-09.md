@@ -151,7 +151,15 @@ Do not record email addresses in public evidence, OTP values, Turnstile tokens, 
 
 This run alone does not set production_auth_approved=true.
 
-Only after the real evidence is reviewed may the corresponding readiness fields be considered for change, including turnstile_production_verified, provider_otp_captcha_verified, email_otp_delivery_verified and domain_browser_acceptance_verified.
+Only after the real evidence is reviewed may the corresponding readiness fields be considered for change. Readiness schema v3 requires the provider/domain fields plus these explicit protected-host authorization fields:
+- `protected_registration_closed_verified`;
+- `ordinary_session_verified`;
+- `ordinary_admin_denial_verified`;
+- `owner_session_verified`;
+- `owner_admin_allowlist_verified`;
+- `signout_invalidation_verified`.
+
+The readiness validator is dependency-aware: admin-denial evidence cannot be recorded before an ordinary session is verified, owner-admin evidence cannot be recorded before an owner session is verified, and protected-session evidence cannot advance before registration-closed acceptance.
 
 The acceptance flag must be disabled again before any public Auth activation review.
 
