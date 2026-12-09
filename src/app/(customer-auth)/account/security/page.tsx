@@ -11,6 +11,7 @@ import {
 import { customerFactorRemovalCandidate } from "@/modules/identity/customer-factor-removal-policy";
 import { readCustomerPreferences } from "@/modules/identity/customer-preferences";
 import { CustomerSecurityManager } from "./customer-security-manager";
+import { AccountSectionNav } from "@/components/account-section-nav";
 import type { CustomerSecuritySnapshot } from "./actions";
 import styles from "./security-page.module.css";
 
@@ -78,6 +79,7 @@ export default async function CustomerSecurityPage() {
           <div><dt>Broker credentials</dt><dd>Not stored</dd></div>
         </dl>
       </header>
+      <AccountSectionNav current="security" extended />
       <section className={styles.boundary} aria-label="Security boundary">
         <strong>Private account controls</strong>
         <p>Authenticator secrets remain transient. Nivedge does not place them in product tables, browser storage, analytics or support logs.</p>
