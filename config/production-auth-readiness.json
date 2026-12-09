@@ -1,7 +1,7 @@
 {
-  "schema": "nivedge-production-auth-readiness/v2",
+  "schema": "nivedge-production-auth-readiness/v3",
   "issue": "#16",
-  "last_reviewed": "2026-12-08",
+  "last_reviewed": "2026-12-09",
   "production_auth_approved": false,
   "production_supabase_designated": true,
   "production_supabase_project_ref": "ankuegrccqbzylznemes",
@@ -23,11 +23,18 @@
     "supabase_url_configured": false,
     "supabase_publishable_key_configured": false,
     "privileged_supabase_key_configured": false,
-    "observed_on": "2026-12-06"
+    "observed_on": "2026-12-06",
+    "customer_auth_acceptance_enabled": false
   },
   "forbidden_project_refs": [
     "pnnnujpxugsuiqmcatcz",
     "cnpsvfpcxbrygynihlxs"
   ],
-  "production_supabase_state": "designated_unbound"
+  "production_supabase_state": "designated_unbound",
+  "public_registration_closed_verified": false,
+  "ordinary_account_session_verified": false,
+  "ordinary_admin_denial_verified": false,
+  "owner_account_session_verified": false,
+  "owner_admin_authorization_verified": false,
+  "session_invalidation_verified": false
 }
