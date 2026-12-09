@@ -139,6 +139,8 @@ jobs:
       - run: npm run test:account-readiness-workspace
       - run: npm run test:customer-auth-turnstile
       - run: npm run test:customer-auth-entry
+      - name: Test anonymous account-entry smoke classifications
+        run: node scripts/test-public-account-entry.mjs
       - run: npm run test:customer-auth-rehearsal-ports
       - run: npm run test:customer-auth-rehearsal-env
       - run: npm run test:customer-account-security
