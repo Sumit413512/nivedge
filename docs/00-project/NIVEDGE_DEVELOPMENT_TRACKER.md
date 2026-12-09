@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-09 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current checkpoint main: `14b7ad0f5fbb0b1b91dc75ee9d96bcfea4964beb` (merged PR #458). NIVEDGE Production `ankuegrccqbzylznemes` remains the only designated Production Auth project; NIVEDGE Development `pnnnujpxugsuiqmcatcz` remains INACTIVE. Production Auth readiness v3 now has explicit `designated_unbound` -> `acceptance_bound` -> `accepted_bound` lifecycle semantics. Real protected acceptance must occur in `acceptance_bound`; current hosted evidence is still uncollected and Production still has 0 Auth users. The active follow-on adds reviewed machine-readable provenance so role-separation readiness cannot be promoted from booleans alone.
+Current checkpoint main: `6d1da4972d3de7dc6c413731ce9bb49b636cc1fe` (merged PR #459). NIVEDGE Production `ankuegrccqbzylznemes` remains `ACTIVE_HEALTHY` and is the only designated Production Auth project; NIVEDGE Development `pnnnujpxugsuiqmcatcz` remains INACTIVE. Readiness v3 now enforces `designated_unbound` -> `acceptance_bound` -> `accepted_bound`, and PR #459 adds reviewed machine-readable provenance for real protected acceptance. Fresh hosted inspection still shows 0 Auth users; Vercel production still has `NIVEDGE_CUSTOMER_AUTH_ENABLED=false`, no protected-acceptance flag, no Production Supabase URL/publishable-key binding, and the server-only admin allowlist remains configured. The provenance record therefore correctly remains `not_collected`; no real provider/Auth acceptance is claimed.
 
 ## 1. Executive development count
 
@@ -12,7 +12,7 @@ The master product rebuild roadmap has **15 stages**.
 - **10 stages partially complete / actively being hardened**: Stages 5-14.
 - **1 stage release-blocked**: Stage 15.
 - **4 explicit production-blocking GitHub issues remain open**: #6, #7, #8, #16.
-- **All implementation/hardening/release-safety PRs through #450 are merged**; draft PR #444 remains intentionally unmerged and smoke-only. Stage 14 now includes measured lazy loading of the global Find payload, a zero-request Auth-disabled header boundary and conditional Trader paper-planner code splitting. Cold `/trader` same-origin JavaScript is **172,449 bytes** under the tightened **185,000-byte** ceiling, with local LCP about **140 ms**, Find open-to-ready about **839 ms** and **0** disabled-Auth session probes. Production customer Auth remains fail-closed; `nivedge.net` remains protected/noindex; the active external work is provider/broker qualification and the remaining #6/#7/#8/#16 acceptance evidence.
+- **All implementation/hardening/release-safety PRs through #459 are merged**; draft PR #444 remains intentionally unmerged and smoke-only. Stage 14 now includes measured lazy loading of the global Find payload, a zero-request Auth-disabled header boundary and conditional Trader paper-planner code splitting. Cold `/trader` same-origin JavaScript is **172,449 bytes** under the tightened **185,000-byte** ceiling, with local LCP about **140 ms**, Find open-to-ready about **839 ms** and **0** disabled-Auth session probes. Production customer Auth remains fail-closed; `nivedge.net` remains protected/noindex; the active external work is provider/broker qualification and the remaining #6/#7/#8/#16 acceptance evidence.
 
 This count is deliberately conservative. A stage is not called complete merely because a route or component exists; its backend, safety boundaries, persistence, tests and required acceptance must also be present.
 
@@ -84,7 +84,7 @@ Current tool/access limitation remains unchanged: the connected Supabase tool ca
 
 ### PR #449 — protected Auth active-session authorization hardening
 
-Status: **IN REVIEW ON CURRENT MAIN / REAL PROVIDER CONTROL-PLANE ACCESS STILL BLOCKS HOSTED ACCEPTANCE** on 2026-12-09 IST.
+Status: **MERGED AND POST-MERGE VERIFIED / REAL PROVIDER CONTROL-PLANE ACCESS STILL BLOCKS HOSTED ACCEPTANCE** on 2026-12-09 IST.
 
 Conflict reconciliation:
 - original PR #448 passed CI #1418, Cloudflare Preview #1287 and Isolated Product Browser Rehearsal #618 on exact head `36e0bc03b8451051a53b5caa9d26eec7473c9068`;
@@ -120,27 +120,46 @@ Real hosted acceptance remains blocked until authenticated Supabase Auth + Cloud
 
 ### acceptance_bound protected Auth evidence provenance
 
-Status: **SOURCE HARDENING ON CURRENT #458 MAIN / REAL HOSTED EVIDENCE NOT COLLECTED** on 2026-12-09 IST.
+Status: **MERGED AND POST-MERGE VERIFIED / REAL HOSTED EVIDENCE REMAINS `not_collected`** on 2026-12-09 IST.
 
-Base:
-- current main `14b7ad0f5fbb0b1b91dc75ee9d96bcfea4964beb`;
-- PR #458 introduces `acceptance_bound` for temporary protected Production binding while public Auth remains off;
-- Production currently remains at its existing fail-closed hosted baseline with 0 Auth users; no real acceptance claim is made.
+Merged PR #459:
+- final PR head: `660730fb7a9b4fc9655e35e7545970e086c9bea2`;
+- PR CI #1437 / run `48366722025`: **PASS**, including customer-auth rehearsal and protected Auth provenance tests;
+- PR Cloudflare Preview #1306 / run `48366721920`: **PASS**;
+- PR Isolated Product Browser Rehearsal #633 / run `48366721864`: **PASS**;
+- merged main: `6d1da4972d3de7dc6c413731ce9bb49b636cc1fe`;
+- post-merge CI #1438 / run `48367769380`: **PASS**, including customer-auth rehearsal;
+- post-merge Cloudflare Development #347 / run `48367769262`: **PASS**;
+- post-merge Isolated Product Browser Rehearsal #634 / run `48367769188`: **PASS**.
 
-Provenance contract:
-- `config/protected-auth-acceptance-evidence.json` starts `not_collected`;
-- canonical host is `nivedge.net`;
-- Production project ref is `ankuegrccqbzylznemes`;
-- collected runs must record exact Git SHA, protected Vercel deployment ID and UTC window;
+PR #458 lifecycle retained by #459:
+- `designated_unbound`: no Production Supabase runtime binding; both Auth modes off;
+- `acceptance_bound`: normal customer Auth remains off, protected acceptance is on, browser-safe Production Supabase URL/publishable key are bound, privileged key remains forbidden;
+- `accepted_bound`: final approved state only after all hosted/provider/recovery evidence, with protected acceptance disabled before public customer Auth is enabled.
+
+Machine-readable provenance:
+- `config/protected-auth-acceptance-evidence.json` starts and currently remains `not_collected`;
+- canonical host is pinned to `nivedge.net`;
+- Production project ref is pinned to `ankuegrccqbzylznemes`;
+- collected runs require exact Git SHA, protected Vercel deployment ID and canonical UTC start/end timestamps;
 - `readiness_state_during_run` must equal `acceptance_bound`;
-- public customer Auth and public registration must be false;
-- protected acceptance mode must be true;
-- Production Supabase URL/publishable key must be bound;
+- public customer Auth and public registration must both be false;
+- protected acceptance must be true;
+- browser-safe Production Supabase URL/publishable key must be bound;
 - privileged Supabase key must remain absent;
-- passing checks require sanitized references; account emails and token/credential material are rejected;
-- readiness-v3 role-separation booleans require matching passing `reviewed` evidence.
+- passing checks require sanitized evidence references; account emails and common token/credential material are rejected;
+- readiness-v3 role-separation booleans can move true only when matching evidence is passing and status is `reviewed`.
 
-No Supabase Auth/CAPTCHA/SMTP setting, Auth user, Vercel production binding, public signup, AdSense/billing or readiness evidence is changed by this source slice.
+Fresh hosted baseline after merge:
+- NIVEDGE Production `ankuegrccqbzylznemes`: `ACTIVE_HEALTHY`;
+- `auth.users`: 0 total / 0 confirmed / 0 owner;
+- security/performance/health checks complete with no current issues;
+- Vercel production `NIVEDGE_CUSTOMER_AUTH_ENABLED=false`;
+- protected-acceptance env flag is absent;
+- Production Supabase URL/publishable key are not bound to Vercel production;
+- server-only admin allowlist remains configured.
+
+Therefore no real protected-host check has been collected or promoted. No Supabase Auth/CAPTCHA/SMTP setting, Auth user, Vercel production binding, public signup, AdSense/billing or readiness evidence was changed by PR #459.
 
 
 ### Production Auth readiness v3 — explicit hosted role-separation evidence
