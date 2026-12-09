@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-09 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current checkpoint main: `0079160de525c6d22d1f2963f0d688e49a646319` (docs-only PR #447 on top of merged Auth PR #446). NIVEDGE Production `ankuegrccqbzylznemes` remains the designated `ap-south-1` project in `designated_unbound`; NIVEDGE Development `pnnnujpxugsuiqmcatcz` remains INACTIVE. PR #446 provides the fail-closed sign-in-only protected acceptance lane; PR #447 reconciled its exact green/post-merge evidence only. PR #449 now carries the conflict-free active-session authorization hardening on top of current main. Draft PR #444 remains smoke-only and unmerged. Hosted Production still has 0 migrations, 0 public tables and 0 Auth users; Vercel production still has `NIVEDGE_CUSTOMER_AUTH_ENABLED=false`, the encrypted NIVEDGE admin allowlist, and no Production Supabase URL/publishable key binding.
+Current checkpoint main: `462feb170b43b107fd4f813d86eb7ec59f431ea4` (merged PR #449). NIVEDGE Production `ankuegrccqbzylznemes` remains the designated `ap-south-1` project in `designated_unbound`; NIVEDGE Development `pnnnujpxugsuiqmcatcz` remains INACTIVE. PR #449 merged active-session cohort enforcement, owner/admin separation, identity-only protected acceptance, and the PII-free acceptance evidence endpoint. The current v3 readiness hardening branch introduces the explicit lifecycle `not_designated -> designated_unbound -> acceptance_bound -> accepted_bound` so browser-safe Production URL/key binding can occur only during controlled protected acceptance while public Auth remains off. Hosted Production still has 0 Auth users; Vercel production still has `NIVEDGE_CUSTOMER_AUTH_ENABLED=false` and no Production Supabase runtime binding. Draft PR #444 remains smoke-only and unmerged.
 
 ## 1. Executive development count
 
@@ -12,7 +12,7 @@ The master product rebuild roadmap has **15 stages**.
 - **10 stages partially complete / actively being hardened**: Stages 5-14.
 - **1 stage release-blocked**: Stage 15.
 - **4 explicit production-blocking GitHub issues remain open**: #6, #7, #8, #16.
-- **All implementation/hardening/release-safety PRs through #446 are merged**; docs-only #447 is merged; PR #449 is the current authorization/security review; draft PR #444 remains intentionally unmerged and smoke-only. Stage 14 now includes measured lazy loading of the global Find payload, a zero-request Auth-disabled header boundary and conditional Trader paper-planner code splitting. Cold `/trader` same-origin JavaScript is **172,449 bytes** under the tightened **185,000-byte** ceiling, with local LCP about **140 ms**, Find open-to-ready about **839 ms** and **0** disabled-Auth session probes. Production customer Auth remains fail-closed; `nivedge.net` remains protected/noindex; the active external work is provider/broker qualification and the remaining #6/#7/#8/#16 acceptance evidence.
+- **All implementation/hardening/release-safety PRs through #449 are merged**; draft PR #444 remains intentionally unmerged and smoke-only. The current source-hardening slice is the production Auth readiness v3 lifecycle and explicit ordinary-vs-owner evidence gate. Stage 14 now includes measured lazy loading of the global Find payload, a zero-request Auth-disabled header boundary and conditional Trader paper-planner code splitting. Cold `/trader` same-origin JavaScript is **172,449 bytes** under the tightened **185,000-byte** ceiling, with local LCP about **140 ms**, Find open-to-ready about **839 ms** and **0** disabled-Auth session probes. Production customer Auth remains fail-closed; `nivedge.net` remains protected/noindex; the active external work is provider/broker qualification and the remaining #6/#7/#8/#16 acceptance evidence.
 
 This count is deliberately conservative. A stage is not called complete merely because a route or component exists; its backend, safety boundaries, persistence, tests and required acceptance must also be present.
 
@@ -84,14 +84,16 @@ Current tool/access limitation remains unchanged: the connected Supabase tool ca
 
 ### PR #449 — protected Auth active-session authorization hardening
 
-Status: **IN REVIEW ON CURRENT MAIN / REAL PROVIDER CONTROL-PLANE ACCESS STILL BLOCKS HOSTED ACCEPTANCE** on 2026-12-09 IST.
+Status: **MERGED / REAL PROVIDER CONTROL-PLANE ACCESS STILL BLOCKS HOSTED ACCEPTANCE** on 2026-12-09 IST.
 
 Conflict reconciliation:
 - original PR #448 passed CI #1418, Cloudflare Preview #1287 and Isolated Product Browser Rehearsal #618 on exact head `36e0bc03b8451051a53b5caa9d26eec7473c9068`;
 - its merge was correctly rejected because docs-only PR #447 advanced `main` and created a tracker conflict;
 - no force merge or history overwrite was used;
 - PR #449 was rebuilt from exact current main `0079160de525c6d22d1f2963f0d688e49a646319`, preserving #447 and carrying only the intended authorization/security files.
-- conflict-free code baseline head `b86311121082263e01a4354545ba7f3a32a62caf` passed CI #1420 / run `48358375926`, including the customer-auth rehearsal; final exact-head checks are required again after this tracker evidence commit before merge.
+- final exact head `c9c1e6fd089cccaa1f43e475cb2aa4765efd9fe6` passed CI #1423 / run `48359379691`, Cloudflare Preview #1292 / run `48359379763`, and Isolated Product Browser Rehearsal #622 / run `48359379710`;
+- merged main: `462feb170b43b107fd4f813d86eb7ec59f431ea4`;
+- conflicted PR #448 was closed unmerged after #449 superseded it; no force merge or history overwrite was used.
 
 PR #449 security scope:
 - acceptance-cohort authorization applies to existing sessions, not only OTP issuance;
@@ -117,6 +119,38 @@ Explicit non-actions:
 Real hosted acceptance remains blocked until authenticated Supabase Auth + Cloudflare Turnstile control-plane access is available. Production currently has zero Auth users, so ordinary-vs-owner hosted authorization must not be marked complete yet.
 
 ## 2. Current continuation point
+
+### Production Auth readiness v3 — protected acceptance binding and explicit authorization evidence
+
+Status: **SOURCE HARDENING / ALL REAL EVIDENCE STILL FALSE** on 2026-12-09 IST.
+
+The previous v2 lifecycle had a real sequencing contradiction: unapproved Auth prohibited any Production Supabase URL/key binding, but the protected acceptance lane needs the browser-safe Production URL/publishable key in order to collect real OTP/session/admin evidence while public Auth stays disabled.
+
+This slice moves the readiness schema to `nivedge-production-auth-readiness/v3` and defines four states:
+- `not_designated`: no Production project;
+- `designated_unbound`: Production project recorded, no runtime Supabase binding, both public Auth and protected acceptance off;
+- `acceptance_bound`: public Auth remains off, protected acceptance is on, Production URL + publishable key may be bound, privileged key remains forbidden;
+- `accepted_bound`: final approved state only after every mandatory evidence flag is true; protected acceptance is off again and normal public customer Auth may be enabled.
+
+New mandatory authorization evidence fields are explicit and currently **false**:
+- `public_registration_closed_verified`;
+- `ordinary_account_session_verified`;
+- `ordinary_admin_denial_verified`;
+- `owner_account_session_verified`;
+- `owner_admin_authorization_verified`;
+- `session_invalidation_verified`.
+
+Final approval still independently requires provider CAPTCHA, real email delivery, protected-domain browser acceptance, schema/RLS/advisors, recovery, secret custody and rollback evidence. No browser-success aggregate can substitute for ordinary-vs-owner authorization separation.
+
+Current non-actions remain unchanged:
+- do not bind Production Supabase to Vercel yet;
+- do not enable `NIVEDGE_CUSTOMER_AUTH_ACCEPTANCE_ENABLED` yet;
+- do not enable public customer Auth or signup;
+- do not create test identities by direct SQL;
+- do not reactivate Development;
+- do not deploy this source-hardening branch;
+- do not mark any v3 evidence field true before the real provider-protected run.
+
 
 ### Login / registration / authorization continuation — PR #443 + draft #444 reconciliation
 
