@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isVerifiedCustomer } from "@/modules/identity/customer-auth";
 import {
+  areExtendedCustomerAccountFeaturesEnabled,
   getCustomerAuthConfig,
   isCustomerAuthIdentityAllowedForRuntime
 } from "@/modules/identity/customer-auth-server";
@@ -28,7 +29,7 @@ function assuranceLevel(value: unknown): "aal1" | "aal2" | null {
 
 export default async function CustomerSecurityPage() {
   const config = await getCustomerAuthConfig();
-  if (!config) notFound();
+  if (!config || !areExtendedCustomerAccountFeaturesEnabled(config)) notFound();
   const client = await createSupabaseServerClient({ httpOnly: true });
   const { data, error } = await client.auth.getUser();
   if (error || !isVerifiedCustomer(data.user) ||
