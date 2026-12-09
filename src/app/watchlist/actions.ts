@@ -5,7 +5,10 @@ import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
 import { isVerifiedCustomer } from "@/modules/identity/customer-auth";
-import { requireCustomerAuthAction } from "@/modules/identity/customer-auth-server";
+import {
+  isCustomerAuthIdentityAllowedForRuntime,
+  requireCustomerAuthAction
+} from "@/modules/identity/customer-auth-server";
 import {
   decodeBrowserMarketMonitoringState,
   readPriceAlertTarget,
@@ -53,10 +56,13 @@ async function insertAlertWithFreeSlot(
 }
 
 async function verifiedCustomerClient(): Promise<SupabaseClient<Database>> {
-  await requireCustomerAuthAction();
+  const config = await requireCustomerAuthAction();
   const client = await createSupabaseServerClient({ httpOnly: true });
   const { data, error } = await client.auth.getUser();
-  if (error || !isVerifiedCustomer(data.user)) redirect("/sign-in");
+  if (error || !isVerifiedCustomer(data.user) ||
+      !isCustomerAuthIdentityAllowedForRuntime(data.user?.email, config)) {
+    redirect("/sign-in");
+  }
   return client;
 }
 
