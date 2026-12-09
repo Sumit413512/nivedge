@@ -140,6 +140,13 @@ export function validateProductionAuthReadinessState({
       "Protected Auth acceptance evidence cannot advance until closed registration is verified."
     );
   }
+  if (protectedEvidenceFields.some((field) => readiness?.[field] === true) &&
+      !approved &&
+      readiness?.production_supabase_state !== "acceptance_bound") {
+    errors.push(
+      "Protected Auth acceptance evidence may advance only while the production Auth lifecycle is acceptance_bound."
+    );
+  }
   if (readiness?.ordinary_admin_denial_verified === true &&
       readiness?.ordinary_session_verified !== true) {
     errors.push(
