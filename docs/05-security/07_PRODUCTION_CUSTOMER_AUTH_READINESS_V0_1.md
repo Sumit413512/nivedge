@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-09
 Status: **BLOCKED / FAIL-CLOSED**
-Authoritative gate: GitHub issue #16 and `config/production-auth-readiness.json`.
+Authoritative gate: GitHub issue #16, `config/production-auth-readiness.json`, and `config/protected-auth-acceptance-evidence.json`.
 
 ## Purpose
 
@@ -81,4 +81,4 @@ Production Auth may be approved only after all of the following are verified aga
 
 ## Promotion rule
 
-Changing `production_auth_approved` to true requires readiness schema `nivedge-production-auth-readiness/v3`, the distinct production project identity, and every acceptance boolean to be true. CI rejects partial approval states and also rejects impossible authorization evidence, such as ordinary-admin denial without a verified ordinary session or owner-admin allowlist success without a verified owner session.
+Changing `production_auth_approved` to true requires readiness schema `nivedge-production-auth-readiness/v3`, the distinct production project identity, every acceptance boolean to be true, and matching `reviewed` provenance in `config/protected-auth-acceptance-evidence.json`. CI rejects partial approval states, impossible authorization evidence, wrong host/project provenance, evidence collected with public Auth/registration enabled, missing exact SHA/deployment/timestamps, and token-like material in public evidence references.
