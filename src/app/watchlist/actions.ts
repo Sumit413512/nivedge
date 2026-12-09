@@ -1,11 +1,12 @@
 "use server";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
 import { isVerifiedCustomer } from "@/modules/identity/customer-auth";
 import {
+  areExtendedCustomerAccountFeaturesEnabled,
   isCustomerAuthIdentityAllowedForRuntime,
   requireCustomerAuthAction
 } from "@/modules/identity/customer-auth-server";
@@ -57,6 +58,7 @@ async function insertAlertWithFreeSlot(
 
 async function verifiedCustomerClient(): Promise<SupabaseClient<Database>> {
   const config = await requireCustomerAuthAction();
+  if (!areExtendedCustomerAccountFeaturesEnabled(config)) notFound();
   const client = await createSupabaseServerClient({ httpOnly: true });
   const { data, error } = await client.auth.getUser();
   if (error || !isVerifiedCustomer(data.user) ||
