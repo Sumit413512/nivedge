@@ -8,6 +8,7 @@ import { BrokerDerivativeDurableJournal } from "./broker-derivative-durable-jour
 
 import { InstrumentContextBar } from "@/components/instrument-context-bar";
 import { BrokerInstrumentContextBar } from "@/components/broker-instrument-context-bar";
+import { WorkflowNavigator } from "@/components/workflow-navigator";
 
 import {
   PaperTradeAuthenticationRequiredState,
@@ -109,7 +110,9 @@ export default async function PaperTradesPage({ searchParams }: {
           optionSide={optionSide}
           current="paper-trades"
         />
-      ) : null}
+      ) : (
+        <WorkflowNavigator current="paper-trades" />
+      )}
 
       <div className={styles.boundary} role="note">
         <strong>PAPER / SIMULATED — NO BROKER EXECUTION</strong>
