@@ -3,7 +3,10 @@
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isVerifiedCustomer } from "@/modules/identity/customer-auth";
-import { requireCustomerAuthAction } from "@/modules/identity/customer-auth-server";
+import {
+  isCustomerAuthIdentityAllowedForRuntime,
+  requireCustomerAuthAction
+} from "@/modules/identity/customer-auth-server";
 import {
   customerPreferencesMetadataKey,
   parseCustomerPreferenceInput
@@ -16,10 +19,13 @@ function metadataRoot(value: unknown): Record<string, unknown> {
 }
 
 async function verifiedCustomerClient() {
-  await requireCustomerAuthAction();
+  const config = await requireCustomerAuthAction();
   const client = await createSupabaseServerClient({ httpOnly: true });
   const { data, error } = await client.auth.getUser();
-  if (error || !data.user || !isVerifiedCustomer(data.user)) redirect("/sign-in");
+  if (error || !data.user || !isVerifiedCustomer(data.user) ||
+      !isCustomerAuthIdentityAllowedForRuntime(data.user.email, config)) {
+    redirect("/sign-in");
+  }
   return { client, user: data.user };
 }
 
