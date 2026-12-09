@@ -144,7 +144,7 @@ try{
   await page.waitForURL(base + "/markets?symbol=BANKNIFTY");
   assert.equal(await page.getByRole("link", { name: /Plan a Paper Trade/ }).getAttribute("href"), "/trader?symbol=BANKNIFTY#paper-trade");
   assert.equal(await page.getByRole("link", { name: /Review Research/ }).getAttribute("href"), "/research?symbol=BANKNIFTY");
-  assert.equal(await page.getByRole("navigation", { name: "BANKNIFTY workflow" }).getByRole("link", { name: /Markets/ }).getAttribute("aria-current"), "page");
+  assert.equal(await page.getByRole("navigation", { name: "BANKNIFTY workflow" }).getByRole("link", { name: /Markets/ }).getAttribute("aria-current"), "step");
   await page.getByRole("button", { name: "Add to watchlist" }).click();
   await page.reload();
   await page.getByRole("button", { name: "Remove from watchlist" }).waitFor();
