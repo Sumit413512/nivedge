@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { AccountSectionNav } from "@/components/account-section-nav";
 import Link from "next/link";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isVerifiedCustomer } from "@/modules/identity/customer-auth";
@@ -94,12 +95,7 @@ export default async function AccountPreferencesPage({
         </div>
       </header>
 
-      <nav className={styles.accountNav} aria-label="Account settings">
-        <Link href="/account">Account overview</Link>
-        <Link href="/account/preferences" aria-current="page">Preferences</Link>
-        <Link href="/account/security">Security</Link>
-        <Link href="/brokers">Broker connections</Link>
-      </nav>
+      <AccountSectionNav current="preferences" extended />
 
       {params.saved === "1" ? (
         <p className={styles.notice} role="status">
