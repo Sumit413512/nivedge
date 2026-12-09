@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-09 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current checkpoint main: `462feb170b43b107fd4f813d86eb7ec59f431ea4` (merged PR #449). NIVEDGE Production `ankuegrccqbzylznemes` remains `ACTIVE_HEALTHY` / `designated_unbound` in `ap-south-1`; NIVEDGE Development `pnnnujpxugsuiqmcatcz` remains INACTIVE. PR #449 merged the active-session/cohort/admin authorization hardening. Production still has 0 Auth users, public customer Auth remains false, and Production Supabase runtime keys remain unbound. The current follow-on branch upgrades production Auth readiness to schema v3 so final approval requires explicit real hosted ordinary-vs-owner role-separation evidence.
+Current checkpoint main: `926e5c5621bbdb090654f69f85a2dbd314d7a582` (merged PR #450 on top of merged #449). NIVEDGE Production `ankuegrccqbzylznemes` remains `ACTIVE_HEALTHY` / `designated_unbound` in `ap-south-1`; NIVEDGE Development `pnnnujpxugsuiqmcatcz` remains INACTIVE. PR #449 merged active-session/cohort/admin hardening; PR #450 merged readiness schema v3 with explicit hosted ordinary-vs-owner role-separation evidence. The current follow-on adds only the missing `acceptance_bound` state so controlled protected acceptance can bind browser-safe Production Supabase config while normal public Auth stays off. Production still has 0 Auth users and no Production Supabase runtime binding.
 
 ## 1. Executive development count
 
@@ -12,7 +12,7 @@ The master product rebuild roadmap has **15 stages**.
 - **10 stages partially complete / actively being hardened**: Stages 5-14.
 - **1 stage release-blocked**: Stage 15.
 - **4 explicit production-blocking GitHub issues remain open**: #6, #7, #8, #16.
-- **All implementation/hardening/release-safety PRs through #449 are merged**; draft PR #444 remains intentionally unmerged and smoke-only. Stage 14 now includes measured lazy loading of the global Find payload, a zero-request Auth-disabled header boundary and conditional Trader paper-planner code splitting. Cold `/trader` same-origin JavaScript is **172,449 bytes** under the tightened **185,000-byte** ceiling, with local LCP about **140 ms**, Find open-to-ready about **839 ms** and **0** disabled-Auth session probes. Production customer Auth remains fail-closed; `nivedge.net` remains protected/noindex; the active external work is provider/broker qualification and the remaining #6/#7/#8/#16 acceptance evidence.
+- **All implementation/hardening/release-safety PRs through #450 are merged**; draft PR #444 remains intentionally unmerged and smoke-only. Stage 14 now includes measured lazy loading of the global Find payload, a zero-request Auth-disabled header boundary and conditional Trader paper-planner code splitting. Cold `/trader` same-origin JavaScript is **172,449 bytes** under the tightened **185,000-byte** ceiling, with local LCP about **140 ms**, Find open-to-ready about **839 ms** and **0** disabled-Auth session probes. Production customer Auth remains fail-closed; `nivedge.net` remains protected/noindex; the active external work is provider/broker qualification and the remaining #6/#7/#8/#16 acceptance evidence.
 
 This count is deliberately conservative. A stage is not called complete merely because a route or component exists; its backend, safety boundaries, persistence, tests and required acceptance must also be present.
 
@@ -84,7 +84,7 @@ Current tool/access limitation remains unchanged: the connected Supabase tool ca
 
 ### PR #449 — protected Auth active-session authorization hardening
 
-Status: **IN REVIEW ON CURRENT MAIN / REAL PROVIDER CONTROL-PLANE ACCESS STILL BLOCKS HOSTED ACCEPTANCE** on 2026-12-09 IST.
+Status: **MERGED / REAL PROVIDER CONTROL-PLANE ACCESS STILL BLOCKS HOSTED ACCEPTANCE** on 2026-12-09 IST.
 
 Conflict reconciliation:
 - original PR #448 passed CI #1418, Cloudflare Preview #1287 and Isolated Product Browser Rehearsal #618 on exact head `36e0bc03b8451051a53b5caa9d26eec7473c9068`;
@@ -120,10 +120,10 @@ Real hosted acceptance remains blocked until authenticated Supabase Auth + Cloud
 
 ### Production Auth readiness v3 — explicit hosted role-separation evidence
 
-Status: **SOURCE HARDENING IN PROGRESS / REAL HOSTED EVIDENCE STILL FALSE** on 2026-12-09 IST.
+Status: **MERGED IN PR #450 / REAL HOSTED EVIDENCE STILL FALSE** on 2026-12-09 IST.
 
 Base:
-- merged PR #449 main: `462feb170b43b107fd4f813d86eb7ec59f431ea4`;
+- merged PR #450 main: `926e5c5621bbdb090654f69f85a2dbd314d7a582`;
 - designated NIVEDGE Production: `ankuegrccqbzylznemes`;
 - public customer Auth remains disabled;
 - no Production Auth users exist yet;
@@ -145,6 +145,22 @@ Policy behavior:
 - the runtime accepts only readiness schema v3 once this slice is merged.
 
 No hosted state is changed by this slice. It does not configure CAPTCHA/SMTP, create accounts, bind Supabase to production Vercel, enable signup, deploy, or promote readiness evidence.
+
+
+### Protected Auth acceptance binding — missing lifecycle state hardening
+
+Status: **IN REVIEW / NO HOSTED STATE CHANGE** on 2026-12-09 IST.
+
+PR #450 correctly requires explicit real hosted role-separation evidence, but its v3 lifecycle still permits only `designated_unbound` before final `accepted_bound`. That conflicts with the protected acceptance lane: real OTP/session/admin evidence cannot be collected without temporarily binding the browser-safe Production Supabase URL/publishable key.
+
+This follow-on adds exactly one intermediate state:
+- `designated_unbound`: no Production runtime binding; both Auth modes off;
+- `acceptance_bound`: normal public Auth remains off, protected acceptance is on, Production URL + publishable key are present, privileged key remains forbidden;
+- `accepted_bound`: all existing v3 evidence is true, protected acceptance is off again, and normal public Auth may be enabled.
+
+No #450 evidence field is renamed or weakened. Protected sign-in now requires `acceptance_bound`, and final approval is rejected if the temporary acceptance flag is still enabled.
+
+Current real state remains `designated_unbound`; every hosted role/provider evidence field remains false.
 
 
 ### Login / registration / authorization continuation — PR #443 + draft #444 reconciliation
