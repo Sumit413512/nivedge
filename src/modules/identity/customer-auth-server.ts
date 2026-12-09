@@ -4,28 +4,67 @@ import { headers } from "next/headers";
 import productionAuthReadiness from "../../../config/production-auth-readiness.json";
 import { notFound } from "next/navigation";
 import { getLoopbackCustomerAuthRehearsal, getPublicEnv } from "@/lib/config/env";
-import { getCustomerAuthSettings, matchesAcceptedProductionAuthProject } from "./customer-auth";
+import {
+  getCustomerAuthSettings,
+  matchesAcceptedProductionAuthProject,
+  matchesDesignatedProductionAuthProjectForAcceptance,
+  parseCustomerAuthAcceptanceEmails,
+} from "./customer-auth";
 import { isProductionTurnstileConfigured } from "./turnstile-server";
 import { isDistinctProductionProviderSiteKey, type CustomerAuthChallenges } from "./turnstile-contract";
 
+export type CustomerAuthRuntimeMode =
+  | "loopback-rehearsal"
+  | "protected-acceptance"
+  | "production";
+
+export type CustomerAuthRuntimeConfig = {
+  origin: string;
+  challenges: CustomerAuthChallenges;
+  accessMode: CustomerAuthRuntimeMode;
+  registrationEnabled: boolean;
+};
+
 export function getCustomerAuthConfigForHost(
   host: string | null
-): { origin: string; challenges: CustomerAuthChallenges } | null {
+): CustomerAuthRuntimeConfig | null {
   try {
     const rehearsal = getLoopbackCustomerAuthRehearsal(host);
     if (rehearsal) {
       const config = getPublicEnv();
       return /^sb_publishable_[A-Za-z0-9_-]+$/.test(config.supabasePublishableKey ?? "")
-        ? { origin: rehearsal.origin, challenges: { mode: "loopback-single", appSiteKey: rehearsal.turnstileSiteKey } }
+        ? {
+            origin: rehearsal.origin,
+            challenges: { mode: "loopback-single", appSiteKey: rehearsal.turnstileSiteKey },
+            accessMode: "loopback-rehearsal",
+            registrationEnabled: true,
+          }
         : null;
     }
     const config = getPublicEnv();
-    if (!matchesAcceptedProductionAuthProject(config.supabaseUrl, productionAuthReadiness)) return null;
+    const normalizedHost = host?.toLowerCase() ?? null;
+    const finalProduction = matchesAcceptedProductionAuthProject(
+      config.supabaseUrl,
+      productionAuthReadiness
+    );
+    const protectedAcceptance =
+      process.env.NIVEDGE_CUSTOMER_AUTH_ACCEPTANCE_ENABLED === "true" &&
+      process.env.NIVEDGE_CUSTOMER_AUTH_ENABLED !== "true" &&
+      normalizedHost === "nivedge.net" &&
+      new URL(config.siteUrl).hostname === "nivedge.net" &&
+      parseCustomerAuthAcceptanceEmails(process.env.NIVEDGE_AUTH_ACCEPTANCE_EMAILS).length > 0 &&
+      matchesDesignatedProductionAuthProjectForAcceptance(
+        config.supabaseUrl,
+        productionAuthReadiness
+      );
+
+    if (!finalProduction && !protectedAcceptance) return null;
+
     const settings = getCustomerAuthSettings(
       config,
-      process.env.NIVEDGE_CUSTOMER_AUTH_ENABLED,
+      finalProduction ? process.env.NIVEDGE_CUSTOMER_AUTH_ENABLED : "true",
       process.env.NIVEDGE_TURNSTILE_SITE_KEY,
-      host?.toLowerCase() ?? null
+      normalizedHost
     );
     const providerSiteKey = process.env.NIVEDGE_OTP_PROVIDER_TURNSTILE_SITE_KEY;
     if (!settings || !isProductionTurnstileConfigured() ||
@@ -34,7 +73,9 @@ export function getCustomerAuthConfigForHost(
     }
     return {
       origin: settings.origin,
-      challenges: { mode: "dual", appSiteKey: settings.turnstileSiteKey, providerSiteKey }
+      challenges: { mode: "dual", appSiteKey: settings.turnstileSiteKey, providerSiteKey },
+      accessMode: protectedAcceptance ? "protected-acceptance" : "production",
+      registrationEnabled: !protectedAcceptance,
     };
   } catch {
     return null;

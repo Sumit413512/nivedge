@@ -12,15 +12,19 @@ const header = readFileSync("src/components/site-header.tsx", "utf8");
 const performanceSmoke = readFileSync("scripts/smoke-browser-performance.mjs", "utf8");
 
 assert(
-  layout.includes(
-    '<SiteHeader customerAuthEnabled={process.env.NIVEDGE_CUSTOMER_AUTH_ENABLED === "true"} />'
-  ),
-  "Root layout must pass the reviewed server-side customer Auth enablement boolean into SiteHeader."
+  layout.includes('process.env.NIVEDGE_CUSTOMER_AUTH_ENABLED === "true"') &&
+    layout.includes('process.env.NIVEDGE_CUSTOMER_AUTH_ACCEPTANCE_ENABLED === "true"') &&
+    layout.includes("customerAuthEnabled={publicAuthEnabled || protectedAcceptanceEnabled}") &&
+    layout.includes("customerRegistrationEnabled={publicAuthEnabled}"),
+  "Root layout must expose sign-in-only acceptance without exposing registration."
 );
 
 assert(
-  /export function SiteHeader\(\{ customerAuthEnabled \}: \{ customerAuthEnabled: boolean \}\)/.test(header),
-  "SiteHeader must receive explicit customer Auth availability rather than infer it from browser-visible configuration."
+  header.includes("customerAuthEnabled,") &&
+    header.includes("customerRegistrationEnabled,") &&
+    header.includes("customerRegistrationEnabled: boolean") &&
+    header.includes("customerRegistrationEnabled && ("),
+  "SiteHeader must receive separate server-side sign-in and registration availability boundaries."
 );
 
 assert(
@@ -48,5 +52,5 @@ assert(
 );
 
 console.log(
-  "Public-header Auth network boundary passed: disabled customer Auth preserves account links without probing /api/account/session."
+  "Public-header Auth network boundary passed: protected acceptance can expose sign-in without registration, while disabled Auth still avoids session probes."
 );

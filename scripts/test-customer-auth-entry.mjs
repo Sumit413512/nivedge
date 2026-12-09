@@ -52,9 +52,12 @@ try {
     isNivedgeAdminEmail
   } = require(join(temp, "modules/identity/admin-access.js"));
 
-  const { matchesAcceptedProductionAuthProject } = require(
-    join(temp, "modules/identity/customer-auth.js")
-  );
+  const {
+    matchesAcceptedProductionAuthProject,
+    matchesDesignatedProductionAuthProjectForAcceptance,
+    parseCustomerAuthAcceptanceEmails,
+    isCustomerAuthAcceptanceEmail,
+  } = require(join(temp, "modules/identity/customer-auth.js"));
   const {
     customerAuthResponseField, providerOtpResponseField,
     isDistinctProductionProviderSiteKey, resolveCustomerOtpCaptcha,
@@ -119,6 +122,37 @@ try {
   };
   assert.equal(matchesAcceptedProductionAuthProject(candidate, accepted), true);
   assert.equal(matchesAcceptedProductionAuthProject(candidate + "/", accepted), true);
+  const designated = {
+    ...productionReadiness,
+    production_auth_approved: false,
+    provider_otp_captcha_verified: false,
+    production_supabase_designated: true,
+    production_supabase_state: "designated_unbound",
+    production_supabase_project_ref: ref
+  };
+  assert.equal(matchesDesignatedProductionAuthProjectForAcceptance(candidate, designated), true);
+  assert.equal(matchesDesignatedProductionAuthProjectForAcceptance(candidate + "/", designated), true);
+  for (const readiness of [
+    { ...designated, production_auth_approved: true },
+    { ...designated, production_supabase_designated: false },
+    { ...designated, production_supabase_state: "accepted_bound" },
+    { ...designated, production_supabase_project_ref: null },
+    { ...designated, schema: "unknown" }
+  ]) {
+    assert.equal(matchesDesignatedProductionAuthProjectForAcceptance(candidate, readiness), false);
+  }
+  assert.deepEqual(
+    parseCustomerAuthAcceptanceEmails(" ordinary@example.com, OWNER@NIVEDGE.NET,ordinary@example.com,invalid "),
+    ["ordinary@example.com", "owner@nivedge.net"]
+  );
+  assert.equal(
+    isCustomerAuthAcceptanceEmail("OWNER@NIVEDGE.NET", "ordinary@example.com,owner@nivedge.net"),
+    true
+  );
+  assert.equal(
+    isCustomerAuthAcceptanceEmail("unapproved@example.com", "ordinary@example.com,owner@nivedge.net"),
+    false
+  );
   for (const readiness of [
     { ...accepted, production_auth_approved: false },
     { ...accepted, provider_otp_captcha_verified: false },
@@ -144,7 +178,18 @@ try {
     }), false);
   }
   const authServer = readFileSync("src/modules/identity/customer-auth-server.ts", "utf8");
-  assert.ok(authServer.includes("matchesAcceptedProductionAuthProject(config.supabaseUrl, productionAuthReadiness)"));
+  assert.ok(authServer.includes("matchesAcceptedProductionAuthProject("));
+  for (const required of [
+    "matchesDesignatedProductionAuthProjectForAcceptance(",
+    'process.env.NIVEDGE_CUSTOMER_AUTH_ACCEPTANCE_ENABLED === "true"',
+    'process.env.NIVEDGE_CUSTOMER_AUTH_ENABLED !== "true"',
+    'normalizedHost === "nivedge.net"',
+    "parseCustomerAuthAcceptanceEmails(process.env.NIVEDGE_AUTH_ACCEPTANCE_EMAILS).length > 0",
+    'accessMode: protectedAcceptance ? "protected-acceptance" : "production"',
+    "registrationEnabled: !protectedAcceptance",
+  ]) {
+    assert.ok(authServer.includes(required), `Protected acceptance server gate missing: ${required}`);
+  }
 
   assert.deepEqual(
     parseNivedgeAdminEmails(" sumit@nivedge.net, SUMIT@nivedge.net ,invalid "),
@@ -239,12 +284,29 @@ try {
     actions.includes('parseCustomerReturnPath(form.get("next"))'),
     "OTP verification must validate its post-auth return path."
   );
+  for (const required of [
+    'config.accessMode === "protected-acceptance"',
+    'intent !== "sign-in"',
+    "isCustomerAuthAcceptanceEmail(email, process.env.NIVEDGE_AUTH_ACCEPTANCE_EMAILS)",
+    "This protected acceptance session is limited to approved existing test accounts.",
+  ]) {
+    assert.ok(actions.includes(required), `Protected acceptance action boundary missing: ${required}`);
+  }
+  assert.ok(
+    entry.includes('config?.accessMode === "protected-acceptance"') &&
+      entry.includes("Registration remains closed") &&
+      entry.includes("Public registration remains disabled.") &&
+      entry.includes("!protectedAcceptance && ("),
+    "Protected acceptance UI must be sign-in only and keep registration visibly closed."
+  );
   assert.ok(
     header.includes("authSuffix") &&
       header.includes("encodeURIComponent(authReturnTo)") &&
       header.includes("Create account") &&
       header.includes('fetch("/api/account/session"') &&
       header.includes("customerAuthEnabled") &&
+      header.includes("customerRegistrationEnabled") &&
+      header.includes("customerRegistrationEnabled && (") &&
       header.includes('process.env.NEXT_PUBLIC_APP_ENV === "nivedge-product-rehearsal"') &&
       header.includes("if (!customerAuthEnabled || isolatedProductRehearsal) return;") &&
       header.includes("signedIn ? (") &&
@@ -290,7 +352,7 @@ try {
   );
 
   console.log(
-    "Customer auth entry tests passed: safe return routing, intent preservation, fresh CAPTCHA resend and recovery controls verified."
+    "Customer auth entry tests passed: safe return routing, protected sign-in-only acceptance, admin boundary and fresh CAPTCHA recovery controls verified."
   );
 } finally {
   rmSync(temp, { recursive: true, force: true });

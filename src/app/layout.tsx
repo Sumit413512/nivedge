@@ -19,11 +19,18 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const publicAuthEnabled = process.env.NIVEDGE_CUSTOMER_AUTH_ENABLED === "true";
+  const protectedAcceptanceEnabled =
+    process.env.NIVEDGE_CUSTOMER_AUTH_ACCEPTANCE_ENABLED === "true";
+
   return (
     <html lang="en">
       <body>
         <a className="skip-link" href="#main-content">Skip to main content</a>
-        <SiteHeader customerAuthEnabled={process.env.NIVEDGE_CUSTOMER_AUTH_ENABLED === "true"} />
+        <SiteHeader
+          customerAuthEnabled={publicAuthEnabled || protectedAcceptanceEnabled}
+          customerRegistrationEnabled={publicAuthEnabled}
+        />
         {children}
         <SiteFooter />
       </body>

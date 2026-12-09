@@ -19,6 +19,8 @@ export async function AccountEntry({
 }) {
   const config = await getCustomerAuthConfig();
   const registering = intent === "register";
+  const protectedAcceptance = config?.accessMode === "protected-acceptance";
+  const registrationClosed = protectedAcceptance && registering;
   const safeReturnTo = parseCustomerReturnPath(returnTo);
   const signInHref = customerAuthHref("sign-in", safeReturnTo);
   const registerHref = customerAuthHref("register", safeReturnTo);
@@ -63,7 +65,9 @@ export async function AccountEntry({
         <section className={styles.page + " " + styles.entryCard} aria-labelledby="account-title">
           <nav className={styles.authSwitch} aria-label="Account access">
             <Link href={signInHref} aria-current={!registering ? "page" : undefined}>Sign in</Link>
-            <Link href={registerHref} aria-current={registering ? "page" : undefined}>Create account</Link>
+            {!protectedAcceptance && (
+              <Link href={registerHref} aria-current={registering ? "page" : undefined}>Create account</Link>
+            )}
           </nav>
 
           <p className={styles.stepLabel}>Email verification · 2-step access</p>
@@ -74,8 +78,25 @@ export async function AccountEntry({
               : "Enter the email linked to your NIVEDGE account. Sign in never creates a new account."}
           </p>
 
-          {config ? (
+          {registrationClosed ? (
+            <div className={styles.availabilityCard}>
+              <span className={styles.availabilityBadge}>Registration remains closed</span>
+              <p>
+                This protected acceptance session is limited to pre-approved existing test accounts.
+                No new account can be created here while production registration remains disabled.
+              </p>
+              <Link className={styles.continueLink} href={signInHref}>Sign in with an approved test account</Link>
+            </div>
+          ) : config ? (
             <>
+              {protectedAcceptance && (
+                <div className={styles.availabilityCard}>
+                  <span className={styles.availabilityBadge}>Protected acceptance session</span>
+                  <p>
+                    Only approved existing test accounts can request a code. Public registration remains disabled.
+                  </p>
+                </div>
+              )}
               <EmailCodeForm
                 intent={intent}
                 challenges={config.challenges}
@@ -101,10 +122,19 @@ export async function AccountEntry({
           )}
 
           <p className={styles.switchPrompt}>
-            {registering ? "Already have an account? " : "New to NIVEDGE? "}
-            <Link href={registering ? signInHref : registerHref}>
-              {registering ? "Sign in" : "Create account"}
-            </Link>
+            {protectedAcceptance ? (
+              <>
+                Protected acceptance uses existing approved test accounts only.{" "}
+                {registering && <Link href={signInHref}>Sign in</Link>}
+              </>
+            ) : (
+              <>
+                {registering ? "Already have an account? " : "New to NIVEDGE? "}
+                <Link href={registering ? signInHref : registerHref}>
+                  {registering ? "Sign in" : "Create account"}
+                </Link>
+              </>
+            )}
           </p>
 
           <div className={styles.trustLinks}>
