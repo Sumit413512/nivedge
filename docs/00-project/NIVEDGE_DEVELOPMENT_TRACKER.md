@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-09 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current checkpoint main: `926e5c5621bbdb090654f69f85a2dbd314d7a582` (merged PR #450). NIVEDGE Production `ankuegrccqbzylznemes` remains `ACTIVE_HEALTHY` / `designated_unbound` in `ap-south-1`; NIVEDGE Development `pnnnujpxugsuiqmcatcz` remains INACTIVE. Production Auth readiness is now schema v3 and final approval explicitly requires real hosted ordinary-vs-owner role-separation evidence. Production still has 0 Auth users; Vercel production still has `NIVEDGE_CUSTOMER_AUTH_ENABLED=false`, the server-only admin allowlist, and no Production Supabase URL/publishable-key binding. No real provider/Auth acceptance has been claimed.
+Current checkpoint main: `14b7ad0f5fbb0b1b91dc75ee9d96bcfea4964beb` (merged PR #458 on top of #450/#449). NIVEDGE Production `ankuegrccqbzylznemes` remains `ACTIVE_HEALTHY` / `designated_unbound` in `ap-south-1`; NIVEDGE Development `pnnnujpxugsuiqmcatcz` remains INACTIVE. Readiness schema v3 now has an explicit `acceptance_bound` stage between designation and final approval, while all #450 hosted ordinary-vs-owner evidence fields remain mandatory. Production still has 0 Auth users; Vercel production still has `NIVEDGE_CUSTOMER_AUTH_ENABLED=false`, the server-only admin allowlist, and no Production Supabase URL/publishable-key binding. No real provider/Auth acceptance has been claimed.
 
 ## 1. Executive development count
 
@@ -12,7 +12,7 @@ The master product rebuild roadmap has **15 stages**.
 - **10 stages partially complete / actively being hardened**: Stages 5-14.
 - **1 stage release-blocked**: Stage 15.
 - **4 explicit production-blocking GitHub issues remain open**: #6, #7, #8, #16.
-- **All implementation/hardening/release-safety PRs through #450 are merged**; draft PR #444 remains intentionally unmerged and smoke-only. Stage 14 now includes measured lazy loading of the global Find payload, a zero-request Auth-disabled header boundary and conditional Trader paper-planner code splitting. Cold `/trader` same-origin JavaScript is **172,449 bytes** under the tightened **185,000-byte** ceiling, with local LCP about **140 ms**, Find open-to-ready about **839 ms** and **0** disabled-Auth session probes. Production customer Auth remains fail-closed; `nivedge.net` remains protected/noindex; the active external work is provider/broker qualification and the remaining #6/#7/#8/#16 acceptance evidence.
+- **All implementation/hardening/release-safety Auth PRs through #458 are merged**; draft PR #444 remains intentionally unmerged and smoke-only. Stage 14 now includes measured lazy loading of the global Find payload, a zero-request Auth-disabled header boundary and conditional Trader paper-planner code splitting. Cold `/trader` same-origin JavaScript is **172,449 bytes** under the tightened **185,000-byte** ceiling, with local LCP about **140 ms**, Find open-to-ready about **839 ms** and **0** disabled-Auth session probes. Production customer Auth remains fail-closed; `nivedge.net` remains protected/noindex; the active external work is provider/broker qualification and the remaining #6/#7/#8/#16 acceptance evidence.
 
 This count is deliberately conservative. A stage is not called complete merely because a route or component exists; its backend, safety boundaries, persistence, tests and required acceptance must also be present.
 
@@ -84,7 +84,7 @@ Current tool/access limitation remains unchanged: the connected Supabase tool ca
 
 ### PR #449 — protected Auth active-session authorization hardening
 
-Status: **IN REVIEW ON CURRENT MAIN / REAL PROVIDER CONTROL-PLANE ACCESS STILL BLOCKS HOSTED ACCEPTANCE** on 2026-12-09 IST.
+Status: **MERGED / REAL PROVIDER CONTROL-PLANE ACCESS STILL BLOCKS HOSTED ACCEPTANCE** on 2026-12-09 IST.
 
 Conflict reconciliation:
 - original PR #448 passed CI #1418, Cloudflare Preview #1287 and Isolated Product Browser Rehearsal #618 on exact head `36e0bc03b8451051a53b5caa9d26eec7473c9068`;
@@ -157,6 +157,52 @@ Policy behavior:
 - the runtime accepts only readiness schema v3 once this slice is merged.
 
 No hosted Auth state was changed by this slice. The repository's normal Cloudflare Development workflow ran and passed after merge, but no Vercel production Auth deployment/promotion, Supabase Auth/CAPTCHA/SMTP change, user creation, production binding, signup enablement or readiness-evidence promotion occurred.
+
+
+### PR #458 — protected Auth `acceptance_bound` lifecycle
+
+Status: **MERGED AND POST-MERGE VERIFIED / REAL HOSTED ACCEPTANCE STILL NOT STARTED** on 2026-12-09 IST.
+
+Purpose:
+- preserves PR #450's readiness-v3 hosted role-separation fields and dependency rules;
+- fixes the remaining sequencing contradiction where real protected OTP/session/admin evidence requires browser-safe Production Supabase URL/key binding, but `designated_unbound` correctly forbids any binding.
+
+Lifecycle now:
+- `not_designated`;
+- `designated_unbound`: no Production runtime binding; public Auth off; protected acceptance off;
+- `acceptance_bound`: public Auth still off; protected acceptance on; Production URL + publishable key required; privileged Supabase key forbidden;
+- `accepted_bound`: all existing v3 provider/hosted-role/recovery evidence true; protected acceptance off again; normal public Auth may be enabled.
+
+Runtime rule:
+- protected production sign-in requires readiness state `acceptance_bound`; mere designation no longer opens the acceptance lane.
+- final approval rejects a runtime where `NIVEDGE_CUSTOMER_AUTH_ACCEPTANCE_ENABLED` remains enabled.
+- no PR #450 evidence field was renamed or weakened.
+
+Exact PR evidence:
+- PR #458 final head: `a196fd1781cc538f29abed50658b76b1968132bc`;
+- CI #1435 / run `48365196272`: **PASS**, including customer-auth rehearsal;
+- Cloudflare Preview #1304 / run `48365196255`: **PASS** after rerunning the failed preview job; the first attempt failed only at the unrelated market-stream WebSocket probe with Cloudflare 1101;
+- Isolated Product Browser Rehearsal #631 / run `48365196238`: **PASS**;
+- merged main: `14b7ad0f5fbb0b1b91dc75ee9d96bcfea4964beb`;
+- merged-main CI #1436 / run `48366235348`: **PASS**;
+- merged-main Cloudflare Development #346 / run `48366235123`: **PASS**;
+- merged-main Isolated Product Browser Rehearsal #632 / run `48366235309`: **PASS**.
+
+Conflict handling:
+- #451 and #455 were closed unmerged after concurrent docs/readiness work advanced `main`;
+- #458 was rebuilt from then-current main `fd624d81863e39ebace9295ccd0a617187badc7d` and intentionally excluded the tracker from the runtime PR to avoid another docs-only conflict;
+- no force merge, gate bypass or history overwrite was used.
+
+Real hosted state remains unchanged:
+- Production readiness is still `designated_unbound`, not `acceptance_bound`;
+- `NIVEDGE_CUSTOMER_AUTH_ENABLED=false`;
+- Production URL/publishable key remain unbound in Vercel;
+- protected acceptance is not activated;
+- Production has zero Auth users;
+- all provider/ordinary/owner hosted evidence flags remain false;
+- no public signup, provider CAPTCHA/SMTP mutation, account creation, Vercel production deployment, Development reactivation, AdSense or billing action occurred.
+
+Next real transition may move to `acceptance_bound` only after authenticated control-plane work has configured the real dual Turnstile/provider CAPTCHA/email path and the two controlled existing identities. The transition itself must keep public Auth off and bind only browser-safe Production Supabase configuration.
 
 
 ### Login / registration / authorization continuation — PR #443 + draft #444 reconciliation
