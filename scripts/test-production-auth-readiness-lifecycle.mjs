@@ -201,6 +201,16 @@ assert(
   "Protected hosted session evidence must not advance before registration-closed acceptance."
 );
 
+const evidenceOutsideAcceptanceBound = clone(designated);
+evidenceOutsideAcceptanceBound.protected_registration_closed_verified = true;
+evidenceOutsideAcceptanceBound.ordinary_session_verified = true;
+assert(
+  validate(evidenceOutsideAcceptanceBound).some((error) =>
+    error.includes("lifecycle is acceptance_bound")
+  ),
+  "Real protected-session evidence must be recorded only from the explicit acceptance_bound lifecycle."
+);
+
 const approvalMissingRoleSeparation = clone(fullyAccepted);
 approvalMissingRoleSeparation.ordinary_admin_denial_verified = false;
 assert(
