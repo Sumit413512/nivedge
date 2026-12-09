@@ -81,7 +81,7 @@ try{
   await page.goto(base);
   await page.waitForLoadState("networkidle");
   if (screenshots) await page.screenshot({path: `${screenshots}/after-home.png`});
-  await page.getByRole("heading", { level: 1, name: "Research globally. Plan with proof." }).waitFor();
+  await page.getByRole("heading", { level: 1, name: "Discover the market. Plan the trade." }).waitFor();
   const brand = page.getByRole("link", { name: "NIVEDGE home" });
   await brand.locator("img").waitFor();
   assert.ok(await brand.locator("img").evaluate(async mark => { await mark.decode(); return mark.naturalWidth > 0; }),
@@ -122,7 +122,7 @@ try{
   await page.getByRole("heading", { level: 1, name: "Crypto market desk" }).waitFor();
 
   await page.goto(base);
-  await page.getByRole("heading", { level: 1, name: "Research globally. Plan with proof." }).waitFor();
+  await page.getByRole("heading", { level: 1, name: "Discover the market. Plan the trade." }).waitFor();
   const scenario = page.getByRole("region", { name: "Plan risk preview" });
   await scenario.getByText("₹120", { exact: true }).waitFor();
   const sell = scenario.getByRole("button", { name: "Sell" });
