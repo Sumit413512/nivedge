@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { getCustomerAuthConfig } from "@/modules/identity/customer-auth-server";
+import {
+  getCustomerAuthConfig,
+  isCustomerAuthIdentityAllowedForRuntime
+} from "@/modules/identity/customer-auth-server";
 import { isVerifiedCustomer } from "@/modules/identity/customer-auth";
 import { isConfiguredNivedgeAdminEmail } from "@/modules/identity/admin-access-server";
 import { publicMarketBoundary } from "@/modules/market-data/public-market-boundary";
@@ -10,12 +13,14 @@ import styles from "./admin.module.css";
 export const metadata = { title: "Admin console" };
 
 export default async function AdminPage() {
-  if (!await getCustomerAuthConfig()) notFound();
+  const config = await getCustomerAuthConfig();
+  if (!config) notFound();
 
   const client = await createSupabaseServerClient({ httpOnly: true });
   const { data, error } = await client.auth.getUser();
 
-  if (error || !data.user || !isVerifiedCustomer(data.user)) {
+  if (error || !data.user || !isVerifiedCustomer(data.user) ||
+      !isCustomerAuthIdentityAllowedForRuntime(data.user.email, config)) {
     redirect("/sign-in?next=%2Fadmin");
   }
 
