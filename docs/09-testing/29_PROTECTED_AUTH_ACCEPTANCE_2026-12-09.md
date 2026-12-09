@@ -127,6 +127,8 @@ Using the owner account:
 
 ## Evidence record
 
+The canonical machine-readable record is `config/protected-auth-acceptance-evidence.json`. Its initial state is `not_collected`; no protected-host result may be inferred from source/CI rehearsal.
+
 For each real run, record:
 
 - exact Git SHA;
@@ -146,6 +148,8 @@ For each real run, record:
 - sanitized Vercel/runtime error check.
 
 Do not record email addresses in public evidence, OTP values, Turnstile tokens, access/refresh tokens, session cookies, SMTP credentials or Supabase privileged credentials.
+
+The provenance validator requires the evidence record to stay bound to `nivedge.net` and Production project `ankuegrccqbzylznemes`. Once any protected-host check is collected, the record must include an exact 40-character Git SHA, exact protected Vercel deployment ID, canonical UTC start/end timestamps, `public_auth_enabled_during_run=false`, `public_registration_enabled_during_run=false` and `acceptance_mode_enabled_during_run=true`. Passing checks require sanitized evidence references; token-like secret material is rejected. Evidence may be collected before review, but readiness fields cannot be promoted until evidence status is `reviewed`.
 
 ## Acceptance-to-release rule
 
