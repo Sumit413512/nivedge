@@ -95,6 +95,12 @@ export function isCustomerAuthIdentityAllowedForRuntime(
     isCustomerAuthAcceptanceEmail(email, process.env.NIVEDGE_AUTH_ACCEPTANCE_EMAILS);
 }
 
+export function areExtendedCustomerAccountFeaturesEnabled(
+  config: CustomerAuthRuntimeConfig
+): boolean {
+  return config.accessMode !== "protected-acceptance";
+}
+
 export async function requireCustomerAuthAction() {
   const config = await getCustomerAuthConfig();
   if (!config || (await headers()).get("origin") !== config.origin) notFound();
