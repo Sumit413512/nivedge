@@ -26,6 +26,23 @@ export function isVerifiedCustomer(user: {
     Boolean(user.email && user.email_confirmed_at);
 }
 
+export function parseCustomerAuthAcceptanceEmails(value: string | undefined): readonly string[] {
+  if (!value) return [];
+  const emails = value
+    .split(",")
+    .map((email) => email.trim().toLowerCase())
+    .filter((email) => email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email));
+  return [...new Set(emails)].slice(0, 10);
+}
+
+export function isCustomerAuthAcceptanceEmail(
+  email: string | null | undefined,
+  configuredAllowlist: string | undefined
+): boolean {
+  if (!email) return false;
+  return parseCustomerAuthAcceptanceEmails(configuredAllowlist).includes(email.trim().toLowerCase());
+}
+
 export function getCustomerAuthSettings(
   config: { appEnv: string; siteUrl: string; supabaseUrl?: string; supabasePublishableKey?: string },
   enabled: string | undefined,
@@ -56,18 +73,34 @@ type ProductionAuthDesignation = {
   forbidden_project_refs: readonly string[];
 };
 
-export function matchesAcceptedProductionAuthProject(
+function matchesExactDesignatedProject(
   providerUrl: string | undefined,
   readiness: ProductionAuthDesignation
 ): boolean {
   const ref = readiness.production_supabase_project_ref;
   return readiness.schema === "nivedge-production-auth-readiness/v2" &&
-    readiness.production_auth_approved === true &&
-    readiness.provider_otp_captcha_verified === true &&
     readiness.production_supabase_designated === true &&
-    readiness.production_supabase_state === "accepted_bound" &&
     typeof ref === "string" && /^[a-z0-9]{20}$/.test(ref) &&
     !readiness.forbidden_project_refs.includes(ref) &&
     (providerUrl === `https://${ref}.supabase.co` ||
       providerUrl === `https://${ref}.supabase.co/`);
+}
+
+export function matchesAcceptedProductionAuthProject(
+  providerUrl: string | undefined,
+  readiness: ProductionAuthDesignation
+): boolean {
+  return matchesExactDesignatedProject(providerUrl, readiness) &&
+    readiness.production_auth_approved === true &&
+    readiness.provider_otp_captcha_verified === true &&
+    readiness.production_supabase_state === "accepted_bound";
+}
+
+export function matchesDesignatedProductionAuthProjectForAcceptance(
+  providerUrl: string | undefined,
+  readiness: ProductionAuthDesignation
+): boolean {
+  return matchesExactDesignatedProject(providerUrl, readiness) &&
+    readiness.production_auth_approved === false &&
+    readiness.production_supabase_state === "designated_unbound";
 }
