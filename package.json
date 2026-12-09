@@ -190,7 +190,8 @@
     "check:vercel-promotion-candidate": "node scripts/check-vercel-promotion-candidate.mjs",
     "test:vercel-promotion-guard": "node scripts/test-vercel-promotion-guard.mjs",
     "check:project-isolation-boundary": "node scripts/check-project-isolation-boundary.mjs",
-    "test:production-auth-readiness-lifecycle": "node scripts/test-production-auth-readiness-lifecycle.mjs"
+    "test:production-auth-readiness-lifecycle": "node scripts/test-production-auth-readiness-lifecycle.mjs",
+    "test:protected-auth-session-boundary": "node scripts/test-protected-auth-session-boundary.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
