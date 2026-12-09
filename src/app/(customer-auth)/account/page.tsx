@@ -15,6 +15,7 @@ import {
   readCustomerPreferences
 } from "@/modules/identity/customer-preferences";
 import { formatCustomerPreferenceTimestamp } from "@/modules/identity/customer-preference-presentation";
+import { AccountSectionNav } from "@/components/account-section-nav";
 import styles from "../account.module.css";
 
 export const metadata = { title: "Dashboard" };
@@ -76,6 +77,8 @@ export default async function AccountPage({
           </div>
         </div>
       </section>
+
+      <AccountSectionNav current="dashboard" extended={extendedAccountFeaturesEnabled} />
 
       <section className={styles.readinessStrip} aria-labelledby="readiness-title">
         <div className={styles.sectionHeading}>
