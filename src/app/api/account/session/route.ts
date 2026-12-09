@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isVerifiedCustomer } from "@/modules/identity/customer-auth";
-import { getCustomerAuthConfig } from "@/modules/identity/customer-auth-server";
+import {
+  getCustomerAuthConfig,
+  isCustomerAuthIdentityAllowedForRuntime
+} from "@/modules/identity/customer-auth-server";
 
 export const dynamic = "force-dynamic";
 
@@ -23,10 +26,13 @@ export async function GET() {
   const client = await createSupabaseServerClient({ httpOnly: true });
   const { data, error } = await client.auth.getUser();
 
+  const authenticated = !error && isVerifiedCustomer(data.user) &&
+    isCustomerAuthIdentityAllowedForRuntime(data.user?.email, config);
+
   return NextResponse.json(
     {
       available: true,
-      authenticated: !error && isVerifiedCustomer(data.user)
+      authenticated
     },
     { headers: privateHeaders }
   );

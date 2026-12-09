@@ -39,6 +39,21 @@ The email-code step supports an in-place resend. Every resend requires a fresh p
 
 The public header reads only a boolean session state from `/api/account/session`. That response is `private, no-store`, varies by cookie and never returns the customer email or Auth tokens. Final public Auth may show Sign in / Create account; protected acceptance shows Sign in only; signed-in visitors see Account.
 
+## Protected acceptance evidence endpoint
+
+During protected acceptance only, `/api/account/acceptance-state` provides a deliberately minimal server-derived state for evidence collection. It is private/no-store, varies by Cookie, is noindex/nofollow and returns only:
+- acceptance-mode availability;
+- authenticated boolean;
+- admin boolean;
+- registration-enabled boolean;
+- public-Auth-enabled boolean.
+
+The endpoint returns 404 outside protected acceptance and never returns the account email, Supabase user ID, access token, refresh token, session cookie or CAPTCHA proof.
+
+Protected acceptance also enforces the server-side acceptance cohort on existing sessions, not only on OTP requests. A pre-existing valid Supabase cookie for a non-cohort identity is therefore insufficient for Account or Admin authorization.
+
+Extended account functionality is deliberately closed in this mode. Preferences, MFA-management and account-backed Watchlist writes are not part of Auth acceptance and must remain unavailable until final production Auth/persistence acceptance.
+
 ## Acceptance
 
 The **Customer Auth Rehearsal** GitHub workflow starts a disposable Supabase stack and Mailpit on the runner. It uses Cloudflare's official test credentials in the fixed loopback-only rehearsal path and captures synthetic email in the local mailbox. The candidate production flow uses direct Cloudflare Siteverify for the app proof and native Supabase CAPTCHA for the separate provider proof. The existing loopback browser run does not exercise both real widgets. The workflow covers first-time registration, existing-account sign-in, incorrect and expired codes, replay protection, resend, session cookies and sign-out.

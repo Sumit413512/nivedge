@@ -6,7 +6,10 @@ import {
   customerAuthHref,
   parseCustomerReturnPath
 } from "@/modules/identity/customer-auth-return";
-import { getCustomerAuthConfig } from "@/modules/identity/customer-auth-server";
+import {
+  getCustomerAuthConfig,
+  isCustomerAuthIdentityAllowedForRuntime
+} from "@/modules/identity/customer-auth-server";
 import styles from "./account.module.css";
 import { EmailCodeForm } from "./email-code-form";
 
@@ -28,7 +31,10 @@ export async function AccountEntry({
   if (config) {
     const client = await createSupabaseServerClient({ httpOnly: true });
     const { data, error } = await client.auth.getUser();
-    if (!error && isVerifiedCustomer(data.user)) redirect(safeReturnTo);
+    if (!error && isVerifiedCustomer(data.user) &&
+        isCustomerAuthIdentityAllowedForRuntime(data.user?.email, config)) {
+      redirect(safeReturnTo);
+    }
   }
 
   return (
