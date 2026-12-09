@@ -4,6 +4,42 @@ Date: 2026-12-09 (IST)
 Gate: 4 — Development Foundation / In Progress
 Project separation: NIVEDGE Production/Auth only for this continuation; NIVEDGE Development remains inactive.
 
+
+## December 9 — explicit protected Auth acceptance binding state
+
+Checkpoint main: `14b7ad0f5fbb0b1b91dc75ee9d96bcfea4964beb` (merged PR #458).
+
+PR #450 remains authoritative for readiness schema v3 and the real hosted authorization evidence fields. PR #458 adds the missing controlled runtime stage without weakening any of those gates:
+
+`not_designated -> designated_unbound -> acceptance_bound -> accepted_bound`
+
+- `designated_unbound`: Production project recorded, but no Production Supabase runtime binding exists and both public Auth and protected acceptance remain off.
+- `acceptance_bound`: public customer Auth remains off; protected acceptance is explicitly on; the exact Production URL + publishable key are present; a privileged Supabase key remains forbidden.
+- `accepted_bound`: every existing v3 provider/email/browser/ordinary-vs-owner/recovery field is true; protected acceptance is off again before normal public Auth is enabled.
+
+Protected production sign-in now requires `acceptance_bound`; mere project designation is insufficient.
+
+Exact verification:
+- PR head `a196fd1781cc538f29abed50658b76b1968132bc`;
+- CI #1435 / `48365196272`: PASS;
+- Cloudflare Preview #1304 / `48365196255`: PASS after one retry of the unrelated market-stream Cloudflare 1101 preview probe;
+- Product Rehearsal #631 / `48365196238`: PASS;
+- merged main `14b7ad0f5fbb0b1b91dc75ee9d96bcfea4964beb`;
+- merged-main CI #1436 / `48366235348`: PASS;
+- Cloudflare Development #346 / `48366235123`: PASS;
+- Product Rehearsal #632 / `48366235309`: PASS.
+
+Current hosted state is intentionally unchanged:
+- NIVEDGE Production remains `ACTIVE_HEALTHY` and `designated_unbound`;
+- 0 Production Auth users;
+- public customer Auth remains false;
+- Production Supabase URL/publishable key remain absent from Vercel production;
+- protected acceptance is not activated;
+- all v3 hosted role/provider evidence remains false;
+- NIVEDGE Development remains inactive.
+
+Next real step is not another local simulation. It requires authenticated Supabase Auth + Cloudflare Turnstile control-plane access to configure the two real widgets/native provider CAPTCHA/email path and create the two controlled existing identities. Only then may a reviewed protected deployment transition to `acceptance_bound`; public Auth/signup must remain off during that run.
+
 ## December 9 — protected Auth role-separation evidence gate
 
 Checkpoint main: `926e5c5621bbdb090654f69f85a2dbd314d7a582` (merged PR #450).
