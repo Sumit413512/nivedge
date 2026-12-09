@@ -6,12 +6,14 @@ import { useEffect, useId, useRef, useState } from "react";
 import { searchMarketSymbols } from "@/modules/market-data/market-symbol-search";
 
 const destinations = [
+  { label: "Dashboard", detail: "Continue the full Nivedge workflow from one workspace", href: "/dashboard", group: "Workspace" },
   { label: "Markets", detail: "Discover supported instruments", href: "/markets", group: "Terminal" },
   { label: "Market Overview", detail: "Compare live, reference and gated market sources", href: "/markets/overview", group: "Terminal" },
   { label: "Equities", detail: "Open NSE/BSE daily and weekly swing charts", href: "/markets/equities", group: "Terminal" },
   { label: "Crypto", detail: "View Kraken spot context and TradingView charts", href: "/markets/crypto", group: "Terminal" },
   { label: "Forex", detail: "Open pair references, pip conventions and paper risk", href: "/markets/fx", group: "Terminal" },
   { label: "Options", detail: "Inspect supported option chains", href: "/options", group: "Terminal" },
+  { label: "Trader", detail: "Build paper-first risk plans with instrument context", href: "/trader", group: "Terminal" },
   { label: "Strategy Lab", detail: "Build manual multi-leg option payoff structures", href: "/strategies", group: "Terminal" },
   { label: "Watchlist & Alerts", detail: "Save browser watchlists and check price levels", href: "/watchlist", group: "Terminal" },
   { label: "Paper Trades", detail: "Review simulated plans and outcomes", href: "/paper-trades", group: "Terminal" },
@@ -19,7 +21,7 @@ const destinations = [
   { label: "Trade Ideas", detail: "Browse verified published setups", href: "/opportunities", group: "Evidence" },
   { label: "Experts", detail: "Inspect eligible research contributors", href: "/experts", group: "Evidence" },
   { label: "Brokers", detail: "Check provider availability", href: "/brokers", group: "Account" },
-  { label: "Account", detail: "Manage access and security", href: "/account", group: "Account" },
+  { label: "Account", detail: "Manage identity, preferences and security", href: "/account", group: "Account" },
   { label: "Learn", detail: "Open trading and risk guides", href: "/learn", group: "Support" },
   { label: "Verification", detail: "See how Nivedge checks records", href: "/verification", group: "Support" }
 ] as const;
