@@ -23,6 +23,12 @@ assert.ok(
   "Protected acceptance must enforce the server-side acceptance cohort on active sessions."
 );
 
+assert.ok(
+  authServer.includes("areExtendedCustomerAccountFeaturesEnabled") &&
+    authServer.includes('return config.accessMode !== "protected-acceptance"'),
+  "Protected acceptance must keep unrelated private account features closed."
+);
+
 for (const [path, source] of [
   ["account entry", entry],
   ["account page", account],
@@ -89,6 +95,27 @@ assert.ok(
 assert.ok(
   entry.includes("isCustomerAuthIdentityAllowedForRuntime(data.user?.email, config)"),
   "Account entry must not redirect a non-cohort protected-acceptance session into private pages."
+);
+
+for (const [path, source] of [
+  ["security page", securityPage],
+  ["security actions", securityActions],
+  ["preferences page", preferencesPage],
+  ["preferences actions", preferencesActions],
+  ["watchlist actions", watchlistActions],
+  ["watchlist account server", watchlistServer],
+]) {
+  assert.ok(
+    source.includes("areExtendedCustomerAccountFeaturesEnabled"),
+    `${path} must stay closed during protected acceptance.`
+  );
+}
+
+assert.ok(
+  account.includes("areExtendedCustomerAccountFeaturesEnabled(config)") &&
+    account.includes("Identity verification only.") &&
+    account.includes("account-backed watchlist writes stay closed"),
+  "Account UI must disclose the identity-only protected acceptance boundary."
 );
 
 console.log(
