@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isVerifiedCustomer } from "@/modules/identity/customer-auth";
 import {
+  areExtendedCustomerAccountFeaturesEnabled,
   getCustomerAuthConfig,
   isCustomerAuthIdentityAllowedForRuntime
 } from "@/modules/identity/customer-auth-server";
@@ -55,7 +56,7 @@ export default async function AccountPreferencesPage({
   }>;
 }) {
   const config = await getCustomerAuthConfig();
-  if (!config) notFound();
+  if (!config || !areExtendedCustomerAccountFeaturesEnabled(config)) notFound();
 
   const client = await createSupabaseServerClient({ httpOnly: true });
   const { data, error } = await client.auth.getUser();
