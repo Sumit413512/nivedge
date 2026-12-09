@@ -126,7 +126,8 @@ assert(
   sources["src/components/site-header.tsx"].includes('["Markets", "/markets"]') &&
     sources["src/components/site-header.tsx"].includes('["Paper Trades", "/paper-trades"]') &&
     sources["src/components/site-header.tsx"].includes('["Options", "/options"]') &&
-    sources["src/components/site-header.tsx"].includes('["Research", "/research"]'),
+    sources["src/components/site-header.tsx"].includes('["Research", "/research"]') &&
+    sources["src/components/site-header.tsx"].includes('["Trader", "/trader"]'),
   "Primary navigation must keep familiar trading labels."
 );
 

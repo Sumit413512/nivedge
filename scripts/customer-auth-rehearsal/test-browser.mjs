@@ -36,15 +36,20 @@ async function verifyCode(page, code) {
   await page.getByRole("button", { name: "Verify and continue" }).click();
 }
 
-async function checkAccount(page, email) {
-  await page.waitForURL(base + "/account");
-  await page.getByRole("heading", { name: "Your account" }).waitFor();
+async function checkAccount(page, email, expectedPath = "/dashboard") {
+  await page.waitForFunction(
+    (path) => window.location.pathname === path,
+    expectedPath,
+    { timeout: 30_000 }
+  );
+  assert.equal(new URL(page.url()).pathname, expectedPath, "Verified Auth must land on the expected protected route.");
+  await page.getByRole("heading", { name: "Your trading dashboard" }).waitFor();
   await page.getByText(email, { exact: true }).waitFor();
   await page.getByRole("heading", { name: "Know what is active before you act." }).waitFor();
   await page.getByText("Public + gated", { exact: true }).waitFor();
   await page.getByText("Provider-gated", { exact: true }).waitFor();
   await page.getByText("Paper-first", { exact: true }).waitFor();
-  await page.getByRole("link", { name: /Open Markets/ }).waitFor();
+  await page.locator('a[href="/markets"]').filter({ hasText: "Markets" }).first().waitFor();
   await page.getByRole("link", { name: /Paper Trades & journal/ }).waitFor();
   assert.ok(await page.locator("main").evaluate(main => main.scrollWidth <= main.clientWidth + 1), "Account command centre must fit its viewport");
   const sessionCookies = (await page.context().cookies()).filter((cookie) => cookie.name.startsWith("sb-"));
@@ -334,7 +339,7 @@ try {
   await desktop.goto(base);
   await desktop.getByRole("link", { name: "Create account", exact: true }).click();
   await desktop.waitForURL(base + "/register");
-  await desktop.getByRole("link", { name: "Back to Markets", exact: true }).waitFor();
+  await desktop.getByRole("link", { name: "Back to NIVEDGE", exact: true }).waitFor();
   assert.ok(await desktop.locator("main").evaluate(main => main.scrollWidth <= main.clientWidth + 1), "Desktop account entry must fit");
   const code = await requestCode(desktop, email);
   const wrongCode = String((Number(code[0]) + 1) % 10) + code.slice(1);
@@ -351,7 +356,7 @@ try {
   await checkAccountPreferences(desktop);
   await checkAccountMarketMonitoring(desktop);
   const backupAuthenticator = await checkAccountSecurity(desktop);
-  await checkAccount(desktop, email);
+  await checkAccount(desktop, email, "/account");
   await signOut(desktop);
   await desktop.close();
   console.log("Passed desktop registration, wrong code recovery, verified account, and sign-out");

@@ -32,11 +32,12 @@ const roadmap = readFileSync(
 
 assert(
   home.includes("Built for Indian traders · global public data expanding") &&
-    home.includes("Research globally.") &&
-    home.includes("Open Markets") &&
+    home.includes("Discover the market.") &&
+    home.includes("Plan the trade.") &&
+    home.includes("Start with Markets") &&
     home.includes("PaperPlanPreview") &&
     home.includes("Provider-gated") &&
-    home.includes("without presenting unavailable data as fact") &&
+    home.includes("keeping unavailable or provider-gated data visibly separate") &&
     home.includes("United States") &&
     home.includes("Data-gated"),
   "Homepage must express global ambition while preserving honest active-market boundaries."
@@ -79,6 +80,7 @@ for (const [label, href] of [
   ["Markets", "/markets"],
   ["Options", "/options"],
   ["Research", "/research"],
+  ["Trader", "/trader"],
   ["Paper Trades", "/paper-trades"],
 ]) {
   assert(

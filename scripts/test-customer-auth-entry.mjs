@@ -209,7 +209,7 @@ try {
     "Unconfigured customer email must never receive admin entry."
   );
 
-  assert.equal(defaultCustomerReturnPath, "/account");
+  assert.equal(defaultCustomerReturnPath, "/dashboard");
   for (const unsafe of [
     "https://evil.example/path",
     "//evil.example/path",
@@ -224,7 +224,7 @@ try {
   ]) {
     assert.equal(
       parseCustomerReturnPath(unsafe),
-      "/account",
+      "/dashboard",
       `Unsafe auth return path must fail closed: ${unsafe}`
     );
   }
@@ -235,7 +235,7 @@ try {
     customerAuthHref("sign-in", safe),
     "/sign-in?next=" + encodeURIComponent(safe)
   );
-  assert.equal(customerAuthHref("register", "/account"), "/register");
+  assert.equal(customerAuthHref("register", "/dashboard"), "/register");
 
   const entry = readFileSync(
     "src/app/(customer-auth)/account-entry.tsx",
@@ -312,7 +312,8 @@ try {
       header.includes('process.env.NEXT_PUBLIC_APP_ENV === "nivedge-product-rehearsal"') &&
       header.includes("if (!customerAuthEnabled || isolatedProductRehearsal) return;") &&
       header.includes("signedIn ? (") &&
-      header.includes('className="register-link">Account</Link>'),
+      header.includes('href="/dashboard"') &&
+      header.includes('className="register-link">Dashboard</Link>'),
     "Site header must preserve product context and render mutually exclusive signed-in/signed-out account navigation."
   );
 

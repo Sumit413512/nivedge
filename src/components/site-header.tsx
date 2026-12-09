@@ -9,8 +9,9 @@ import { GlobalCommand } from "@/components/global-command";
 const navItems = [
   ["Markets", "/markets"],
   ["Options", "/options"],
-  ["Paper Trades", "/paper-trades"],
-  ["Research", "/research"]
+  ["Research", "/research"],
+  ["Trader", "/trader"],
+  ["Paper Trades", "/paper-trades"]
 ] as const;
 
 export function SiteHeader({
@@ -71,7 +72,7 @@ export function SiteHeader({
         <GlobalCommand />
         <nav className="account-nav" aria-label="Account">
           {signedIn ? (
-            <Link href="/account" prefetch={false} className="register-link">Account</Link>
+            <Link href="/dashboard" prefetch={false} className="register-link">Dashboard</Link>
           ) : (
             <>
               <Link href={`/sign-in${authSuffix}`} prefetch={false}>Sign in</Link>

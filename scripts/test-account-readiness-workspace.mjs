@@ -4,6 +4,7 @@ function read(path) { return readFileSync(path, "utf8"); }
 function assert(condition, message) { if (!condition) throw new Error(message); }
 
 const account = read("src/app/(customer-auth)/account/page.tsx");
+const dashboardRoute = read("src/app/dashboard/page.tsx");
 const accountStyles = read("src/app/(customer-auth)/account.module.css");
 const brokers = read("src/app/brokers/page.tsx");
 const brokerReadiness = read("src/modules/brokers/public-provider-readiness.ts");
@@ -38,9 +39,19 @@ for (const currentBoundary of [
 ]) {
   assert(publicBoundary.includes(currentBoundary), `Shared public boundary is missing: ${currentBoundary}`);
 }
-for (const destination of ['href="/markets"', 'href="/research"', 'href="/paper-trades"', 'href="/brokers"', 'href="/security"', 'href="/learn"', 'href="/account/preferences"']) {
+for (const destination of ['href="/markets"', 'href="/options"', 'href="/research"', 'href="/trader#paper-trade"', 'href="/paper-trades"', 'href="/watchlist"', 'href="/strategies"', 'href="/brokers"', 'href="/security"', 'href="/learn"', 'href="/account/preferences"']) {
   assert(account.includes(destination), `Account command centre is missing ${destination}.`);
 }
+assert(
+  dashboardRoute.includes('export { metadata, default } from "../(customer-auth)/account/page";'),
+  "Dashboard route must reuse the protected signed-in workspace without duplicating authorization logic."
+);
+assert(
+  account.includes("Your trading dashboard") &&
+    account.includes("Follow one workflow from market discovery to review.") &&
+    account.includes("Everything else stays one click away."),
+  "Signed-in workspace must present a clear dashboard-led workflow."
+);
 assert(
   account.includes("hasCustomerPreferencesMetadata") &&
     account.includes("Account-scoped planning defaults") &&
