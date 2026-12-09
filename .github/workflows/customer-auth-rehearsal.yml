@@ -23,7 +23,7 @@ jobs:
           run_rehearsal=true
           if [[ "${{ github.event_name }}" == pull_request ]] && git diff --quiet HEAD^1 HEAD -- \
             .github/workflows/{ci,customer-auth-rehearsal}.yml scripts/customer-auth-rehearsal/ \
-            'src/app/(customer-auth)/' 'src/modules/identity/customer-auth*.ts' \
+            'src/app/(customer-auth)/' 'src/app/api/account/' 'src/modules/identity/customer-auth*.ts' \
             src/app/watchlist/ src/modules/watchlists/ \
             supabase/migrations/20261203194456_durable_market_monitoring.sql \
             src/lib/config/env.ts src/lib/supabase/ src/components/site-header.tsx \
