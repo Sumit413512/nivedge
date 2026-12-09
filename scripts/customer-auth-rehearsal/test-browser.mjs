@@ -356,7 +356,7 @@ try {
   await checkAccountPreferences(desktop);
   await checkAccountMarketMonitoring(desktop);
   const backupAuthenticator = await checkAccountSecurity(desktop);
-  await checkAccount(desktop, email);
+  await checkAccount(desktop, email, "/account");
   await signOut(desktop);
   await desktop.close();
   console.log("Passed desktop registration, wrong code recovery, verified account, and sign-out");
