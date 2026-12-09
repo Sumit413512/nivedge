@@ -17,7 +17,7 @@ import {
 import { formatCustomerPreferenceTimestamp } from "@/modules/identity/customer-preference-presentation";
 import styles from "../account.module.css";
 
-export const metadata = { title: "Your account" };
+export const metadata = { title: "Dashboard" };
 
 export default async function AccountPage({
   searchParams,
@@ -52,11 +52,11 @@ export default async function AccountPage({
     >
       <section className={styles.accountHero} aria-labelledby="account-title">
         <div>
-          <p className={styles.accountEyebrow}>Account &amp; readiness</p>
-          <h1 id="account-title">Your account</h1>
+          <p className={styles.accountEyebrow}>NIVEDGE dashboard</p>
+          <h1 id="account-title">Your trading dashboard</h1>
           <p className={styles.accountIntro}>
-            Your research workspace is ready. Market-data access, broker authorization
-            and execution remain separate capabilities with their own checks.
+            Start with discovery, move through evidence and planning, then review the result.
+            Market-data access, broker authorization and execution remain separate capabilities with their own checks.
           </p>
         </div>
         <div className={styles.identityCard} aria-label="Verified account identity">
@@ -120,26 +120,38 @@ export default async function AccountPage({
 
       <section className={styles.workspaceSection} aria-labelledby="workspace-title">
         <div className={styles.sectionHeading}>
-          <p className={styles.accountEyebrow}>Your workspace</p>
-          <h2 id="workspace-title">Continue a complete paper workflow.</h2>
+          <p className={styles.accountEyebrow}>Start here</p>
+          <h2 id="workspace-title">Follow one workflow from market discovery to review.</h2>
         </div>
         <nav className={styles.accountTools} aria-label="Account workspace">
           <Link className={styles.primaryTool} href="/markets">
             <span className={styles.toolIndex}>01 · Discover</span>
-            <strong>Open Markets</strong>
-            <span>Find an NSE or index instrument and carry it into the next tool.</span>
+            <strong>Markets</strong>
+            <span>Choose a supported instrument and carry its context into the next step.</span>
+            <b aria-hidden="true">→</b>
+          </Link>
+          <Link href="/options">
+            <span className={styles.toolIndex}>02 · Inspect</span>
+            <strong>Options</strong>
+            <span>Review supported strikes, calls and puts without filling unavailable values.</span>
             <b aria-hidden="true">→</b>
           </Link>
           <Link href="/research">
-            <span className={styles.toolIndex}>02 · Verify</span>
+            <span className={styles.toolIndex}>03 · Verify</span>
             <strong>Research &amp; evidence</strong>
-            <span>Review eligible records, methods, sources and limitations.</span>
+            <span>Check sources, methods, freshness and known limitations before planning.</span>
+            <b aria-hidden="true">→</b>
+          </Link>
+          <Link href="/trader#paper-trade">
+            <span className={styles.toolIndex}>04 · Plan</span>
+            <strong>Trader</strong>
+            <span>Build entry, stop, target, size and friction into a paper-first risk plan.</span>
             <b aria-hidden="true">→</b>
           </Link>
           <Link href="/paper-trades">
-            <span className={styles.toolIndex}>03 · Review</span>
+            <span className={styles.toolIndex}>05 · Review</span>
             <strong>Paper Trades &amp; journal</strong>
-            <span>Inspect supported plans, simulated positions and recorded outcomes.</span>
+            <span>Review supported plans, simulated positions and recorded outcomes.</span>
             <b aria-hidden="true">→</b>
           </Link>
           {isAdmin ? (
@@ -150,6 +162,21 @@ export default async function AccountPage({
               <b aria-hidden="true">→</b>
             </Link>
           ) : null}
+        </nav>
+      </section>
+
+      <section className={styles.quickSection} aria-labelledby="quick-tools-title">
+        <div className={styles.sectionHeading}>
+          <p className={styles.accountEyebrow}>More tools</p>
+          <h2 id="quick-tools-title">Everything else stays one click away.</h2>
+        </div>
+        <nav className={styles.quickTools} aria-label="Additional NIVEDGE tools">
+          <Link href="/watchlist"><strong>Watchlist &amp; alerts</strong><span>Track reviewed symbols and browser alert levels.</span></Link>
+          <Link href="/strategies"><strong>Strategy Lab</strong><span>Model manual multi-leg option structures.</span></Link>
+          <Link href="/brokers"><strong>Broker readiness</strong><span>Review supported providers and activation boundaries.</span></Link>
+          <Link href="/learn"><strong>Learn</strong><span>Open plain-language guides for markets, risk and workflow.</span></Link>
+          {extendedAccountFeaturesEnabled ? <Link href="/account/preferences"><strong>Preferences</strong><span>Set account-scoped planning defaults.</span></Link> : null}
+          {extendedAccountFeaturesEnabled ? <Link href="/account/security"><strong>Login &amp; devices</strong><span>Manage account security and active sessions.</span></Link> : null}
         </nav>
       </section>
 
