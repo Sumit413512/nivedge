@@ -4,19 +4,23 @@ import { publicMarketBoundary } from "@/modules/market-data/public-market-bounda
 import styles from "./home.module.css";
 
 const workflow = [
-  { number: "01", title: "Discover", copy: "Find a supported instrument and keep its context as you move through the terminal.", href: "/markets", action: "Open Markets" },
-  { number: "02", title: "Verify", copy: "Inspect source, freshness, method and limitations before relying on a market-dependent value.", href: "/research", action: "Review evidence" },
-  { number: "03", title: "Plan", copy: "Bring entry, stop, target, size and estimated friction into one paper-only risk plan.", href: "/trader#paper-trade", action: "Build a plan" },
-  { number: "04", title: "Review", copy: "Separate drafts, simulated activity and closed outcomes in the paper-trade journal.", href: "/paper-trades", action: "Open journal" }
+  { number: "01", title: "Discover", copy: "Choose a supported market or instrument and keep that context as you move through NIVEDGE.", href: "/markets", action: "Open Markets" },
+  { number: "02", title: "Inspect", copy: "Use the relevant market view, including option chains where supported, without filling unavailable values.", href: "/options", action: "Open Options" },
+  { number: "03", title: "Verify", copy: "Check source, freshness, method and limitations before relying on a market-dependent value.", href: "/research", action: "Review evidence" },
+  { number: "04", title: "Plan", copy: "Bring entry, stop, target, size and estimated friction into one paper-first risk plan.", href: "/trader#paper-trade", action: "Open Trader" },
+  { number: "05", title: "Review", copy: "Separate drafts, simulated activity and closed outcomes in the paper-trade journal.", href: "/paper-trades", action: "Open journal" }
 ] as const;
 
 const capabilities = [
-  ["01", "Market discovery", "Search the authorized catalogue, understand coverage and carry an instrument into the next tool.", "/markets"],
-  ["02", "Option chains", "Scan supported calls, strikes and puts without fabricating unavailable prices or metrics.", "/options"],
-  ["03", "Paper risk", "Model a trade with explicit risk, reward, fees, slippage and paper-only boundaries.", "/trader#paper-trade"],
-  ["04", "Research records", "Compare eligible published ideas against versioned evidence and known limitations.", "/research"],
-  ["05", "Trade journal", "Review supported paper plans and outcomes with their original instrument context intact.", "/paper-trades"],
-  ["06", "Provider controls", "Keep broker access, permissions and execution readiness outside the research workflow.", "/brokers"]
+  ["01", "Markets", "Search supported instruments, understand coverage and carry market context into the next tool.", "/markets"],
+  ["02", "Options", "Inspect supported calls, strikes and puts without fabricating unavailable prices or metrics.", "/options"],
+  ["03", "Research", "Compare eligible records against sources, methods, freshness and known limitations.", "/research"],
+  ["04", "Trader", "Model entry, stop, target, size, fees and slippage inside a paper-first risk plan.", "/trader#paper-trade"],
+  ["05", "Paper Trades", "Review supported plans and outcomes with their original instrument context intact.", "/paper-trades"],
+  ["06", "Strategy Lab", "Build manual multi-leg option payoff structures without implying execution.", "/strategies"],
+  ["07", "Watchlist & alerts", "Keep reviewed symbols and browser-level alert intent together.", "/watchlist"],
+  ["08", "Broker readiness", "Review provider availability, permissions and activation boundaries separately.", "/brokers"],
+  ["09", "Learn", "Use plain-language guides to understand markets, risk and the NIVEDGE workflow.", "/learn"]
 ] as const;
 
 export default function HomePage() {
@@ -26,11 +30,11 @@ export default function HomePage() {
         <div className={styles.heroInner}>
           <div className={styles.heroCopy}>
             <p className={styles.eyebrow}>Built for Indian traders · global public data expanding</p>
-            <h1 id="page-title">Research globally.<br /><em>Plan with proof.</em></h1>
-            <p className={styles.lede}>Plan the trade. Nivedge connects market discovery, evidence and paper risk in one deliberate workflow—without presenting unavailable data as fact.</p>
+            <h1 id="page-title">Discover the market.<br /><em>Plan the trade.</em></h1>
+            <p className={styles.lede}>NIVEDGE connects market discovery, research, paper planning and review in one deliberate workflow—while keeping unavailable or provider-gated data visibly separate.</p>
             <div className={styles.actions}>
-              <Link href="/markets" className={styles.actionPrimary}>Open Markets</Link>
-              <Link href="/research" className={styles.actionSecondary}>Explore research</Link>
+              <Link href="/markets" className={styles.actionPrimary}>Start with Markets</Link>
+              <Link href="/sign-in" className={styles.actionSecondary}>Sign in to workspace</Link>
             </div>
             <dl className={styles.heroFacts} aria-label="Product status">
               <div><dt>Market coverage</dt><dd>India + global public data</dd></div>
@@ -51,9 +55,9 @@ export default function HomePage() {
 
       <section className={styles.workflowSection} aria-labelledby="workflow-title">
         <div className={styles.sectionIntro}>
-          <p className={styles.kicker}>One connected terminal</p>
-          <h2 id="workflow-title">From an instrument to a reviewable decision.</h2>
-          <p>Every major tool supports direct entry. When a destination can use it, the selected instrument, expiry and strike remain part of the route.</p>
+          <p className={styles.kicker}>A page-by-page workflow</p>
+          <h2 id="workflow-title">Know exactly where to go next.</h2>
+          <p>Start in Markets, inspect the relevant market surface, verify the evidence, plan in Trader and review the result in Paper Trades. Signed-in users return to the Dashboard as the central workspace.</p>
         </div>
         <ol className={styles.workflow}>
           {workflow.map((item) => (
@@ -85,7 +89,7 @@ export default function HomePage() {
       <section className={styles.capabilitySection} aria-labelledby="capability-title">
         <div className={styles.capabilityHeading}>
           <p className={styles.kicker}>Terminal capabilities</p>
-          <h2 id="capability-title">Focused tools, shared context.</h2>
+          <h2 id="capability-title">All major tools, one clear workflow.</h2>
         </div>
         <div className={styles.capabilityGrid}>
           {capabilities.map(([number, title, copy, href]) => (
@@ -110,9 +114,9 @@ export default function HomePage() {
       </section>
 
       <section className={styles.finalCta}>
-        <p className={styles.kicker}>Start with what is supported</p>
-        <h2>Find the instrument.<br />Keep the evidence.</h2>
-        <div><Link href="/markets" className={styles.actionPrimary}>Open Markets</Link><Link href="/learn" className={styles.actionSecondary}>Read the guides</Link></div>
+        <p className={styles.kicker}>Start the NIVEDGE workflow</p>
+        <h2>Discover. Verify.<br />Plan. Review.</h2>
+        <div><Link href="/markets" className={styles.actionPrimary}>Start with Markets</Link><Link href="/sign-in" className={styles.actionSecondary}>Open your workspace</Link></div>
       </section>
     </main>
   );
