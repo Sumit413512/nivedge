@@ -4,6 +4,26 @@ Date: 2026-12-10 (IST)
 Gate: 4 — Development Foundation / In Progress
 Project separation: NIVEDGE Production/Auth only for this continuation; NIVEDGE Development remains inactive.
 
+## December 10 — exact reviewed main promoted to nivedge.net
+
+Exact main `a0cf1cf490d9fcc3208bc4a6aa8659252b02521f` passed post-merge:
+- CI `48539559146`;
+- Cloudflare Development `48539559201`;
+- Isolated Product Browser Rehearsal `48539559191`.
+
+Vercel production deployment `dpl_BpZBmNbrwicvqPEtJkJXtqjVAt7y` is READY on that exact SHA and now owns the `nivedge.net` alias. The previous PR #462 deployment was removed from the apex alias; `www.nivedge.net` continues to redirect to the apex.
+
+Post-cutover verification:
+- no recent Vercel runtime errors;
+- production customer Auth flag remains false;
+- Production Supabase URL/publishable key remain unbound;
+- no privileged Production Supabase key;
+- Production Auth users remain 0;
+- NIVEDGE Production remains ACTIVE_HEALTHY with 17 migration receipts;
+- public registration remains closed.
+
+This synchronizes the live host with the reviewed persistence evidence without moving the Auth lifecycle beyond `designated_unbound`.
+
 ## December 10 — Production persistence hosted acceptance
 
 Repository source baseline: `086fea96825832e7a3c240a24b621c82c61a38ca` (merged PR #465).
