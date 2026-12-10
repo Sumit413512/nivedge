@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-10 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current checkpoint main: `a0cf1cf490d9fcc3208bc4a6aa8659252b02521f` (merged PR #466), deployed to Vercel production as `dpl_BpZBmNbrwicvqPEtJkJXtqjVAt7y` and explicitly mapped to `nivedge.net`. NIVEDGE Production `ankuegrccqbzylznemes` is `ACTIVE_HEALTHY` with 17 reviewed migration receipts, 27 managed tables, RLS on all 27, 29 policies, 0 Auth users and 0 direct anon/authenticated grants on private tables. The five hosted database-readiness fields are reviewed true; hosted backup/restore and all provider/Auth/session evidence remain false. Vercel production still has `NIVEDGE_CUSTOMER_AUTH_ENABLED=false`, no Production Supabase URL/publishable-key/privileged-key binding, protected acceptance is off, public registration is off, and NIVEDGE Development remains INACTIVE.
+Current checkpoint main: `93e421feadfe99b3ab2de816040fbf7706715311` (merged PR #463), deployed to Vercel production as `dpl_7V64yJ5PCp7DXJVzfyYo6NFFEkXC` and explicitly mapped to `nivedge.net`. The reviewed Production persistence baseline remains intact at 17 migrations. Vercel SSO protection remains enabled for all deployments; `NIVEDGE_CUSTOMER_AUTH_ENABLED=false`; Production Supabase URL/publishable key and privileged keys remain unbound; protected acceptance and public registration remain off; NIVEDGE Development remains INACTIVE; all trading remains paper/simulated with no real broker execution.
 
 ## 1. Executive development count
 
@@ -117,6 +117,59 @@ Explicit non-actions:
 Real hosted acceptance remains blocked until authenticated Supabase Auth + Cloudflare Turnstile control-plane access is available. Production currently has zero Auth users, so ordinary-vs-owner hosted authorization must not be marked complete yet.
 
 ## 2. Current continuation point
+
+### December 10 — PR #463 continuous page-flow release
+
+Status: **MERGED / LIVE / POST-MERGE VERIFIED** on 2026-12-10 IST.
+
+Scope:
+- standardizes the primary user workflow as `Markets -> Options -> Research -> Trader -> Paper Trades`;
+- keeps the same ordered workflow on instrument-aware pages and adds a shared direct-entry navigator for Research, Trader and Paper Trades;
+- preserves symbol/expiry/strike/call-put context across supported handoffs;
+- marks the active navigation item with `aria-current="step"`;
+- keeps Trader anchored to the paper-plan workflow;
+- adds mobile horizontal navigation, keyboard-visible focus and reduced-motion handling;
+- remains navigation-only: no broker order execution, market-provider activation, database mutation, Auth activation, billing or advertising.
+
+Stale-base reconciliation:
+- PR #463 reviewed head: `2fa80f487dedc58384b1b4272cfc135e884b6188`;
+- old PR base: `374271f2e99c8686f6913cd55e65fd73b5400fda`;
+- current main before merge: `98952f65a698c057567ab13613c3733871f7bcf9`;
+- all seven pre-existing files changed by #463 had identical Git blob SHAs on the old base and current main;
+- the two new workflow navigator files were absent from both old base and current main;
+- GitHub reported the PR mergeable with no conflicts;
+- therefore no rebase/refresh was performed, avoiding needless invalidation of already-reviewed evidence.
+
+Exact pre-merge evidence on unchanged head `2fa80f487dedc58384b1b4272cfc135e884b6188`:
+- CI run `48398049649`: PASS;
+- Isolated Product Browser Rehearsal `48398049966`: PASS;
+- Cloudflare Preview `48398049575`: PASS;
+- Vercel preview `dpl_29kVA6KEef7Djf7pPKtsLmGTn9tG`: READY on the exact head.
+
+Merge and post-merge evidence:
+- squash-merged main: `93e421feadfe99b3ab2de816040fbf7706715311`;
+- post-merge CI `48547847827`: PASS, including the customer-auth regression lane;
+- post-merge Cloudflare Development `48547847564`: PASS;
+- post-merge Isolated Product Browser Rehearsal `48547847588`: PASS;
+- build, typecheck, runtime smoke, performance/mobile Trader smoke, project isolation, execution-reality and simulated-paper-trading safety checks passed.
+
+Production release:
+- Vercel production deployment `dpl_7V64yJ5PCp7DXJVzfyYo6NFFEkXC`: READY on exact Git SHA `93e421feadfe99b3ab2de816040fbf7706715311`;
+- `nivedge.net` moved from `dpl_BpZBmNbrwicvqPEtJkJXtqjVAt7y` to this deployment;
+- `www.nivedge.net` remains a redirect to the apex;
+- recent Vercel runtime-error scan: no errors;
+- Vercel SSO protection remains enabled for all deployments.
+
+Preserved release boundaries:
+- production customer Auth remains false;
+- Production Supabase public URL/publishable key remain unbound;
+- no privileged Production Supabase key;
+- protected Auth acceptance remains off;
+- public registration remains closed;
+- no CAPTCHA/OTP shortcut or hosted Auth evidence promotion;
+- no real broker execution; paper/simulated trading only;
+- no billing, AdSense, PlaceAI or NIVEDGE Development activation.
+
 
 ### December 10 — exact main synchronized to live nivedge.net
 

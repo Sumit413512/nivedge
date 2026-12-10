@@ -4,6 +4,44 @@ Date: 2026-12-10 (IST)
 Gate: 4 — Development Foundation / In Progress
 Project separation: NIVEDGE Production/Auth only for this continuation; NIVEDGE Development remains inactive.
 
+## December 10 — PR #463 continuous page-flow live release
+
+PR #463 was reconciled against current main without rewriting its already-reviewed head.
+
+Reconciliation:
+- reviewed head `2fa80f487dedc58384b1b4272cfc135e884b6188`;
+- old base `374271f2e99c8686f6913cd55e65fd73b5400fda`;
+- pre-merge main `98952f65a698c057567ab13613c3733871f7bcf9`;
+- all seven existing changed files were blob-identical between the old base and pre-merge main;
+- the two new workflow navigator files were absent on both;
+- no refresh/rebase was necessary.
+
+Pre-merge exact-head evidence:
+- CI `48398049649`: PASS;
+- Isolated Product Browser Rehearsal `48398049966`: PASS;
+- Cloudflare Preview `48398049575`: PASS;
+- Vercel preview `dpl_29kVA6KEef7Djf7pPKtsLmGTn9tG`: READY.
+
+Merged release:
+- merged main `93e421feadfe99b3ab2de816040fbf7706715311`;
+- CI `48547847827`: PASS;
+- Cloudflare Development `48547847564`: PASS;
+- Isolated Product Browser Rehearsal `48547847588`: PASS;
+- production deployment `dpl_7V64yJ5PCp7DXJVzfyYo6NFFEkXC`: READY on exact merged SHA;
+- `nivedge.net` now points to this deployment;
+- no recent Vercel runtime errors.
+
+Live workflow now follows `Markets -> Options -> Research -> Trader -> Paper Trades`, including direct-entry navigation on Research/Trader/Paper Trades and context-preserving instrument handoffs.
+
+Safety state is unchanged:
+- Vercel SSO protection: enabled for all deployments;
+- `NIVEDGE_CUSTOMER_AUTH_ENABLED=false`;
+- Production Supabase URL/publishable key and privileged key remain unbound;
+- protected acceptance off;
+- public registration off;
+- no real broker execution; simulated/paper trading only;
+- no billing, AdSense, PlaceAI or Development-project activation.
+
 ## December 10 — exact reviewed main promoted to nivedge.net
 
 Exact main `a0cf1cf490d9fcc3208bc4a6aa8659252b02521f` passed post-merge:
