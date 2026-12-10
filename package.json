@@ -192,7 +192,9 @@
     "check:project-isolation-boundary": "node scripts/check-project-isolation-boundary.mjs",
     "test:production-auth-readiness-lifecycle": "node scripts/test-production-auth-readiness-lifecycle.mjs",
     "test:protected-auth-session-boundary": "node scripts/test-protected-auth-session-boundary.mjs",
-    "test:protected-auth-evidence-provenance": "node scripts/test-protected-auth-evidence-provenance.mjs"
+    "test:protected-auth-evidence-provenance": "node scripts/test-protected-auth-evidence-provenance.mjs",
+    "check:production-supabase-promotion": "node scripts/check-production-supabase-promotion.mjs",
+    "test:production-supabase-promotion": "node scripts/test-production-supabase-promotion.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
