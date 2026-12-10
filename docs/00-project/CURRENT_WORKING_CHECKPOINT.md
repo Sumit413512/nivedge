@@ -4,6 +4,44 @@ Date: 2026-12-10 (IST)
 Gate: 4 — Development Foundation / In Progress
 Project separation: NIVEDGE Production/Auth only for this continuation; NIVEDGE Development remains inactive.
 
+## December 10 — protected live Dashboard fallback and route crawl
+
+Merged application main: `a43c85d82a0c05722fa8d1ca9e9b1e96f5b951f1` (PR #469).
+
+Why this slice existed:
+- protected production `/dashboard` returned 404 while the product treated Dashboard as the canonical post-auth workspace;
+- the route existed, but its delegated account page intentionally returned `notFound()` when production Auth config was absent.
+
+Fix:
+- Auth-disabled `/dashboard` now redirects to the existing fail-closed `/sign-in` availability screen;
+- configured Auth still delegates to the existing protected Dashboard page;
+- no authorization path was weakened;
+- the account-readiness/Dashboard regression is now mandatory in `npm run verify`.
+
+Reviewed gates:
+- PR CI `48550512981`: PASS;
+- PR Cloudflare Preview `48550512986`: PASS;
+- PR Isolated Product Browser Rehearsal `48550513044`: PASS;
+- post-merge CI `48551247155`: PASS;
+- post-merge Cloudflare Development `48551247118`: PASS;
+- post-merge Isolated Product Browser Rehearsal `48551247276`: PASS.
+
+Live release:
+- production deployment `dpl_9rW5G15ZYHhwEz2BRSpLXDDkPZXh`: READY on exact SHA `a43c85d82a0c05722fa8d1ca9e9b1e96f5b951f1`;
+- `nivedge.net` points to this deployment;
+- no recent Vercel runtime errors;
+- SSO protection remains enabled for all deployments.
+
+Direct protected live verification:
+- `/dashboard`: HTTP 200 after same-origin redirect to `/sign-in`, no 404;
+- activation copy present;
+- customer Auth false;
+- customer registration false;
+- noindex preserved;
+- all homepage-linked internal product/support routes and both brand assets returned HTTP 200.
+
+Safety state remains unchanged: Production Supabase runtime unbound, 0 Auth users, 17 migrations, public signup off, protected acceptance off, and paper/simulated-only execution.
+
 ## December 10 — PR #463 continuous page-flow live release
 
 PR #463 was reconciled against current main without rewriting its already-reviewed head.
