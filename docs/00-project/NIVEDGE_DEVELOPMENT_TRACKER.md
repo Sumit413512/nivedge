@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-11 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current checkpoint main: `a6659d221cd179ce521ba1cb5dfe9936fd976ee6` (merged PR #470 documentation), while Vercel production remains the verified PR #469 code `a43c85d82a0c05722fa8d1ca9e9b1e96f5b951f1` as deployment `dpl_9rW5G15ZYHhwEz2BRSpLXDDkPZXh` mapped to `nivedge.net`. The protected production route crawl is green across the homepage, all primary workflow routes and homepage-linked product/support routes. `/dashboard` now fails closed to the existing sign-in availability screen instead of 404 when customer Auth is disabled. Vercel SSO protection remains enabled for all deployments; `NIVEDGE_CUSTOMER_AUTH_ENABLED=false`; Production Supabase URL/publishable key and privileged keys remain unbound; public registration and protected acceptance remain off; Production Auth users remain 0; the 17-migration Production persistence baseline is unchanged; trading remains paper/simulated only.
+Current checkpoint main: `6c436887055faafdc6f121465635ba318ddec99d` (merged PR #471), while Vercel production remains the verified PR #469 code `a43c85d82a0c05722fa8d1ca9e9b1e96f5b951f1` as deployment `dpl_9rW5G15ZYHhwEz2BRSpLXDDkPZXh` mapped to `nivedge.net`. The protected production route crawl is green across the homepage, all primary workflow routes and homepage-linked product/support routes. `/dashboard` now fails closed to the existing sign-in availability screen instead of 404 when customer Auth is disabled. Vercel SSO protection remains enabled for all deployments; `NIVEDGE_CUSTOMER_AUTH_ENABLED=false`; Production Supabase URL/publishable key and privileged keys remain unbound; public registration and protected acceptance remain off; Production Auth users remain 0; the 17-migration Production persistence baseline is unchanged; trading remains paper/simulated only.
 
 ## 1. Executive development count
 
@@ -158,7 +158,7 @@ Architecture record: `docs/04-architecture/70_CUSTOMER_MFA_SIGN_IN_GATE_V0_1.md`
 
 ### December 11 — PR #471 MFA browser-rehearsal reconciliation
 
-Status: **FUNCTIONAL HEAD VERIFIED / TRACKER HEAD RECHECK REQUIRED / NOT PRODUCTION AUTH ACCEPTANCE** on 2026-12-11 IST.
+Status: **MERGED / EXACT HEAD VERIFIED / NOT PRODUCTION AUTH ACCEPTANCE** on 2026-12-11 IST.
 
 Exact functional evidence:
 - PR #471 functional head: `1755656be1080c861b0fe61579a3b60bb9af9ef1`;
@@ -166,6 +166,13 @@ Exact functional evidence:
 - Isolated Product Browser Rehearsal run `48671319892`: **PASS**;
 - Cloudflare Preview run `48671319722`: **PASS**;
 - the workflow timeout remains 12 minutes; no timeout, retry or enforcement bypass was added.
+
+Final exact-head and merge evidence:
+- final PR #471 head: `9ff41554bf9e030ae9f161125c6ad419722e1a4f`;
+- final-head CI run `48672239228`: **PASS**, including `customer-auth-rehearsal / email-code-lifecycle`;
+- final-head Isolated Product Browser Rehearsal run `48672239076`: **PASS**;
+- final-head Cloudflare Preview run `48672239081`: **PASS**;
+- merged main: `6c436887055faafdc6f121465635ba318ddec99d`.
 
 Reconciled browser coverage:
 - the separate no-enrolled-factor email-OTP path reaches Dashboard and reports email-only assurance;
