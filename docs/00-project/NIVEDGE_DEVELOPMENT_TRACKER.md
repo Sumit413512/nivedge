@@ -1,8 +1,8 @@
 # NIVEDGE Development Tracker
 
-Last reviewed: 2026-12-10 IST
+Last reviewed: 2026-12-11 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current checkpoint main: `a43c85d82a0c05722fa8d1ca9e9b1e96f5b951f1` (merged PR #469), deployed to Vercel production as `dpl_9rW5G15ZYHhwEz2BRSpLXDDkPZXh` and mapped to `nivedge.net`. The protected production route crawl is green across the homepage, all primary workflow routes and homepage-linked product/support routes. `/dashboard` now fails closed to the existing sign-in availability screen instead of 404 when customer Auth is disabled. Vercel SSO protection remains enabled for all deployments; `NIVEDGE_CUSTOMER_AUTH_ENABLED=false`; Production Supabase URL/publishable key and privileged keys remain unbound; public registration and protected acceptance remain off; Production Auth users remain 0; the 17-migration Production persistence baseline is unchanged; trading remains paper/simulated only.
+Current checkpoint main: `a6659d221cd179ce521ba1cb5dfe9936fd976ee6` (merged PR #470 documentation), while Vercel production remains the verified PR #469 code `a43c85d82a0c05722fa8d1ca9e9b1e96f5b951f1` as deployment `dpl_9rW5G15ZYHhwEz2BRSpLXDDkPZXh` mapped to `nivedge.net`. The protected production route crawl is green across the homepage, all primary workflow routes and homepage-linked product/support routes. `/dashboard` now fails closed to the existing sign-in availability screen instead of 404 when customer Auth is disabled. Vercel SSO protection remains enabled for all deployments; `NIVEDGE_CUSTOMER_AUTH_ENABLED=false`; Production Supabase URL/publishable key and privileged keys remain unbound; public registration and protected acceptance remain off; Production Auth users remain 0; the 17-migration Production persistence baseline is unchanged; trading remains paper/simulated only.
 
 ## 1. Executive development count
 
@@ -155,6 +155,33 @@ Production boundary unchanged:
 - real hosted ordinary/owner/MFA browser evidence remains blocked on provider control-plane access.
 
 Architecture record: `docs/04-architecture/70_CUSTOMER_MFA_SIGN_IN_GATE_V0_1.md`.
+
+### December 11 — PR #471 MFA browser-rehearsal reconciliation
+
+Status: **FUNCTIONAL HEAD VERIFIED / TRACKER HEAD RECHECK REQUIRED / NOT PRODUCTION AUTH ACCEPTANCE** on 2026-12-11 IST.
+
+Exact functional evidence:
+- PR #471 functional head: `1755656be1080c861b0fe61579a3b60bb9af9ef1`;
+- CI run `48671319710`: **PASS**, including `customer-auth-rehearsal / email-code-lifecycle`;
+- Isolated Product Browser Rehearsal run `48671319892`: **PASS**;
+- Cloudflare Preview run `48671319722`: **PASS**;
+- the workflow timeout remains 12 minutes; no timeout, retry or enforcement bypass was added.
+
+Reconciled browser coverage:
+- the separate no-enrolled-factor email-OTP path reaches Dashboard and reports email-only assurance;
+- after the same ordinary account enrolls authenticators and signs out, a fresh email OTP lands on `/sign-in/verify` rather than Dashboard;
+- direct Dashboard navigation at AAL1 returns to the MFA gate;
+- AAL1 blocks additional enrollment, factor removal and remote/global session revocation while preserving local sign-out;
+- a rejected authenticator code stays outside the workspace and a current owned-factor code raises the session to AAL2;
+- AAL2 restores the reviewed security controls, while the ordinary identity receives 404 from `/admin` at both AAL1 and AAL2;
+- a distinct deterministic owner identity is server-allowlisted only inside the disposable loopback rehearsal; after owner-factor enrollment, `/admin` is denied at AAL1 and succeeds only after AAL2 verification;
+- email-code recovery, authenticator-code recovery, factor switching, last-factor protection and sign-out cookie clearance remain covered.
+
+Evidence boundary:
+- this is a disposable loopback Supabase/Auth + Mailpit + Chromium rehearsal and source/preview verification;
+- it is not evidence that hosted Production Turnstile, SMTP, OTP delivery, recovery, ordinary-user or owner-admin sessions have passed on `nivedge.net`;
+- public signup and protected acceptance remain off, Production Supabase remains runtime-unbound, Vercel protection remains intact, Production Auth users remain 0 and trading remains simulated;
+- real launch readiness still requires #6 legal/compliance approval, #7 licensed market-data/broker/provider approval and acceptance, #8 enforced GitHub main protection, and #16 hosted Production Auth/persistence/recovery/backup/operational acceptance.
 
 ### December 10 — protected production Dashboard and public-route acceptance
 
