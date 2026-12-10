@@ -14,6 +14,12 @@ assert.match(
 );
 const toolsDirectory = process.env.NIVEDGE_REHEARSAL_BROWSER_TOOLS;
 assert.ok(toolsDirectory && isAbsolute(toolsDirectory), "Provide the isolated browser tools directory");
+const adminEmail = process.env.NIVEDGE_REHEARSAL_ADMIN_EMAIL;
+assert.match(
+  adminEmail ?? "",
+  /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+  "Provide the isolated owner-admin rehearsal email"
+);
 const { chromium } = createRequire(toolsDirectory + "/package.json")("playwright");
 
 for (let tries = 0; tries < 60; tries++) {
@@ -71,6 +77,49 @@ function totp(secret) {
   const digest = createHmac("sha1", bytes).update(counter).digest();
   const offset = digest[digest.length - 1] & 0xf;
   return String((digest.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, "0");
+}
+
+async function currentTotp(secret) {
+  const remaining = 30_000 - (Date.now() % 30_000);
+  if (remaining < 3_000) await delay(remaining + 200);
+  return totp(secret);
+}
+
+function wrongTotp(code) {
+  return String((Number(code[0]) + 1) % 10) + code.slice(1);
+}
+
+async function expectMfaSignIn(page, next = "/dashboard") {
+  const expected = next === "/dashboard"
+    ? base + "/sign-in/verify"
+    : base + `/sign-in/verify?next=${encodeURIComponent(next)}`;
+  await page.waitForURL(expected);
+  await page.getByRole("heading", { name: "Verify your sign in" }).waitFor();
+  await page.getByText("Email verified · authenticator required", { exact: true }).waitFor();
+  assert.ok(
+    await page.locator("main").evaluate(main => main.scrollWidth <= main.clientWidth + 1),
+    "Authenticator sign-in must fit its viewport"
+  );
+}
+
+async function completeAuthenticatorSignIn(page, authenticator, next = "/dashboard", label) {
+  await expectMfaSignIn(page, next);
+  if (label) await page.getByLabel("Authenticator", { exact: true }).selectOption({ label });
+  const validCode = await currentTotp(authenticator.secret);
+  await page.getByLabel("Authenticator code").fill(wrongTotp(validCode));
+  await page.getByRole("button", { name: "Verify and open workspace" }).click();
+  await page.getByRole("alert").filter({
+    hasText: "That authenticator code could not be verified"
+  }).waitFor();
+  assert.equal(
+    new URL(page.url()).pathname,
+    "/sign-in/verify",
+    "A rejected authenticator code must keep the AAL1 session outside the workspace"
+  );
+
+  await page.getByLabel("Authenticator code").fill(await currentTotp(authenticator.secret));
+  await page.getByRole("button", { name: "Verify and open workspace" }).click();
+  await page.waitForURL(base + next);
 }
 
 async function enrollAuthenticator(page, label) {
@@ -353,6 +402,13 @@ try {
   assert.notEqual(recoveryCode, wrongCode, "Recovery must use a freshly delivered provider code");
   await verifyCode(desktop, recoveryCode);
   await checkAccount(desktop, email);
+  await desktop.getByText("Email verified", { exact: true }).first().waitFor();
+  assert.equal(
+    new URL(desktop.url()).pathname,
+    "/dashboard",
+    "An account with no enrolled factor must keep the separate email-OTP-to-Dashboard path"
+  );
+  console.log("Passed separate no-enrolled-factor email OTP path to Dashboard");
   await checkAccountPreferences(desktop);
   await checkAccountMarketMonitoring(desktop);
   const backupAuthenticator = await checkAccountSecurity(desktop);
@@ -365,11 +421,24 @@ try {
   await mobile.goto(base + "/sign-in");
   assert.ok(await mobile.locator("main").evaluate(main => main.scrollWidth <= main.clientWidth + 1), "Mobile sign-in must fit before code entry");
   await verifyCode(mobile, await requestCode(mobile, email));
-  await checkAccount(mobile, email);
-  await checkSyncedMarketMonitoring(mobile);
-  await mobile.goto(base + "/account/preferences");
-  await mobile.getByRole("heading", { name: "Set defaults without giving them execution authority." }).waitFor();
-  assert.ok(await mobile.locator("main").evaluate(main => main.scrollWidth <= main.clientWidth + 1), "Mobile account preferences must fit");
+  await expectMfaSignIn(mobile);
+
+  await mobile.goto(base + "/dashboard");
+  await expectMfaSignIn(mobile);
+  assert.equal(
+    await mobile.getByRole("heading", { name: "Your trading dashboard" }).count(),
+    0,
+    "AAL1 must deny Dashboard when the account has an enrolled authenticator"
+  );
+
+  await mobile.goto(base + "/admin");
+  await mobile.getByRole("heading", { name: "Page not found." }).waitFor();
+  assert.equal(
+    await mobile.getByRole("heading", { name: "Admin console" }).count(),
+    0,
+    "An ordinary user must not receive owner-admin access at AAL1"
+  );
+
   await mobile.goto(base + "/account/security");
   await mobile.getByRole("heading", { name: "Protect access to your research workspace." }).waitFor();
   assert.ok(await mobile.getByRole("button", { name: "Add authenticator" }).isDisabled(), "AAL1 must block additional enrollment");
@@ -393,13 +462,26 @@ try {
   await mobile.getByLabel("Current authenticator code").fill("123456");
   await choice.selectOption({ label: backup });
   assert.equal(await mobile.getByLabel("Current authenticator code").inputValue(), "", "Changing factors must clear the previous code");
-  const nextWindow = (backupAuthenticator.codeWindow + 1) * 30_000 + 200;
-  if (Date.now() < nextWindow) await delay(nextWindow - Date.now());
-  const remaining = 30_000 - (Date.now() % 30_000);
-  if (remaining < 3_000) await delay(remaining + 200);
-  await mobile.getByLabel("Current authenticator code").fill(totp(backupAuthenticator.secret));
-  await mobile.getByRole("button", { name: "Verify this session" }).click();
-  await mobile.getByRole("status").filter({ hasText: "This browser is now verified" }).waitFor();
+
+  await mobile.goto(base + "/sign-in/verify");
+  await completeAuthenticatorSignIn(mobile, backupAuthenticator, "/dashboard", "Backup authenticator");
+  await checkAccount(mobile, email);
+  await mobile.getByText("Authenticator verified", { exact: true }).first().waitFor();
+
+  await mobile.goto(base + "/admin");
+  await mobile.getByRole("heading", { name: "Page not found." }).waitFor();
+  assert.equal(
+    await mobile.getByRole("heading", { name: "Admin console" }).count(),
+    0,
+    "An ordinary user must not receive owner-admin access at AAL2"
+  );
+
+  await checkSyncedMarketMonitoring(mobile);
+  await mobile.goto(base + "/account/preferences");
+  await mobile.getByRole("heading", { name: "Set defaults without giving them execution authority." }).waitFor();
+  assert.ok(await mobile.locator("main").evaluate(main => main.scrollWidth <= main.clientWidth + 1), "Mobile account preferences must fit");
+  await mobile.goto(base + "/account/security");
+  await mobile.getByRole("heading", { name: "Protect access to your research workspace." }).waitFor();
   await mobile.getByText("Authenticator verified", { exact: true }).first().waitFor();
   const otherSessionReview = otherSessions.getByRole("button", { name: "Review sign out" });
   const allSessionReview = allSessions.getByRole("button", { name: "Review sign out" });
@@ -431,7 +513,40 @@ try {
   const mainFits = await mobile.locator("main").evaluate((main) => main.scrollWidth <= main.clientWidth + 1);
   assert.ok(mainFits, "The mobile account page must fit its viewport");
   await signOut(mobile);
-  console.log("Passed returning-user sign-in and sign-out at a mobile viewport");
+  console.log("Passed enrolled ordinary-user AAL1 denial, authenticator recovery, AAL2 success and admin denial");
+
+  const owner = await browser.newPage({ viewport: { width: 1200, height: 850 } });
+  await owner.goto(base + "/register");
+  await verifyCode(owner, await requestCode(owner, adminEmail));
+  await checkAccount(owner, adminEmail);
+  await owner.goto(base + "/admin");
+  await owner.getByRole("heading", { name: "Admin console" }).waitFor();
+  await owner.getByText("Verified administrator", { exact: true }).waitFor();
+  await owner.getByText("Email verified", { exact: true }).waitFor();
+
+  await owner.goto(base + "/account/security");
+  const ownerAuthenticator = await enrollAuthenticator(owner, "Owner authenticator");
+  await owner.goto(base + "/account");
+  await signOut(owner);
+
+  await owner.goto(base + "/sign-in?next=%2Fadmin");
+  await verifyCode(owner, await requestCode(owner, adminEmail));
+  await expectMfaSignIn(owner, "/admin");
+  await owner.goto(base + "/admin");
+  await expectMfaSignIn(owner, "/admin");
+  assert.equal(
+    await owner.getByRole("heading", { name: "Admin console" }).count(),
+    0,
+    "Owner-admin entry must remain denied at AAL1 after authenticator enrollment"
+  );
+  await completeAuthenticatorSignIn(owner, ownerAuthenticator, "/admin");
+  await owner.getByRole("heading", { name: "Admin console" }).waitFor();
+  await owner.getByText(adminEmail, { exact: true }).waitFor();
+  await owner.getByText("Authenticator verified", { exact: true }).waitFor();
+  await owner.goto(base + "/account");
+  await signOut(owner);
+  await owner.close();
+  console.log("Passed owner-admin allowlist protection, AAL1 denial and AAL2 access");
 } finally {
   await browser.close();
 }

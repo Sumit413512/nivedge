@@ -10,8 +10,14 @@ import {
   getCustomerAuthConfig,
   isCustomerAuthIdentityAllowedForRuntime
 } from "@/modules/identity/customer-auth-server";
+import {
+  customerMfaSignInHref,
+  customerSessionNeedsMfa,
+  parseCustomerAssuranceLevel,
+} from "@/modules/identity/customer-mfa-sign-in";
 import styles from "./account.module.css";
 import { EmailCodeForm } from "./email-code-form";
+import { signOutCustomer } from "./actions";
 
 export async function AccountEntry({
   intent,
@@ -33,6 +39,34 @@ export async function AccountEntry({
     const { data, error } = await client.auth.getUser();
     if (!error && isVerifiedCustomer(data.user) &&
         isCustomerAuthIdentityAllowedForRuntime(data.user?.email, config)) {
+      const [assurance, factors] = await Promise.all([
+        client.auth.mfa.getAuthenticatorAssuranceLevel(),
+        client.auth.mfa.listFactors(),
+      ]);
+      if (!assurance.error && !factors.error && customerSessionNeedsMfa({
+        currentLevel: parseCustomerAssuranceLevel(assurance.data.currentLevel),
+        nextLevel: parseCustomerAssuranceLevel(assurance.data.nextLevel),
+        verifiedFactorCount: factors.data.totp.filter(
+          (factor) => factor.status === "verified"
+        ).length,
+      })) {
+        redirect(customerMfaSignInHref(safeReturnTo));
+      }
+      if (assurance.error || factors.error) {
+        return (
+          <main id="main-content" className={styles.entry}>
+            <section className={`${styles.page} ${styles.verifyCard}`} aria-labelledby="account-status-title">
+              <p className={styles.stepLabel}>Session protection</p>
+              <h1 id="account-status-title">Security status is temporarily unavailable.</h1>
+              <p className={styles.entryLead}>NIVEDGE kept the workspace closed because it could not verify the account’s authenticator state.</p>
+              <form action={signOutCustomer}>
+                <button className={styles.primaryAction} type="submit">Reset secure session</button>
+              </form>
+              <Link href="/security">Review security information</Link>
+            </section>
+          </main>
+        );
+      }
       redirect(safeReturnTo);
     }
   }

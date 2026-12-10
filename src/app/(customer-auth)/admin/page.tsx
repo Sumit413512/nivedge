@@ -8,6 +8,11 @@ import {
 import { isVerifiedCustomer } from "@/modules/identity/customer-auth";
 import { isConfiguredNivedgeAdminEmail } from "@/modules/identity/admin-access-server";
 import { publicMarketBoundary } from "@/modules/market-data/public-market-boundary";
+import {
+  customerMfaSignInHref,
+  customerSessionNeedsMfa,
+  parseCustomerAssuranceLevel,
+} from "@/modules/identity/customer-mfa-sign-in";
 import styles from "./admin.module.css";
 
 export const metadata = { title: "Admin console" };
@@ -25,6 +30,23 @@ export default async function AdminPage() {
   }
 
   if (!isConfiguredNivedgeAdminEmail(data.user.email)) notFound();
+
+  const [assurance, factors] = await Promise.all([
+    client.auth.mfa.getAuthenticatorAssuranceLevel(),
+    client.auth.mfa.listFactors(),
+  ]);
+  if (assurance.error || factors.error) notFound();
+  const verifiedFactorCount = factors.data.totp.filter(
+    (factor) => factor.status === "verified"
+  ).length;
+  const currentAssurance = parseCustomerAssuranceLevel(assurance.data.currentLevel);
+  if (customerSessionNeedsMfa({
+    currentLevel: currentAssurance,
+    nextLevel: parseCustomerAssuranceLevel(assurance.data.nextLevel),
+    verifiedFactorCount,
+  })) {
+    redirect(customerMfaSignInHref("/admin"));
+  }
 
   return (
     <main id="main-content" className={styles.adminPage}>
@@ -52,6 +74,11 @@ export default async function AdminPage() {
           <span>Administrator identity</span>
           <strong>Allowlist matched</strong>
           <p>Authorization is checked on the server from the verified Supabase user record.</p>
+        </article>
+        <article>
+          <span>Session assurance</span>
+          <strong>{currentAssurance === "aal2" ? "Authenticator verified" : "Email verified"}</strong>
+          <p>{verifiedFactorCount > 0 ? "Enrolled authenticator completed for this session." : "No authenticator is enrolled on this account yet."}</p>
         </article>
         <article>
           <span>Market-data boundary</span>

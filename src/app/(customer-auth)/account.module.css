@@ -32,6 +32,17 @@
   font: inherit;
 }
 
+.page select {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  color: var(--ink);
+  background: var(--panel);
+  font: inherit;
+}
+
 .page button {
   justify-self: start;
   min-height: 46px;
@@ -247,6 +258,57 @@
   align-items: center;
 }
 
+.verifyLayout {
+  width: min(calc(100% - 48px), 1040px);
+  min-height: min(700px, calc(100vh - 140px));
+  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(390px, .86fr);
+  gap: clamp(36px, 7vw, 88px);
+  align-items: center;
+}
+
+.verifyIntro { min-width: 0; }
+.verifyIntro h2 {
+  max-width: 13ch;
+  margin: 0;
+  font-size: clamp(2.3rem, 5vw, 4.4rem);
+  font-weight: 520;
+  line-height: .98;
+  letter-spacing: -.055em;
+}
+
+.verifyCard {
+  align-self: center;
+  color: #291923;
+  border-radius: 18px;
+  background: #fbf8ff;
+}
+
+.securityChecklist {
+  display: grid;
+  gap: 14px;
+  max-width: 55ch;
+  margin: 32px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.securityChecklist li {
+  position: relative;
+  padding: 0 0 0 28px;
+  color: #ddcfd5;
+  line-height: 1.6;
+}
+
+.securityChecklist li::before {
+  content: "✓";
+  position: absolute;
+  left: 0;
+  color: #dcae8c;
+  font-weight: 800;
+}
+
 .introduction { min-width: 0; }
 .backLink {
   display: inline-flex;
@@ -387,7 +449,8 @@
 }
 .fieldHeading label { color: #321d28; font-size: .9rem; font-weight: 720; }
 .fieldHeading span { color: #8b717d; font-size: .72rem; font-weight: 650; }
-.entryCard .authForm input:not([type="hidden"]) {
+.entryCard .authForm input:not([type="hidden"]),
+.entryCard .authForm select {
   min-height: 52px;
   padding: 11px 13px;
   border: 1px solid #bca7ca;
@@ -396,7 +459,8 @@
   background: #fff;
   box-shadow: inset 0 1px 0 #2a014908;
 }
-.entryCard .authForm input:not([type="hidden"]):focus {
+.entryCard .authForm input:not([type="hidden"]):focus,
+.entryCard .authForm select:focus {
   border-color: #7401b4;
   box-shadow: 0 0 0 3px #7401b416;
   outline: 0;
@@ -593,13 +657,14 @@
 
 @media (max-width: 860px) {
   .entry { padding-top: 18px; }
-  .entryGrid {
+  .entryGrid, .verifyLayout {
     width: min(calc(100% - 28px), 590px);
     min-height: auto;
     grid-template-columns: 1fr;
     gap: 24px;
   }
   .introduction h2 { max-width: 15ch; font-size: clamp(2.2rem, 10vw, 3.5rem); }
+  .verifyIntro h2 { max-width: 15ch; font-size: clamp(2.2rem, 10vw, 3.5rem); }
   .introCopy { margin-top: 16px; }
   .workflow { margin: 24px 0 0; }
   .workflow li:nth-child(n+2), .boundary { display: none; }
@@ -608,8 +673,8 @@
 }
 
 @media (max-width: 480px) {
-  .entryGrid { width: min(calc(100% - 20px), 590px); }
-  .introduction h2 { font-size: clamp(2rem, 11vw, 2.8rem); }
+  .entryGrid, .verifyLayout { width: min(calc(100% - 20px), 590px); }
+  .introduction h2, .verifyIntro h2 { font-size: clamp(2rem, 11vw, 2.8rem); }
   .entry .entryCard { padding: 20px 17px; border-radius: 14px; }
   .authSwitch { margin-bottom: 22px; }
   .entryCard h1 { font-size: 2.15rem; }
