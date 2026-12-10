@@ -15,6 +15,11 @@ import {
   readCustomerPreferences
 } from "@/modules/identity/customer-preferences";
 import { formatCustomerPreferenceTimestamp } from "@/modules/identity/customer-preference-presentation";
+import {
+  customerMfaSignInHref,
+  customerSessionNeedsMfa,
+  parseCustomerAssuranceLevel,
+} from "@/modules/identity/customer-mfa-sign-in";
 import styles from "../account.module.css";
 
 export const metadata = { title: "Dashboard" };
@@ -30,6 +35,23 @@ export default async function AccountPage({
   if (error || !data.user || !isVerifiedCustomer(data.user) ||
       !isCustomerAuthIdentityAllowedForRuntime(data.user.email, config)) {
     redirect("/sign-in");
+  }
+
+  const [assurance, factors] = await Promise.all([
+    client.auth.mfa.getAuthenticatorAssuranceLevel(),
+    client.auth.mfa.listFactors(),
+  ]);
+  if (assurance.error || factors.error) redirect("/sign-in");
+  const verifiedFactorCount = factors.data.totp.filter(
+    (factor) => factor.status === "verified"
+  ).length;
+  const currentAssurance = parseCustomerAssuranceLevel(assurance.data.currentLevel);
+  if (customerSessionNeedsMfa({
+    currentLevel: currentAssurance,
+    nextLevel: parseCustomerAssuranceLevel(assurance.data.nextLevel),
+    verifiedFactorCount,
+  })) {
+    redirect(customerMfaSignInHref("/dashboard"));
   }
 
   const isAdmin = isConfiguredNivedgeAdminEmail(data.user.email);
@@ -85,8 +107,10 @@ export default async function AccountPage({
         <div className={styles.statusGrid}>
           <article>
             <span>Identity</span>
-            <strong className={styles.ready}>Verified</strong>
-            <p>Email access confirmed</p>
+            <strong className={styles.ready}>
+              {currentAssurance === "aal2" ? "Authenticator verified" : "Email verified"}
+            </strong>
+            <p>{verifiedFactorCount > 0 ? "Second factor confirmed for this session" : "Email access confirmed"}</p>
           </article>
           <article>
             <span>Private records</span>
