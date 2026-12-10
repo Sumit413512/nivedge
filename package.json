@@ -194,7 +194,8 @@
     "test:protected-auth-session-boundary": "node scripts/test-protected-auth-session-boundary.mjs",
     "test:protected-auth-evidence-provenance": "node scripts/test-protected-auth-evidence-provenance.mjs",
     "check:production-supabase-promotion": "node scripts/check-production-supabase-promotion.mjs",
-    "test:production-supabase-promotion": "node scripts/test-production-supabase-promotion.mjs"
+    "test:production-supabase-promotion": "node scripts/test-production-supabase-promotion.mjs",
+    "test:production-persistence-evidence": "node scripts/test-production-persistence-evidence.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
