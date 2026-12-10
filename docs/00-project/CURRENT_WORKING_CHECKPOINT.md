@@ -38,7 +38,10 @@ Direct protected live verification:
 - customer Auth false;
 - customer registration false;
 - noindex preserved;
-- all homepage-linked internal product/support routes and both brand assets returned HTTP 200.
+- all homepage-linked internal product/support routes and both brand assets returned HTTP 200;
+- BANKNIFTY live workflow continuity was verified across Markets, Research, Trader and Paper Trades;
+- the exact `expiry=2026-12-31&strike=60000&option=call` context persisted through the expected Options/Trader/Paper Trades handoffs;
+- current-step accessibility semantics and paper-only labels remained present.
 
 Safety state remains unchanged: Production Supabase runtime unbound, 0 Auth users, 17 migrations, public signup off, protected acceptance off, and paper/simulated-only execution.
 
