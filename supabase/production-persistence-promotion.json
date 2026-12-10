@@ -1,0 +1,98 @@
+{
+  "schema": "nivedge-production-persistence-promotion/v1",
+  "date": "2026-12-10",
+  "organization_id": "eozsadswklquykxkviia",
+  "project_ref": "ankuegrccqbzylznemes",
+  "project_name": "NIVEDGE Production",
+  "region": "ap-south-1",
+  "mode": "schema_only",
+  "production_schema_apply_approved": true,
+  "production_runtime_binding_approved": false,
+  "customer_auth_enabled": false,
+  "protected_auth_acceptance_enabled": false,
+  "public_registration_approved": false,
+  "privileged_supabase_key_binding_approved": false,
+  "broker_provider_access_approved": false,
+  "broker_runtime_login_approved": false,
+  "background_evaluation_approved": false,
+  "notification_delivery_approved": false,
+  "development_project_ref": "pnnnujpxugsuiqmcatcz",
+  "forbidden_project_refs": [
+    "cnpsvfpcxbrygynihlxs"
+  ],
+  "development_only_history_markers": [
+    "20261019180658_m001_rehearsal_cycle_1_setup.sql",
+    "20261019180810_m001_rehearsal_cycle_1_cleanup.sql",
+    "20261019180828_m001_rehearsal_cycle_2_setup.sql",
+    "20261019180957_m001_rehearsal_cycle_2_cleanup.sql",
+    "20261019180958_m001_rehearsal_cycle_3_setup.sql",
+    "20261019181021_m001_rehearsal_cycle_3_cleanup.sql"
+  ],
+  "migrations": [
+    {
+      "file": "20261019185554_core_identity_compliance.sql",
+      "sha256_lf": "98a465dd55cec77a29824084e2c74731cd28ede3f67315fb38fda0baf5c4ee89"
+    },
+    {
+      "file": "20261020073838_development_paper_storage.sql",
+      "sha256_lf": "72af5212cec9505b7ed569455d2403ae904e80e7c2cdb34f8d04ea54514c459e"
+    },
+    {
+      "file": "20261020074825_development_paper_input_hardening.sql",
+      "sha256_lf": "ade967da49d738f01773161c3663a61e593a6e1c569d0a8d0721b0c5f4b23795"
+    },
+    {
+      "file": "20261020082932_development_paper_access_hardening.sql",
+      "sha256_lf": "db745980e72a060a3e23663125deeeda001e14604cecd7ec005468d5adc6a0c0"
+    },
+    {
+      "file": "20261020124737_development_paper_history.sql",
+      "sha256_lf": "35c1f4470c6035b4e0e399df4d8ce7699b4772fce0adffaf64588d696b7c5c8a"
+    },
+    {
+      "file": "20261020181504_development_paper_positions.sql",
+      "sha256_lf": "79b60fd8b846515796cca2af5fbea5c15f8d3f7f80d16f08521c19553d659988"
+    },
+    {
+      "file": "20261021093443_development_paper_portfolio.sql",
+      "sha256_lf": "0797802fda91843bccf409788f6172db21b4f588cda936a1bb30f1c227175d50"
+    },
+    {
+      "file": "20261021115617_development_paper_automatic_exits.sql",
+      "sha256_lf": "b31e6146559c068146cc0c39edf4f0068085236b209c0a04cc868d372fb66e40"
+    },
+    {
+      "file": "20261120120509_development_expert_onboarding.sql",
+      "sha256_lf": "0a645b6d95900eff3c7bd6b9a94d19241febfc17abacd0b047a2557be357b868"
+    },
+    {
+      "file": "20261122060825_development_opportunity_publication.sql",
+      "sha256_lf": "2f4fff9c6bfdbe1836355a7de1d4f0ecb693aa4f144594ce26a8378124c1541e"
+    },
+    {
+      "file": "20261122063317_development_publication_paper_follow.sql",
+      "sha256_lf": "634fb64bec2c7f329ece29df5674e3b4af70ac6ecbac99c3178e9e3b82b90df4"
+    },
+    {
+      "file": "20261125082233_development_broker_storage.sql",
+      "sha256_lf": "46a56c403a20e3122509f71fe550aaf5cf8bbc0a42b3ed9b79611f2a5f299333"
+    },
+    {
+      "file": "20261125121813_development_restricted_broker_runtime.sql",
+      "sha256_lf": "0cc7bc898fabd6d558d284fd8919ec0feedc8a1e40ab21d62469fef3eeea73a9"
+    },
+    {
+      "file": "20261125122032_development_broker_runtime_amr_freshness.sql",
+      "sha256_lf": "284709a9f2aa849a62e369f90a82e6622c462c01d47c143794af96070af810ae"
+    },
+    {
+      "file": "20261125133701_development_broker_expiry_maintenance.sql",
+      "sha256_lf": "efc46b2047fa6971075ce8e9c433d15ace779638f249d460de6d0b2e6441fde2"
+    },
+    {
+      "file": "20261203194456_durable_market_monitoring.sql",
+      "sha256_lf": "458b5a84fd919913a338a89c222caf0ec912ae60beccb3278c1304a347679f87"
+    }
+  ],
+  "note": "Authorizes only the exact reviewed schema chain on the isolated NIVEDGE Production project. It does not authorize application runtime binding, public Auth/registration, broker provider access, scheduled maintenance, background evaluation, notification delivery, or privileged browser/server key exposure."
+}

@@ -42,6 +42,8 @@ jobs:
       - run: npm run check:cloudflare-development
       - run: npm run check:product-gate
       - run: npm run check:supabase-change-control
+      - run: npm run check:production-supabase-promotion
+      - run: npm run test:production-supabase-promotion
       - run: node scripts/test-m001-promotion.mjs
       - run: node scripts/test-development-auth.mjs
       - run: npm run check:m001-draft
