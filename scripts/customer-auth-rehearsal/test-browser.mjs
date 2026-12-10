@@ -104,7 +104,7 @@ async function expectMfaSignIn(page, next = "/dashboard") {
 
 async function completeAuthenticatorSignIn(page, authenticator, next = "/dashboard", label) {
   await expectMfaSignIn(page, next);
-  if (label) await page.getByLabel("Authenticator").selectOption({ label });
+  if (label) await page.getByLabel("Authenticator", { exact: true }).selectOption({ label });
   const validCode = await currentTotp(authenticator.secret);
   await page.getByLabel("Authenticator code").fill(wrongTotp(validCode));
   await page.getByRole("button", { name: "Verify and open workspace" }).click();
