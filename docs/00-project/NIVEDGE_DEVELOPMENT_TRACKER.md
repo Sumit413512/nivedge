@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-10 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current checkpoint main: `93e421feadfe99b3ab2de816040fbf7706715311` (merged PR #463), deployed to Vercel production as `dpl_7V64yJ5PCp7DXJVzfyYo6NFFEkXC` and explicitly mapped to `nivedge.net`. The reviewed Production persistence baseline remains intact at 17 migrations. Vercel SSO protection remains enabled for all deployments; `NIVEDGE_CUSTOMER_AUTH_ENABLED=false`; Production Supabase URL/publishable key and privileged keys remain unbound; protected acceptance and public registration remain off; NIVEDGE Development remains INACTIVE; all trading remains paper/simulated with no real broker execution.
+Current checkpoint main: `a43c85d82a0c05722fa8d1ca9e9b1e96f5b951f1` (merged PR #469), deployed to Vercel production as `dpl_9rW5G15ZYHhwEz2BRSpLXDDkPZXh` and mapped to `nivedge.net`. The protected production route crawl is green across the homepage, all primary workflow routes and homepage-linked product/support routes. `/dashboard` now fails closed to the existing sign-in availability screen instead of 404 when customer Auth is disabled. Vercel SSO protection remains enabled for all deployments; `NIVEDGE_CUSTOMER_AUTH_ENABLED=false`; Production Supabase URL/publishable key and privileged keys remain unbound; public registration and protected acceptance remain off; Production Auth users remain 0; the 17-migration Production persistence baseline is unchanged; trading remains paper/simulated only.
 
 ## 1. Executive development count
 
@@ -117,6 +117,61 @@ Explicit non-actions:
 Real hosted acceptance remains blocked until authenticated Supabase Auth + Cloudflare Turnstile control-plane access is available. Production currently has zero Auth users, so ordinary-vs-owner hosted authorization must not be marked complete yet.
 
 ## 2. Current continuation point
+
+### December 10 — protected production Dashboard and public-route acceptance
+
+Status: **LIVE / VERIFIED / AUTH STILL FAIL-CLOSED** on 2026-12-10 IST.
+
+Problem found from direct protected-production smoke:
+- the product consistently described Dashboard as the post-auth workspace;
+- source contained `src/app/dashboard/page.tsx`, but with production Auth disabled the delegated account page returned `notFound()`;
+- therefore protected production `/dashboard` returned HTTP 404 even though homepage, sign-in copy, site header and auth-return contracts all treated Dashboard as canonical.
+
+PR #469:
+- exact reviewed head: `5a50bad5841f6f7ded877ebd549884c74e4ea5f3`;
+- changes only the Dashboard fail-closed wrapper, its source regression test and CI inclusion;
+- when Auth runtime config is absent, `/dashboard` redirects to the existing `/sign-in` availability screen;
+- when Auth is configured, the route still delegates to the existing protected account/dashboard page, preserving identity/session/allowlist authorization;
+- `test:account-readiness-workspace` is now part of mandatory `npm run verify`.
+
+PR evidence:
+- CI `48550512981`: PASS;
+- customer-auth rehearsal in the CI run: PASS;
+- Cloudflare Preview `48550512986`: PASS;
+- Isolated Product Browser Rehearsal `48550513044`: PASS;
+- merged main: `a43c85d82a0c05722fa8d1ca9e9b1e96f5b951f1`;
+- post-merge CI `48551247155`: PASS;
+- post-merge Cloudflare Development `48551247118`: PASS;
+- post-merge Isolated Product Browser Rehearsal `48551247276`: PASS.
+
+Production:
+- Vercel deployment `dpl_9rW5G15ZYHhwEz2BRSpLXDDkPZXh`: READY on exact merged SHA `a43c85d82a0c05722fa8d1ca9e9b1e96f5b951f1`;
+- `nivedge.net` moved from `dpl_7V64yJ5PCp7DXJVzfyYo6NFFEkXC` to this deployment;
+- recent runtime-error scan: clean;
+- Vercel SSO protection remains enabled for all deployments.
+
+Direct protected-production behavior:
+- `/dashboard` on both the exact deployment URL and `nivedge.net` now resolves to HTTP 200 `Sign in · Nivedge`, matched path `/sign-in`, with the existing “Secure activation in progress” and “Account access is not enabled on this environment yet” boundary;
+- rendered state confirms `customerAuthEnabled=false` and `customerRegistrationEnabled=false`;
+- `/sign-in` and `/register` remain HTTP 200 fail-closed availability screens;
+- `noindex` remains present.
+
+Protected production homepage-link crawl:
+- HTTP 200: `/`, `/markets`, `/options`, `/research`, `/trader`, `/paper-trades`, `/sign-in`, `/markets/overview`, `/strategies`, `/watchlist`, `/brokers`, `/learn`, `/verification`, `/methodology`, `/security`, `/learn/privacy`;
+- brand assets `/nivedge-logo.jpg` and `/nivedge-mark.jpg`: HTTP 200.
+
+Preserved production boundaries:
+- public registration remains off;
+- protected Auth acceptance remains off;
+- no Production Supabase URL/publishable-key/privileged-key binding;
+- Production Auth users remain 0;
+- Production migration receipts remain 17;
+- no CAPTCHA/OTP bypass;
+- no live broker execution, billing, AdSense, PlaceAI or Development-project activation;
+- paper/simulated trading only.
+
+This is protected production-domain application acceptance evidence. It does not close legal/compliance #6, provider/data/broker #7, GitHub protection #8 or final hosted Auth/recovery #16.
+
 
 ### December 10 — PR #463 continuous page-flow release
 
