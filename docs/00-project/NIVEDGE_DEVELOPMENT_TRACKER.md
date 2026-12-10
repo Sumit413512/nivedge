@@ -118,6 +118,44 @@ Real hosted acceptance remains blocked until authenticated Supabase Auth + Cloud
 
 ## 2. Current continuation point
 
+### December 10 — TOTP-enabled customer sign-in session gate
+
+Status: **IMPLEMENTED / LOCALLY VERIFIED / NOT PRODUCTION-ACTIVATED** on 2026-12-10 IST.
+
+Competitor/security benchmark:
+- reviewed official Zerodha Kite, Groww, Upstox and INDmoney account-security/login material;
+- retained the useful common pattern: primary identity verification, stronger session verification when
+  configured, explicit recovery/session revocation and first-party broker credential handling;
+- did not copy competitor branding, introduce an unreviewed password/PIN store or weaken NIVEDGE's
+  paper/simulated-only boundary.
+
+Implementation code commit `2579f594bfba2fab88d4ec8f74ecf2a594e49c27`:
+- after email OTP verification, NIVEDGE now reads signed Supabase assurance and owned verified TOTP factors;
+- an account with an enrolled factor cannot continue from AAL1 directly to Dashboard/Admin;
+- new `/sign-in/verify` performs an owned-factor provider challenge and confirms signed AAL2 before redirect;
+- Dashboard and Admin independently enforce the same step-up gate against direct navigation;
+- accounts without a verified factor preserve the existing passwordless email-code flow;
+- provider security-state failure closes access, and post-OTP inspection failure revokes the local session;
+- a dedicated session-reset recovery action prevents an unavailable provider state from trapping the user;
+- safe same-site return routing, protected-acceptance allowlisting and server-only session handling remain intact;
+- no TOTP value/setup secret is persisted in browser storage, product tables, analytics or logs.
+
+Verification:
+- TypeScript: PASS;
+- production Next.js build: PASS, including dynamic `/sign-in/verify` route;
+- new `test:customer-mfa-sign-in`: PASS;
+- existing customer Auth entry, account readiness and customer account-security focused regressions: PASS;
+- complete `npm run verify`: PASS, including secrets and NIVEDGE/PlaceAI isolation controls.
+
+Production boundary unchanged:
+- public customer Auth and registration remain off;
+- designated Production Supabase runtime remains unbound;
+- Production Auth users remain 0;
+- no CAPTCHA/OTP shortcut, broker credential handling, live execution, billing, AdSense or PlaceAI work;
+- real hosted ordinary/owner/MFA browser evidence remains blocked on provider control-plane access.
+
+Architecture record: `docs/04-architecture/70_CUSTOMER_MFA_SIGN_IN_GATE_V0_1.md`.
+
 ### December 10 — protected production Dashboard and public-route acceptance
 
 Status: **LIVE / VERIFIED / AUTH STILL FAIL-CLOSED** on 2026-12-10 IST.
