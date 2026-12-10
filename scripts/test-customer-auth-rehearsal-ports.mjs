@@ -107,6 +107,21 @@ try {
   assert.ok(mailbox.includes("NIVEDGE_AUTH_REHEARSAL_MAIL_URL"));
   assert.ok(lifecycle.includes("NIVEDGE_AUTH_REHEARSAL_API_URL"));
   assert.ok(browser.includes("NIVEDGE_AUTH_REHEARSAL_APP_URL"));
+  const rehearsalAdmin = workflow.match(/^\s+NIVEDGE_REHEARSAL_ADMIN_EMAIL:\s*(\S+)\s*$/m)?.[1];
+  const serverAdmin = workflow.match(/^\s+NIVEDGE_ADMIN_EMAILS:\s*(\S+)\s*$/m)?.[1];
+  assert.ok(rehearsalAdmin, "Auth workflow must provide a deterministic isolated owner-admin identity.");
+  assert.equal(
+    rehearsalAdmin,
+    serverAdmin,
+    "The browser owner identity and server-side admin allowlist must be the same isolated address."
+  );
+  assert.ok(
+    browser.includes("NIVEDGE_REHEARSAL_ADMIN_EMAIL") &&
+      browser.includes("An account with no enrolled factor must keep the separate email-OTP-to-Dashboard path") &&
+      browser.includes("Owner-admin entry must remain denied at AAL1") &&
+      browser.includes("An ordinary user must not receive owner-admin access at AAL2"),
+    "Auth browser rehearsal must cover owner AAL1 denial/AAL2 access and ordinary-user admin denial."
+  );
 
   console.log(
     "Customer Auth rehearsal port tests passed: free loopback allocation, rendered Supabase config, dynamic URL propagation and custom email template preservation verified."
