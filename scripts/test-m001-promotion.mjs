@@ -8,7 +8,7 @@ const temp = mkdtempSync(join(tmpdir(), "nivedge-m001-promotion-"));
 const migration = "supabase/migrations/20261019185554_core_identity_compliance.sql";
 const receipt = "supabase/migrations/20261019180658_m001_rehearsal_cycle_1_setup.sql";
 const files = ["scripts/check-supabase-change-control.mjs", "supabase/m001-promotion.json", "supabase/tests/m001_rehearsal_evidence.json", "supabase/drafts/001_core_identity_compliance.sql", "src/lib/supabase/database.types.ts", ...readdirSync("supabase/migrations").filter((p) => p.endsWith(".sql")).map((p) => `supabase/migrations/${p}`)];
-files.push("supabase/development-paper-promotion.json", "supabase/types/m001.database.types.ts", "supabase/development-expert-promotion.json", "supabase/development-opportunity-promotion.json", "supabase/development-publication-paper-promotion.json");
+files.push("supabase/development-paper-promotion.json", "supabase/types/m001.database.types.ts", "supabase/development-expert-promotion.json", "supabase/development-opportunity-promotion.json", "supabase/development-publication-paper-promotion.json", "supabase/production-persistence-promotion.json");
 const brokerMigration = "supabase/migrations/20261125082233_development_broker_storage.sql";
 const brokerManifest = "supabase/development-broker-promotion.json";
 const brokerSource = "supabase/reviewed/development_broker_storage.sql";
