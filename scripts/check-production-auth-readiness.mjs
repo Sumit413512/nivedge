@@ -6,6 +6,9 @@ import {
 import {
   validateProtectedAuthAcceptanceEvidence,
 } from "./protected-auth-evidence-policy.mjs";
+import {
+  validateProductionPersistenceEvidence,
+} from "./production-persistence-evidence-policy.mjs";
 
 function read(path) {
   return readFileSync(path, "utf8");
@@ -33,6 +36,12 @@ const isolation = JSON.parse(read("config/project-isolation.json"));
 const protectedAuthEvidence = JSON.parse(
   read("config/protected-auth-acceptance-evidence.json")
 );
+const productionPersistenceEvidence = JSON.parse(
+  read("config/production-persistence-acceptance-evidence.json")
+);
+const productionPersistencePromotion = JSON.parse(
+  read("supabase/production-persistence-promotion.json")
+);
 const envExample = read(".env.example");
 const customerAuth = read("src/modules/identity/customer-auth.ts");
 const customerAuthServer = read("src/modules/identity/customer-auth-server.ts");
@@ -55,6 +64,15 @@ const evidenceErrors = validateProtectedAuthAcceptanceEvidence({
 });
 if (evidenceErrors.length > 0) {
   fail(evidenceErrors.join("\n"));
+}
+
+const persistenceEvidenceErrors = validateProductionPersistenceEvidence({
+  evidence: productionPersistenceEvidence,
+  readiness,
+  promotion: productionPersistencePromotion,
+});
+if (persistenceEvidenceErrors.length > 0) {
+  fail(persistenceEvidenceErrors.join("\n"));
 }
 
 for (const required of [

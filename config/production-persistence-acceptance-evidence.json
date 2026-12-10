@@ -1,0 +1,77 @@
+{
+  "schema": "nivedge-production-persistence-acceptance-evidence/v1",
+  "issue": "#16",
+  "status": "reviewed",
+  "production_supabase_project_ref": "ankuegrccqbzylznemes",
+  "source_git_sha": "086fea96825832e7a3c240a24b621c82c61a38ca",
+  "observed_at_utc": "2026-12-10T11:44:08.560Z",
+  "migration_receipts": 17,
+  "last_migration": {
+    "version": "20261210114353",
+    "name": "20261210120000_broker_read_credentials_fk_index"
+  },
+  "managed_tables": 27,
+  "managed_tables_without_rls": 0,
+  "managed_policies": 29,
+  "auth_users": 0,
+  "private_browser_table_grants": 0,
+  "runtime_boundary": {
+    "customer_auth_enabled": false,
+    "protected_auth_acceptance_enabled": false,
+    "supabase_runtime_bound": false,
+    "public_registration_enabled": false,
+    "privileged_supabase_key_bound": false
+  },
+  "advisor_summary": {
+    "security": {
+      "verified": true,
+      "warn_or_error": 0,
+      "accepted_info": [
+        {
+          "name": "rls_enabled_no_policy",
+          "count": 5,
+          "rationale": "The five findings are private broker tables with RLS enabled and no direct anon/authenticated table grants; absence of policies is an intentional deny-by-default boundary."
+        }
+      ]
+    },
+    "performance": {
+      "verified": true,
+      "warn_or_error": 0,
+      "unindexed_foreign_keys": 0,
+      "accepted_info": [
+        {
+          "name": "unused_index",
+          "count": 32,
+          "rationale": "The Production schema is empty and has no representative workload yet; unused-index INFO is expected before real traffic and will be reassessed from production query plans."
+        }
+      ]
+    },
+    "health": {
+      "verified": true,
+      "warn_or_error": 0
+    }
+  },
+  "hosted_backup_restore_verified": false,
+  "checks": {
+    "schema_migrations_verified": {
+      "passed": true,
+      "evidence_ref": "supabase:ankuegrccqbzylznemes:migrations:17"
+    },
+    "rls_and_grants_verified": {
+      "passed": true,
+      "evidence_ref": "supabase:ankuegrccqbzylznemes:rls-grants:27-tables"
+    },
+    "security_advisors_verified": {
+      "passed": true,
+      "evidence_ref": "supabase:ankuegrccqbzylznemes:security-advisor:2026-12-10"
+    },
+    "performance_advisors_verified": {
+      "passed": true,
+      "evidence_ref": "supabase:ankuegrccqbzylznemes:performance-advisor:2026-12-10"
+    },
+    "health_checks_verified": {
+      "passed": true,
+      "evidence_ref": "supabase:ankuegrccqbzylznemes:health-advisor:2026-12-10"
+    }
+  }
+}

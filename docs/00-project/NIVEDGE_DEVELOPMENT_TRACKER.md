@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-10 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current checkpoint main: `13c725c52b13cef98a80d375e58d72b365d8a566` (merged PR #460), now deployed to Vercel production as `dpl_AqfHenJGHQBuVx2aYUBnY76dnRmk` and explicitly mapped to `nivedge.net`. NIVEDGE Production `ankuegrccqbzylznemes` remains `ACTIVE_HEALTHY`; NIVEDGE Development `pnnnujpxugsuiqmcatcz` remains INACTIVE. Production customer Auth remains fail-closed with `NIVEDGE_CUSTOMER_AUTH_ENABLED=false`; protected acceptance is not configured; Production Supabase URL/publishable key remain unbound; `auth.users` remains 0; public registration remains off.
+Current checkpoint main: `086fea96825832e7a3c240a24b621c82c61a38ca` (merged PR #465). The live NIVEDGE application remains the dashboard-first PR #462 release at `dpl_CuyFe3LwaNxshnAYjSBe5ZBFaEAb`; PRs #464/#465 are database/change-control only and do not require a Vercel runtime rebuild. NIVEDGE Production `ankuegrccqbzylznemes` is `ACTIVE_HEALTHY` with 17 reviewed migration receipts, 27 managed public/private tables, RLS on all 27, 29 policies, 0 Auth users and 0 direct anon/authenticated grants on private tables. Public customer Auth remains false, the Production Supabase URL/publishable key remain unbound, protected acceptance remains off, public registration remains off, and NIVEDGE Development remains INACTIVE.
 
 ## 1. Executive development count
 
@@ -117,6 +117,40 @@ Explicit non-actions:
 Real hosted acceptance remains blocked until authenticated Supabase Auth + Cloudflare Turnstile control-plane access is available. Production currently has zero Auth users, so ordinary-vs-owner hosted authorization must not be marked complete yet.
 
 ## 2. Current continuation point
+
+### December 10 — Production persistence schema accepted without Auth activation
+
+Status: **HOSTED SCHEMA APPLIED AND REVIEWED / RUNTIME AUTH STILL UNBOUND** on 2026-12-10 IST.
+
+Source and change-control:
+- PR #464 merged as `66ac08ed5aaef68227ec46149aa381c0418e775b`, adding a schema-only Production promotion contract pinned to NIVEDGE Production `ankuegrccqbzylznemes`;
+- PR #464 CI `48535709628`, Cloudflare Preview `48535709645` and Isolated Product Browser Rehearsal `48535709661`: PASS;
+- the exact 16 reviewed application migrations were then applied to the previously empty Production project; the six development rehearsal history markers were not executed;
+- hosted Performance Advisor identified one composite foreign key without a covering index;
+- PR #465 repaired that finding with one non-destructive index migration, merged as `086fea96825832e7a3c240a24b621c82c61a38ca`;
+- corrected PR #465 CI `48537462904`, Cloudflare Preview `48537462841` and Isolated Product Browser Rehearsal `48537462920`: PASS;
+- the index migration was applied as the 17th Production migration.
+
+Hosted Production evidence after migration 17:
+- migration receipts: 17;
+- managed `public` + `private` NIVEDGE tables: 27;
+- managed tables without RLS: 0;
+- RLS policies: 29;
+- Auth users: 0;
+- direct `anon`/`authenticated` grants on private tables: 0;
+- security-definer browser exposure remains fail-closed under the reviewed function/grant tests;
+- Security Advisor has only five INFO `rls_enabled_no_policy` findings on private broker tables. These are intentional deny-by-default tables with RLS enabled and no direct browser-role grants;
+- Performance Advisor no longer reports an unindexed foreign key. Its remaining INFO findings are unused indexes on an empty, zero-workload schema and are accepted until representative production plans exist;
+- Health Advisor: no findings.
+
+Readiness consequence:
+- `schema_migrations_verified`, `rls_and_grants_verified`, `security_advisors_verified`, `performance_advisors_verified` and `health_checks_verified` now have real hosted evidence and may advance;
+- `backup_restore_verified` remains false because only disposable/local recovery has been rehearsed, not a hosted Production restore;
+- Turnstile, native provider CAPTCHA, real OTP/email delivery, protected ordinary/owner sessions, sign-out invalidation, secret custody and incident rollback evidence remain independently false;
+- Production remains `designated_unbound`; no Production Supabase browser binding, public customer Auth or public registration was enabled.
+
+Machine-readable evidence is stored in `config/production-persistence-acceptance-evidence.json` and is now required by the Production Auth readiness checker before any database-readiness boolean may remain true.
+
 
 ### December 10 — current main aligned to live nivedge.net
 
