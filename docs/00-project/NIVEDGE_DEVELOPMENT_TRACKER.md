@@ -160,6 +160,12 @@ Protected production homepage-link crawl:
 - HTTP 200: `/`, `/markets`, `/options`, `/research`, `/trader`, `/paper-trades`, `/sign-in`, `/markets/overview`, `/strategies`, `/watchlist`, `/brokers`, `/learn`, `/verification`, `/methodology`, `/security`, `/learn/privacy`;
 - brand assets `/nivedge-logo.jpg` and `/nivedge-mark.jpg`: HTTP 200.
 
+Protected production instrument-context continuity:
+- `/markets?symbol=BANKNIFTY`: HTTP 200 with named BANKNIFTY workflow, current-step semantics, Research handoff and Trader paper-plan handoff;
+- `/research?symbol=BANKNIFTY&expiry=2026-12-31&strike=60000&option=call`: HTTP 200 with exact Options and Trader links preserving symbol, expiry, strike and call-side context;
+- matching Trader route: HTTP 200 with exact Paper Trades handoff, current-step semantics and PAPER labeling;
+- matching Paper Trades route: HTTP 200 with BANKNIFTY workflow, current-step semantics and `PAPER / SIMULATED` boundary.
+
 Preserved production boundaries:
 - public registration remains off;
 - protected Auth acceptance remains off;
