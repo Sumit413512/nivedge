@@ -92,7 +92,11 @@
     {
       "file": "20261203194456_durable_market_monitoring.sql",
       "sha256_lf": "458b5a84fd919913a338a89c222caf0ec912ae60beccb3278c1304a347679f87"
+    },
+    {
+      "file": "20261210120000_broker_read_credentials_fk_index.sql",
+      "sha256_lf": "43190a7b4a41e9df19393b63881249486dcbac8f0ad0eaa4a4c7026c46b00d63"
     }
   ],
-  "note": "Authorizes only the exact reviewed schema chain on the isolated NIVEDGE Production project. It does not authorize application runtime binding, public Auth/registration, broker provider access, scheduled maintenance, background evaluation, notification delivery, or privileged browser/server key exposure."
+  "note": "Authorizes only the exact reviewed schema chain plus the broker credential FK covering-index hardening on the isolated NIVEDGE Production project. It does not authorize application runtime binding, public Auth/registration, broker provider access, scheduled maintenance, background evaluation, notification delivery, or privileged browser/server key exposure."
 }
