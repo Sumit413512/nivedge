@@ -464,7 +464,7 @@ try {
   assert.equal(await mobile.getByLabel("Current authenticator code").inputValue(), "", "Changing factors must clear the previous code");
 
   await mobile.goto(base + "/sign-in/verify");
-  await completeAuthenticatorSignIn(mobile, backupAuthenticator, "/dashboard", backup);
+  await completeAuthenticatorSignIn(mobile, backupAuthenticator, "/dashboard", "Backup authenticator");
   await checkAccount(mobile, email);
   await mobile.getByText("Authenticator verified", { exact: true }).first().waitFor();
 
