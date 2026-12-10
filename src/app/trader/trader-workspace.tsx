@@ -27,6 +27,7 @@ import type { OptionPaperPlanReference } from "@/modules/options/option-paper-pl
 import { brokerManualDraftSupported } from "@/modules/paper-trading/broker-manual-drafts";
 import { InstrumentContextBar } from "@/components/instrument-context-bar";
 import { BrokerInstrumentContextBar } from "@/components/broker-instrument-context-bar";
+import { WorkflowNavigator } from "@/components/workflow-navigator";
 import { TradingViewAdvancedChart } from "@/components/market/tradingview-advanced-chart";
 import { resolveTradingViewSymbol } from "@/modules/market-data/tradingview-symbol";
 import {
@@ -647,7 +648,9 @@ export function TraderWorkspace({
           optionsPath={optionsPath}
           traderPath={traderPath}
         />
-      ) : null}
+      ) : (
+        <WorkflowNavigator current="trader" />
+      )}
 
       <section className={styles.marketDock} aria-label="Market workspace switcher">
         <div className={styles.marketTabs}>

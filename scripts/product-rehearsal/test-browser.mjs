@@ -144,7 +144,7 @@ try{
   await page.waitForURL(base + "/markets?symbol=BANKNIFTY");
   assert.equal(await page.getByRole("link", { name: /Plan a Paper Trade/ }).getAttribute("href"), "/trader?symbol=BANKNIFTY#paper-trade");
   assert.equal(await page.getByRole("link", { name: /Review Research/ }).getAttribute("href"), "/research?symbol=BANKNIFTY");
-  assert.equal(await page.getByRole("navigation", { name: "BANKNIFTY workflow" }).getByRole("link", { name: /Markets/ }).getAttribute("aria-current"), "page");
+  assert.equal(await page.getByRole("navigation", { name: "BANKNIFTY workflow" }).getByRole("link", { name: /Markets/ }).getAttribute("aria-current"), "step");
   await page.getByRole("button", { name: "Add to watchlist" }).click();
   await page.reload();
   await page.getByRole("button", { name: "Remove from watchlist" }).waitFor();
@@ -274,7 +274,7 @@ try{
   await page.getByRole("heading", { level: 1, name: "Plan the trade. Record the decision. Review the outcome." }).waitFor();
   await page.getByRole("complementary", { name: "Paper trade lifecycle" }).getByText("Draft", { exact: true }).waitFor();
   const paperWorkflow = page.getByRole("navigation", { name: "BANKNIFTY workflow" });
-  assert.equal(await paperWorkflow.getByRole("link", { name: /Paper Trades/ }).getAttribute("aria-current"), "page");
+  assert.equal(await paperWorkflow.getByRole("link", { name: /Paper Trades/ }).getAttribute("aria-current"), "step");
   assert.equal(await paperWorkflow.getByRole("link", { name: /Research/ }).getAttribute("href"), "/research?symbol=BANKNIFTY");
   await page.getByText("Showing this tab's drafts for", { exact: false }).waitFor();
   await page.getByRole("heading", { name: "Plans saved in this tab" }).waitFor();
@@ -358,9 +358,9 @@ try{
   await page.goto(base + "/research?symbol=BANKNIFTY&expiry=2026-12-31&strike=60000&option=call");
   const instrumentWorkflow = page.getByRole("navigation", { name: "BANKNIFTY workflow" });
   await instrumentWorkflow.getByRole("link", { name: /Research/ }).waitFor();
-  assert.equal(await instrumentWorkflow.getByRole("link", { name: /Research/ }).getAttribute("aria-current"), "page");
-  assert.equal(await instrumentWorkflow.getByRole("link", { name: /Option Chain/ }).getAttribute("href"), "/options?symbol=BANKNIFTY&expiry=2026-12-31&strike=60000&option=call");
-  assert.equal(await instrumentWorkflow.getByRole("link", { name: /Chart & Plan/ }).getAttribute("href"), "/trader?symbol=BANKNIFTY&expiry=2026-12-31&strike=60000&option=call#paper-trade");
+  assert.equal(await instrumentWorkflow.getByRole("link", { name: /Research/ }).getAttribute("aria-current"), "step");
+  assert.equal(await instrumentWorkflow.getByRole("link", { name: /Options/ }).getAttribute("href"), "/options?symbol=BANKNIFTY&expiry=2026-12-31&strike=60000&option=call");
+  assert.equal(await instrumentWorkflow.getByRole("link", { name: /Trader/ }).getAttribute("href"), "/trader?symbol=BANKNIFTY&expiry=2026-12-31&strike=60000&option=call#paper-trade");
   await page.getByText("No eligible published record currently matches BANKNIFTY.", { exact: false }).waitFor();
   await fit(page);
   if (screenshots) await page.screenshot({path: `${screenshots}/after-research-instrument.png`});
