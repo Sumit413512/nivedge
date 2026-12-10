@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-10 IST
 Source of truth: repository state, `docs/04-architecture/24_NIVEDGE_PRODUCT_REBUILD_ROADMAP_V1.md`, `docs/00-project/CURRENT_WORKING_CHECKPOINT.md`, GitHub pull requests/actions, and the dedicated NIVEDGE Development environment.
-Current checkpoint main: `086fea96825832e7a3c240a24b621c82c61a38ca` (merged PR #465). The live NIVEDGE application remains the dashboard-first PR #462 release at `dpl_CuyFe3LwaNxshnAYjSBe5ZBFaEAb`; PRs #464/#465 are database/change-control only and do not require a Vercel runtime rebuild. NIVEDGE Production `ankuegrccqbzylznemes` is `ACTIVE_HEALTHY` with 17 reviewed migration receipts, 27 managed public/private tables, RLS on all 27, 29 policies, 0 Auth users and 0 direct anon/authenticated grants on private tables. Public customer Auth remains false, the Production Supabase URL/publishable key remain unbound, protected acceptance remains off, public registration remains off, and NIVEDGE Development remains INACTIVE.
+Current checkpoint main: `a0cf1cf490d9fcc3208bc4a6aa8659252b02521f` (merged PR #466), deployed to Vercel production as `dpl_BpZBmNbrwicvqPEtJkJXtqjVAt7y` and explicitly mapped to `nivedge.net`. NIVEDGE Production `ankuegrccqbzylznemes` is `ACTIVE_HEALTHY` with 17 reviewed migration receipts, 27 managed tables, RLS on all 27, 29 policies, 0 Auth users and 0 direct anon/authenticated grants on private tables. The five hosted database-readiness fields are reviewed true; hosted backup/restore and all provider/Auth/session evidence remain false. Vercel production still has `NIVEDGE_CUSTOMER_AUTH_ENABLED=false`, no Production Supabase URL/publishable-key/privileged-key binding, protected acceptance is off, public registration is off, and NIVEDGE Development remains INACTIVE.
 
 ## 1. Executive development count
 
@@ -117,6 +117,33 @@ Explicit non-actions:
 Real hosted acceptance remains blocked until authenticated Supabase Auth + Cloudflare Turnstile control-plane access is available. Production currently has zero Auth users, so ordinary-vs-owner hosted authorization must not be marked complete yet.
 
 ## 2. Current continuation point
+
+### December 10 — exact main synchronized to live nivedge.net
+
+Status: **LIVE / VERIFIED / AUTH STILL FAIL-CLOSED** on 2026-12-10 IST.
+
+After merged PR #466:
+- merged main: `a0cf1cf490d9fcc3208bc4a6aa8659252b02521f`;
+- merged-main CI `48539559146`: PASS;
+- merged-main Cloudflare Development `48539559201`: PASS;
+- merged-main Isolated Product Browser Rehearsal `48539559191`: PASS;
+- Vercel production deployment: `dpl_BpZBmNbrwicvqPEtJkJXtqjVAt7y`, READY, exact Git SHA `a0cf1cf490d9fcc3208bc4a6aa8659252b02521f`;
+- canonical alias `nivedge.net` moved from `dpl_CuyFe3LwaNxshnAYjSBe5ZBFaEAb` to `dpl_BpZBmNbrwicvqPEtJkJXtqjVAt7y`;
+- `www.nivedge.net` remains a 308 redirect to the apex;
+- recent Vercel runtime-error scan: no errors.
+
+Fail-closed production state after cutover:
+- `NIVEDGE_CUSTOMER_AUTH_ENABLED=false`;
+- no Production `NEXT_PUBLIC_SUPABASE_URL`;
+- no Production `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`;
+- no Production privileged Supabase key;
+- no protected-acceptance production flag;
+- Production `auth.users`: 0;
+- Production migration receipts: 17;
+- public signup remains closed.
+
+Therefore the live application, repository readiness record and hosted Production database are now aligned without claiming provider/Auth acceptance.
+
 
 ### December 10 — Production persistence schema accepted without Auth activation
 
