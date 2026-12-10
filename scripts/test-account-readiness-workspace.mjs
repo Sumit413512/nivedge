@@ -42,9 +42,17 @@ for (const currentBoundary of [
 for (const destination of ['href="/markets"', 'href="/options"', 'href="/research"', 'href="/trader#paper-trade"', 'href="/paper-trades"', 'href="/watchlist"', 'href="/strategies"', 'href="/brokers"', 'href="/security"', 'href="/learn"', 'href="/account/preferences"']) {
   assert(account.includes(destination), `Account command centre is missing ${destination}.`);
 }
+for (const contract of [
+  'import AccountPage, { metadata } from "../(customer-auth)/account/page";',
+  'getCustomerAuthConfig()',
+  'redirect("/sign-in")',
+  'return AccountPage({ searchParams });'
+]) {
+  assert(dashboardRoute.includes(contract), `Dashboard fail-closed wrapper is missing: ${contract}`);
+}
 assert(
-  dashboardRoute.includes('export { metadata, default } from "../(customer-auth)/account/page";'),
-  "Dashboard route must reuse the protected signed-in workspace without duplicating authorization logic."
+  dashboardRoute.includes('export { metadata };'),
+  "Dashboard route must reuse the protected workspace metadata."
 );
 assert(
   account.includes("Your trading dashboard") &&
