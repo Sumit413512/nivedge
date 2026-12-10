@@ -4,6 +4,34 @@ Date: 2026-12-10 (IST)
 Gate: 4 — Development Foundation / In Progress
 Project separation: NIVEDGE Production/Auth only for this continuation; NIVEDGE Development remains inactive.
 
+## December 10 — Production persistence hosted acceptance
+
+Repository source baseline: `086fea96825832e7a3c240a24b621c82c61a38ca` (merged PR #465).
+Live application baseline remains PR #462 on Vercel deployment `dpl_CuyFe3LwaNxshnAYjSBe5ZBFaEAb`; the persistence PRs are schema/change-control only.
+
+Completed hosted database slice:
+- PR #464 established an exact schema-only Production migration permit and passed CI `48535709628`, Cloudflare Preview `48535709645` and Product Browser Rehearsal `48535709661`;
+- 16 reviewed migrations were applied to NIVEDGE Production `ankuegrccqbzylznemes`, excluding all six development rehearsal history markers;
+- one real Performance Advisor INFO finding identified an uncovered broker credential composite foreign key;
+- PR #465 added only the covering index + manifest/change-control updates and passed corrected CI `48537462904`, Cloudflare Preview `48537462841` and Product Browser Rehearsal `48537462920`;
+- the index was applied as Production migration receipt 17.
+
+Final hosted inventory:
+- 17 Production migration receipts;
+- 27 managed NIVEDGE tables across `public` and `private`;
+- RLS enabled on all 27;
+- 29 policies;
+- 0 Auth users;
+- 0 direct browser-role table grants on the private schema;
+- no remaining unindexed-foreign-key advisor finding;
+- Security Advisor INFO only for five intentionally policy-less private broker tables that also have zero anon/authenticated grants;
+- Performance Advisor INFO only for currently unused indexes on the empty schema;
+- Health Advisor clean.
+
+The reviewed evidence allows only these readiness fields to advance: schema migrations, RLS/grants, security advisor, performance advisor and health checks. Hosted backup/restore remains unverified. Public Auth, protected acceptance, Supabase runtime binding, public registration, provider access, notification delivery and privileged keys remain disabled.
+
+Next Auth step is still external provider control-plane acceptance: two distinct Turnstile widgets, native Production Supabase CAPTCHA/email delivery, controlled ordinary + owner identities, then real protected role-separation and sign-out evidence.
+
 ## December 10 — live production aligned to current Auth-hardened main
 
 Current main: `13c725c52b13cef98a80d375e58d72b365d8a566` (merged PR #460).
