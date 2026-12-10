@@ -139,7 +139,9 @@ if (existsSync(migrationsDir)) {
       assert.equal(hash(read("src/lib/supabase/database.types.ts")),monitoring.types_sha256_lf);
       assert.equal(sql.slice(sql.indexOf("begin;")),draft.slice(draft.indexOf("begin;")).replace(/rollback;\s*$/,"commit;\n"));
     }
-    const approved = [...receipts.map((r) => `${r.version}_${r.name}.sql`), promotion.migration, ...(paper ? paperFiles : []), ...(expert ? [expert.migration] : []), ...(publication ? [publication.migration] : []), ...(bridge ? [bridge.migration] : []), ...(broker ? [broker.migration] : []), ...(runtime ? [runtime.migration,runtime.amr_freshness.migration] : []), ...(maintenance ? [maintenance.migration] : []), ...(monitoring ? [monitoring.migration] : [])];
+    const production = existsSync("supabase/production-persistence-promotion.json") ? JSON.parse(read("supabase/production-persistence-promotion.json")) : null;
+    const productionFiles = production?.migrations?.map((item) => item.file) ?? [];
+    const approved = [...new Set([...receipts.map((r) => `${r.version}_${r.name}.sql`), promotion.migration, ...(paper ? paperFiles : []), ...(expert ? [expert.migration] : []), ...(publication ? [publication.migration] : []), ...(bridge ? [bridge.migration] : []), ...(broker ? [broker.migration] : []), ...(runtime ? [runtime.migration,runtime.amr_freshness.migration] : []), ...(maintenance ? [maintenance.migration] : []), ...(monitoring ? [monitoring.migration] : []), ...productionFiles])];
     assert.deepEqual(executableSql.sort(), approved.sort(), "Unreviewed or missing migration");
     for (const receipt of receipts) {
       const sql = read(join(migrationsDir, `${receipt.version}_${receipt.name}.sql`));
