@@ -45,7 +45,6 @@ export async function AccountEntry({
       ]);
       if (!assurance.error && !factors.error && customerSessionNeedsMfa({
         currentLevel: parseCustomerAssuranceLevel(assurance.data.currentLevel),
-        nextLevel: parseCustomerAssuranceLevel(assurance.data.nextLevel),
         verifiedFactorCount: factors.data.totp.filter(
           (factor) => factor.status === "verified"
         ).length,
