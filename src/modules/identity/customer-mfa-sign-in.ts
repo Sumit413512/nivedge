@@ -12,14 +12,13 @@ export function parseCustomerAssuranceLevel(value: unknown): CustomerAssuranceLe
 
 export function customerSessionNeedsMfa({
   currentLevel,
-  nextLevel,
   verifiedFactorCount,
 }: {
   currentLevel: CustomerAssuranceLevel;
-  nextLevel: CustomerAssuranceLevel;
   verifiedFactorCount: number;
 }): boolean {
-  return verifiedFactorCount > 0 && currentLevel !== "aal2" && nextLevel === "aal2";
+  // The live factor list determines enrollment even if assurance metadata is stale.
+  return verifiedFactorCount > 0 && currentLevel !== "aal2";
 }
 
 export function parseCustomerMfaFactorId(value: FormDataEntryValue | null): string | null {
