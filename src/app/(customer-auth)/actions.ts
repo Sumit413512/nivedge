@@ -115,7 +115,6 @@ export async function verifyEmailCode(_previous: EmailCodeState, form: FormData)
   ).length;
   if (customerSessionNeedsMfa({
     currentLevel: parseCustomerAssuranceLevel(assurance.data.currentLevel),
-    nextLevel: parseCustomerAssuranceLevel(assurance.data.nextLevel),
     verifiedFactorCount,
   })) {
     redirect(customerMfaSignInHref(next));

@@ -66,7 +66,6 @@ export default async function VerifySignInPage({
     }));
   const needsMfa = customerSessionNeedsMfa({
     currentLevel: parseCustomerAssuranceLevel(assurance.data.currentLevel),
-    nextLevel: parseCustomerAssuranceLevel(assurance.data.nextLevel),
     verifiedFactorCount: factors.length,
   });
   if (!needsMfa) redirect(returnTo);

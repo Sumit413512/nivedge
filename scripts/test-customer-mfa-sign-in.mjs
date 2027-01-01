@@ -40,13 +40,11 @@ try {
   assert.equal(parseCustomerAssuranceLevel("aal1"), "aal1");
   assert.equal(parseCustomerAssuranceLevel("aal2"), "aal2");
   assert.equal(parseCustomerAssuranceLevel("AAL2"), null);
-  assert.equal(customerSessionNeedsMfa({ currentLevel: "aal1", nextLevel: "aal2", verifiedFactorCount: 1 }), true);
-  for (const state of [
-    { currentLevel: "aal2", nextLevel: "aal2", verifiedFactorCount: 1 },
-    { currentLevel: "aal1", nextLevel: "aal1", verifiedFactorCount: 1 },
-    { currentLevel: "aal1", nextLevel: "aal2", verifiedFactorCount: 0 },
-    { currentLevel: null, nextLevel: null, verifiedFactorCount: 1 },
-  ]) assert.equal(customerSessionNeedsMfa(state), false);
+  for (const currentLevel of ["aal1", null]) {
+    assert.equal(customerSessionNeedsMfa({ currentLevel, verifiedFactorCount: 1 }), true);
+    assert.equal(customerSessionNeedsMfa({ currentLevel, verifiedFactorCount: 0 }), false);
+  }
+  assert.equal(customerSessionNeedsMfa({ currentLevel: "aal2", verifiedFactorCount: 1 }), false);
 
   assert.equal(parseCustomerMfaFactorId("factor_123-ABC"), "factor_123-ABC");
   for (const invalid of [null, "", "factor with spaces", "../factor", "x".repeat(201)]) {
@@ -73,6 +71,7 @@ try {
   for (const source of [actions, entry, verifyPage, dashboard, admin]) {
     assert.ok(source.includes("getAuthenticatorAssuranceLevel"), "Every protected entry must inspect signed provider assurance.");
     assert.ok(source.includes("mfa.listFactors"), "Every protected entry must inspect owned verified factors.");
+    assert.ok(!source.includes("assurance.data.nextLevel"), "A stale eligibility hint must not override verified TOTP enrollment.");
   }
   for (const required of [
     "client.auth.mfa.challenge({ factorId })",

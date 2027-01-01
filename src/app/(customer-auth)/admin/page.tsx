@@ -42,7 +42,6 @@ export default async function AdminPage() {
   const currentAssurance = parseCustomerAssuranceLevel(assurance.data.currentLevel);
   if (customerSessionNeedsMfa({
     currentLevel: currentAssurance,
-    nextLevel: parseCustomerAssuranceLevel(assurance.data.nextLevel),
     verifiedFactorCount,
   })) {
     redirect(customerMfaSignInHref("/admin"));
